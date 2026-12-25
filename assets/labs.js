@@ -402,7 +402,7 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 05 · CONTEXT ENGINEERING',
       '上下文预算分配器：别让冗长日志把核心指令淹没！',
-      '假设有效注意力窗口为 32K tokens。调整各层内容体积，体验什么时候会触发“上下文腐烂（Context Rot）”，再点一键治理看优化效果。',
+      '即便 2026 模型物理窗口可达 128K–1M，工程上常将单轮高信噪比活跃工作预算控制在 32K 以内以防 Context Rot。拖动滑块体验失控后果，再点一键治理看优化效果。',
       '<div class="lab-grid-2" style="margin-bottom:12px">' +
       '<div class="lab-field"><label for="cb-sys">系统指令与安全护栏 <output id="cb-sys-o">2k</output></label><input id="cb-sys" type="range" min="1" max="8" value="2"></div>' +
       '<div class="lab-field"><label for="cb-tools">工具 Schema 定义 <output id="cb-tools-o">6k</output></label><input id="cb-tools" type="range" min="1" max="14" value="6"></div>' +
@@ -451,12 +451,12 @@
         segs.map(function (s) {
           return '<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:' + s.color + ';margin-right:5px"></i>' + s.name + ' ' + s.val + 'k</span>';
         }).join('') +
-        '<span>总占用：<strong>' + total + 'k / 32k</strong> · 有效信噪比：<strong>' + signalRatio.toFixed(0) + '%</strong></span></div>';
+        '<span>活跃占用：<strong>' + total + 'k / 32k 预算</strong> · 有效信噪比：<strong>' + signalRatio.toFixed(0) + '%</strong></span></div>';
 
       var msgEl = root.querySelector('#cb-msg');
       if (total > cap) {
         msgEl.className = 'lab-readout is-bad';
-        msgEl.textContent = '严重溢出：已超出 32k 窗口 ' + (total - cap) + 'k tokens，系统将被迫截断头部指令或报错。';
+        msgEl.textContent = '超出活跃工作预算 ' + (total - cap) + 'k tokens：极易诱发严重 Context Rot 与高昂账单，应立即触发迟滞压缩。';
       } else if (logs >= 12 || reserve < 6) {
         msgEl.className = 'lab-readout is-warn';
         msgEl.textContent = '警告：出现 Context Rot（上下文腐烂）风险，剩余推理空间仅 ' + reserve + 'k，建议将探索日志隔离进子智能体，只回传摘要。';

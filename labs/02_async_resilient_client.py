@@ -61,7 +61,14 @@ async def _run_concurrent_probes() -> List[Dict[str, Any]]:
         ("node_d", 0.04, False),
     ]
     tasks = [asyncio.create_task(_bounded_probe(tid, d, sem, fl)) for tid, d, fl in jobs]
-    return await asyncio.gather(*tasks, return_exceptions=False)
+    raw_results = await asyncio.gather(*tasks, return_exceptions=True)
+    normalized = []  # type: List[Dict[str, Any]]
+    for item in raw_results:
+        if isinstance(item, BaseException):
+            normalized.append({"task_id": "unknown", "ok": False, "status": str(item)})
+        else:
+            normalized.append(item)
+    return normalized
 
 
 def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -> StageResult:
@@ -117,7 +124,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         passed=passed,
         summary={
             "utf8_sse_ok": decoded == "智能体",
-            "async_isolated_ok": "{}/4".format(len(probe_results)),
+            "async_isolated_ok": "{}/4".format(ok_count),
             "cache_hit_r2": r2.cache_hit_tokens,
             "sse_frames": frame_count,
         },

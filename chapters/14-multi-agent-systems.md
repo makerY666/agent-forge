@@ -130,7 +130,7 @@ MAST 的核心启发在于：**多智能体系统的多数失败并非源于“�
 | :--- | :--- | :--- | :--- |
 | 同模型 + 同 Prompt 仅换随机种子 | 高（$\approx 0.6\text{–}0.9$） | `70% – 73%` | **最不划算**：花 3 倍钱几乎原地踏步 |
 | 异构模型家族 + 不同检索/工具视角 | 低（$\approx 0.0\text{–}0.2$） | `76% – 78.4%` | 无客观验证器时的可行折中方案 |
-| **单模型 3 轮试错 + 确定性验证器（选过测解）** | — | **`1 - 0.3^3 = 97.3%`（理想独立复试上限）** | **黄金首选**：有客观验证器时，闭环自纠远胜闭门投票 |
+| **单模型 3 轮闭环试错 + 确定性验证器（带报错反馈）** | 报错反馈显著打破错误相关（但非完全独立） | 远高于盲投（理论完全独立上界为 $1-0.3^3=97.3\%$，真实带相关性仍常达 `85%–93%`） | **黄金首选**：有客观验证器时，报错驱动自纠远胜闭门盲投 |
 :::
 
 ## 14.5 同预算 A/B/C/D 消融账本与经典科研案例辨析
@@ -156,9 +156,12 @@ MAST 的核心启发在于：**多智能体系统的多数失败并非源于“�
 这份账本说明了一个极其务实的工程结论：**真正值钱的不是“多加几个角色名字”，而是信息隔离屏障（B→C）与显式验收不变量（C→D）。**
 :::
 
-### 用 25 行纯 Python 看懂“盲测验证器（Blind Verifier）”与“放水自测”的本质区别
+### 用 25 行 Python 看懂“盲测验证器（Blind Verifier）”的信息隔离结构
 
 ```python
+import subprocess, sys, tempfile
+from pathlib import Path
+
 def run_blind_verification(spec_text: str, llm_client) -> dict:
     # 1. 生成器（Coder）根据需求规格书编写函数实现
     impl_code = llm_client.generate(
@@ -170,12 +173,17 @@ def run_blind_verification(spec_text: str, llm_client) -> dict:
         system="你是黑盒测试工程师，仅根据规格书编写覆盖正常与极端边界的 assert 用例。",
         user=spec_text,  # 关键信息屏障：参数里压根没有传入 impl_code 或作者注释
     )
-    # 3. 确定性 Python 解释器在干净命名空间内作为冷面裁判联合执行
-    sandbox_ns = {}
-    exec(impl_code, sandbox_ns)
-    exec(test_code, sandbox_ns)
-    return {"passed": True, "impl_lines": len(impl_code.splitlines()), "test_lines": len(test_code.splitlines())}
+    # 3. 生产严禁在主进程裸跑 exec()！应通过独立隔离进程/断网容器（见第 07 章）执行 pytest 并捕获退出码
+    with tempfile.TemporaryDirectory() as td:
+        script = Path(td) / "verify_runner.py"
+        script.write_text(impl_code + "\n\n" + test_code, encoding="utf-8")
+        proc = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=5)
+        return {"passed": proc.returncode == 0, "stderr": proc.stderr[:240]}
 ```
+
+:::tip 2026 多智能体编码实战补充：共享代码库的写冲突治理
+当多个并行 Worker 智能体同时修改同一个代码仓库时，除了消息通信拓扑，更现实的工程难题是**并发写文件冲突**。2026 年主流编码多智能体（如 Claude Code / Codex / OpenHands 多任务编排）普遍采用 **Git Worktree 隔离（每个 Worker 独占一个独立工作目录与分支）+ 明确文件所有权分区 + 合并前全量回归测试门**，绝不让两个 Worker 直接往同一个工作目录里互相覆写文件。此外，开源生态中经典的 **AutoGen** 已在 2025–2026 演进分化为社区分支 **AG2** 与微软官方新一代 **Microsoft Agent Framework**。
+:::
 
 在 AI for Science 文献中，有两项名称相近但定位截然不同的经典系统常被混淆，值得清晰区分：
 - **Coscientist**（CMU, *Nature* 2023）：侧重**真实湿化学实验自动化闭环**，规划器搜索文档、编写计算代码并实际驱动液体处理机器人执行反应与读数；
@@ -192,7 +200,7 @@ def run_blind_verification(spec_text: str, llm_client) -> dict:
 <details><summary>思考练习 1（定量反推）：若某无验证器任务只能依赖相互独立（$\rho = 0$）的多个判定智能体多数投票，而单个智能体对该难题的正确率仅为 $p = 0.40$（低于 50%）。分别计算 3 人投票与 5 人投票后的正确率，并说明工程推论。</summary>
 
 - **3 人投票**：$P_3 = 0.4^3 + 3(0.4)^2(0.6) = 0.064 + 0.288 = 0.352$（低于单体 0.40）；
-- **5 人投票**：$P_5 = \binom{5}{3}0.4^3(0.6)^2 + \binom{5}{4}0.4^4(0.6) + 0.4^5 = 0.2304 + 0.0768 + 0.01024 \approx 0.3174$（进一步下降）。
+- **5 人投票**（注：$\binom{5}{3} = C_5^3 = 10$ 表示 5 人中选 3 人的组合数）：$P_5 = \binom{5}{3}0.4^3(0.6)^2 + \binom{5}{4}0.4^4(0.6) + 0.4^5 = 0.2304 + 0.0768 + 0.01024 \approx 0.3174$（进一步下降）。
 
 推论：当个体存在系统性误区导致 $p < 0.50$ 时，**增加独立投票者数量反而会加速收敛到错误答案**。此时必须先通过检索工具、规则校验或更强模型把个体基准抬升过 50%。
 

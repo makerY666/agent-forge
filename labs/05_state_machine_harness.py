@@ -117,6 +117,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                 final_answer = resp.content
                 break
             for tc in resp.tool_calls:
+                payload = {"error": "unknown tool: {}".format(tc.name)}  # type: Dict[str, Any]
                 if tc.name == "commit_patch":
                     snap = harness.commit(str(tc.arguments.get("code", "")))
                     harness.save_atomic(ckpt_file)
@@ -128,8 +129,13 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                 elif tc.name == "verify_current":
                     ns = {}  # type: Dict[str, Any]
                     ok = False
+                    safe_builtins = {
+                        "float": float, "int": int, "abs": abs,
+                        "ValueError": ValueError, "ZeroDivisionError": ZeroDivisionError,
+                        "TypeError": TypeError, "isinstance": isinstance,
+                    }
                     try:
-                        exec(harness.source, {"__builtins__": {}}, ns)
+                        exec(harness.source, {"__builtins__": safe_builtins}, ns)
                         fn = ns.get("safe_div")
                         ok = callable(fn) and fn(6, 2) == 3.0 and fn(5, 0) == 0.0
                     except Exception:

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="从零门槛的数值函数边界缺陷切入，阐明开环对话与闭环系统的本质差异，系统拆解职责分离第一原则、2026 年业界核心共识 Harness Engineering、五种经典工作流模式与最小可运行真实 API 智能体架构。">
+<meta name="description" content="从零门槛的数值函数边界缺陷切入，阐明开环对话与闭环系统的本质差异，系统拆解职责分离第一原则、ReAct 闭环、2026 年业界核心共识 Harness Engineering、五种经典工作流模式，并在 stage-01 实验台中亲手对比纯标准库与 OpenAI Responses SDK 最小闭环 Agent。">
 <title>01 从聊天机器人到自主智能体：什么是 Agent？ · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
@@ -31,8 +31,9 @@
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="../index.html">首页导读</a>
       <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
-      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">量子实验专篇</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -53,36 +54,36 @@
 </header>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html" aria-current="page"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第一篇 · 零基础起跑：认识大模型与智能体</a><span class="chapter-num-tag">CHAPTER 01 / 20</span></div><h1>从聊天机器人到自主智能体：什么是 Agent？</h1><p class="chapter-subtitle">Closing the Feedback Loop and Mastering Harness Engineering</p><p class="chapter-lead">从零门槛的数值函数边界缺陷切入，阐明开环对话与闭环系统的本质差异，系统拆解职责分离第一原则、2026 年业界核心共识 Harness Engineering、五种经典工作流模式与最小可运行真实 API 智能体架构。</p><div class="chapter-meta-row"><span>预计阅读约 27 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>普通聊天模型（Chat LLM）只能一次性生成文本建议，既看不到代码报错，也无法调用外部验证工具，遇到隐藏边界缺陷或动态环境变化时高度依赖人工反复复制粘贴。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>自主智能体（Agent）由大模型策略层（Policy）与确定性执行层（Runtime / Harness）共同组成，每轮遵循“观察状态 → 推理规划 → 提议动作 → 安全执行 → 客观收据回写”。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>理解 Workflow 与 Agent 的选型边界，掌握职责分离原则与六类常见失效模式，并在本章内嵌的 <code>stage-01</code> 实验台中亲手跑通首个支持 OpenAI-Compatible API 的闭环智能体。</span></div></div></section><div class="prose"><h2 id="1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够">1.1 一个零门槛的工程场景：为什么“一次性答对”往往不够？<a class="heading-anchor" href="#1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够" aria-label="本节链接">#</a></h2>
-<p>设想一个日常软件开发与数据分析中非常常见的需求：请编写一个 Python 函数，对两个非负测量值 <code>hi</code> 与 <code>lo</code> 计算归一化相对差值（工程中常称为<strong>对比度</strong>）：</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html" aria-current="page"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</a><span class="chapter-num-tag">CHAPTER 01 / 22</span></div><h1>从聊天机器人到自主智能体：什么是 Agent？</h1><p class="chapter-subtitle">Closing the Feedback Loop, ReAct, and Harness Engineering</p><p class="chapter-lead">从零门槛的数值函数边界缺陷切入，阐明开环对话与闭环系统的本质差异，系统拆解职责分离第一原则、ReAct 闭环、2026 年业界核心共识 Harness Engineering、五种经典工作流模式，并在 <code>stage-01</code> 实验台中亲手对比纯标准库与 OpenAI Responses SDK 最小闭环 Agent。</p><div class="chapter-meta-row"><span>预计阅读约 25 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>普通聊天模型（Chat LLM）只能一次性生成文本建议，既看不到代码报错，也无法调用外部验证工具，遇到隐藏边界缺陷或动态环境变化时高度依赖人工反复复制粘贴。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>自主智能体（Agent）由大模型策略层（Policy）与确定性执行层（Runtime / Harness）共同组成，每轮遵循“观察状态 → 推理规划 → 提议动作 → 安检执行 → 客观收据回写”。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>理解 Workflow 与 Agent 的选型边界，掌握职责分离原则与六类常见失效模式，并在本章内嵌的 <code>stage-01</code> 实验台中跑通首个闭环智能体。</span></div></div></section><div class="prose"><h2 id="1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够">1.1 一个零门槛的工程场景：为什么“一次性答对”往往不够？<a class="heading-anchor" href="#1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够" aria-label="本节链接">#</a></h2>
+<p>设想一个在软件工程、数据分析和实验信号处理中都非常常见的需求：编写一个 Python 函数，对两个非负读数 <code>hi</code> 与 <code>lo</code> 计算归一化相对差值（工程上常称为<strong>对比度</strong>）：</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo stretchy="false">(</mo><mi>h</mi><mi>i</mi><mo separator="true">,</mo><mi>l</mi><mi>o</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>h</mi><mi>i</mi><mo>−</mo><mi>l</mi><mi>o</mi></mrow><mrow><mi>h</mi><mi>i</mi><mo>+</mo><mi>l</mi><mi>o</mi></mrow></mfrac></mrow><annotation encoding="application/x-tex">V(hi, lo) = \frac{hi - lo}{hi + lo}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mopen">(</span><span class="mord mathnormal">hi</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1408em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></div>
-<p>这里的 <code>hi</code> 和 <code>lo</code> 可以是任意两组同量纲非负读数（例如某信号监测曲线的峰值与谷值，无需任何物理专业背景即可理解）。当我们向普通网页版聊天机器人（Chat LLM）提问时，它通常会在数秒内给出如下实现：</p>
+<p>这里的 <code>hi</code> 和 <code>lo</code> 可以是任意两组同量纲非负读数（例如信号监测曲线的峰值与谷值，完全无需物理背景即可理解）。当我们向普通网页版聊天机器人（Chat LLM）提问时，它往往几秒内就会给出如下代码：</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> normalized_contrast(hi: float, lo: float) -&gt; float:
     <span class="tok-kw">return</span> (hi - lo) / (hi + lo)</code></pre></div>
-<p>在常规输入（如 <code>hi = 10.0, lo = 2.0</code>）下，这段代码完全正确，返回 <code>0.6667</code>。然而一旦把它部署进无人值守的批处理脚本，三个隐蔽的边界问题就会在运行期暴露出来：</p>
+<p>在常规输入（如 <code>hi = 10.0, lo = 2.0</code>）下，它返回 <code>0.6667</code>，看似完美。但一旦放进无人值守的批处理或自动测控管线，三个隐蔽缺陷就会在运行期暴露出来：</p>
 <ol>
-<li><strong>零分母崩溃</strong>：当输入全为零 <code>(0.0, 0.0)</code> 时，分母 <code>hi + lo == 0</code>，函数直接抛出 <code>ZeroDivisionError</code> 中断整批任务。</li>
-<li><strong>静默越界错误</strong>：如果上游采集异常导致 <code>lo &gt; hi</code> 或出现负值（例如 <code>hi = 2.0, lo = 5.0</code>），函数不会报错，而是静默返回负数 <code>-0.4286</code>（甚至大于 <code>1.0</code> 的异常结果），污染后续统计报表。</li>
-<li><strong>缺少契约验证</strong>：没有随附单元测试，无法客观确认代码是否满足边界规范。</li>
+<li><strong>零分母崩溃</strong>：当输入全为零 <code>(0.0, 0.0)</code> 时，分母 <code>hi + lo == 0</code>，直接抛出 <code>ZeroDivisionError</code> 中断整批任务。</li>
+<li><strong>静默越界错误</strong>：若上游采集异常导致 <code>lo &gt; hi</code> 或出现负值（例如 <code>hi = 2.0, lo = 5.0</code>），函数不报错，而是静默返回 <code>-0.4286</code>（甚至大于 <code>1.0</code> 的异常结果），污染后续决策。</li>
+<li><strong>缺少契约验证</strong>：没有随附单元测试，无法客观证实代码是否满足全部边界规范。</li>
 </ol>
-<p>为什么网页版聊天模型没有自己发现这些问题？原因在于它运行在一个<strong>开环系统（Open-Loop System）</strong>中。在控制论里，开环系统指的是“控制器发出一次指令后，不接收来自环境的结果反馈，也不根据结果修正自身行动”。对于普通对话界面而言，模型吐出最后一段文本，互动就结束了——它看不到你的解释器输出，也无法执行测试验证自己的假设。</p>
-<p><strong>自主智能体（Autonomous Agent）</strong>的核心变化其实十分朴素：把同一个大模型放进一个带有<strong>确定性宿主程序</strong>的持续反馈回路里，为其连接受保护的工具（文件读写、测试运行器、检索库、API 接口等），并按照固定节拍循环推进：</p>
+<p>为什么网页版聊天模型没有自己发现这些问题？因为它运行在一个<strong>开环系统（Open-Loop System）</strong>中——控制器发出一次文本回答后，不接收外部环境的执行反馈，也无法根据反馈修正自身行动。</p>
+<p><strong>自主智能体（Autonomous Agent）</strong>的本质跃迁其实非常朴素：把同一个大模型嵌入一个由<strong>确定性宿主程序</strong>驱动的持续反馈闭环里（在学术文献中，最早将其清晰公式化为“交替思考与行动”的代表作是 Yao et al., ICLR 2023 的 <strong>ReAct</strong> 范式），为其连接受保护的工具（文件读写、测试运行器、检索库、仪器接口等），每轮按固定节拍循环推进：</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>观察状态 (Observe)</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>推理规划 (Think)</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>提议动作 (Propose)</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>安检执行 (Act)</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>客观收据回写 (Update)</mtext></mrow><annotation encoding="application/x-tex">\text{观察状态 (Observe)} \;\longrightarrow\; \text{推理规划 (Think)} \;\longrightarrow\; \text{提议动作 (Propose)} \;\longrightarrow\; \text{安检执行 (Act)} \;\longrightarrow\; \text{客观收据回写 (Update)}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">观察状态</span><span class="mord"> (Observe)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">推理规划</span><span class="mord"> (Think)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">提议动作</span><span class="mord"> (Propose)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">安检执行</span><span class="mord"> (Act)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord cjk_fallback">客观收据回写</span><span class="mord"> (Update)</span></span></span></span></span></span></div>
-<p>只要目标尚未通过<strong>外部客观验证器</strong>（例如单元测试套件、编译器或数据校验脚本）的验收，且预设预算（最大步数、Token 额度与墙钟截止时间）尚未耗尽，宿主程序就会将上一轮工具返回的真实报错或状态变化重新喂给模型，推动它修正方案并再次验证，直到产出经过实测确认的结果。</p>
+<p>只要目标尚未通过<strong>外部客观验证器</strong>（如单元测试套件、编译器或数据校验脚本）的验收，且预设预算（最大步数、Token 额度与<strong>墙钟截止时间</strong>——即真实挂钟流逝的最大允许秒数）尚未耗尽，宿主程序就会把上一轮工具返回的真实报错或状态变化重新送回模型，驱动它迭代修正并复测，直到产出经过实测确认的可靠结果。</p>
 <figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：开环对话模型与闭环自主智能体职责分离架构图"><img src="../assets/diagrams/01-open-vs-closed-loop.svg" alt="开环对话模型与闭环自主智能体职责分离架构图"></div><figcaption><span>开环对话模型与闭环自主智能体职责分离架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<p>在进入正式工程原理之前，可以先操作下面的概念模拟器，依次切换「开环 Chat LLM」与「闭环自主智能体」，直观对比两种模式在面对 <code>(0, 0)</code> 边界缺陷时的执行路径差异：</p>
+<p>操作下方交互模拟器，切换「开环 Chat LLM」与「闭环自主智能体」，直观对比面对 <code>(0, 0)</code> 边界缺陷时的执行路径差异：</p>
 <div class="lab-card" data-widget="loop-sim" data-reveal></div>
 <h3 id="术语速览-本节首次出现的核心概念">术语速览：本节首次出现的核心概念<a class="heading-anchor" href="#术语速览-本节首次出现的核心概念" aria-label="本节链接">#</a></h3>
-<p>为确保零基础读者后续阅读顺畅，先在此明确几个将在全书反复出现的基础术语（更深机制将在对应章节展开）：</p>
 <ul>
 <li><strong>Token（词元）</strong>：大模型处理文本的最小数字切片，大约对应半个英文单词或 1–2 个汉字（详见第 02 章）。</li>
-<li><strong>上下文（Context）</strong>：模型在单次调用中能够同时看到的全部文本序列，包括系统规则、工具定义、历史对话与最新工具输出（详见第 02、08 章）。</li>
-<li><strong>客观收据（Receipt）</strong>：由确定性外部工具（而非模型自我陈述）生成的结果记录，通常附带产物的内容哈希指纹，用于证实某版产物确实执行过某项检查（详见第 06 章）。</li>
-<li><strong>内容哈希（Hash，如 SHA-256）</strong>：一种确定性数学函数，能把任意长度的代码或文件映射为固定长度的“数字指纹”。内容只要改动一个字符，哈希值就会完全不同。</li>
-<li><strong>提示注入（Prompt Injection）</strong>：外部网页、文档或日志中夹带的恶意文本，试图伪装成系统指令诱导模型执行越权操作（详见第 07 章）。</li>
+<li><strong>上下文（Context）</strong>：模型在单次 API 调用中能同时看到的全部文本序列，包括系统规则、工具说明书、历史对话与最新工具输出（详见第 03、08 章）。</li>
+<li><strong>客观收据（Receipt）</strong>：由确定性外部工具（而非模型口头陈述）生成的结果记录，通常附带产物的内容哈希指纹，用来证实某版产物确实跑过某项检查（详见第 06 章）。</li>
+<li><strong>内容哈希（Hash，如 SHA-256）</strong>：一种确定性数学函数，能把任意长度的代码或文件映射成固定长度的“数字指纹”。内容只要改了一个空格，哈希值就会完全不同。</li>
+<li><strong>提示注入（Prompt Injection）</strong>：外部网页、论文或日志中夹带的恶意文本，试图伪装成系统指令诱导模型越权操作（详见第 07 章）。</li>
 </ul>
+<hr>
 <h2 id="1-2-贯穿全书的第一原则-职责分离与-harness-engineering">1.2 贯穿全书的第一原则：职责分离与 Harness Engineering<a class="heading-anchor" href="#1-2-贯穿全书的第一原则-职责分离与-harness-engineering" aria-label="本节链接">#</a></h2>
-<p>刚接触智能体开发时，最容易出现的直觉误区是：“如果模型不够稳妥，是不是把提示词（Prompt）写得更长、把模型换得更贵就足够了？” 在严肃的生产实践中，答案通常是否定的。现代工业界和研究团队构建可靠智能体时，普遍遵循同一条架构原则——<strong>职责分离（Separation of Concerns）</strong>：</p>
+<p>刚接触智能体开发时，最容易陷入的误区是：“如果 Agent 不够稳，是不是把 Prompt 写长一点、把模型换贵一点就行了？” 在严肃工程实践中，答案是否定的。构建高可靠自主智能体必须遵循同一条第一原则——<strong>职责分离（Separation of Concerns）</strong>：</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>自主智能体系统</mtext><mo>=</mo><munder><munder><mtext>LLM 策略层（Policy）</mtext><mo stretchy="true">⏟</mo></munder><mtext>概率性：理解意图、归纳报错、规划与提议动作</mtext></munder><mtext>  </mtext><mo>+</mo><mtext>  </mtext><munder><munder><mtext>确定性执行层（Runtime / Harness）</mtext><mo stretchy="true">⏟</mo></munder><mtext>确定性：状态机、参数校验、权限沙箱、预算与收据</mtext></munder></mrow><annotation encoding="application/x-tex">\text{自主智能体系统} = \underbrace{\text{LLM 策略层（Policy）}}_{\text{概率性：理解意图、归纳报错、规划与提议动作}} \;+\; \underbrace{\text{确定性执行层（Runtime / Harness）}}_{\text{确定性：状态机、参数校验、权限沙箱、预算与收据}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">自主智能体系统</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2152em;vertical-align:-1.5208em;"></span><span class="minner munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span style="top:-1.4792em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord cjk_fallback mtight">概率性：理解意图、归纳报错、规划与提议动作</span></span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="minner munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.6944em;"><span class="svg-align" style="top:-2.1576em;"><span class="pstrut" style="height:3em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
  35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
  0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
@@ -102,16 +103,16 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 -5-4-11-12-44.7-59.3-101.3-106.3-170-141s-145.3-54.3-229-60H0V214z"/></svg></span><span class="brace-right" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMaxYMin slice"><path d="M399994 0l6 6v35l-6 11c-56 104-135.3 181.3-238 232-57.3
  28.7-117 45-179 50H-300V214h399897c43.3-7 81-15 113-26 100.7-33 179.7-91 237
 -174 2.7-5 6-9 10-13 .7-1 7.3-1 20-1h17z"/></svg></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord text"><span class="mord cjk_fallback">确定性执行层（</span><span class="mord">Runtime / Harness</span><span class="mord cjk_fallback">）</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.898em;"><span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.5763em;"><span></span></span></span></span></span></span></span></span></span></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">将大模型视为“参谋长”，而非“总闸开关”</span></div><p>在现代操作系统中，应用程序不会直接操作磁盘扇区或电源控制器，中间必然隔着系统调用接口、内存保护单元与内核调度器。智能体架构同理：</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">生活类比：把大模型视为“项目策划师”，确定性代码视为“财务与质检闸口”</span></div><p>想象一家运转严密的公司：</p>
 <ul>
-<li><strong>大模型</strong>擅长处理模糊自然语言意图、跨多份文档关联线索、从晦涩报错中归纳可能根因，这些任务难以用传统 <code>if/else</code> 穷举；</li>
-<li><strong>确定性代码（Python / Go / Rust 等）</strong>擅长精确浮点运算、格式与范围校验、哈希比对、权限隔离、超时强杀与原子持久化，这些恰好是概率采样模型容易出现波动的环节。</li>
+<li><strong>项目策划师（大模型）</strong>极其擅长读懂模糊的客户需求、翻阅几十页混乱的故障报告归纳根因、提出巧妙的修复方案——这些模糊语义推理很难用传统 <code>if/else</code> 写死；</li>
+<li><strong>财务出纳与质检员（确定性 Python / Rust 代码）</strong>从不靠直觉猜测，而是严格核对单据数字、预算额度、签字权限、时间戳和检验报告单——这些精确规则校验恰好是概率采样模型容易波动的短板。</li>
 </ul>
-<p>当两类组件各司其职时，系统才同时具备<strong>语义灵活性</strong>与<strong>工程可复现性</strong>。</p>
+<p>让“策划师”只负责<strong>提议方案</strong>、让“财务质检闸口”负责<strong>验真、记账与实际放行</strong>，系统才能同时具备语义灵活性与工程可复现性。</p>
 </aside>
 <h3 id="2026-年的核心工程共识-harness-engineering">2026 年的核心工程共识：Harness Engineering<a class="heading-anchor" href="#2026-年的核心工程共识-harness-engineering" aria-label="本节链接">#</a></h3>
-<p>进入 2025–2026 年后，学术界与工程界形成了一项极为重要的共识：<strong>决定自主智能体真实可用性的，往往不只是底层模型权重本身，还有包裹在模型外围的 Harness（又称 Scaffolding，中文可理解为“缰绳”或“执行底座”）</strong>。在真实软件工程基准（如 SWE-bench、Terminal-Bench，详见第 15 章）上的大量对照实验表明，<strong>保持底层模型完全不变</strong>，仅优化工具接口设计、上下文排版、验证反馈与状态恢复机制（即 Harness Engineering），整题成功率就可能出现 10 至 25 个百分点的显著差异。</p>
-<p>一个成熟的 Harness 通常包含六类核心模块，恰好对应本教材后续各篇的核心主题：</p>
+<p>进入 2025–2026 年，学术界与工业界（如 SWE-bench、Terminal-Bench 以及 OpenAI Codex / Anthropic Claude Code 团队的公开工程复盘）达成了一项关键共识：<strong>决定智能体真实可用性的，绝不只是底层大模型权重本身，更是包裹在模型外围的 Harness（执行底座 / 脚手架）</strong>。在真实软件工程与终端任务榜单上，保持底层模型完全不变，仅改进工具接口、验证反馈、沙箱隔离与状态恢复机制（即 <strong>Harness Engineering</strong>），整题成功率就常常出现十余甚至二十余个百分点的显著差异。</p>
+<p>一个成熟的 Harness 包含六大核心模块，恰好构成全书的主干：</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -133,28 +134,27 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </tr>
 <tr>
 <td style="text-align:left"><strong>显式状态机与检查点</strong></td>
-<td style="text-align:left">把任务真相从聊天记录抽离为可持久化、哈希绑定的结构化状态</td>
+<td style="text-align:left">把任务真相从聊天记录抽离为可持久化、双哈希绑定的结构化状态</td>
 <td style="text-align:left">第 06 章</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>安全平面与沙箱隔离</strong></td>
-<td style="text-align:left">隔离不可信外部数据，限制代码执行与敏感文件访问的爆炸半径</td>
+<td style="text-align:left">隔离不可信外部数据，用 OS/容器沙箱限制代码执行与密钥访问范围</td>
 <td style="text-align:left">第 07 章</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>上下文编排与长程记忆</strong></td>
-<td style="text-align:left">控制多轮 Token 增长，保留已核实事实与失败教训，治理记忆血缘</td>
+<td style="text-align:left">治理多轮 Token 膨胀，保留已核实事实与失败教训，维护记忆血缘</td>
 <td style="text-align:left">第 08–10 章</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>异步调度、评测与可观测</strong></td>
-<td style="text-align:left">支持并发抢占与乱序防护，量化连续稳定性并追踪全链路延迟</td>
-<td style="text-align:left">第 13–15 章</td>
+<td style="text-align:left"><strong>规划探索、并发评测与开源剖析</strong></td>
+<td style="text-align:left">树搜索与空转熔断、异步乱序防护、<code>pass^k</code> 科学评测、RL 后训练与一线开源源码精读</td>
+<td style="text-align:left">第 11–17 章</td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="逐轮对照-同一项修复任务在-纯聊天记录-与-显式-harness-中的区别">逐轮对照：同一项修复任务在“纯聊天记录”与“显式 Harness”中的区别<a class="heading-anchor" href="#逐轮对照-同一项修复任务在-纯聊天记录-与-显式-harness-中的区别" aria-label="本节链接">#</a></h3>
-<p>下表展示了一段 4 轮真实调试过程，帮助你看清确定性执行层究竟在每一步守住了什么：</p>
+<h3 id="逐轮对照-显式-harness-究竟在每一步守住了什么">逐轮对照：显式 Harness 究竟在每一步守住了什么？<a class="heading-anchor" href="#逐轮对照-显式-harness-究竟在每一步守住了什么" aria-label="本节链接">#</a></h3>
 <div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
@@ -173,9 +173,9 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </tr>
 <tr>
 <td style="text-align:left"><strong>Round 2</strong></td>
-<td style="text-align:left"><code>v1</code> 已提交但待测</td>
+<td style="text-align:left"><code>v1</code> 已提交待测</td>
 <td style="text-align:left"><code>run_unit_tests()</code></td>
-<td style="text-align:left">在受限环境运行测试，捕获 <code>ZeroDivisionError</code>，写入绑定 <code>81a2</code> 的 <code>failed</code> 收据</td>
+<td style="text-align:left">在隔离环境运行测试，捕获 <code>ZeroDivisionError</code>，写入绑定 <code>81a2</code> 的 <code>failed</code> 收据</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Round 3</strong></td>
@@ -185,15 +185,14 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 </tr>
 <tr>
 <td style="text-align:left"><strong>Round 4</strong></td>
-<td style="text-align:left">看到 <code>v2</code> 待复测；执行测试通过后申请结束</td>
+<td style="text-align:left">看到 <code>v2</code> 待复测；过测后申请交付</td>
 <td style="text-align:left"><code>run_unit_tests()</code> → <code>finish_task()</code></td>
 <td style="text-align:left">校验收据绑定 <code>9f4c</code> 且结论为 <code>passed</code>，允许状态机迁移至 <code>DELIVERED</code></td>
 </tr>
 </tbody>
 </table></div>
-<p>如果第 3 轮模型刚改完代码就偷懒回复“已经修好，任务结束”，确定性执行层会检测到 <code>verify_status == &quot;unknown&quot;</code>，直接拒绝结束并把原因回写进下一轮对话。这种机制把“质量保证”从对模型的口头祈祷，变成了可验证的代码不变量。</p>
-<h3 id="用-28-行纯-python-看懂智能体闭环骨架">用 28 行纯 Python 看懂智能体闭环骨架<a class="heading-anchor" href="#用-28-行纯-python-看懂智能体闭环骨架" aria-label="本节链接">#</a></h3>
-<p>在翻阅任何复杂开源框架之前，先把下面这 28 行最简伪代码读透——世界上绝大多数生产级自主智能体，剥掉华丽外壳之后，心脏跳动的都是这同一个 <code>while</code> 循环：</p>
+<h3 id="用-28-行纯-python-看懂智能体闭环心脏">用 28 行纯 Python 看懂智能体闭环心脏<a class="heading-anchor" href="#用-28-行纯-python-看懂智能体闭环心脏" aria-label="本节链接">#</a></h3>
+<p>剥掉任何开源框架的外壳，世界上绝大多数自主智能体跳动的都是下面同一个 <code>while</code> 循环（借助第 00 章的字典、JSON 和函数知识，你现在可以逐行无障碍读懂）：</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> run_minimal_agent(task_goal: str, max_steps: int = <span class="tok-num">6</span>):
     <span class="tok-com"># 1. 显式状态对象（确定性代码掌管，模型只能读、无权伪造）</span>
     state = {<span class="tok-str">&quot;artifact_hash&quot;</span>: <span class="tok-kw">None</span>, <span class="tok-str">&quot;verify_status&quot;</span>: <span class="tok-str">&quot;unknown&quot;</span>, <span class="tok-str">&quot;steps&quot;</span>: <span class="tok-num">0</span>}
@@ -223,15 +222,16 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
             messages.append({<span class="tok-str">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>, <span class="tok-str">&quot;tool_call_id&quot;</span>: tc.call_id, <span class="tok-str">&quot;content&quot;</span>: receipt[<span class="tok-str">&quot;json&quot;</span>]})
 
     <span class="tok-kw">return</span> {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;ABORTED_BUDGET&quot;</span>, <span class="tok-str">&quot;state&quot;</span>: state}</code></pre></div>
-<p>请重点品味第 13 行与第 24 行：哪怕把底层大模型从百亿参数换成万亿参数，如果去掉这两行确定性守门代码，系统就立刻退化回“只能祈祷模型自觉诚实”的脆弱玩具；而加上这两行后，整个闭环立刻拥有了<strong>硬预算防死循环</strong>与<strong>防虚假完工</strong>两条铁律。</p>
+<hr>
 <h2 id="1-3-工作流-workflow-与自主智能体-agent-的选型边界">1.3 工作流（Workflow）与自主智能体（Agent）的选型边界<a class="heading-anchor" href="#1-3-工作流-workflow-与自主智能体-agent-的选型边界" aria-label="本节链接">#</a></h2>
-<p>在极具影响力的工程指南《<em>Building Effective Agents</em>》中，Anthropic 提出了一条被广泛验证的实践原则：<strong>如果更简单的确定性方案足以解决问题，就不要急于引入高自由度自主智能体</strong>。系统自主性每提高一档，通常都会带来更高的延迟、Token 成本、调试复杂度以及更难以预测的失败模式。</p>
-<p>在决定是否构建自主循环前，应当先熟悉五种<strong>可组合工作流（Workflow）模式</strong>。它们在绝大多数企业与科研研发场景中已经覆盖了超过七成的需求：</p>
+<p>Anthropic 在经典工程指南《<em>Building Effective Agents</em>》（2024 年 12 月）中确立了一条被业界反复验证的铁律：<strong>如果更简单的确定性工作流足以解决问题，就绝不要急于引入高自由度自主智能体</strong>。自主性每提高一档，都会伴随更高的延迟、Token 成本、调试复杂度与不可预测的失控面。</p>
+<p>在动手写 <code>while</code> 自主循环前，先看懂下方 Fig. 01b 所示的五种经典<strong>可组合工作流（Workflow）拓扑</strong>——在真实工程与科研自动化场景中，绝大多数需求只需组合这些可控模式即可高效解决：</p>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：Anthropic 五种经典工作流拓扑与自主智能体复杂度光谱图"><img src="../assets/diagrams/01b-workflow-patterns.svg" alt="Anthropic 五种经典工作流拓扑与自主智能体复杂度光谱图"></div><figcaption><span>Anthropic 五种经典工作流拓扑与自主智能体复杂度光谱图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
 <div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
 <th style="text-align:left">模式名称</th>
-<th style="text-align:left">控制流结构</th>
+<th style="text-align:left">控制流拓扑</th>
 <th style="text-align:left">主要优势</th>
 <th style="text-align:left">典型应用场景</th>
 </tr>
@@ -239,107 +239,107 @@ c100.7 8.3 195.3 44 280 108 55.3 42 101.7 93 139 153l9 14c2.7-4 5.7-8.7 9-14
 <tbody>
 <tr>
 <td style="text-align:left"><strong>1. 提示链（Prompt Chaining）</strong></td>
-<td style="text-align:left">固定流水线 <code>A → 确定性校验门 → B → C</code></td>
-<td style="text-align:left">每步职责单一，便于在环节之间插入脚本检验</td>
-<td style="text-align:left">文献摘要提取 → 结构化 JSON 抽取 → Schema 校验 → 入库</td>
+<td style="text-align:left">固定流水线 <code>A → 校验门 → B → C</code></td>
+<td style="text-align:left">每步职责单一，便于插入脚本验收</td>
+<td style="text-align:left">文献摘要抽取 → 结构化 JSON 校验 → 入库</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>2. 路由（Routing）</strong></td>
 <td style="text-align:left">前置分类器将请求分发给专精分支</td>
-<td style="text-align:left">各分支提示词精简、工具最小化、延迟与成本较低</td>
-<td style="text-align:left">区分“报错排查”“文档检索”“数据绘图”并转交对应流程</td>
+<td style="text-align:left">各分支提示词精简、工具最小化、延迟低</td>
+<td style="text-align:left">区分“报错排查”“文档检索”“仪器数据拟合”交由专精流程</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>3. 并行化（Parallelization）</strong></td>
-<td style="text-align:left"><strong>分段并行</strong>（拆子任务齐跑）或 <strong>投票并行</strong>（独立多视角复核）</td>
-<td style="text-align:left">降低总墙钟耗时或提供多视角核查</td>
-<td style="text-align:left">同时审计多份日志；并行检查代码安全性与风格规范</td>
+<td style="text-align:left">分段并行（齐跑子任务）或投票并行（多视角复核）</td>
+<td style="text-align:left">压缩总耗时或提供异构核查</td>
+<td style="text-align:left">同时扫描 10 份实验日志；并行审计代码安全性与规范</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>4. 编排器-工人（Orchestrator-Workers）</strong></td>
-<td style="text-align:left">中心模型动态拆解未知数量子任务并分派汇总</td>
-<td style="text-align:left">无需提前写死步骤数量，适应开放问题</td>
-<td style="text-align:left">针对未知线上故障同时调日志查询、检索与代码分析后汇总</td>
+<td style="text-align:left">中心模型动态拆解未知数量子任务并汇总</td>
+<td style="text-align:left">无需写死步数，适应开放故障</td>
+<td style="text-align:left">针对未知异常动态调用日志、文档与代码工具后汇总</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>5. 评估器-优化器（Evaluator-Optimizer）</strong></td>
-<td style="text-align:left">生成者产出 → 独立评估者按明确标准反馈 → 迭代修正</td>
-<td style="text-align:left">适合目标可量化、支持反复打磨的任务</td>
-<td style="text-align:left">生成数据分析代码 → 执行测试与残差检验 → 根据反馈修补</td>
+<td style="text-align:left">生成者产出 → 独立评估者按客观标准打分 → 迭代修正</td>
+<td style="text-align:left">适合目标可量化、允许反复打磨的任务</td>
+<td style="text-align:left">生成拟合脚本 → 跑单测与残差检验 → 根据反馈修补</td>
 </tr>
 </tbody>
 </table></div>
-<p>而<strong>自主智能体（Autonomous Agent）</strong>处于复杂度光谱的右侧：不仅具体要调用哪些工具、要执行多少步无法预先写死，而且每一步的观测结果都可能彻底改变下一步计划。</p>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">实用选型决策清单（附典型反例警示）</span></div><ol>
-<li><strong>步骤完全确定、无模糊语义判断</strong>：直接编写普通 Python 脚本（无需调用 LLM）。例如“每天凌晨 2 点把 CSV 按日期汇总发邮件”——强行套一个 Agent 只会把 0.1 秒、100% 稳定的任务变成 5 秒、偶尔算错的昂贵隐患。</li>
-<li><strong>流程固定、仅部分节点需理解文本或生成代码</strong>：优先采用 <strong>Prompt Chaining</strong> 或 <strong>Routing</strong>。例如“论文下载（固定脚本）→ 摘要与关键指标抽取（LLM + Schema 校验）→ 写入数据库（固定脚本）”。</li>
-<li><strong>子任务相互独立、关注端到端耗时</strong>：引入 <strong>Parallelization</strong> 并发执行。例如同时对 10 份实验日志做独立异常扫描，再由汇总节点合并报告。</li>
-<li><strong>问题开放且路径未知，但风险必须可控</strong>：采用<strong>“外层确定性 Workflow 护栏 + 内层有预算的 Agent 闭环”</strong>混合架构——例如把自主探索圈禁在只读排查阶段，产出修复补丁后必须经过固定测试门与人工确认才能发布。这也是 2026 年生产级科研与工程系统中最稳妥的范式。</li>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">实用选型清单（附典型反例警示）</span></div><ol>
+<li><strong>步骤完全确定、无模糊语义判断</strong>：直接写普通 Python 脚本！例如“每天凌晨把 CSV 按日期汇总发邮件”——硬套 Agent 只会把 0.1 秒、100% 稳定的脚本变成 5 秒、偶发算错的昂贵隐患。</li>
+<li><strong>流程固定、仅部分节点需理解非结构化文本</strong>：用 <strong>Prompt Chaining</strong> 或 <strong>Routing</strong>。</li>
+<li><strong>子任务相互独立、关注端到端耗时</strong>：用 <strong>Parallelization</strong> 异步并发。</li>
+<li><strong>问题开放且路径未知，但风险必须可控</strong>：采用<strong>“外层确定性 Workflow 护栏 + 内层有预算的 Agent 闭环”</strong>混合架构——把自主探索限制在只读诊断或数字孪生仿真阶段，真正写生产或动硬件前必须经过固定验收门与人工审批。</li>
 </ol>
 </aside>
+<hr>
 <h2 id="1-4-朴素智能体循环的六类典型失效模式">1.4 朴素智能体循环的六类典型失效模式<a class="heading-anchor" href="#1-4-朴素智能体循环的六类典型失效模式" aria-label="本节链接">#</a></h2>
-<p>许多开发者初次搭建智能体时，会写一个极其简单的 <code>while True</code> 对话循环。它在三步以内的演示中往往运行顺利，但进入真实复杂任务后，通常会暴露出以下六类典型故障。了解这些“常见失效面”，有助于理解后续每一章的工程动机：</p>
+<p>随意拼凑一个 <code>while True</code> 对话循环往往在前 3 步演示里看似顺畅，进入真实长任务后则会集中暴露以下六类故障——它们正是本书第 04–16 章的直接工程动机：</p>
 <ol>
-<li><strong>无限空转（Infinite Loop）</strong>：模型每次传入几乎相同的错误参数，收到报错后道歉并重复相似调用，直至耗尽预算（应对方案：第 04 章可自纠报错信息 + 第 12 章空转熔断器）。</li>
-<li><strong>虚假完工（Phantom Pass）</strong>：脚本未抛异常退出（<code>exit_code = 0</code>）或模型口头声称“应该没问题”，但真实业务指标并未达标（应对方案：第 06 章哈希绑定客观收据）。</li>
-<li><strong>上下文腐烂（Context Rot）</strong>：将每轮数千行原始日志无差别追加到对话列表中，导致关键安全约束被淹没在中间位置而遭遗忘（应对方案：第 02、08 章四层上下文排版与子智能体隔离）。</li>
-<li><strong>间接提示注入（Indirect Prompt Injection）</strong>：外部网页或文档中嵌入恶意指令，诱导拥有工具权限的模型泄露凭据或越权写入（应对方案：第 07 章控制/数据平面分离与容器沙箱）。</li>
-<li><strong>异步乱序覆写（Stale Overwrite）</strong>：多任务并发时，先发出却晚返回的过期结果覆盖了刚刚更新的新状态（应对方案：第 13 章按资源域隔离的 <code>epoch</code> 版本护栏）。</li>
-<li><strong>偶发演示假象（Fragile Demo）</strong>：单次演示运气较好通过，但连续运行十次失败数次，难以承担无人值守任务（应对方案：第 15 章 <code>pass^k</code> 连续可靠性指标与第 18 章域随机化压力测试）。</li>
+<li><strong>无限空转（Infinite Loop）</strong>：模型反复传入相似错误参数并道歉重试直至烧干预算（对策：第 04 章 ACI 自纠报错 + 第 12 章空转熔断器）。</li>
+<li><strong>虚假完工（Phantom Pass）</strong>：程序未抛异常退出或模型口头宣称“修好了”，实际业务指标并未达标（对策：第 06 章双哈希客观收据）。</li>
+<li><strong>上下文腐烂（Context Rot）</strong>：把每轮数千行原始日志无差别拼进聊天历史，关键规则在长文本中段被注意力稀释（对策：第 03、08 章四层上下文排版与子智能体隔离）。</li>
+<li><strong>间接提示注入（Indirect Prompt Injection）</strong>：外部网页或文档里夹带恶意文本诱导高权限模型越权外泄（对策：第 07 章控制/数据平面分离与沙箱）。</li>
+<li><strong>异步乱序覆写（Stale Overwrite）</strong>：多任务并发时，早发出却晚返回的过期结果覆写了最新状态（对策：第 13 章域隔离 <code>epoch</code> 版本护栏）。</li>
+<li><strong>偶发演示假象（Fragile Demo）</strong>：单次演示碰巧跑通，连续无人值守跑十次却失败数次（对策：第 15 章 <code>pass^k</code> 连续可靠性与第 19 章域随机化压测）。</li>
 </ol>
-<h2 id="1-5-本书结构与两条学习主线">1.5 本书结构与两条学习主线<a class="heading-anchor" href="#1-5-本书结构与两条学习主线" aria-label="本节链接">#</a></h2>
-<p>为了帮助没有量子光学背景、主要负责智能体架构与研发的读者建立扎实体系，本书刻意将<strong>通用自主智能体核心工程</strong>与<strong>垂直科研应用落地</strong>严格解耦：</p>
+<hr>
+<h2 id="1-5-本书结构-面向自主智能体与量子实验自动化的双主线">1.5 本书结构：面向自主智能体与量子实验自动化的双主线<a class="heading-anchor" href="#1-5-本书结构-面向自主智能体与量子实验自动化的双主线" aria-label="本节链接">#</a></h2>
+<p>本教材以<strong>通用自主智能体核心工程</strong>为绝对重心（占全书八成以上篇幅），同时专为“<strong>希望搭建量子光学实验自主智能体、但没有任何量子光学实验基础</strong>”的学习者铺平从软件工程到实验仪器闭环的衔接之路：</p>
 <ul>
-<li><strong>第一至第五篇（第 01–16 章，通用核心工程）</strong>：完全不预设任何物理或量子光学基础，全部采用通用软件工程、API 网关、文档检索与抽象测控任务作为主例，系统覆盖底层引擎、工具协议、状态机、安全沙箱、上下文与长程记忆、规划探索、异步多智能体、科学评测与强化学习后训练。</li>
-<li><strong>第六篇（第 17–20 章，科研实战专篇）</strong>：站在“面向零光学背景的智能体构建工程师”视角，将物理实验台抽象为受控软件接口、带噪传感器、数字孪生仿真器与硬实时安全互锁，展示如何把前 16 章全部通用架构落进一个真实自驱实验闭环系统，并在第 20 章提供全书术语速查、精选文献与 8 周进阶计划。</li>
+<li><strong>第一至第五篇（第 00–17 章，通用自主智能体核心与开源源码精读）</strong>：聚焦现代 Agent 架构、底层引擎、主流生态（OpenAI Responses/Agents SDK、Pydantic v2、httpx、FastMCP、LangGraph、OpenTelemetry + pytest）、上下文/RAG/记忆、异步多智能体、科学评测、强化学习后训练，并在 <strong>第 17 章</strong> 逐段解剖 6 个一线开源 Agent 项目（mini-SWE-agent、Codex CLI、OpenHands、LangGraph、smolagents、OpenAI Agents SDK）的真实源码。全程<strong>不要求任何物理或光学基础</strong>，仅在部分案例中自然引入“带行程限位的执行器”“带噪声的传感器读数”等通用软件接口模型。</li>
+<li><strong>第六篇（第 18–21 章，量子光学实验仪器操作与数据处理闭环实战）</strong>：严格站在<strong>零量子光学基础的软件与智能体工程师</strong>视角——不讲深奥量子光学物理推导，而是直接把实验台抽象为受控软件驱动（VISA/SCPI、Ophyd/Bluesky）、非理想信号仿真、硬件安全互锁与海量数据计算卸载管线，带你把前 17 章全部通用架构落进一个真实可运行的科研实验闭环系统中。</li>
 </ul>
-<p>更重要的是，本书配备了一套 <strong>12 阶纯 Python 标准库渐进式真实 Agent 代码工程（<code>labs/agent_builder/</code> + <code>labs/01..12*.py</code>）</strong>。每一阶段都在前一阶段内核之上叠加新架构模块，并原生支持连接任意 <strong>OpenAI-Compatible API（预设 DeepSeek，亦支持 OpenAI、OpenRouter、Ollama 本地模型）</strong>。</p>
-<h2 id="1-6-动手实战-内嵌实验台-stage-01-最小闭环-agent">1.6 动手实战：内嵌实验台 <code>stage-01</code>（最小闭环 Agent）<a class="heading-anchor" href="#1-6-动手实战-内嵌实验台-stage-01-最小闭环-agent" aria-label="本节链接">#</a></h2>
-<p>下面就是全书首个内嵌交互式实验台，它直接同步自磁盘源码 <a href="../labs/01_minimal_agent_loop.py">labs/01_minimal_agent_loop.py</a>（共享类型内核见 <a href="../labs/agent_builder/types.py">labs/agent_builder/types.py</a> 与客户端 <a href="../labs/agent_builder/llm_client.py">labs/agent_builder/llm_client.py</a>）。建议按以下三步操作：</p>
+<hr>
+<h2 id="1-6-动手实战-内嵌实验台-stage-01-手写最小闭环-vs-openai-responses-sdk">1.6 动手实战：内嵌实验台 <code>stage-01</code>（手写最小闭环 vs OpenAI Responses SDK）<a class="heading-anchor" href="#1-6-动手实战-内嵌实验台-stage-01-手写最小闭环-vs-openai-responses-sdk" aria-label="本节链接">#</a></h2>
+<p>下面的内嵌实验台同步自底层内核 <a href="../labs/01_minimal_agent_loop.py">labs/01_minimal_agent_loop.py</a>，并在「2. 真实主流生态 (SDK)」标签中完整对照了基于 2026 <strong>OpenAI Responses API + Pydantic v2</strong> 的生产实现 <a href="../labs_ecosystem/01_openai_responses_agent.py">labs_ecosystem/01_openai_responses_agent.py</a>。建议按三步体验：</p>
 <ol>
-<li>在「代码逐块解剖」标签页依次点击 01–04 步骤，对照左侧解析观察左侧高亮的 Python 行号，理解工具契约、隔离测试器、主循环验收门与“修改即重置 <code>unknown</code>”不变量；</li>
-<li>切换到「真实 API 运行台」：点击右上角「API」按钮填入你的 OpenAI-Compatible Key（或在终端执行 <code>python server.py</code> 并启用本地环境变量 <code>DEEPSEEK_API_KEY</code>），点击「调用真实 API 运行」，观察真实大模型如何多轮编写代码、读取报错、修复并拿到 <code>DELIVERED</code>；若暂未配置密钥，也可点击「运行离线回放验证」体验完整步骤 Trace；</li>
-<li>切换到「12 阶架构图谱」，查看本阶在完整自主智能体框架中所处的起点位置。</li>
+<li>在「1. 底层手写内核 (stdlib)」依次点击 STEP 01–04，结合代码高亮与下方语法导读吃透工具契约、隔离测试器、主循环验收门与“修改即重置 <code>unknown</code>”不变量；</li>
+<li>切换到「2. 真实主流生态 (SDK)」，对照观察官方 <code>openai.OpenAI</code> + <code>client.responses.create</code> + <code>Pydantic</code> 如何消除手写样板代码而保持完全一致的安全不变量；</li>
+<li>切换到「3. 真实 API 运行台」，点击「运行离线回放验证」，或在本地运行 <code>python server.py</code> 后填入 API Key 驱动真实大模型完成多轮编写 → 报错 → 修复 → <code>DELIVERED</code>。</li>
 </ol>
 <section class="workbench-card" data-workbench="stage-01" data-reveal></section>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">命令行本地运行提示</span></div><p>在项目根目录运行 <code>python server.py</code> 即可开启本地工作台（静态阅读 + 免跨域 API 代理 + 在浏览器直接执行本地 Python 实验）。你也可以直接在终端运行 <code>python labs/01_minimal_agent_loop.py --offline</code> 或 <code>--live</code> 体验完全一致的闭环逻辑。</p>
-</aside>
+<hr>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（边界推演）：在 <code>labs/01_minimal_agent_loop.py</code> 的状态流转设计中，假设某个工具在修改待测代码的同时，试图在同一个返回收据字典中同时标注 <code>mutated_artifact=True</code> 与 <code>verdict=&quot;passed&quot;</code>（“改完顺便宣布通过”）。按照职责分离原则，执行层应当如何处理这种混合收据？</span></summary><div class="exercise-body"><p>如果执行层优先处理变更分支（<code>if receipt.mutated_artifact:</code>），它会记录新 <code>artifact_hash</code> 并将 <code>verify_status</code> 强制重置为 <code>&quot;unknown&quot;</code>，而忽略同一事件中夹带的 <code>verdict=&quot;passed&quot;</code>（对应 <code>elif</code> 不会执行）。</p>
-<p>这背后体现了一条重要的架构不变量：<strong>“状态变更（Mutation）”与“独立验证（Verification）”应当拆分为两次原子事件</strong>，并绑定各自独立的工具权限与执行环境。若强行合并在单次工具调用里，先改后验的哈希边界就会模糊，一旦验证逻辑本身在同一步被修改，收据的可信度便难以保证。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（边界推演）：在 <code>labs/01_minimal_agent_loop.py</code> 中，如果某个自定义工具在修改代码的同时，在同一次返回的收据字典里同时写入 <code>mutated_artifact=True</code> 和 <code>verdict=&quot;passed&quot;</code>（“改完顺便自己宣布通过”），执行层应当如何处置？为什么？</span></summary><div class="exercise-body"><p>执行层应优先触发变更分支（<code>if receipt.mutated_artifact:</code>），写入新哈希并强制将 <code>verify_status</code> 重置为 <code>&quot;unknown&quot;</code>，而忽略同一事件中夹带的 <code>verdict=&quot;passed&quot;</code>。</p>
+<p>背后的架构不变量是：<strong>“状态变更（Mutation）”与“独立验证（Verification）”必须拆分为两次原子事件</strong>，并分属不同工具权限与执行环境。若允许合并，先改后验的哈希边界就会模糊，一旦修改动作本身破坏了测试逻辑，收据的客观性便荡然无存。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（隐蔽 Bug 诊断）：某团队为了减少工具调用次数，将闭环终止条件改为 <code>if state.steps_used &gt;= 3 and state.last_error == &quot;&quot;: return &quot;DELIVERED&quot;</code>（认为连续三步没有报错就代表任务已经完成）。请构造一个具体的反例路径证明其缺陷，并给出修复方案。</span></summary><div class="exercise-body"><p>一个只需 3 步只读操作就能触发虚假交付的反例：</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（隐蔽 Bug 诊断）：某团队为了省去几轮调用，把闭环终止条件改写成 <code>if state.steps_used &gt;= 3 and state.last_error == &quot;&quot;: return &quot;DELIVERED&quot;</code>（以为连续三步没报错就代表修好了）。请构造一个具体的 3 步反例路径证明该逻辑存在严重漏洞，并给出修复方案。</span></summary><div class="exercise-body"><p>只需 3 步纯只读操作即可触发“虚假完工”：</p>
 <ul>
-<li>第 1 步：<code>list_files()</code> → 执行成功，<code>last_error</code> 为空；</li>
-<li>第 2 步：<code>read_file(&quot;contrast.py&quot;)</code> → 执行成功，<code>last_error</code> 为空；</li>
-<li>第 3 步：<code>search_docs(&quot;normalized_contrast&quot;)</code> → 执行成功，<code>last_error</code> 为空。</li>
+<li>第 1 步：<code>list_files()</code> → 执行成功，<code>last_error == &quot;&quot;</code>；</li>
+<li>第 2 步：<code>read_file(&quot;contrast.py&quot;)</code> → 执行成功，<code>last_error == &quot;&quot;</code>；</li>
+<li>第 3 步：<code>search_docs(&quot;normalized_contrast&quot;)</code> → 执行成功，<code>last_error == &quot;&quot;</code>。</li>
 </ul>
-<p>此时模型尚未修改任何代码、也未执行任何测试，但因为 <code>steps_used == 3</code> 且 <code>last_error == &quot;&quot;</code>，宿主程序会直接返回 <code>DELIVERED</code>。根本原因在于把<strong>“未发生异常（Absence of Error）”</strong>误当作<strong>“目标已被证实达成（Presence of Proof）”</strong>。正确做法是显式维护三态验证标志（<code>unknown / failed / passed</code>），默认初值为 <code>unknown</code>，且仅接受绑定当前产物哈希的确定性验证器收据将其置为 <code>passed</code>。</p>
+<p>此时一行代码都没改、一次单测都没跑，宿主程序却直接返回 <code>DELIVERED</code>。根因在于混淆了<strong>“未发生异常（Absence of Error）”</strong>与<strong>“目标已被实测证实（Presence of Proof）”</strong>。正确做法是维护三态验证标志（<code>unknown / failed / passed</code>），初值为 <code>unknown</code>，且仅接受绑定当前产物哈希的确定性验证器收据将其置为 <code>passed</code>。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（架构权衡设计）：在为一个“自动排查线上 API 间歇超时”的研发助手选型时，有三种方案：① 纯静态规则脚本；② 授予所有读写与发布权限的单体高自由度 Agent；③ 外层确定性 Workflow（只读采集 → 诊断报告 → 人工审批门 → 受限修复）结合内层局部自主 Agent。请分析方案 ① 的典型失效场景，以及方案 ③ 相比方案 ② 的代价与收益。</span></summary><div class="exercise-body"><ol>
-<li><strong>方案 ① 的失效场景</strong>：当故障起因超出预设的 <code>if/else</code> 列表（例如上游限流规则变更叠加特定依赖库连接池泄漏）时，静态脚本无法主动组合跨系统日志线索进行假设检验，容易漏报或误执行重启策略。</li>
-<li><strong>方案 ③ 相比方案 ② 的代价</strong>：系统设计工作量更大（需要显式定义阶段状态流转与审批界面），且遇到罕见紧急故障时端到端自动修复延迟略高（需要经过审批确认门）。</li>
-<li><strong>换回的关键收益</strong>：高自由度探索被严格圈禁在无副作用的只读诊断阶段，既保留了应对未知故障的灵活排查能力，又将写操作误触发的爆炸半径压缩到可控范围，同时便于对诊断与修复两个阶段分别设置预算与耗时上限。</li>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（架构选型权衡）：假设你要为校园实验室搭建一个“自动整理每天的仪器采样日志、发现异常尖峰并生成调整建议”的助手。对比三种方案：① 纯固定 Python 规则脚本；② 赋予全部文件删除与仪器控制权限的高自由度单体 Agent；③ 外层确定性 Workflow（定时脚本采集 → 异常检测 → 只读诊断 Agent 生成建议 → 人工确认门 → 受限执行）。请分析方案 ① 的局限以及方案 ③ 相比方案 ② 的工程价值。</span></summary><div class="exercise-body"><ol>
+<li><strong>方案 ① 的局限</strong>：当异常形态超出预设阈值规则（例如不同日志格式混杂、需要综合多份历史实验记录归纳异常成因）时，纯静态 <code>if/else</code> 无法灵活做跨文档语义归因。</li>
+<li><strong>方案 ③ 相比方案 ② 的价值</strong>：虽然需要多写一点外层状态流转与审批确认逻辑，但它把大模型的自由探索严格圈禁在无副作用的“只读诊断与建议”环节；真正改配置或发控制指令前必须经过人工确认门与确定性范围校验，既保留了智能排障能力，又将误操作风险压到了可控下限。</li>
 </ol>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>闭环本质</strong>：普通聊天模型属于开环生成；自主智能体将模型嵌入“观察 → 推理 → 提议 → 安检执行 → 客观收据回写”的受控闭环。</li>
-<li><strong>职责分离与 Harness</strong>：大模型策略层负责模糊语义推理与动作提议；确定性执行层负责状态机、验证门、安全边界、预算熔断与收据绑定。</li>
-<li><strong>先简单后复杂</strong>：熟练运用 Prompt Chaining、Routing、Parallelization、Orchestrator-Workers 与 Evaluator-Optimizer 五种工作流模式，仅在路径不确定的子环节引入自主循环。</li>
-<li><strong>贯穿全书的实战工程</strong>：通过 <code>stage-01</code> 建立起最小闭环，后续章节将在同一套 <code>labs/agent_builder/</code> 内核上逐步叠加异步通信、安全网关、开放协议、记忆、并发与评测能力。</li>
+<li><strong>闭环本质</strong>：普通聊天模型属于开环生成；自主智能体沿 ReAct 思想将模型嵌入“观察 → 推理 → 提议 → 安检执行 → 客观收据回写”的受控闭环。</li>
+<li><strong>职责分离与 Harness</strong>：大模型策略层负责语义推理与动作提议；确定性执行层负责状态机、验证门、安全边界、预算熔断与收据绑定。</li>
+<li><strong>先简单后复杂</strong>：熟练运用 Anthropic 五种工作流模式，仅在路径不确定的子环节引入有预算的自主循环。</li>
+<li><strong>双轨实战</strong>：<code>stage-01</code> 同时提供零黑盒标准库内核与 2026 OpenAI Responses API + Pydantic 主流生态实现。</li>
 </ul>
 </aside>
-<p>延伸阅读：<a href="https://www.anthropic.com/research/building-effective-agents">Anthropic · Building Effective Agents</a>、<a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., 2022)</a>。</p>
-</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="01-what-is-agent" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a><a class="adj-link is-next" href="02-llm-engine-for-agent.html"><small>下一章 · 02 →</small><strong>大模型引擎速通：从 Token 采样、推理模型到上下文预算</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够">1.1 一个零门槛的工程场景：为什么“一次性答对”往往不够？</a><a class="toc-link is-h3" href="#术语速览-本节首次出现的核心概念">术语速览：本节首次出现的核心概念</a><a class="toc-link" href="#1-2-贯穿全书的第一原则-职责分离与-harness-engineering">1.2 贯穿全书的第一原则：职责分离与 Harness Engineering</a><a class="toc-link is-h3" href="#2026-年的核心工程共识-harness-engineering">2026 年的核心工程共识：Harness Engineering</a><a class="toc-link is-h3" href="#逐轮对照-同一项修复任务在-纯聊天记录-与-显式-harness-中的区别">逐轮对照：同一项修复任务在“纯聊天记录”与“显式 Harness”中的区别</a><a class="toc-link is-h3" href="#用-28-行纯-python-看懂智能体闭环骨架">用 28 行纯 Python 看懂智能体闭环骨架</a><a class="toc-link" href="#1-3-工作流-workflow-与自主智能体-agent-的选型边界">1.3 工作流（Workflow）与自主智能体（Agent）的选型边界</a><a class="toc-link" href="#1-4-朴素智能体循环的六类典型失效模式">1.4 朴素智能体循环的六类典型失效模式</a><a class="toc-link" href="#1-5-本书结构与两条学习主线">1.5 本书结构与两条学习主线</a><a class="toc-link" href="#1-6-动手实战-内嵌实验台-stage-01-最小闭环-agent">1.6 动手实战：内嵌实验台 stage-01（最小闭环 Agent）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+<p>延伸阅读：<a href="https://www.anthropic.com/research/building-effective-agents">Anthropic · Building Effective Agents (2024)</a>、<a href="https://arxiv.org/abs/2210.03629">ReAct: Synergizing Reasoning and Acting in Language Models (Yao et al., ICLR 2023)</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="01-what-is-agent" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="00-engineering-launchpad.html"><small>← 上一章 · 00</small><strong>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</strong></a><a class="adj-link is-next" href="02-llm-sampling-reasoning.html"><small>下一章 · 02 →</small><strong>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#1-1-一个零门槛的工程场景-为什么-一次性答对-往往不够">1.1 一个零门槛的工程场景：为什么“一次性答对”往往不够？</a><a class="toc-link is-h3" href="#术语速览-本节首次出现的核心概念">术语速览：本节首次出现的核心概念</a><a class="toc-link" href="#1-2-贯穿全书的第一原则-职责分离与-harness-engineering">1.2 贯穿全书的第一原则：职责分离与 Harness Engineering</a><a class="toc-link is-h3" href="#2026-年的核心工程共识-harness-engineering">2026 年的核心工程共识：Harness Engineering</a><a class="toc-link is-h3" href="#逐轮对照-显式-harness-究竟在每一步守住了什么">逐轮对照：显式 Harness 究竟在每一步守住了什么？</a><a class="toc-link is-h3" href="#用-28-行纯-python-看懂智能体闭环心脏">用 28 行纯 Python 看懂智能体闭环心脏</a><a class="toc-link" href="#1-3-工作流-workflow-与自主智能体-agent-的选型边界">1.3 工作流（Workflow）与自主智能体（Agent）的选型边界</a><a class="toc-link" href="#1-4-朴素智能体循环的六类典型失效模式">1.4 朴素智能体循环的六类典型失效模式</a><a class="toc-link" href="#1-5-本书结构-面向自主智能体与量子实验自动化的双主线">1.5 本书结构：面向自主智能体与量子实验自动化的双主线</a><a class="toc-link" href="#1-6-动手实战-内嵌实验台-stage-01-手写最小闭环-vs-openai-responses-sdk">1.6 动手实战：内嵌实验台 stage-01（手写最小闭环 vs OpenAI Responses SDK）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
     <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
     <div class="footer-links">
-      <a href="../index.html#curriculum">全部 20 章</a>
-      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+      <a href="../index.html#curriculum">全部 22 章</a>
+      <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="../chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/21-glossary-roadmap.html">术语与论文索引</a>
     </div>
   </div>
 </footer>

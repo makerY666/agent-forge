@@ -68,16 +68,26 @@ def _safe_eval_tests(source_code: str) -> Dict[str, Any]:
 
     allowed_nodes = (
         ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.If,
-        ast.Compare, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.USub, ast.Not,
-        ast.BinOp, ast.Add, ast.Sub, ast.Div, ast.Mult, ast.Name, ast.Load,
+        ast.Compare, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.USub, ast.UAdd, ast.Not,
+        ast.BinOp, ast.Add, ast.Sub, ast.Div, ast.Mult, ast.BitOr, ast.Name, ast.Load,
         ast.Constant, ast.Raise, ast.Call, ast.Expr, ast.Lt, ast.LtE, ast.Gt,
-        ast.GtE, ast.Eq, ast.NotEq, ast.Assign, ast.Store, ast.Attribute,
+        ast.GtE, ast.Eq, ast.NotEq, ast.Assign, ast.AnnAssign, ast.Store, ast.Attribute,
+        ast.JoinedStr, ast.FormattedValue, ast.IfExp, ast.Tuple,
     )
     for node in ast.walk(tree):
         if not isinstance(node, allowed_nodes):
             return {"passed": False, "error": "Blocked AST node: {}".format(type(node).__name__)}
 
-    safe_builtins = {"ValueError": ValueError, "float": float, "abs": abs}
+    safe_builtins = {
+        "ValueError": ValueError,
+        "TypeError": TypeError,
+        "float": float,
+        "int": int,
+        "abs": abs,
+        "min": min,
+        "max": max,
+        "isinstance": isinstance,
+    }
     ns = {}  # type: Dict[str, Any]
     try:
         exec(compile(tree, "<candidate>", "exec"), {"__builtins__": safe_builtins}, ns)

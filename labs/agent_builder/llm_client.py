@@ -40,6 +40,7 @@ class ChatResponse:
     cache_hit_tokens: int = 0
     latency_ms: float = 0.0
     model: str = ""
+    reasoning_content: str = ""
     raw_message: Dict[str, Any] = field(default_factory=dict)
 
     def to_assistant_message(self) -> Dict[str, Any]:
@@ -74,7 +75,7 @@ def detect_live_config() -> Tuple[Optional[str], str, str]:
     ).strip()
     if os.environ.get("OPENAI_API_KEY"):
         base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").strip()
-        model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip()
+        model = os.environ.get("OPENAI_MODEL", "gpt-6.2-sol").strip()
     else:
         base_url = os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_BASE_URL).strip()
         model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip()
@@ -82,7 +83,20 @@ def detect_live_config() -> Tuple[Optional[str], str, str]:
 
 
 class NonRetryableAPIError(RuntimeError):
-    """Raised on 400/401/403/404 where blind retries cannot help."""
+    """Raised on 400/401/403/404/422 where blind retries cannot help."""
+
+
+class RetryableAPIError(ConnectionError):
+    """Raised on 429/5xx transient failures, optionally carrying Retry-After seconds."""
+
+    def __init__(self, message: str, retry_after_s: Optional[float] = None) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+
+
+def _is_reasoning_model(model_name: str) -> bool:
+    low = (model_name or "").lower()
+    return low.startswith(("o1", "o3", "o4", "gpt-5", "gpt-6")) or "reasoner" in low or "thinking" in low
 
 
 def retry_with_full_jitter(
@@ -91,18 +105,22 @@ def retry_with_full_jitter(
     base_delay_s: float = 0.6,
     rng: Optional[random.Random] = None,
 ) -> Any:
-    """Retry transient failures with exponential backoff + Full Jitter to avoid thundering herds."""
+    """Retry transient failures honoring Retry-After or exponential backoff + Full Jitter."""
     local_rng = rng or random.Random()
     for attempt in range(max_retries):
         try:
             return fn()
         except NonRetryableAPIError:
             raise
-        except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+        except (RetryableAPIError, urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
             if attempt == max_retries - 1:
                 raise
-            cap = base_delay_s * (2 ** attempt)
-            delay = local_rng.uniform(0.0, cap)
+            retry_after = getattr(exc, "retry_after_s", None)
+            if retry_after is not None and retry_after > 0:
+                delay = min(15.0, float(retry_after))
+            else:
+                cap = base_delay_s * (2 ** attempt)
+                delay = local_rng.uniform(0.0, cap)
             time.sleep(delay)
     raise RuntimeError("unreachable retry state")
 
@@ -226,7 +244,18 @@ class OpenAICompatClient:
                 raise NonRetryableAPIError(
                     "HTTP {}（不可重试错误）：{}".format(exc.code, err_body)
                 ) from exc
-            raise ConnectionError("HTTP {}（可重试瞬时错误）：{}".format(exc.code, err_body)) from exc
+            retry_after_s = None  # type: Optional[float]
+            if exc.headers:
+                ra = exc.headers.get("Retry-After")
+                if ra:
+                    try:
+                        retry_after_s = float(ra)
+                    except ValueError:
+                        retry_after_s = None
+            raise RetryableAPIError(
+                "HTTP {}（可重试瞬时错误）：{}".format(exc.code, err_body),
+                retry_after_s=retry_after_s,
+            ) from exc
 
     def chat(
         self,
@@ -240,9 +269,12 @@ class OpenAICompatClient:
         body = {
             "model": self.model,
             "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
         }  # type: Dict[str, Any]
+        if _is_reasoning_model(self.model):
+            body["max_completion_tokens"] = max_tokens
+        else:
+            body["temperature"] = temperature
+            body["max_tokens"] = max_tokens
         if tools:
             body["tools"] = tools
             if tool_choice is not None:
@@ -279,6 +311,7 @@ class OpenAICompatClient:
             cache_hit_tokens=cache_hits,
             latency_ms=latency_ms,
             model=str(payload.get("model") or self.model),
+            reasoning_content=str(msg.get("reasoning_content") or ""),
             raw_message=msg,
         )
 
@@ -292,10 +325,13 @@ class OpenAICompatClient:
         body = {
             "model": self.model,
             "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
             "stream": True,
-        }
+        }  # type: Dict[str, Any]
+        if _is_reasoning_model(self.model):
+            body["max_completion_tokens"] = max_tokens
+        else:
+            body["temperature"] = temperature
+            body["max_tokens"] = max_tokens
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             self._endpoint(),

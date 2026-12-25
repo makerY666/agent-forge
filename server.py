@@ -16,6 +16,7 @@ import mimetypes
 import os
 import pathlib
 import sys
+import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
@@ -62,6 +63,9 @@ def _load_stage_module(stage_id: str) -> Any:
     return mod
 
 
+_ENV_LOCK = threading.Lock()
+
+
 def _run_stage_with_overrides(
     stage_id: str,
     mode: str,
@@ -72,24 +76,30 @@ def _run_stage_with_overrides(
 ) -> Dict[str, Any]:
     mod = _load_stage_module(stage_id)
     live = True if mode == "live" else False
-    backup = {}
     keys_to_patch = ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL")
-    for k in keys_to_patch:
-        backup[k] = os.environ.get(k)
-    try:
-        if live and api_key:
-            # Inject user-provided OpenAI-compatible credentials transiently for this call only
-            os.environ["OPENAI_API_KEY"] = api_key
-            os.environ["OPENAI_BASE_URL"] = (base_url or DEFAULT_BASE_URL).rstrip("/")
-            os.environ["OPENAI_MODEL"] = model or DEFAULT_MODEL
-        res = mod.run_demo(live=live, custom_prompt=(custom_prompt.strip() if custom_prompt else None))
-        return res.to_dict()
-    finally:
-        for k, v in backup.items():
-            if v is None:
-                os.environ.pop(k, None)
-            else:
-                os.environ[k] = v
+    with _ENV_LOCK:
+        backup = {k: os.environ.get(k) for k in keys_to_patch}
+        try:
+            if live:
+                if api_key:
+                    os.environ["OPENAI_API_KEY"] = api_key
+                    os.environ["OPENAI_BASE_URL"] = (base_url or DEFAULT_BASE_URL).rstrip("/")
+                    os.environ["OPENAI_MODEL"] = model or DEFAULT_MODEL
+                else:
+                    if base_url:
+                        os.environ["OPENAI_BASE_URL"] = base_url.rstrip("/")
+                        os.environ["DEEPSEEK_BASE_URL"] = base_url.rstrip("/")
+                    if model:
+                        os.environ["OPENAI_MODEL"] = model
+                        os.environ["DEEPSEEK_MODEL"] = model
+            res = mod.run_demo(live=live, custom_prompt=(custom_prompt.strip() if custom_prompt else None))
+            return res.to_dict()
+        finally:
+            for k, v in backup.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
 
 
 class WorkbenchHandler(BaseHTTPRequestHandler):
@@ -133,7 +143,10 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         except Exception:
             self.send_error(400)
             return
-        if not str(target).startswith(str(ROOT)) or not target.is_file():
+        root_str = str(ROOT.resolve())
+        target_str = str(target)
+        inside_root = (target_str == root_str) or target_str.startswith(root_str + os.sep)
+        if not inside_root or not target.is_file():
             self.send_error(404)
             return
 

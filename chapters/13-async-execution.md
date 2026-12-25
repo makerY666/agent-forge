@@ -49,11 +49,12 @@ lab: true
 大模型收到小票后，立刻在下一毫秒继续派发 `B`（2s）和 `C`（4s），同时进入异步事件监听状态。谁先做好（比如 2 秒后 `fut_B_02` 率先摇铃），宿主就立刻把结果推送给模型先做分析——既把总等待时间压到了极限，又极大缩短了发现早期异常的**首响应延迟**。
 :::
 
-:::example 定量推演：3 个异构任务（$G_1 = G_2 = G_3 = 1\text{ s}$）
+:::example 定量推演与 LPT 规律：3 个异构任务（$G_1 = G_2 = G_3 = 1\text{ s}$）
 设任务 A 耗时 $E_A = 6\text{ s}$、任务 B 耗时 $E_B = 2\text{ s}$、任务 C 耗时 $E_C = 4\text{ s}$：
 - **同步串行**：$(1+6)+(1+2)+(1+4) = 15\text{ s}$；
-- **整批并行**：$(1+1+1) + \max(6, 2, 4) = 9\text{ s}$；且任务 B 在第 5 秒就已发现异常，却被迫干等到第 9 秒才通知模型。
-- **Future 异步**：$\max(1+6,\; 2+2,\; 3+4) = 7\text{ s}$。不仅总耗时再压缩 2 秒，而且 B 一完成主智能体就能立即介入处理（**首响应延迟 First-Response Latency 显著优于整批并行**）。
+- **整批并行**：$(1+1+1) + \max(6, 2, 4) = 9\text{ s}$；虽然任务 B 在第 $3 + 2 = 5\text{ s}$ 时就已发现异常，却被迫干等到第 `9 s` 才通知模型。
+- **Future 异步（按 `A, B, C` 派发）**：$\max(1+6,\; 2+2,\; 3+4) = 7\text{ s}$。不仅总耗时再压 2 秒，且 B 在第 `4 s`（$1+1+2$）就率先回报，大幅降低**首响应延迟**。
+- **LPT 调度规律（Longest Processing Time First，最长处理时间优先）**：观察公式 $\max_i(\sum_{j=1}^i G_j + E_i)$ 可以发现，最慢的任务 $E_{\max}$ 越晚派发，前面累加的 $\sum G_j$ 就越长！把耗时最长的任务放在第 1 位先派发出去（按 `A(6s) → C(4s) → B(2s)` 降序），就能充分利用它的后台等待窗口重叠派发并消化短任务——例如若误按最短优先 `B(2s) → C(4s) → A(6s)`，总耗时立刻恶化到 $\max(1+2,\; 2+4,\; 3+6) = 9\text{ s}$！
 :::
 
 拖动下面时间线的三个耗时滑块并勾选「模拟迟到返回」，直观感受耗时差异与过期版本拦截效果：
@@ -100,6 +101,7 @@ $$\text{允许写入主状态} \;\iff\; \text{report.issued\_epoch} = \text{curr
 
 ```python
 # 核心骨架：优先级抢占 + 域隔离 epoch 拦截（完整版见 labs/11_async_multi_agent.py）
+# 注意：存入 asyncio.PriorityQueue 的事件对象必须可比较（如 @dataclass(order=True) 或存入 (priority, seq, ev) 元组），否则同优先级时会触发 TypeError！
 async def dispatch_events(pq: asyncio.PriorityQueue, epochs: dict) -> None:
     while not pq.empty():
         ev = await pq.get()                       # priority 最小者（P0）最先出队
@@ -114,12 +116,13 @@ async def dispatch_events(pq: asyncio.PriorityQueue, epochs: dict) -> None:
         handle_event(ev)
 ```
 
-### TTL 租约锁与“急停旁路”参考实现（防死锁骨架）
+### 互斥锁超时保护与“急停旁路”参考实现（防死锁与 TOCTOU 竞态）
 
-针对共享独占资源（例如单一写锁或共用可调光源），下面 30 行标准 Python 展示了如何用带 `timeout` 的 `asyncio.Lock` 结合单调时钟租约保护业务流，同时为 `P0` 急停留出**零排队物理旁路通道**：
+先记住两个并发排错术语：**死锁（Deadlock）**是任务互相等待或同一协程重复申请**不可重入锁**（`asyncio.Lock` 一旦被自己持有，同一任务再 `acquire()` 就会原地永久卡死自己）；**TOCTOU 竞态**是指“检查状态时还安全，等拿到锁真正干活时外部已经急停了”。针对共享独占资源，下面 35 行 Python 展示了如何用 Python 3.11+ `asyncio.timeout`、持锁后二次复检 `safe_halted` 与急停取消在途任务构建健壮守卫：
 
 ```python
 import asyncio, time
+from typing import Optional
 
 class LeaseResourceGuard:
     def __init__(self, resource_name: str, ttl_s: float = 5.0) -> None:
@@ -127,27 +130,39 @@ class LeaseResourceGuard:
         self.ttl_s = ttl_s
         self._lock = asyncio.Lock()
         self.safe_halted = False
-        self.holder = None
+        self.holder: Optional[str] = None
+        self._active_task: Optional[asyncio.Task] = None
 
     async def run_exclusive(self, owner: str, coro_fn):
-        """常规业务必须持锁并在 TTL 内完成，超时强制释放防止永久饿死同伴。"""
+        """常规业务在超时保护下持锁执行；持锁后必须二次复检 safe_halted 防止 TOCTOU 竞态。"""
         if self.safe_halted:
             return {"ok": False, "error": f"{self.resource_name} 已进入急停锁定态，拒绝常规动作。"}
-        await asyncio.wait_for(self._lock.acquire(), timeout=self.ttl_s)
-        t0 = time.monotonic()
-        self.holder = owner
-        try:
-            return await asyncio.wait_for(coro_fn(), timeout=self.ttl_s)
-        finally:
-            self.holder = None
-            self._lock.release()
-            _ = time.monotonic() - t0  # 单调时钟记录真实持锁耗时用于审计
+        async with asyncio.timeout(self.ttl_s):
+            async with self._lock:
+                # 关键：排队等锁期间可能已触发急停，拿到锁后必须立即复检！
+                if self.safe_halted:
+                    return {"ok": False, "error": f"{self.resource_name} 等锁期间已急停，中止执行。"}
+                t0 = time.monotonic()
+                self.holder = owner
+                self._active_task = asyncio.create_task(coro_fn())
+                try:
+                    return await self._active_task
+                finally:
+                    self._active_task = None
+                    self.holder = None
+                    _ = time.monotonic() - t0
 
     def emergency_stop_bypass(self, reason: str) -> dict:
-        """P0 急停严格旁路业务锁，毫秒级立即置位安全态，绝不等待当前持锁协程。"""
+        """P0 急停严格旁路业务锁：立即置位并取消在途协程。"""
         self.safe_halted = True
+        if self._active_task and not self._active_task.done():
+            self._active_task.cancel()
         return {"ok": True, "action": "EMERGENCY_HALT", "resource": self.resource_name, "reason": reason}
 ```
+
+:::warning 进程内 `asyncio.timeout` vs 真正的分布式/硬件 TTL 租约
+注意一条底层边界：如果 `coro_fn()` 内部直接调了一个**阻塞型 C 扩展或老式硬件驱动函数**且未放入独立子进程，Python 的 `asyncio` 无法强行打断内核态阻塞调用！因此在多进程或控制真实实验硬件时，真正的防死锁 TTL 租约必须由**外部协调者**（如 Redis/etcd 租约键，或仪器侧独立的硬件心跳看门狗 PLC——超时未收到心跳自动断电/关闸）来强制回收。
+:::
 
 ### 背压与窗口事件合并（Coalescing）参考实现
 当底层传感器以每秒 500–1,000 条的速率上报遥测时，慢回路每 1 秒只需要读取一份汇总摘要，避免队列积压引发内存增长：

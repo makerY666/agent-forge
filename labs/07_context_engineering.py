@@ -60,14 +60,19 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     t0 = time.perf_counter()
     steps = []  # type: List[Dict[str, Any]]
 
-    # 1. Simulate Pointer-over-Payload offloading of a 5,000-row dataset
-    raw_rows = ["{:.4f}".format(0.5 + (i % 7) * 0.001) for i in range(5000)]
+    # 1. Simulate Pointer-over-Payload offloading of a 5,000-row dataset (real computed stats!)
+    raw_nums = [0.5 + (i % 7) * 0.001 for i in range(5000)]
+    for spike_idx in (412, 1280, 2755, 4190):
+        raw_nums[spike_idx] = 2.5000  # 4 genuine sensor spikes
+    raw_rows = ["{:.4f}".format(v) for v in raw_nums]
     raw_payload = ",".join(raw_rows)
+    mean_val = round(sum(raw_nums) / float(len(raw_nums)), 3)
+    outliers_cnt = sum(1 for v in raw_nums if abs(v - 0.503) > 0.5)
     pointer_envelope = {
         "uri": "uri://runs/scan07.json",
         "sha256": sha256_short(raw_payload),
-        "rows": 5000,
-        "summary_stats": {"mean": 0.501, "outliers": 4},
+        "rows": len(raw_nums),
+        "summary_stats": {"mean": mean_val, "min": round(min(raw_nums), 4), "max": round(max(raw_nums), 4), "outliers": outliers_cnt},
         "raw_bytes_kept_off_context": len(raw_payload),
     }
     ratio = round(len(raw_payload) / float(len(json.dumps(pointer_envelope))), 1)

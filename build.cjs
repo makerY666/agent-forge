@@ -10,6 +10,7 @@ const ROOT = __dirname;
 const CHAPTERS_DIR = path.join(ROOT, 'chapters');
 const ASSETS_DIR = path.join(ROOT, 'assets');
 const LABS_DIR = path.join(ROOT, 'labs');
+const ECO_DIR = path.join(ROOT, 'labs_ecosystem');
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({
@@ -421,8 +422,26 @@ function buildWorkbenchBundle() {
   const enrichedStages = meta.stages.map((st) => {
     const srcPath = path.join(LABS_DIR, st.file);
     const code = fs.readFileSync(srcPath, 'utf8');
+    const lineCount = code.split(/\r?\n/).length;
+    for (const step of st.walkthrough || []) {
+      const [start, end] = step.lines || [0, 0];
+      if (start < 1 || end < start || end > lineCount) {
+        throw new Error(`Invalid walkthrough range [${start}, ${end}] in ${st.id} (${st.file} has ${lineCount} lines)`);
+      }
+    }
+    let ecosystem = null;
+    if (st.ecosystem && st.ecosystem.file) {
+      const ecoPath = path.join(ECO_DIR, st.ecosystem.file);
+      if (!fs.existsSync(ecoPath)) {
+        throw new Error(`Missing labs_ecosystem file for ${st.id}: ${st.ecosystem.file}`);
+      }
+      ecosystem = Object.assign({}, st.ecosystem, {
+        code: fs.readFileSync(ecoPath, 'utf8'),
+      });
+    }
     return Object.assign({}, st, {
       code,
+      ecosystem,
       offline_sample: offlineSamples[st.id] || null,
     });
   });
@@ -479,8 +498,9 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="${assetPrefix}index.html"${isHome ? ' aria-current="page"' : ''}>首页导读</a>
       <a class="seg-btn" href="${assetPrefix}index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/17-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>量子光学专篇</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/20-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与路线</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/17-open-source-agent-architectures.html"${activeNav === 'oss' ? ' aria-current="page"' : ''}>开源源码精读</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/18-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>量子实验专篇</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/21-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与路线</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -508,9 +528,10 @@ ${bodyHtml}
   <div class="footer-inner">
     <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
     <div class="footer-links">
-      <a href="${assetPrefix}index.html#curriculum">全部 20 章</a>
-      <a href="${assetPrefix}chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="${assetPrefix}chapters/20-glossary-roadmap.html">术语与论文索引</a>
+      <a href="${assetPrefix}index.html#curriculum">全部 22 章</a>
+      <a href="${assetPrefix}chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="${assetPrefix}chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="${assetPrefix}chapters/21-glossary-roadmap.html">术语与论文索引</a>
     </div>
   </div>
 </footer>
@@ -705,7 +726,8 @@ function build() {
       tocHtml +
       `</div>`;
 
-    const activeNav = Number(ch.number) >= 17 && Number(ch.number) <= 19 ? 'optics' : (Number(ch.number) === 20 ? 'glossary' : '');
+    const chNo = Number(ch.number);
+    const activeNav = chNo === 17 ? 'oss' : (chNo >= 18 && chNo <= 20 ? 'optics' : (chNo === 21 ? 'glossary' : ''));
     const pageHtml = pageShell({
       title: `${ch.number} ${ch.title}`,
       description: ch.introPlain,
@@ -743,12 +765,12 @@ function build() {
     .join('');
 
   const stageCards = [
-    { no: 'STAGE 01', name: '工程起跑', sub: '闭环思维 · 大模型与推理 · Python 异步', href: 'chapters/01-what-is-agent.html' },
-    { no: 'STAGE 02', name: '智能体骨架', sub: '工具网关 · MCP/A2A/Skills · 状态机 · 安全', href: 'chapters/04-tool-calling-aci.html' },
-    { no: 'STAGE 03', name: '上下文与记忆', sub: '预算编排 · 混合/Agentic RAG · 长程记忆', href: 'chapters/08-context-engineering.html' },
-    { no: 'STAGE 04', name: '探索与协作', sub: '规划搜索 · 异步总线 · 多智能体与 MAST', href: 'chapters/11-reasoning-planning.html' },
-    { no: 'STAGE 05', name: '评测与强化', sub: '12 大基准 · pass^k · DAPO/GSPO/ARPO', href: 'chapters/15-evaluation-observability.html' },
-    { no: 'STAGE 06', name: '量子光学应用', sub: 'SDL 抽象 · 数字孪生 · MZI 闭环实战', href: 'chapters/17-sdl-quantum-optics-landscape.html' },
+    { no: 'STAGE 01', name: '零障碍起跑', sub: 'uv/异步底座 · 闭环思维 · 采样推理与 KV Cache', href: 'chapters/00-engineering-launchpad.html' },
+    { no: 'STAGE 02', name: '智能体骨架', sub: '五道工具网关 · MCP/A2A/Skills · 状态机 · 安全沙箱', href: 'chapters/04-tool-calling-aci.html' },
+    { no: 'STAGE 03', name: '上下文与记忆', sub: '迟滞压缩 · 混合/Agentic RAG · 长程血缘治理', href: 'chapters/08-context-engineering.html' },
+    { no: 'STAGE 04', name: '探索与协作', sub: '规划搜索 · 自主探索 · 异步总线 · 多智能体 MAST', href: 'chapters/11-reasoning-planning.html' },
+    { no: 'STAGE 05', name: '评测强化与源码', sub: '12 大基准 · pass^k · DAPO/TIS · 六大开源源码精读', href: 'chapters/15-evaluation-observability.html' },
+    { no: 'STAGE 06', name: '量子实验闭环', sub: '零光学基础仪器抽象 · 数字孪生互锁 · MZI 实战', href: 'chapters/18-sdl-quantum-optics-landscape.html' },
   ].map((s) =>
     `<a class="stage-card" href="${s.href}"><small>${s.no}</small><strong>${s.name}</strong><span>${s.sub}</span></a>`
   ).join('');
@@ -784,9 +806,9 @@ function build() {
       <div class="eyebrow" style="--i:0">自主智能体从零到精通 · 2026 权威工程教材与实战平台</div>
       <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体</h1>
       <p class="hero-deck" lang="en" style="--i:2">From Zero to Autonomous Agents</p>
-      <p class="hero-intro" style="--i:3">面向软件与智能体研发工程师，系统拆解工具协议、显式状态机、上下文工程、长程记忆、异步协作、科学评测与后训练，并配套 12 阶可连接真实 OpenAI-Compatible API 的渐进式 Python 实战工程。</p>
+      <p class="hero-intro" style="--i:3">面向高潜大一学生与自主智能体构建者：以通用自主智能体为核心，贯穿 2026 主流生态（Responses API / Pydantic v2 / FastMCP / LangGraph / OpenAI Agents SDK / OTel）与六大开源项目源码精读，并面向零光学基础读者无缝衔接量子实验仪器操作与安全闭环。</p>
       <div class="hero-actions" style="--i:4">
-        <a class="glass-primary" href="chapters/01-what-is-agent.html">开始第 01 章 →</a>
+        <a class="glass-primary" href="chapters/00-engineering-launchpad.html">开始第 00 章 →</a>
         <a class="glass-btn" href="#curriculum">浏览全部 ${chapters.length} 章</a>
       </div>
       <div class="hero-note" style="--i:5">
@@ -799,9 +821,9 @@ function build() {
 
 <div class="home-wrap">
   <div class="stats-strip" data-reveal>
-    <div class="stat-card"><strong>${chapters.length}</strong><span>系统精讲章节（含 4 章科研应用专篇）</span></div>
+    <div class="stat-card"><strong>${chapters.length}</strong><span>系统精讲章节（含开源源码精读与科研专篇）</span></div>
     <div class="stat-card"><strong>${svgCount}</strong><span>矢量原理图（自动零重叠审计）</span></div>
-    <div class="stat-card"><strong>${stats.workbenches}</strong><span>内嵌真实 API 代码实验台</span></div>
+    <div class="stat-card"><strong>${stats.workbenches}</strong><span>双轨真实 API 实验台（内核 + 主流 SDK）</span></div>
     <div class="stat-card"><strong>${stats.exercises}</strong><span>定量推导、排错与架构练习</span></div>
   </div>
 
@@ -811,7 +833,7 @@ function build() {
       <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
       <span class="progress-count">0 / ${chapters.length} 章 (0%)</span>
     </div>
-    <a class="glass-btn" href="chapters/19-closed-loop-quantum-agent.html">直达 MZI 闭环实战 →</a>
+    <a class="glass-btn" href="chapters/20-closed-loop-quantum-agent.html">直达 MZI 闭环实战 →</a>
   </div>
 
   <section class="home-section" data-reveal>
@@ -837,27 +859,27 @@ function build() {
 
   <section class="labs-banner" data-reveal>
     <div>
-      <div class="eyebrow">PROGRESSIVE REAL-API AGENT LABS</div>
-      <h3>12 阶纯 Python 渐进式真实智能体工程</h3>
-      <p>无需安装任何第三方 Python 包，共享同一套 <code>labs/agent_builder/</code> 核心内核。启动本地 <code>server.py</code> 后，即可在各章正文中逐行解剖 Python 源码，并直接调用真实 <strong>OpenAI-Compatible API（预设 DeepSeek）</strong> 驱动工具网关、MCP/A2A、双哈希状态机、双模型防注入、Agentic RAG、ACE 记忆治理与 MZI 数字孪生闭环；无 Key 时也可运行 <code>--offline</code> 回放验证。</p>
-      <a class="glass-primary" href="chapters/20-glossary-roadmap.html">查看 8 周实战计划 →</a>
+      <div class="eyebrow">DUAL-TRACK REAL-API AGENT LABS</div>
+      <h3>12 阶双轨真实智能体工程（零依赖内核 + 主流 2026 SDK）</h3>
+      <p><strong>轨道 A（<code>labs/</code>）</strong> 纯 Python 标准库零依赖，透明拆解每一行协议、状态机、安全门与并发调度内核；<strong>轨道 B（<code>labs_ecosystem/</code>）</strong> 通过 <code>uv sync</code> 一键对接 2026 工业主流生态（<code>openai</code> Responses API、<code>pydantic</code> v2、<code>httpx</code>、<code>FastMCP</code>、<code>LangGraph</code>、<code>OpenAI Agents SDK</code>、<code>pytest</code> + <code>OpenTelemetry</code>），并在各章网页实验台并排对照。</p>
+      <a class="glass-primary" href="chapters/21-glossary-roadmap.html">查看 12 周双轨实战计划 →</a>
     </div>
     <div class="labs-cmd" aria-label="运行渐进式实验命令">
-      <span class="c-dim"># 启动本地交互工作台（静态书 + API 代理 + 执行真实 Python）</span><br>
-      <span class="c-hi">python server.py</span><br><br>
-      <span class="c-dim"># 命令行一键运行 12 阶离线回归 / 真实 API 端到端测试</span><br>
-      <span class="c-hi">python labs/run_all.py --offline</span><br>
-      <span class="c-hi">python labs/run_all.py --live</span><br><br>
+      <span class="c-dim"># 轨道 A：启动本地交互工作台（静态书 + API 代理 + 真实 Python）</span><br>
+      <span class="c-hi">python server.py</span><br>
+      <span class="c-hi">python labs/run_all.py --offline</span><br><br>
+      <span class="c-dim"># 轨道 B：安装 2026 真实主流生态依赖（Python 3.11+）</span><br>
+      <span class="c-hi">uv sync</span><br>
+      <span class="c-hi">uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py</span><br><br>
       <span class="c-dim"># 重新编译网页并执行全站自动化审计</span><br>
-      <span class="c-hi">npm run build</span><br>
-      <span class="c-hi">npm test</span>
+      <span class="c-hi">npm run build</span> &amp;&amp; <span class="c-hi">npm test</span>
     </div>
   </section>
 </div>`;
 
   const indexHtml = pageShell({
     title: '自主智能体从零到精通',
-    description: '自主智能体从零到精通 2026 权威工程教材，含 20 章精讲、20 张矢量图解、12 个概念模拟器、12 阶真实 OpenAI-Compatible API 渐进式实验台与 60 道思考练习。',
+    description: `自主智能体从零到精通 2026 权威工程教材，含 ${chapters.length} 章精讲、${svgCount} 张矢量图解、${stats.widgets} 个概念模拟器、${stats.workbenches} 阶双轨真实 API 实验台、六大开源源码精读与 ${stats.exercises} 道思考练习。`,
     assetPrefix: '',
     activeNav: 'home',
     bodyHtml: homeBody,

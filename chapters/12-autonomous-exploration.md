@@ -63,8 +63,15 @@ workbench: true
 | **探索不足（Exploration Error）** | 整条轨迹从未触及包含关键线索的状态或正确工具 | 排查超时故障时自始至终只看应用日志，从未查过网关限流配置 | 增加前置自由摸底、提高分叉点探索度、优化工具发现与检索召回 |
 | **利用失误（Exploitation Error）** | 关键线索明明**已出现在观察记录中**，但模型漏看、误读或算错 | 第 4 步工具已经返回 `ERR-429: Retry-After=30`，但模型没读清直接继续高频重试 | 治理 Context Rot、改善 ACI 工具输出可读性、升级推理强度或补充针对性训练 |
 
-### 4. *Explore More, Drift Less* / **CANOPY**（Pu et al., 2026, `arXiv:2609.01245`）：防止探索诱发目标漂移
-在超长任务中，新手工程师常想：“既然模型不爱探索，我干脆给它每访问一个新目录或新网页就发 `+0.05` 奖励吧。” 结果往往适得其反，诱发严重的**目标漂移（Goal Drift）**——智能体为了刷“好奇心小分”，热衷于在无关的支线角落翻箱倒柜，把真正的主线任务抛在脑后。例如在一个 25 步代码修补任务里，模型只需 6 步就能修好核心文件，却因为逛 18 个无关 `docs/` 子目录可以白赚 $18 \times 0.05 = +0.90$ 分而故意拖延收尾。*CANOPY*（Coverage-ANchored On-PolicY RL）研究表明，与其堆砌容易被钻空子的密集过程小奖励，不如在良好的覆盖率锚定引导下**保持干净的最终任务结果奖励（Outcome-Only RL）**，兼顾探索广度与目标收敛稳定性。
+:::tip 30 秒前瞻：读懂本节论文所需的 3 个强化学习（RL）直觉词汇（详见第 16 章）
+后文 4–6 节涉及的几篇 2026 前沿论文借助强化学习来训练智能体探索策略。第 16 章会完整推导其数学公式，这里只需先记住三个大白话含义即可顺畅通读：
+- **Rollout（采样轨迹）**：让智能体在环境里完整跑完一局试错所记录的“观察-动作”序列；
+- **Outcome-Only RL（仅终态奖励）**：只看整局最终成败打 0/1 分（干净防作弊），不给中间步骤乱发小分；
+- **策略分布漂移（Policy Drift）与信用分配（Credit Assignment）**：训练更新太猛导致新模型偏离采样旧分布太远而崩盘叫“策略漂移”；弄清楚长轨迹里究竟哪一步决策立了功或背了锅叫“信用分配”。
+:::
+
+### 4. *Explore More, Drift Less* / **CANOPY**（Pu et al., 2026, `arXiv:2609.01245`）：破解信号饥饿与策略漂移
+在长程任务中，仅依赖干净的终态结果奖励（Outcome-Only RL）常面临两难：一方面，任务太难时初始策略几乎次次全错，引发**信号饥饿（Signal Starvation）**；另一方面，为了提高吞吐采用过度离策略（Off-Policy）更新又会诱发**策略分布漂移（Policy Drift）**导致训练崩盘。*CANOPY*（Coverage-ANchored On-PolicY RL）研究表明，**不需要堆砌容易被钻空子的密集过程小奖励**——只需在同一任务上按覆盖率锚定**大胆扩展探索采样（Explore More）**直到挖出稀缺成功信号，同时在更新端严格保持 **KL 锚定的同策略更新（Drift Less）**并仅对动作 Token 算梯度，单纯的 Outcome-Only RL 就足以训出强大的长程交互智能体。
 
 ### 5. *ReflectPO*（Li & Cai, 2026, `arXiv:2610.30933`）：让反思本身学会提升后续胜率
 第 11 章的 Reflexion 依赖模型在推理期临场写反思——写得好不好全凭模型出厂直觉。**ReflectPO** 进一步将“反思质量”纳入强化学习闭环：假设模型在第 1 局失败后并行写出两条风格迥异的反思——反思 A 泛泛而谈“下次更仔细”，引导出的 4 条重试轨迹全部继续失败（`0/4`）；反思 B 精准定位“参数单位多带了 `%` 号，下一局先查 Schema”，引导出的 4 条重试轨迹有 `3/4` 成功翻盘。通过树状信用分配（Tree-Structured Credit Assignment），反思 B 获得强劲正优势而反思 A 受到抑制，从而直接把“会写有效工程复盘”内化进模型权重。
@@ -79,7 +86,7 @@ workbench: true
 | **Spark**（`2601.20209`） | 单局关键分叉采样 | 策略不确定度 / 动态分岔快照 | 避免重复前缀浪费 Rollout 算力 |
 | **Look Before You Leap**（`2605.16143`） | 任务执行前摸底阶段 | 无目标探索笔记 $K$ 与 ECC 覆盖率 | 防止陌生环境下的过早利用 |
 | **Exploration Errors**（`2604.13151`） | 失败轨迹事后诊断 | 无进展有向子图 $|V_{\text{np}}|, |E_{\text{np}}|, m(v)$ | 定量区分“探索不足”与“利用失误” |
-| **CANOPY**（`2609.01245`） | 长程策略强化学习 | 覆盖锚定 + 干净终态结果奖励 | 缓解密集塑形奖励诱发的目标漂移 |
+| **CANOPY**（`2609.01245`） | 长程策略强化学习 | 覆盖锚定扩展探索 + KL 锚定同策略更新 | 破解 Outcome-Only RL 的信号饥饿与策略漂移 |
 | **ReflectPO**（`2610.30933`） | 失败后反思优化 | 反思引导采样 + 树状信用分配 | 训练能真正翻盘的工程级复盘 |
 | **MAGE**（`2603.03680`） | 跨多局连续试错 | 元强化学习局间策略自适应 | 将试探与利用策略共同内化 |
 
@@ -108,20 +115,37 @@ from collections import Counter
 from typing import Any, Dict, Optional
 
 class DriftCircuitBreaker:
-    """基于实质状态哈希重复率与动作指纹的空转熔断器。"""
-    def __init__(self, warn_repeat: int = 2, trip_no_progress: int = 3) -> None:
+    """双模式空转熔断器：既抓情况 A（原地循环重访），也抓情况 B（盲目扩散却毫无目标进展）。"""
+    def __init__(self, warn_repeat: int = 2, trip_no_progress: int = 3, trip_goal_stall: int = 6) -> None:
         self.visits = Counter()
         self.actions = Counter()
         self.no_progress = 0
+        self.goal_stall = 0
+        self.last_goal_key: Optional[str] = None
         self.warn_repeat = warn_repeat
         self.trip_no_progress = trip_no_progress
+        self.trip_goal_stall = trip_goal_stall
 
-    def observe(self, tool: str, args: Dict[str, Any], substantive_state: Dict[str, Any]) -> Optional[str]:
+    def observe(
+        self, tool: str, args: Dict[str, Any], substantive_state: Dict[str, Any], goal_progress_key: Optional[str] = None
+    ) -> Optional[str]:
         # 关键不变量：substantive_state 绝不可混入步数计数器或当前时间戳。
         s_hash = hashlib.sha256(json.dumps(substantive_state, sort_keys=True).encode("utf-8")).hexdigest()[:10]
         a_key = tool + ":" + json.dumps(args, sort_keys=True)
         self.visits[s_hash] += 1
         self.actions[a_key] += 1
+
+        # 维度 1：抓情况 B（每步打开不同无关文件，s_hash 虽新但目标进度键 goal_progress_key 连续停滞）
+        if goal_progress_key is not None:
+            if goal_progress_key != self.last_goal_key:
+                self.last_goal_key = goal_progress_key
+                self.goal_stall = 0
+            else:
+                self.goal_stall += 1
+                if self.goal_stall >= self.trip_goal_stall:
+                    return "TRIP"
+
+        # 维度 2：抓情况 A（在同一几个状态间反复横跳）
         if self.visits[s_hash] == 1:
             self.no_progress = 0
             return None

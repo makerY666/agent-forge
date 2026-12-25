@@ -22,25 +22,50 @@ from agent_builder.types import StageResult
 
 def uct_select(nodes: List[Dict[str, Any]], c: float = 1.4) -> Dict[str, Any]:
     total_n = max(1, sum(nd["n"] for nd in nodes))
-    return max(nodes, key=lambda nd: (nd["wins"] / nd["n"]) + c * math.sqrt(math.log(total_n) / nd["n"]))
+
+    def _score(nd: Dict[str, Any]) -> float:
+        if nd["n"] == 0:
+            return float("inf")
+        return (nd["wins"] / nd["n"]) + c * math.sqrt(math.log(total_n) / nd["n"])
+
+    return max(nodes, key=_score)
 
 
 class DriftCircuitBreaker:
-    """Trips when substantive environment state stops changing across consecutive steps."""
+    """Trips on BOTH repeated state loops (Situation A) AND aimless wandering without goal progress (Situation B)."""
 
-    def __init__(self, warn_repeat: int = 2, trip_no_progress: int = 3) -> None:
+    def __init__(self, warn_repeat: int = 2, trip_no_progress: int = 3, trip_goal_stall: int = 6) -> None:
         self.visits = Counter()  # type: Counter
         self.actions = Counter()  # type: Counter
         self.no_progress = 0
+        self.goal_stall = 0
+        self.last_goal_key = None  # type: Optional[str]
         self.warn_repeat = warn_repeat
         self.trip_no_progress = trip_no_progress
+        self.trip_goal_stall = trip_goal_stall
 
-    def observe(self, tool: str, args: Dict[str, Any], substantive_state: Dict[str, Any]) -> Optional[str]:
+    def observe(
+        self,
+        tool: str,
+        args: Dict[str, Any],
+        substantive_state: Dict[str, Any],
+        goal_progress_key: Optional[str] = None,
+    ) -> Optional[str]:
         # Key invariant: never include step_id or wall-clock timestamp in substantive_state!
         s_hash = hashlib.sha256(json.dumps(substantive_state, sort_keys=True).encode("utf-8")).hexdigest()[:10]
         a_key = tool + ":" + json.dumps(args, sort_keys=True)
         self.visits[s_hash] += 1
         self.actions[a_key] += 1
+
+        if goal_progress_key is not None:
+            if goal_progress_key != self.last_goal_key:
+                self.last_goal_key = goal_progress_key
+                self.goal_stall = 0
+            else:
+                self.goal_stall += 1
+                if self.goal_stall >= self.trip_goal_stall:
+                    return "TRIP"
+
         if self.visits[s_hash] == 1:
             self.no_progress = 0
             return None

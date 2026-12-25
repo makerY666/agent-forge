@@ -90,8 +90,15 @@ class FourTierMemoryStore:
             self.semantic_db[entry.mem_id] = entry
         elif op == "UPDATE" and entry.mem_id in self.semantic_db:
             old = self.semantic_db[entry.mem_id]
-            old.superseded_by = entry.mem_id + "_v2"       # 标记旧版被替代，不直接覆盖丢失审计历史
-            self.semantic_db[old.superseded_by] = entry
+            ver = 2
+            while f"{entry.mem_id}_v{ver}" in self.semantic_db:
+                ver += 1
+            new_id = f"{entry.mem_id}_v{ver}"
+            old.superseded_by = new_id       # 标记旧版被替代，不直接覆盖丢失审计历史
+            entry.mem_id = new_id            # 保持对象 ID 与字典主键一致
+            self.semantic_db[new_id] = entry
+        elif op == "PRUNE" and entry.mem_id in self.semantic_db:
+            self.semantic_db[entry.mem_id].confidence = "retracted"  # 逻辑撤回退出热检索，保留审计记录
 
     def query_active(self, topic: str, scope: str = "prod") -> List[SemanticEntry]:
         return [
@@ -139,19 +146,29 @@ memory_store/
     └── skills/                 # 反复实测通过后晋升的 SKILL.md 与确定性脚本
 ```
 
-### 冲突消解策略：遇到相互矛盾的两条记录怎么判？
-当检索同时命中两条关于同一配置键（例如 `max_timeout_s`）的记录时，确定性合并规则应优先于模糊语义判断：
+### 冲突消解与对抗性“记忆投毒”写入门控（兑现第 07 章防线）
+当检索同时命中两条关于同一配置键的记录时，确定性合并规则优先于模糊语义判断；同时，为防止第 07 章提到的**对抗性间接提示注入把恶意指令持久写入长期记忆（Sleeper Trigger）**，写入语义库前必须过一道**写入门控（Memory Write Gate）**：只允许携带 `trusted_system` 或已过确定性工具收据哈希的观测写入 `verified` 记忆，来自外部脏网页的内容只能标注 `untrusted_external` 且禁止直接晋升为长期操作规范：
 
 ```python
+from datetime import datetime
+
+def _parse_iso_ts(ts: str) -> datetime:
+    # 将 ISO-8601 UTC 时间字符串（如 "2026-12-10T00:00:00Z"）转为可精确比较的 datetime
+    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
+
 def resolve_memory_conflict(candidates: list) -> dict:
-    # 1. 先剔除已被明确替代（superseded_by != None）或已撤回的条目
     active = [r for r in candidates if not r.get("superseded_by") and r.get("confidence") != "retracted"]
     if not active:
         return {"status": "no_active_memory"}
-    # 2. 按“已证实优先于假设 -> 有效起始时间较新优先 -> 历史正向计数高优先”排序
     rank = {"verified": 2, "needs_reverification": 1, "hypothesis": 0}
-    active.sort(key=lambda r: (rank.get(r["confidence"], 0), r["valid_from"], r.get("helpful_count", 0)), reverse=True)
+    active.sort(key=lambda r: (rank.get(r["confidence"], 0), _parse_iso_ts(r["valid_from"]), r.get("helpful_count", 0)), reverse=True)
     return active[0]
+
+def memory_write_gate(entry: dict) -> bool:
+    """防记忆投毒门控：不可信外部网页绝不允许写入 verified 长期规则或技能层。"""
+    if entry.get("provenance") == "untrusted_external" and entry.get("confidence") == "verified":
+        return False  # 必须经人工审批或独立工具复测后方可升级
+    return bool(entry.get("derived_from"))
 ```
 
 ### 编写高质量 `AGENTS.md` 的四条经验准则
@@ -160,8 +177,8 @@ def resolve_memory_conflict(candidates: list) -> dict:
 3. **定期随仓库演化清理**：当脚本路径变更时同步更新，防止过时规则误导新会话；
 4. **敏感信息零入库**：绝不把真实 API Key 或内部账号写进可被检索提交的记忆文件。
 
-### 4. *Always-On Agents*（Ding et al., 2026, `arXiv:2606.30306`）与 *AMA-Bench*（Zhao et al., 2026, `arXiv:2602.22769`）：血缘 DAG 与长程评估
-常驻智能体综述 *Always-On Agents* 系统梳理了记忆、任务账本、权限与治理四维框架；而 *AMA-Bench* 针对真实智能体应用设计了因果图与工具增强检索评估基准，强调长期记忆系统不仅要“存得下、找得到”，更要应对**状态更新覆盖、跨事件因果追踪与可审计撤回**。
+### 4. *Always-On Agents*（Ding et al., 2026, `arXiv:2606.30306`）、*AMA-Bench*（`arXiv:2602.22769`）与主流开源生态
+常驻智能体综述 *Always-On Agents* 系统梳理了持久状态的**六大治理维度（权威性 authority、作用域 scope、可变性 mutability、血缘 provenance、可恢复性 recoverability、可执行性 actionability）**与 AOEP-v0 评测协议；*AMA-Bench* 则以因果图与工具增强检索评估超长程记忆覆盖与溯源。在 2025–2026 工业开源生态中，你还会频繁见到 **Mem0**（轻量跨会话事实提取与检索层）与 **Zep / Graphiti**（时序知识图谱 Temporal KG，原生跟踪事实的 `valid_from` / `invalid_at` 双时间轴）——它们本质上都是上述四层治理思想的不同工程封装。
 
 ### 四大主流长程记忆架构选型对照（帮你的项目挑对方案）
 

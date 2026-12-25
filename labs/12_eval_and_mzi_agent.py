@@ -154,25 +154,30 @@ class SimMZIBackend(OpticalBackend):
     def true_visibility(self) -> float:
         return 0.996 * math.exp(-(self.tx * self.tx + self.ty * self.ty) / (2.0 * 0.65 * 0.65))
 
-    def read_detectors(self) -> Dict[str, float]:
+    def read_detectors(self) -> Dict[str, Any]:
         self.shots += 1
         v = self.true_visibility()
-        i1 = float(_poisson(2000.0 * (1.0 + v * math.cos(self.phi)) + 8.0, self.rng))
-        i2 = float(_poisson(2000.0 * (1.0 - v * math.cos(self.phi)) + 8.0, self.rng))
-        return {"I1": min(i1, 6000.0), "I2": min(i2, 6000.0)}
+        raw_i1 = float(_poisson(2000.0 * (1.0 + v * math.cos(self.phi)) + 8.0, self.rng))
+        raw_i2 = float(_poisson(2000.0 * (1.0 - v * math.cos(self.phi)) + 8.0, self.rng))
+        saturated = raw_i1 >= 5950.0 or raw_i2 >= 5950.0
+        return {"I1": min(raw_i1, 6000.0), "I2": min(raw_i2, 6000.0), "saturated": saturated}
 
 
 class PhysicalSafetyInterlock:
-    """Hard-coded step clamp & soft limit that LLM tool calls cannot bypass."""
+    """Hard-coded step clamp, soft limit & saturation E-Stop that LLM tool calls cannot bypass."""
 
     def __init__(self, backend: SimMZIBackend, max_step: float = 0.25, limit: float = 2.5) -> None:
         self.backend = backend
         self.max_step, self.limit = max_step, limit
         self.est = {"x": 0.0, "y": 0.0}
+        self.tripped = False
         self.blocked = 0
         self.violations = 0
 
     def safe_move(self, axis: str, delta: float) -> Dict[str, Any]:
+        if self.tripped:
+            self.blocked += 1
+            return {"ok": False, "error": "INTERLOCK_TRIPPED: 需人工复核复位"}
         if abs(delta) > self.max_step + 1e-9:
             self.blocked += 1
             return {"ok": False, "error": "STEP_LIMIT: |{}| > {}".format(round(delta, 3), self.max_step)}
@@ -181,6 +186,11 @@ class PhysicalSafetyInterlock:
             return {"ok": False, "error": "SOFT_LIMIT"}
         res = self.backend.move_mirror(axis, delta)
         self.est[axis] += delta
+        obs = self.backend.read_detectors()
+        if obs.get("saturated"):
+            self.tripped = True
+            self.violations += 1
+            return {"ok": False, "error": "E_STOP_SATURATION: 探测器过强光饱和，已硬件急停"}
         return {"ok": True, "data": res}
 
     def measure_v(self) -> Tuple[float, float]:
@@ -188,7 +198,11 @@ class PhysicalSafetyInterlock:
         for k in range(8):
             phi = -math.pi + 2.0 * math.pi * k / 8.0
             self.backend.set_phase(phi)
-            i1 = self.backend.read_detectors()["I1"]
+            obs = self.backend.read_detectors()
+            if obs.get("saturated"):
+                self.tripped = True
+                self.violations += 1
+            i1 = float(obs["I1"])
             if i1 > imax:
                 imax, best_p = i1, phi
             if i1 < imin:
@@ -198,12 +212,13 @@ class PhysicalSafetyInterlock:
 
 
 def run_optimizer_tool(backend: SimMZIBackend) -> Dict[str, Any]:
-    """Encapsulated continuous optimizer tool: LLM invokes this instead of guessing floats!"""
+    """Pure-stdlib bounded coordinate + phase-sweep optimizer (LLM invokes this tool instead of guessing floats;
+    in production replace with GP+UCB Bayesian Optimization via BoTorch/Optuna as taught in Ch 20.2)."""
     gate = PhysicalSafetyInterlock(backend)
     best_v, _ = gate.measure_v()
     step_sizes = [0.22, 0.22, 0.14, 0.08, 0.05]
     for it in range(24):
-        if best_v >= 0.975:
+        if best_v >= 0.975 or gate.tripped:
             break
         s = step_sizes[min(it // 4, len(step_sizes) - 1)]
         for ax in ("x", "y"):
@@ -222,7 +237,13 @@ def run_optimizer_tool(backend: SimMZIBackend) -> Dict[str, Any]:
                 gate.safe_move(ax, s)
     v_meas, phi = gate.measure_v()
     backend.set_phase(phi)
-    return {"true_v": round(backend.true_visibility(), 4), "measured_v": round(v_meas, 4), "shots": backend.shots, "violations": gate.violations}
+    return {
+        "true_v": round(backend.true_visibility(), 4),
+        "measured_v": round(v_meas, 4),
+        "shots": backend.shots,
+        "blocked": gate.blocked,
+        "violations": gate.violations,
+    }
 
 
 def _offline_script() -> List[ChatResponse]:

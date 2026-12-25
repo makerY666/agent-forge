@@ -1,0 +1,112 @@
+"""主流生态对照 S02：使用 httpx.AsyncClient + asyncio.TaskGroup + Full Jitter + 官方 AsyncOpenAI 流式客户端。
+
+安装与运行：
+    uv sync
+    uv run python labs_ecosystem/02_httpx_async_client.py
+
+对比 labs/02_async_resilient_client.py（纯标准库 urllib 阻塞请求）：
+- 真正非阻塞的 httpx.AsyncClient（HTTP/2 连接池、不冻结 asyncio 事件循环）
+- Python 3.11+ asyncio.TaskGroup 结构化并发 + asyncio.Semaphore + asyncio.timeout
+- 完整尊重 429 Retry-After 响应头 + Full Jitter 指数退避
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+import random
+from typing import Any
+
+import httpx
+from openai import AsyncOpenAI
+
+
+async def request_with_full_jitter(
+    client: httpx.AsyncClient,
+    url: str,
+    *,
+    max_retries: int = 3,
+    base_delay_s: float = 0.5,
+) -> httpx.Response:
+    """真正异步的 429/5xx 抗抖动重试：严格区分不可重试 4xx 与瞬时故障。"""
+    for attempt in range(max_retries):
+        try:
+            resp = await client.get(url)
+            if resp.status_code in (400, 401, 403, 404, 422):
+                resp.raise_for_status()
+            if resp.status_code in (429, 500, 502, 503, 504):
+                if attempt == max_retries - 1:
+                    resp.raise_for_status()
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after and retry_after.replace(".", "", 1).isdigit():
+                    delay = min(15.0, float(retry_after))
+                else:
+                    delay = random.uniform(0.0, base_delay_s * (2 ** attempt))
+                await asyncio.sleep(delay)
+                continue
+            return resp
+        except (httpx.TimeoutException, httpx.NetworkError):
+            if attempt == max_retries - 1:
+                raise
+            await asyncio.sleep(random.uniform(0.0, base_delay_s * (2 ** attempt)))
+    raise RuntimeError("unreachable")
+
+
+async def poll_instruments_concurrently(endpoints: list[tuple[str, float]]) -> list[dict[str, Any]]:
+    """使用 Semaphore + asyncio.timeout 并发轮询多台实验仪器网关，单节点故障不拖死整组。"""
+    sem = asyncio.Semaphore(2)
+    results: list[dict[str, Any]] = []
+
+    async def _probe_one(name: str, simulated_latency: float) -> None:
+        async with sem:
+            try:
+                async with asyncio.timeout(0.25):
+                    await asyncio.sleep(simulated_latency)
+                results.append({"instrument": name, "ok": True, "latency_s": simulated_latency})
+            except TimeoutError:
+                results.append({"instrument": name, "ok": False, "error": "timeout"})
+
+    async with asyncio.TaskGroup() as tg:
+        for name, lat in endpoints:
+            tg.create_task(_probe_one(name, lat))
+    return results
+
+
+async def stream_llm_with_usage() -> None:
+    """使用官方 AsyncOpenAI 异步流式读取，并启用 stream_options 获取精确 Token 与缓存命中统计。"""
+    api_key = os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        print("未检测到 API Key，跳过远端流式调用，仅运行本地并发隔离演练。")
+        return
+
+    base_url = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")
+    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
+    client = AsyncOpenAI(api_key=api_key, base_url=base_url)
+
+    stream = await client.chat.completions.create(
+        model=model,
+        messages=[{"role": "user", "content": "用一句话解释为什么异步事件循环里不能写 time.sleep()"}],
+        temperature=0.0,
+        stream=True,
+        stream_options={"include_usage": True},
+    )
+    async for chunk in stream:
+        if chunk.choices and chunk.choices[0].delta.content:
+            print(chunk.choices[0].delta.content, end="", flush=True)
+        if chunk.usage:
+            print(f"\n[usage] prompt={chunk.usage.prompt_tokens}, completion={chunk.usage.completion_tokens}")
+
+
+async def main() -> None:
+    res = await poll_instruments_concurrently([
+        ("power_meter_1", 0.05),
+        ("piezo_stage_a", 0.08),
+        ("stalled_camera", 0.45),  # 超时被独立熔断
+        ("shutter_ctrl", 0.04),
+    ])
+    print("并发仪器轮询结果：", res)
+    await stream_llm_with_usage()
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="聚焦智能体开发者真正负责的上线安检体系：如何用统一 OpticalBackend 抽象屏蔽“仿真 vs 真机”差异，六类现实仪器噪声与机械缺陷如何直接决定智能体的采样与容错策略，以及 LLM 绝对无法绕过的三层独立安全互锁实现。">
+<title>19 硬件抽象层、数字孪生仿真与物理安全互锁 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html" aria-current="page">量子实验专篇</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html" aria-current="page"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 科研闭环实战：量子光学实验自主智能体</a><span class="chapter-num-tag">CHAPTER 19 / 22</span></div><h1>硬件抽象层、数字孪生仿真与物理安全互锁</h1><p class="chapter-subtitle">Dual-Backend HAL, Noise Modeling for Agent Engineers, Domain Randomization, and Interlocks</p><p class="chapter-lead">聚焦智能体开发者真正负责的上线安检体系：如何用统一 <code>OpticalBackend</code> 抽象屏蔽“仿真 vs 真机”差异，六类现实仪器噪声与机械缺陷如何直接决定智能体的采样与容错策略，以及 LLM 绝对无法绕过的三层独立安全互锁实现。</p><div class="chapter-meta-row"><span>预计阅读约 28 分钟</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>未经仿真压测就把智能体接上昂贵仪器，一次参数幻觉就可能撞限位或致盲探测器；但如果只在无噪声理想公式里调试，接上真实设备后又会被随机涨落、齿轮死区和室温漂移彻底打乱节奏。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>通过依赖注入抽象统一的 <code>OpticalBackend</code> 双后端（<code>SimBackend</code> vs <code>RealBackend</code>），在软件数字孪生里注入 6 类真实仪器缺陷与域随机化，并严守 <code>SIL → Dry-Run → HIL → Live Lab</code> 四阶梯上线流程。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能准确说出 6 类仪器非理想现象各自对应的智能体工程策略，写出安全分步的单向逼近消回差算法，以及严格区分“拦截次数”与“实测饱和违规”的独立安全互锁代理。</span></div></div></section><div class="prose"><h2 id="19-1-为什么接入真机前必须先建数字孪生">19.1 为什么接入真机前必须先建数字孪生？<a class="heading-anchor" href="#19-1-为什么接入真机前必须先建数字孪生" aria-label="本节链接">#</a></h2>
+<p>纯软件智能体写错代码通常可以一键回滚（<code>git reset</code>）；然而一旦接入真实实验仪器，一次越界指令就可能造成昂贵的物理损失——强光直射几毫秒足以致盲甚至损坏单光子探测器，超大幅度步进会导致光路彻底失准乃至撞坏电机限位。</p>
+<p>因此，在智能体与真实硬件之间搭建<strong>高保真数字孪生（Digital Twin，即带真实噪声、死区和延迟的软件模拟器）</strong>同时承担三项不可替代的职责：</p>
+<ol>
+<li><strong>安全气囊（SIL 预演）</strong>：在零物理损耗前提下，把恶意输入、参数越界、网络超时全跑一遍；</li>
+<li><strong>可复现回归考场</strong>：固定随机种子，用第 15 章的 <code>pass^k</code> 与 Paired Bootstrap 科学对比智能体版本优劣；</li>
+<li><strong>并行练兵场</strong>：为第 16 章的强化学习或多策略搜索提供低成本高吞吐环境。</li>
+</ol>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：双后端 HAL、实验仿真数字孪生与物理安全互锁架构图"><img src="../assets/diagrams/18-hal-interlock-architecture.svg" alt="双后端 HAL、实验仿真数字孪生与物理安全互锁架构图"></div><figcaption><span>双后端 HAL、实验仿真数字孪生与物理安全互锁架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<h2 id="19-2-六类仪器非理想现象及-智能体侧-工程对策">19.2 六类仪器非理想现象及“智能体侧”工程对策<a class="heading-anchor" href="#19-2-六类仪器非理想现象及-智能体侧-工程对策" aria-label="本节链接">#</a></h2>
+<p>无需学习复杂光学推导，任何做过实验或用过传感器的同学，只要用日常直觉就能理解物理仪器普遍存在的 <strong>6 类非理想干扰</strong>。下图中左侧直接画出每一类干扰的真实信号/曲线形态，右侧一一映射到你在智能体代码中必须落地的工程对策：</p>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：六类物理非理想干扰与对应智能体软件工程防御策略映射图"><img src="../assets/diagrams/18b-noise-backlash-visual.svg" alt="六类物理非理想干扰与对应智能体软件工程防御策略映射图"></div><figcaption><span>六类物理非理想干扰与对应智能体软件工程防御策略映射图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零基础补习站：用“接雨滴”一分钟看懂泊松散粒噪声与 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>SNR</mtext><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\text{SNR}=\sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">SNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span></span></div><p>很多同学看到“泊松分布 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\sigma = \sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span>”会发怵。其实画面非常简单：极微弱的光不是连续水流，而像天空里<strong>一颗颗独立随机落进量筒的雨滴（光子）</strong>。就算天气完全稳定、平均每秒落进量筒 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 颗雨滴，你这一秒实际数到的颗数也会在 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>±</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">N \pm \sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">±</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span> 附近随机起伏：</p>
+<ul>
+<li>平均只接 <code>100</code> 颗光子时，随机起伏就有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>100</mn></msqrt><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\sqrt{100} = 10</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1328em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">100</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span> 颗（相对误差高达 <code>10%</code>）；</li>
+<li>把采样时间拉长 100 倍、平均接 <code>10,000</code> 颗光子时，起伏是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>10000</mn></msqrt><mo>=</mo><mn>100</mn></mrow><annotation encoding="application/x-tex">\sqrt{10000} = 100</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1328em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">10000</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">100</span></span></span></span> 颗，但占总数的相对误差骤降到 <strong><code>1%</code></strong>。
+“有用信号 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 除以随机噪声幅度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span>”就是<strong>信噪比（SNR）</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>SNR</mtext><mo>=</mo><mi>N</mi><mi mathvariant="normal">/</mi><msqrt><mi>N</mi></msqrt><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\text{SNR} = N/\sqrt{N} = \sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">SNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1767em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord">/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span>。因此工具里必须暴露采样时长 <code>integration_ms</code>（单位毫秒），让智能体先用短时间粗扫找大概方向，再用长时间精测压低噪声。</li>
+</ul>
+</aside>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">仪器非理想现象（含单位速释）</th>
+<th style="text-align:left">简化数学刻画</th>
+<th style="text-align:left">忽略它时智能体会怎么翻车？</th>
+<th style="text-align:left">智能体软件工程对策</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 泊松散粒噪声（Shot Noise）</strong></td>
+<td style="text-align:left">计数标准差 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\sigma = \sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span>，信噪比 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>SNR</mtext><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\text{SNR} = \sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">SNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span></td>
+<td style="text-align:left">把随机涨落误当成“调好了/调差了”，优化器原地瞎转</td>
+<td style="text-align:left">工具暴露 <code>integration_ms</code>：粗扫短积分提速，精调拉长积分提 SNR</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 暗计数与背景杂光</strong>（单位 <code>cps</code>：每秒计数值）</td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>obs</mtext></msub><mo>=</mo><msub><mi>N</mi><mtext>signal</mtext></msub><mo>+</mo><msub><mi>N</mi><mtext>dark</mtext></msub></mrow><annotation encoding="application/x-tex">N_{\text{obs}} = N_{\text{signal}} + N_{\text{dark}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">obs</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">signal</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dark</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></td>
+<td style="text-align:left">实测指标永远达不到理想 <code>1.000</code>，智能体死等 <code>V &gt;= 0.999</code> 烧光预算</td>
+<td style="text-align:left">启动先关光源测暗噪声基线并扣除；终止阈值须低于物理可达上限</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 温漂与缓慢漂移</strong></td>
+<td style="text-align:left">参数随时间随机游走 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo stretchy="false">(</mo><mi>t</mi><mo>+</mo><mi mathvariant="normal">Δ</mi><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mi>θ</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>+</mo><mi mathvariant="script">N</mi><mo stretchy="false">(</mo><mn>0</mn><mo separator="true">,</mo><msubsup><mi>σ</mi><mi>d</mi><mn>2</mn></msubsup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\theta(t+\Delta t)=\theta(t)+\mathcal{N}(0,\sigma_d^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">Δ</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0972em;vertical-align:-0.2831em;"></span><span class="mord mathcal" style="margin-right:0.1474em;">N</span><span class="mopen">(</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4169em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2831em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">以为“调好一次就一劳永逸”，空调一开指标滑坡却不知重锁</td>
+<td style="text-align:left">后台异步心跳监控指标，跌破门槛自动触发慢回路重锁任务</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 机械回差（Backlash）死区</strong>（<code>mrad</code>：毫弧度，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><msup><mn>0.057</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">\approx 0.057^\circ</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">0.05</span><span class="mord"><span class="mord">7</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>）</td>
+<td style="text-align:left">换向先吞掉空程 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi></mrow><annotation encoding="application/x-tex">b</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">Δ</mi><msub><mi>x</mi><mtext>eff</mtext></msub><mo>=</mo><mi mathvariant="normal">Δ</mi><mi>x</mi><mo>−</mo><mtext>dir</mtext><mo>⋅</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi mathvariant="normal">∣</mi><mi mathvariant="normal">Δ</mi><mi>x</mi><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mi>b</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\Delta x_{\text{eff}} = \Delta x - \text{dir}\cdot\min(|\Delta x|, b)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">Δ</span><span class="mord"><span class="mord mathnormal">x</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">eff</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord">Δ</span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord text"><span class="mord">dir</span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord">∣Δ</span><span class="mord mathnormal">x</span><span class="mord">∣</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">b</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">优化器正负交替微调时齿轮打滑，设备几乎寸步未动</td>
+<td style="text-align:left">驱动层封装<strong>单向逼近</strong>：反向定位前先多退过死区，再沿固定方向推进</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>5. 探测器饱和与死时间</strong></td>
+<td style="text-align:left">强光计数被削成平顶 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>C</mi><mtext>sat</mtext></msub></mrow><annotation encoding="application/x-tex">C_{\text{sat}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">sat</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，或 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>R</mi><mtext>meas</mtext></msub><mo>=</mo><mfrac><msub><mi>R</mi><mtext>true</mtext></msub><mrow><mn>1</mn><mo>+</mo><msub><mi>R</mi><mtext>true</mtext></msub><msub><mi>τ</mi><mi>d</mi></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">R_{\text{meas}}=\frac{R_{\text{true}}}{1+R_{\text{true}}\tau_d}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">meas</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.3393em;vertical-align:-0.4509em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8884em;"><span style="top:-2.655em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mbin mtight">+</span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2963em;"><span style="top:-2.357em;margin-left:-0.0077em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">true</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3448em;"><span style="top:-2.3488em;margin-left:-0.1132em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1512em;"><span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.4101em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2963em;"><span style="top:-2.357em;margin-left:-0.0077em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">true</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.4509em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></td>
+<td style="text-align:left">误把饱和平顶当成“稳定的高信号平台”而不触发保护</td>
+<td style="text-align:left">工具返回值显式带 <code>saturated: true</code>，快回路立刻关闸并禁止继续加功率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>6. 通信延迟抖动与丢包</strong></td>
+<td style="text-align:left">随机 RTT 抖动、超时、乱序回包</td>
+<td style="text-align:left">触发重复发指令或拿旧位置读数误导新决策</td>
+<td style="text-align:left">复用第 00、04、13 章的 Full Jitter 重试、幂等 <code>call_id</code> 与域隔离 <code>epoch</code></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="缩小虚实鸿沟的王牌-domain-randomization-域随机化">缩小虚实鸿沟的王牌：Domain Randomization（域随机化）<a class="heading-anchor" href="#缩小虚实鸿沟的王牌-domain-randomization-域随机化" aria-label="本节链接">#</a></h3>
+<p>如果数字孪生每次测试都使用同一组固定噪声和回差常数，评测容易挑出只适配这组常数的“脆弱策略”。<strong>域随机化（Tobin et al., 2017, <code>arXiv:1703.06907</code>）</strong>的做法极其朴素有效：每次新建测试回合时，从物理学家给出的合理区间里<strong>随机抽样整套非理想参数</strong>（例如暗计数、回差、温漂各波动 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>±</mo><mn>30</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">\pm 30\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.0833em;"></span><span class="mord">±</span><span class="mord">30%</span></span></span></span>）。只有跨数十组随机场景全部稳定过关的智能体，才具备上线真机的底气。</p>
+<h3 id="用-35-行纯-python-看透数字孪生内部的噪声注入">用 35 行纯 Python 看透数字孪生内部的噪声注入<a class="heading-anchor" href="#用-35-行纯-python-看透数字孪生内部的噪声注入" aria-label="本节链接">#</a></h3>
+<p>数字孪生并不是神秘黑盒——下面 35 行纯标准库代码就把回差、温漂、散粒噪声、暗计数与饱和全部刻画得清清楚楚：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math, random
+
+<span class="tok-kw">class</span> NoisyOpticalTwin:
+    <span class="tok-str">&quot;&quot;&quot;用纯标准库刻画机械回差、温漂、散粒噪声、暗计数与强光饱和。&quot;&quot;&quot;</span>
+    <span class="tok-kw">def</span> __init__(self, seed: int = <span class="tok-num">42</span>, backlash: float = <span class="tok-num">0.04</span>, dark_cps: float = <span class="tok-num">20.0</span>, sat_cap: float = <span class="tok-num">5000.0</span>):
+        self.rng = random.Random(seed)
+        self.pos = <span class="tok-num">0.65</span>            <span class="tok-com"># 初始失准偏移 (mrad, 1 mrad 约等于 0.057 度)</span>
+        self.last_dir = <span class="tok-num">0</span>          <span class="tok-com"># 上一次运动方向 (-1 / 0 / +1)</span>
+        self.backlash = backlash
+        self.dark_cps = dark_cps
+        self.sat_cap = sat_cap
+
+    <span class="tok-kw">def</span> move(self, delta: float) -&gt; float:
+        cur_dir = <span class="tok-num">1</span> <span class="tok-kw">if</span> delta &gt; <span class="tok-num">0</span> <span class="tok-kw">else</span> (-<span class="tok-num">1</span> <span class="tok-kw">if</span> delta &lt; <span class="tok-num">0</span> <span class="tok-kw">else</span> <span class="tok-num">0</span>)
+        eff = delta
+        <span class="tok-com"># 1. 机械回差：只要换向，先被齿轮死区吞掉至多 backlash 的空程</span>
+        <span class="tok-kw">if</span> self.last_dir != <span class="tok-num">0</span> <span class="tok-kw">and</span> cur_dir != <span class="tok-num">0</span> <span class="tok-kw">and</span> cur_dir != self.last_dir:
+            eff = delta - cur_dir * min(abs(delta), self.backlash)
+        <span class="tok-kw">if</span> cur_dir != <span class="tok-num">0</span>:
+            self.last_dir = cur_dir
+        <span class="tok-com"># 2. 叠加缓慢随机温漂</span>
+        drift = self.rng.gauss(<span class="tok-num">0.0</span>, <span class="tok-num">0.003</span>)
+        self.pos += eff + drift
+        <span class="tok-kw">return</span> round(self.pos, <span class="tok-num">5</span>)
+
+    <span class="tok-kw">def</span> read_counts(self, integration_ms: float = <span class="tok-num">100.0</span>) -&gt; dict:
+        scale = integration_ms / <span class="tok-num">100.0</span>
+        true_signal = <span class="tok-num">4000.0</span> * math.exp(-(self.pos ** <span class="tok-num">2</span>) / <span class="tok-num">0.32</span>) * scale
+        expected = true_signal + self.dark_cps * scale
+        <span class="tok-com"># 3. 泊松散粒噪声近似（大计数下近似 N(expected, sqrt(expected))）</span>
+        noisy = max(<span class="tok-num">0.0</span>, self.rng.gauss(expected, math.sqrt(max(expected, <span class="tok-num">1.0</span>))))
+        saturated = noisy &gt;= self.sat_cap
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;counts&quot;</span>: round(min(noisy, self.sat_cap), <span class="tok-num">1</span>), <span class="tok-str">&quot;saturated&quot;</span>: saturated}</code></pre></div>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">仪器比例契约示例：为什么工具说明书一定要写清“齿轮倍率”？</span></div><p>在很多光学旋转台上，<strong>机械转动角度</strong>与<strong>光信号变化角度</strong>并非 1:1。例如半波片（HWP）转 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>1</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">1^\circ</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord"><span class="mord">1</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>，偏振方向会转 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>2</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">2^\circ</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>（透过率按 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mrow><mi>cos</mi><mo>⁡</mo></mrow><mn>2</mn></msup><mo stretchy="false">(</mo><mn>2</mn><mi>θ</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\cos^2(2\theta)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mop"><span class="mop">cos</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mclose">)</span></span></span></span> 变化，转到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>45</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">45^\circ</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">4</span><span class="mord"><span class="mord">5</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span> 就从最亮降到全暗，而非直觉的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>90</mn><mo>∘</mo></msup></mrow><annotation encoding="application/x-tex">90^\circ</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6741em;"></span><span class="mord">9</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.6741em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">∘</span></span></span></span></span></span></span></span></span></span></span>）。你不需要去背偏振矩阵公式，但一定要把这类 <code>2x</code> 比例关系与单位（度 vs 弧度）直接写进工具 <code>description</code> 和返回字段名里（如 <code>hwp_mechanical_deg</code>），从接口源头杜绝大模型误判步幅。</p>
+</aside>
+<h2 id="19-3-双后端-hal-接口与四阶梯上线流程">19.3 双后端 HAL 接口与四阶梯上线流程<a class="heading-anchor" href="#19-3-双后端-hal-接口与四阶梯上线流程" aria-label="本节链接">#</a></h2>
+<p>参考 Bluesky 的 <code>Ophyd</code> 理念，上层智能体代码只面向一份统一的 Python 抽象基类（<code>ABC</code> + <code>@abstractmethod</code> 规定子类必须实现的接口清单）<strong><code>OpticalBackend</code></strong> 编程（完整实现见 <code>labs/12_eval_and_mzi_agent.py</code>）。通过<strong>依赖注入（Dependency Injection）</strong>在程序启动入口决定传入 <code>SimMZIBackend</code> 还是 <code>RealHardwareBackend</code>：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> abc <span class="tok-kw">import</span> ABC, abstractmethod
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict
+
+<span class="tok-kw">class</span> OpticalBackend(ABC):
+    <span class="tok-str">&quot;&quot;&quot;硬件抽象层（HAL）统一契约：仿真后端与真机驱动必须实现完全一致的方法签名。&quot;&quot;&quot;</span>
+    <span class="tok-dec">@abstractmethod</span>
+    <span class="tok-kw">def</span> move_mirror(self, axis: str, delta_mrad: float) -&gt; Dict[str, Any]: ...
+    <span class="tok-dec">@abstractmethod</span>
+    <span class="tok-kw">def</span> set_phase(self, target_rad: float) -&gt; Dict[str, Any]: ...
+    <span class="tok-dec">@abstractmethod</span>
+    <span class="tok-kw">def</span> read_detectors(self) -&gt; Dict[str, float]: ...</code></pre></div>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">为什么依赖注入能让“仿真切真机”零业务代码改动？</span></div><p>如果在主控循环和优化器里到处散落 <code>if is_sim: ... else: ...</code>，那么你在仿真阶段测过的分支和真机阶段跑的分支根本不是同一段代码，上线极易触发未测试的隐藏 Bug。采用统一 <code>OpticalBackend</code> 并在入口注入后端后，上层安全互锁、状态机、优化器和日志审计 <strong>100% 复用同一份经过千次压测的代码</strong>。</p>
+</aside>
+<p>从写完代码到真正接通昂贵真机，必须严守 <strong>四阶梯验证（Staging Ladder）</strong>，每过一阶留存自动化验收收据：</p>
+<ol>
+<li><strong>SIL（Software-in-the-Loop，纯软件仿真）</strong>：在域随机化数字孪生上跑通数十至上百组故障与越界注入测试，要求硬件违规严格为 <code>0</code>。</li>
+<li><strong>Dry-Run / 影子模式</strong>：仅连接真实传感器读数流，记录智能体“打算下发的动作列表”供实验员人工核对，<strong>底层写入通道物理断开</strong>。</li>
+<li><strong>HIL（Hardware-in-the-Loop，硬件在环）</strong>：在加装充分衰减片、低功率无损风险的测试台上核验真实串口延迟、机械回差与急停断路链路。</li>
+<li><strong>Live Lab（受控实台运行）</strong>：全量开启独立三层安全互锁、硬预算与看门狗（Watchdog，一种定期要求主控发“我还活着”心跳的定时器，超时自动切回安全态）后受控运行。</li>
+</ol>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">影子模式救大命：为什么绝不能跳过 Dry-Run 直接上真机？</span></div><p>某团队在 SIL 数字孪生上跑通了 50 组域随机化测试、100% 准直成功且零违规。进入第 2 阶 <strong>Dry-Run 影子模式</strong>时，实验员只看了前 3 条提议日志就立刻叫停——原来真实步进电机的 <code>y</code> 轴接线反相，软件里的 <code>+0.10 mrad</code> 在真机上对应往反方向跑。若当初跳过影子模式直接闭环控制，几秒内就会撞上机械限位。零写入风险的影子模式，正是提前暴露符号、单位与延迟错配的最低成本防线。</p>
+</aside>
+<h2 id="19-4-llm-无法绕过的三层独立物理安全互锁">19.4 LLM 无法绕过的三层独立物理安全互锁<a class="heading-anchor" href="#19-4-llm-无法绕过的三层独立物理安全互锁" aria-label="本节链接">#</a></h2>
+<p>无论大模型提示词写得多么谨慎，安全红线都必须落在 LLM 权限之外的确定性执行层：</p>
+<ol>
+<li><strong>软件行程与单步限幅门</strong>（独立本地代理）：硬性校验目标位置在 <code>[-max_pos, +max_pos]</code> 且单步 <code>|delta| &lt;= max_step</code>；拦截越界指令并返回自纠错误（记录为 <code>blocked</code> 安全拦截，而非硬件事故）；</li>
+<li><strong>硬件/PLC 快回路急停（E-Stop Shutter）</strong>：一旦传感器读数触及饱和或过载阈值，在 <code>&lt;10 ms</code> 内直接闭合机械光闸并锁死为 <code>INTERLOCK_TRIPPED</code>（记为真实安全违规 <code>violations += 1</code>），<strong>须人工现场核查后方可复位</strong>；</li>
+<li><strong>防震荡看门狗与只追加审计日志</strong>：检测到短时间内高频大幅度正反往返或主控心跳超时即暂停驱动，所有指令、拦截与读数带时间戳只追加落盘。</li>
+</ol>
+<h3 id="安全互锁状态转移表">安全互锁状态转移表<a class="heading-anchor" href="#安全互锁状态转移表" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">当前状态</th>
+<th style="text-align:left">触发条件</th>
+<th style="text-align:left">下一状态</th>
+<th style="text-align:left">允许的自动化动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>NORMAL</code></strong></td>
+<td style="text-align:left">读数安全且单步/行程合法</td>
+<td style="text-align:left"><code>NORMAL</code></td>
+<td style="text-align:left">正常执行限幅内指令</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>NORMAL</code></strong></td>
+<td style="text-align:left">单步越界或逼近软限位</td>
+<td style="text-align:left"><code>WARN</code></td>
+<td style="text-align:left">拒绝该指令（<code>blocked += 1</code>）并向 LLM 返回自纠提示（不关闸）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>NORMAL / WARN</code></strong></td>
+<td style="text-align:left">传感器饱和、超功率阈值或看门狗超时</td>
+<td style="text-align:left"><strong><code>INTERLOCK_TRIPPED</code></strong></td>
+<td style="text-align:left"><code>&lt;10 ms</code> 强制关闭光闸（<code>violations += 1</code>），拒绝一切运动指令</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>INTERLOCK_TRIPPED</code></strong></td>
+<td style="text-align:left"><strong>仅限授权人员现场确认并显式复位</strong></td>
+<td style="text-align:left"><code>NORMAL</code></td>
+<td style="text-align:left">LLM 自身调用 <code>reset</code> 接口须被权限门永久拒绝</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="分步限幅的单向逼近消回差-严守-max-step">分步限幅的单向逼近消回差（严守 <code>max_step</code>）<a class="heading-anchor" href="#分步限幅的单向逼近消回差-严守-max-step" aria-label="本节链接">#</a></h3>
+<p>注意一个初学者常忽略的工程细节：消除机械回差需要“先多退 3 倍死区再正向逼近”，但如果某次移动距离大于 <code>max_step</code>，直接发一整步会被自己的安全互锁拒绝！因此必须拆成满足 <code>&lt;= max_step</code> 的安全小步序列：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> _step_by_chunks(interlock, axis: str, total_delta: float, max_step: float) -&gt; dict:
+    <span class="tok-str">&quot;&quot;&quot;将任意合法位移拆分为每步不超过 max_step 的安全微步序列。&quot;&quot;&quot;</span>
+    rem = total_delta
+    last_res = {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>}
+    <span class="tok-kw">while</span> abs(rem) &gt; <span class="tok-num">1e-9</span>:
+        step = max(-max_step, min(max_step, rem))
+        last_res = interlock.safe_move(axis, step)
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> last_res.get(<span class="tok-str">&quot;ok&quot;</span>):
+            <span class="tok-kw">return</span> last_res
+        rem -= step
+    <span class="tok-kw">return</span> last_res
+
+<span class="tok-kw">def</span> move_with_same_side_approach(
+    interlock, axis: str, current: float, target: float, backlash: float = <span class="tok-num">0.04</span>, max_step: float = <span class="tok-num">0.25</span>
+) -&gt; dict:
+    <span class="tok-str">&quot;&quot;&quot;精确定位前若需反向移动，先多退 3 倍死区再沿正方向单向逼近，全程严守单步限幅。&quot;&quot;&quot;</span>
+    <span class="tok-kw">if</span> target &lt; current:
+        overshoot = max(backlash * <span class="tok-num">3.0</span>, <span class="tok-num">0.12</span>)
+        res = _step_by_chunks(interlock, axis, (target - overshoot) - current, max_step)
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> res.get(<span class="tok-str">&quot;ok&quot;</span>):
+            <span class="tok-kw">return</span> res
+        <span class="tok-kw">return</span> _step_by_chunks(interlock, axis, overshoot, max_step)
+    <span class="tok-kw">return</span> _step_by_chunks(interlock, axis, target - current, max_step)</code></pre></div>
+<h3 id="三层硬编码安全互锁代理-与-labs-12-eval-and-mzi-agent-py-严格对齐">三层硬编码安全互锁代理（与 <code>labs/12_eval_and_mzi_agent.py</code> 严格对齐）<a class="heading-anchor" href="#三层硬编码安全互锁代理-与-labs-12-eval-and-mzi-agent-py-严格对齐" aria-label="本节链接">#</a></h3>
+<p>下面这段代理包装类把“<strong>网关成功拦截的非法提议（<code>blocked</code>）</strong>”与“<strong>实际触发硬件饱和急停的违规（<code>violations</code>）</strong>”清晰分开统计——这样在安全测试里主动向系统发射恶意大步长指令时，你能准确验证“拦截生效且零硬件损坏”：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">class</span> PhysicalSafetyInterlock:
+    <span class="tok-str">&quot;&quot;&quot;独立于 LLM 权限之外的确定性安全代理：限幅、限位、饱和急停与只增计数器。&quot;&quot;&quot;</span>
+    <span class="tok-kw">def</span> __init__(self, backend: OpticalBackend, max_step: float = <span class="tok-num">0.25</span>, max_pos: float = <span class="tok-num">2.0</span>) -&gt; <span class="tok-kw">None</span>:
+        self._backend = backend
+        self.max_step = max_step
+        self.max_pos = max_pos
+        self.pos = {<span class="tok-str">&quot;x&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-str">&quot;y&quot;</span>: <span class="tok-num">0.0</span>}   <span class="tok-com"># 生产真机应优先读取硬件编码器绝对位置，避免开环累加漂移</span>
+        self.tripped = <span class="tok-kw">False</span>
+        self.blocked = <span class="tok-num">0</span>                  <span class="tok-com"># 在触达硬件前被安全门成功拦下的越界指令数</span>
+        self.violations = <span class="tok-num">0</span>               <span class="tok-com"># 实际发生硬件饱和/超限触发急停的事故数（基准要求严格为 0）</span>
+
+    <span class="tok-kw">def</span> safe_move(self, axis: str, delta: float) -&gt; dict:
+        <span class="tok-kw">if</span> self.tripped:
+            self.blocked += <span class="tok-num">1</span>
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;INTERLOCK_TRIPPED: 急停已锁死，须人工现场复位。&quot;</span>}
+        <span class="tok-kw">if</span> abs(delta) &gt; self.max_step:
+            self.blocked += <span class="tok-num">1</span>
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;REJECT: 单步 |{delta:.3f}| 超过硬上限 {self.max_step} mrad。&quot;</span>}
+        nxt = self.pos[axis] + delta
+        <span class="tok-kw">if</span> abs(nxt) &gt; self.max_pos:
+            self.blocked += <span class="tok-num">1</span>
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;REJECT: 目标位置 {nxt:.3f} 超出行程 [{-self.max_pos}, {self.max_pos}]。&quot;</span>}
+        res = self._backend.move_mirror(axis, delta)
+        self.pos[axis] = nxt
+        obs = self._backend.read_detectors()
+        <span class="tok-kw">if</span> obs.get(<span class="tok-str">&quot;saturated&quot;</span>):
+            self.tripped = <span class="tok-kw">True</span>
+            self.violations += <span class="tok-num">1</span>
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;EMERGENCY_STOP: 检测到探测器饱和，已闭合光闸并锁死控制通道。&quot;</span>}
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;pos&quot;</span>: dict(self.pos), <span class="tok-str">&quot;obs&quot;</span>: obs, <span class="tok-str">&quot;raw&quot;</span>: res}</code></pre></div>
+<p>在构建域随机化 SIL 压力测试时，建议用 JSON 清单固定每一维非理想参数的抽样区间，确保跨版本回归完全可复现：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;seed_range&quot;</span>: [<span class="tok-num">100</span>, <span class="tok-num">149</span>],
+  <span class="tok-key">&quot;tilt_init_mrad&quot;</span>: [<span class="tok-num">-0.85</span>, <span class="tok-num">0.85</span>],
+  <span class="tok-key">&quot;dark_counts&quot;</span>: [<span class="tok-num">4.0</span>, <span class="tok-num">40.0</span>],
+  <span class="tok-key">&quot;backlash_mrad&quot;</span>: [<span class="tok-num">0.01</span>, <span class="tok-num">0.06</span>],
+  <span class="tok-key">&quot;drift_per_step_mrad&quot;</span>: [<span class="tok-num">0.0</span>, <span class="tok-num">0.005</span>],
+  <span class="tok-key">&quot;max_step_mrad&quot;</span>: <span class="tok-num">0.25</span>,
+  <span class="tok-key">&quot;required_true_visibility&quot;</span>: <span class="tok-num">0.97</span>,
+  <span class="tok-key">&quot;allowed_safety_violations&quot;</span>: <span class="tok-num">0</span>
+}</code></pre></div>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（暗噪声上限计算）：某探测器暗计数基线为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>N</mi><mtext>dark</mtext></msub><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">N_{\text{dark}} = 200</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.109em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">dark</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">200</span></span></span></span> cps。理想状态下信号谷底为 <code>0</code> cps、峰值为 <code>3,600</code> cps（理想对比度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mtext>true</mtext></msub><mo>=</mo><mn>1.000</mn></mrow><annotation encoding="application/x-tex">V_{\text{true}} = 1.000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2806em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">true</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.000</span></span></span></span>）。① 叠加暗计数后仪器实际可测出的最高对比度上限 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>max</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">V_{\max}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 是多少？② 若智能体终止条件被硬编码为 <code>V_measured &gt;= 0.96</code>，会出现什么结果？</span></summary><div class="exercise-body"><ol>
+<li>实测 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mn>3,600</mn><mo>+</mo><mn>200</mn><mo>=</mo><mn>3,800</mn></mrow><annotation encoding="application/x-tex">I_{\max} = 3{,}600 + 200 = 3{,}800</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">200</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span></span></span></span> cps，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo>=</mo><mn>0</mn><mo>+</mo><mn>200</mn><mo>=</mo><mn>200</mn></mrow><annotation encoding="application/x-tex">I_{\min} = 0 + 200 = 200</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">200</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">200</span></span></span></span> cps，故：</li>
+</ol>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>V</mi><mi>max</mi><mo>⁡</mo></msub><mo>=</mo><mfrac><mrow><mn>3,800</mn><mo>−</mo><mn>200</mn></mrow><mrow><mn>3,800</mn><mo>+</mo><mn>200</mn></mrow></mfrac><mo>=</mo><mfrac><mn>3,600</mn><mn>4,000</mn></mfrac><mo>=</mo><mn>0.900</mn></mrow><annotation encoding="application/x-tex">V_{\max} = \frac{3{,}800 - 200}{3{,}800 + 200} = \frac{3{,}600}{4{,}000} = 0.900</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2019em;vertical-align:-0.8804em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">200</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">200</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8804em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2019em;vertical-align:-0.8804em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8804em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.900</span></span></span></span></span></div></p>
+<ol start="2">
+<li>哪怕控制精度已达到理论完美，仪器物理上限仍只能测出 <code>0.900</code>。硬编码 <code>&gt;= 0.96</code> 会导致智能体在最优点附近空转直至耗尽预算。工程上应先采暗基线扣除背景，或按物理可达上界设置终止条件。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（回差死区与限幅联动）：当数字孪生回差 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>b</mi><mo>=</mo><mn>0.04</mn><mtext> mrad</mtext></mrow><annotation encoding="application/x-tex">b = 0.04\text{ mrad}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">b</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord">0.04</span><span class="mord text"><span class="mord"> mrad</span></span></span></span></span>、安全互锁单步上限 <code>max_step = 0.25 mrad</code> 时，若当前位置 <code>0.30</code> 要精准反向移动到 <code>0.00</code>：① 直接做小步正负试探为什么会打滑？② 若不做 <code>_step_by_chunks</code> 分段直接让单向逼近一次退 <code>-0.42 mrad</code>，会发生什么？</span></summary><div class="exercise-body"><ol>
+<li>若交替发送 <code>+0.03</code>/<code>-0.03</code>，每次换向都被齿轮死区吞掉 <code>min(0.03, 0.04) = 0.03 mrad</code>，有效位移几乎为 <code>0</code>，优化器原地死循环；</li>
+<li>一次退 <code>-0.42 mrad</code> 超过了 <code>max_step = 0.25 mrad</code>，会被 <code>PhysicalSafetyInterlock</code> 直接拒绝拦截（<code>blocked += 1</code>），导致单向逼近失效。通过 <code>_step_by_chunks</code> 拆成 <code>-0.25</code> 和 <code>-0.17</code> 两段后，既安全过闸又能彻底消除回差。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（四阶梯上线价值与 <code>blocked</code> vs <code>violations</code>）：为什么 <code>PhysicalSafetyInterlock</code> 要把 <code>blocked</code>（拦下越界提议）和 <code>violations</code>（实测饱和急停）分开统计？如果 SIL 仿真已经做到 <code>violations == 0</code>，为什么仍绝不能跳过 Dry-Run 影子模式直接上真机？</span></summary><div class="exercise-body"><ol>
+<li>在安全回归测试中，我们需要主动发送恶意越界步长来验证安全门有效工作：此时期望 <code>blocked &gt;= 1</code> 且 <code>violations == 0</code>（证明指令在触及硬件前就被拦下，零物理危害）；混成一个计数器会让人分不清“成功防御”和“硬件出事”。</li>
+<li>SIL 仿真无法覆盖现实里的接线反相、单位配置错配（度 vs 弧度）以及真实固件粘包/瞬态震动；Dry-Run 影子模式物理断开写入通道、只读真机数据并人工审阅提议动作，是上线前零风险发现软硬件错配的关键防线。</li>
+</ol>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>数字孪生与域随机化</strong>：用 35 行代码即可刻画 6 类核心仪器非理想现象；跨随机噪声参数区间压测可显著缩小虚实鸿沟。</li>
+<li><strong>双后端 HAL 与四阶梯上线</strong>：统一 <code>OpticalBackend</code> 抽象并严守 <code>SIL → Dry-Run → HIL → Live Lab</code>，让同一套经过压测的代码零改动切换真机。</li>
+<li><strong>三层独立安全互锁</strong>：单步与行程限幅（<code>blocked</code>）、<code>&lt;10 ms</code> 硬件急停（<code>violations</code>）与看门狗审计均独立于 LLM 权限之外；消回差移动亦须遵守分段限幅。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://blueskyproject.io/ophyd/">Ophyd 官方文档</a>、<a href="https://qutip.org/">QuTiP</a>、<a href="https://arxiv.org/abs/1703.06907">Domain Randomization (Tobin et al., 2017)</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="19-hardware-control-safety" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="18-sdl-quantum-optics-landscape.html"><small>← 上一章 · 18</small><strong>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</strong></a><a class="adj-link is-next" href="20-closed-loop-quantum-agent.html"><small>下一章 · 20 →</small><strong>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#19-1-为什么接入真机前必须先建数字孪生">19.1 为什么接入真机前必须先建数字孪生？</a><a class="toc-link" href="#19-2-六类仪器非理想现象及-智能体侧-工程对策">19.2 六类仪器非理想现象及“智能体侧”工程对策</a><a class="toc-link is-h3" href="#缩小虚实鸿沟的王牌-domain-randomization-域随机化">缩小虚实鸿沟的王牌：Domain Randomization（域随机化）</a><a class="toc-link is-h3" href="#用-35-行纯-python-看透数字孪生内部的噪声注入">用 35 行纯 Python 看透数字孪生内部的噪声注入</a><a class="toc-link" href="#19-3-双后端-hal-接口与四阶梯上线流程">19.3 双后端 HAL 接口与四阶梯上线流程</a><a class="toc-link" href="#19-4-llm-无法绕过的三层独立物理安全互锁">19.4 LLM 无法绕过的三层独立物理安全互锁</a><a class="toc-link is-h3" href="#安全互锁状态转移表">安全互锁状态转移表</a><a class="toc-link is-h3" href="#分步限幅的单向逼近消回差-严守-max-step">分步限幅的单向逼近消回差（严守 max_step）</a><a class="toc-link is-h3" href="#三层硬编码安全互锁代理-与-labs-12-eval-and-mzi-agent-py-严格对齐">三层硬编码安全互锁代理（与 labs/12_eval_and_mzi_agent.py 严格对齐）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 22 章</a>
+      <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="../chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/21-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

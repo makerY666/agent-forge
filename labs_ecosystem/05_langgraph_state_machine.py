@@ -1,0 +1,126 @@
+"""主流生态对照 S05：使用官方 LangGraph (StateGraph + MemorySaver + interrupt) 构建双哈希验收与人类审批状态机。
+
+安装与运行：
+    uv sync
+    uv run python labs_ecosystem/05_langgraph_state_machine.py
+
+对照 labs/05_state_machine_harness.py（纯标准库手写状态机）：
+- 使用 TypedDict + Annotated[list, operator.add] 定义显式状态与归约器（Reducer）
+- 编译为 Pregel Super-step 运行时 + MemorySaver 检查点持久化（thread_id 断点续跑）
+- 在最终交付前通过动态 interrupt() 暂停并等待人工确认，由 Command(resume=...) 恢复执行
+"""
+
+from __future__ import annotations
+
+import hashlib
+import operator
+from typing import Annotated, Literal, TypedDict
+
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import Command, interrupt
+
+
+class HarnessGraphState(TypedDict):
+    source_code: str
+    artifact_hash: str
+    test_suite_hash: str
+    verify_status: Literal["unknown", "failed", "passed"]
+    attempt: int
+    audit_log: Annotated[list[str], operator.add]
+    delivery_status: str
+
+
+TEST_SUITE_SPEC = "assert safe_div(6, 2) == 3.0 and safe_div(5, 0) == 0.0"
+TEST_SUITE_HASH = "sha256:" + hashlib.sha256(TEST_SUITE_SPEC.encode("utf-8")).hexdigest()
+
+
+def commit_patch_node(state: HarnessGraphState) -> dict:
+    """策略节点：提交新版本候选代码，并强制把 verify_status 清零为 unknown。"""
+    attempt = state["attempt"] + 1
+    if attempt == 1:
+        code = "def safe_div(a: float, b: float) -> float:\n    return a / b\n"
+    else:
+        code = "def safe_div(a: float, b: float) -> float:\n    return 0.0 if b == 0 else a / b\n"
+    h = "sha256:" + hashlib.sha256(code.encode("utf-8")).hexdigest()
+    return {
+        "source_code": code,
+        "artifact_hash": h,
+        "verify_status": "unknown",  # 核心不变量：一改代码即作废旧验收
+        "attempt": attempt,
+        "audit_log": [f"[attempt {attempt}] committed {h[:19]} -> verify_status=unknown"],
+    }
+
+
+def verify_node(state: HarnessGraphState) -> dict:
+    """确定性验收节点：双哈希绑定校验（仅执行器有权写入 passed）。"""
+    ns: dict = {}
+    safe_builtins = {"float": float, "int": int, "ZeroDivisionError": ZeroDivisionError}
+    ok = False
+    try:
+        exec(compile(state["source_code"], "<patch>", "exec"), {"__builtins__": safe_builtins}, ns)
+        fn = ns["safe_div"]
+        ok = fn(6.0, 2.0) == 3.0 and fn(5.0, 0.0) == 0.0
+    except Exception:
+        ok = False
+    verdict: Literal["passed", "failed"] = "passed" if ok else "failed"
+    return {
+        "verify_status": verdict,
+        "audit_log": [f"[verify] artifact={state['artifact_hash'][:19]} suite={state['test_suite_hash'][:19]} -> {verdict}"],
+    }
+
+
+def route_after_verify(state: HarnessGraphState) -> Literal["commit_patch", "human_approval", END]:
+    if state["verify_status"] == "passed":
+        return "human_approval"
+    if state["attempt"] >= 3:
+        return END
+    return "commit_patch"
+
+
+def human_approval_node(state: HarnessGraphState) -> dict:
+    """LangGraph 动态 interrupt()：在发布高风险变更前暂停 Super-step，持久化检查点等待人工放行。"""
+    decision = interrupt({
+        "question": "双哈希单测已通过，是否批准交付上线？",
+        "artifact_hash": state["artifact_hash"][:19],
+    })
+    approved = str(decision).lower() in ("approve", "yes", "true")
+    return {
+        "delivery_status": "DELIVERED" if approved else "REJECTED_BY_HUMAN",
+        "audit_log": [f"[human_gate] decision={decision}"],
+    }
+
+
+def build_harness_graph():
+    builder = StateGraph(HarnessGraphState)
+    builder.add_node("commit_patch", commit_patch_node)
+    builder.add_node("verify", verify_node)
+    builder.add_node("human_approval", human_approval_node)
+    builder.add_edge(START, "commit_patch")
+    builder.add_edge("commit_patch", "verify")
+    builder.add_conditional_edges("verify", route_after_verify)
+    builder.add_edge("human_approval", END)
+    return builder.compile(checkpointer=MemorySaver())
+
+
+if __name__ == "__main__":
+    graph = build_harness_graph()
+    cfg = {"configurable": {"thread_id": "demo-thread-01"}}
+    init_state: HarnessGraphState = {
+        "source_code": "",
+        "artifact_hash": "",
+        "test_suite_hash": TEST_SUITE_HASH,
+        "verify_status": "unknown",
+        "attempt": 0,
+        "audit_log": [],
+        "delivery_status": "RUNNING",
+    }
+    # 第 1 段运行：v1 失败 -> 自动回环修补 v2 -> 过测 -> 在 human_approval 处中断挂起
+    paused = graph.invoke(init_state, config=cfg)
+    print("触发人工审批中断（检查点已持久化）：", paused.get("__interrupt__"))
+
+    # 第 2 段恢复：传入 Command(resume="approve") 从同一 thread_id 检查点无缝续跑
+    final_state = graph.invoke(Command(resume="approve"), config=cfg)
+    print("最终交付状态：", final_state["delivery_status"])
+    for line in final_state["audit_log"]:
+        print(" ", line)

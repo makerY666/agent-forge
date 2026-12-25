@@ -358,8 +358,8 @@ def d04_tool_calling_pipeline() -> None:
         ("闸门 1", "Schema 结构", ["字段齐全 / 无多余键"]),
         ("闸门 2", "类型与物理界", ["数值区间 / 单位规范"]),
         ("闸门 3", "权限白名单", ["路径隔离 / 禁止越权"]),
-        ("闸门 4", "全局硬预算", ["步数 / Token / 截止时间"]),
-        ("闸门 5", "幂等缓存", ["按 call_id 复用收据"]),
+        ("闸门 4", "幂等缓存", ["按 call_id 先查免扣费"]),
+        ("闸门 5", "全局硬预算", ["步数 / Token / 截止时间"]),
     ]
     gw = 146
     gg = 16
@@ -418,35 +418,36 @@ def d05_mcp_a2a() -> None:
 # 06: Explicit Versioned State Machine
 # ---------------------------------------------------------------------------
 def d06_state_machine() -> None:
-    W, H = 900, 380
-    b = [header("显式版本化状态机：为什么补丁修改必须清零旧验收", "Fig. 06 · Harness 核心不变量", W)]
+    W, H = 900, 390
+    b = [header("显式版本化状态机：双哈希防伪与修改清零不变量", "Fig. 06 · Harness 核心不变量", W)]
 
     # States row
-    b.append(card(32, 92, 154, 88, "DRAFT v1", ["hash: 81a2…f01", "verify: unknown"], tag="INIT", accent=SUB, title_size=14))
-    b.append(arrow(186, 136, 240, 136, BLUE, "ab", anim=True))
-    b.append(card(243, 92, 164, 88, "TESTING v1", ["运行编译与单测", "绑定当前 hash"], tag="VERIFY", accent=CYAN, title_size=14))
-    b.append(arrow(407, 136, 461, 136, CORAL, "ar"))
-    b.append(card(464, 92, 168, 88, "FAILED v1", ["保存失败收据", "供模型定位根因"], tag="RECEIPT", fill=CORAL_SOFT, stroke=CORAL_BORDER, accent=CORAL, title_size=14))
+    b.append(card(32, 92, 160, 92, "DRAFT v1", ["art: 81a2 · test: c40e", "verify: unknown"], tag="INIT", accent=SUB, title_size=13.6, sub_size=10.4))
+    b.append(arrow(192, 138, 240, 138, BLUE, "ab", anim=True))
+    b.append(card(243, 92, 174, 92, "TESTING v1", ["只读运行测试集", "绑定 artifact+test 双哈希"], tag="VERIFY", accent=CYAN, title_size=13.6, sub_size=10.4))
+    b.append(arrow(417, 138, 463, 138, CORAL, "ar"))
+    b.append(card(466, 92, 166, 92, "FAILED v1", ["保存失败收据", "供模型定位根因"], tag="RECEIPT", fill=CORAL_SOFT, stroke=CORAL_BORDER, accent=CORAL, title_size=13.6, sub_size=10.4))
 
     # Down to PATCH v2 (reset!)
-    b.append(path_arrow("M 548 180 L 548 232", AMBER, "aa", anim=True))
-    b.append(card(450, 235, 196, 80, "PATCH v2（强制重置）", ["hash: 9f4c…b29", "verify 自动清零为 unknown"], tag="INVARIANT", fill=AMBER_SOFT, stroke=AMBER_BORDER, accent=AMBER, title_size=13.5))
+    b.append(path_arrow("M 549 184 L 549 236", AMBER, "aa", anim=True))
+    b.append(card(448, 239, 202, 84, "PATCH v2（强制重置）", ["art: 9f4c · test: c40e", "verify 自动清零为 unknown"], tag="INVARIANT", fill=AMBER_SOFT, stroke=AMBER_BORDER, accent=AMBER, title_size=13.2, sub_size=10.4))
 
     # v2 -> VERIFIED -> DELIVERED
-    b.append(arrow(646, 275, 696, 275, EMERALD, "ae", anim=True))
-    b.append(card(699, 235, 168, 80, "DELIVERED v2", ["新 hash 实测全过", "冻结产物并交付"], tag="FINAL", fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=13.5))
+    b.append(arrow(650, 281, 696, 281, EMERALD, "ae", anim=True))
+    b.append(card(699, 239, 168, 84, "DELIVERED v2", ["双哈希实测双双匹配", "冻结产物并交付"], tag="FINAL", fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=13.2, sub_size=10.4))
 
     # Guard box on bottom-left
-    b.append(group_box(32, 224, 376, 94, "状态机护栏（程序强制执行，模型无权绕过）", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(txt(50, 268, "1. passed 只能由外部工具收据写入，拒绝模型“口头通过”", size=11.4, color=INK, anchor="start", weight="500"))
-    b.append(txt(50, 294, "2. 每次生成新版本，自动失效所有旧版本验证标志", size=11.4, color=INK, anchor="start", weight="500"))
+    b.append(group_box(32, 224, 386, 104, "状态机双哈希护栏（程序强制，模型无权绕过）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(txt(48, 266, "1. passed 只能由外部执行器写入，拒绝口头通过", size=11.0, color=INK, anchor="start", weight="500"))
+    b.append(txt(48, 290, "2. 产物一改，artifact_hash 变化并自动清零旧验收", size=11.0, color=INK, anchor="start", weight="500"))
+    b.append(txt(48, 314, "3. 锁死 test_suite_hash，杜绝模型改弱测试作弊", size=11.0, color=CORAL, anchor="start", weight="600"))
 
     # Loop back note on top right
-    b.append(path_arrow("M 783 235 L 783 136 L 636 136", EMERALD, "ae", width=1.6, dash="5 4"))
-    b.append(pill(746, 136, "v2 必须复测", EMERALD, "#FFFFFF", EMERALD_BORDER, size=10.5, h=22))
+    b.append(path_arrow("M 783 239 L 783 138 L 636 138", EMERALD, "ae", width=1.6, dash="5 4"))
+    b.append(pill(746, 138, "v2 须双哈希复测", EMERALD, "#FFFFFF", EMERALD_BORDER, size=10.2, h=22))
 
-    b.append(footer("即使聊天记录长达 50 轮，状态机仍用精确的 JSON 与哈希锁死“当前到底哪一版通过了测试”", W, H))
-    save_svg("06-state-machine.svg", "显式版本化状态机与哈希绑定验证清零流程图", b, W, H)
+    b.append(footer("即使对话长达 50 轮，双哈希状态机仍精确锁死“当前产物 + 未被篡改的测试集”是否真通过", W, H))
+    save_svg("06-state-machine.svg", "显式版本化状态机与双哈希绑定验证清零流程图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -489,10 +490,10 @@ def d08_context_layers() -> None:
     # Left: Main Agent layered context
     b.append(group_box(32, 72, 470, 252, "主智能体上下文窗口（保持最小高信噪比 Token 集合）", BLUE_SOFT, BLUE_BORDER, BLUE))
     layers = [
-        (106, "LAYER 1", "系统身份与不可变安全护栏", "固定置顶 · 利于前缀缓存 (KV Cache)", BLUE),
-        (160, "LAYER 2", "动态任务状态与清单（State）", "紧凑 JSON · 随每步实测实时更新", CYAN),
-        (214, "LAYER 3", "按需挂载的工具定义（Scoped Tools）", "当前阶段只暴露必要工具，拒绝全量堆砌", EMERALD),
-        (268, "LAYER 4", "压缩后的近期历史与关键证据", "旧探索轨迹折叠，保留已证实事实与出处", AMBER),
+        (106, "LAYER 1", "静态系统指令与安全护栏", "最稳定 · 严格置顶以吃满 KV Prefix Cache", BLUE),
+        (160, "LAYER 2", "排序固定的工具 Schema 定义", "不随每轮乱增删 · 保持缓存前缀逐字节稳定", EMERALD),
+        (214, "LAYER 3", "迟滞压缩摘要与精排检索证据", "折叠旧日志保留负经验 · 按需加载关键依据", CYAN),
+        (268, "LAYER 4", "动态 State JSON 与最近 k 轮对话", "高频变化严格放尾部 · 避免击穿上游前缀缓存", AMBER),
     ]
     for y, tag, t, sub, col in layers:
         b.append('<rect x="50" y="{}" width="434" height="44" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(y, CARD_BORDER))
@@ -519,38 +520,44 @@ def d08_context_layers() -> None:
 # 09: Hybrid RAG Offline & Online Pipeline
 # ---------------------------------------------------------------------------
 def d09_hybrid_rag() -> None:
-    W, H = 900, 410
-    b = [header("混合 RAG 全链路：离线建库 + 在线双路召回与精排", "Fig. 09 · Hybrid Retrieval", W)]
+    W, H = 900, 434
+    b = [header("混合 Agentic RAG 全链路：语境前缀建库 + 预过滤双路精排", "Fig. 09 · Contextual Hybrid Retrieval", W)]
 
     # Offline top lane
-    b.append(group_box(28, 68, 844, 96, "离线建库流水线（文档更新时同步刷新版本与元数据）", SLATE_SOFT, SLATE_BORDER, SUB))
-    b.append(card(50, 98, 174, 52, "文档 / 代码解析", ["PDF / Markdown / AST"], accent=SUB, title_size=12.8))
-    b.append(arrow(224, 124, 266, 124, SUB, "as"))
-    b.append(card(269, 98, 184, 52, "结构感知分块", ["标题边界 + 10%–15% 重叠"], accent=BLUE, title_size=12.8))
-    b.append(arrow(453, 124, 495, 124, BLUE, "ab"))
-    b.append(card(498, 98, 168, 52, "Dense 向量索引", ["语义相似召回"], accent=CYAN, title_size=12.8))
-    b.append(card(684, 98, 166, 52, "BM25 倒排索引", ["精确符号 / 报错码"], accent=AMBER, title_size=12.8))
+    b.append(group_box(28, 66, 844, 100, "离线建库流水线（结构分块 + Contextual 语境前缀 + 双索引）", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(card(46, 98, 150, 54, "文档 / 代码解析", ["PDF / MD / AST"], accent=SUB, title_size=12.2, sub_size=9.8))
+    b.append(arrow(196, 125, 224, 125, SUB, "as"))
+    b.append(card(227, 98, 166, 54, "结构感知分块", ["标题边界 + 10% 重叠"], accent=BLUE, title_size=12.2, sub_size=9.8))
+    b.append(arrow(393, 125, 421, 125, BLUE, "ab"))
+    b.append(card(424, 98, 178, 54, "Contextual 语境前缀", ["补全出处与前提条件"], accent=EMERALD, title_size=12.2, sub_size=9.8))
+    b.append(arrow(602, 125, 628, 125, EMERALD, "ae"))
+    b.append(card(631, 98, 108, 54, "Dense 向量", ["HNSW 语义"], accent=CYAN, title_size=11.6, sub_size=9.6))
+    b.append(card(748, 98, 108, 54, "BM25 倒排", ["中英精确词"], accent=AMBER, title_size=11.6, sub_size=9.6))
 
     # Online bottom lane
-    b.append(group_box(28, 186, 844, 152, "在线问答流水线（双路互补 → RRF 融合 → 精排 → 带引用生成）", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(card(48, 232, 134, 72, "用户提问", ["含意图 + 专有符号"], accent=BLUE, title_size=13, sub_size=10.5))
+    b.append(group_box(28, 184, 844, 184, "在线 Agentic 检索闭环（元数据 Pre-Filter → 双路召回 → RRF → 精排 → 证据不足改写多跳）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(card(44, 224, 132, 74, "查询 + 预过滤", ["权限/版本", "Pre-Filter"], accent=BLUE, title_size=12.2, sub_size=9.8))
 
-    b.append(card(224, 214, 146, 48, "Dense 向量路", ["Top-50 语义候选"], accent=CYAN, title_size=12.2, sub_size=10.2))
-    b.append(card(224, 276, 146, 48, "BM25 字面路", ["Top-50 精确候选"], accent=AMBER, title_size=12.2, sub_size=10.2))
-    b.append(path_arrow("M 182 256 L 221 238", CYAN, "ac", anim=True))
-    b.append(path_arrow("M 182 278 L 221 300", AMBER, "aa", anim=True))
+    b.append(card(206, 206, 134, 48, "Dense 向量路", ["Top-50 语义候选"], accent=CYAN, title_size=11.8, sub_size=9.6))
+    b.append(card(206, 268, 134, 48, "BM25 字面路", ["Top-50 精确候选"], accent=AMBER, title_size=11.8, sub_size=9.6))
+    b.append(path_arrow("M 176 248 L 203 230", CYAN, "ac", anim=True))
+    b.append(path_arrow("M 176 272 L 203 292", AMBER, "aa", anim=True))
 
-    b.append(card(412, 232, 134, 72, "RRF 排名融合", ["1 / (k + rank)", "消除分数尺度差"], accent=EMERALD, title_size=12.6, sub_size=10.3))
-    b.append(path_arrow("M 370 238 L 409 258", CYAN, "ac"))
-    b.append(path_arrow("M 370 300 L 409 278", AMBER, "aa"))
+    b.append(card(372, 224, 128, 74, "RRF 排名融合", ["1 / (k + rank)", "绕开尺度陷阱"], accent=EMERALD, title_size=12.0, sub_size=9.8))
+    b.append(path_arrow("M 340 230 L 369 250", CYAN, "ac"))
+    b.append(path_arrow("M 340 292 L 369 272", AMBER, "aa"))
 
-    b.append(arrow(546, 268, 576, 268, EMERALD, "ae", anim=True))
-    b.append(card(579, 232, 130, 72, "Cross-Encoder", ["逐词精细打分", "筛选 Top-5"], accent=BLUE, title_size=12.2, sub_size=10.2))
-    b.append(arrow(709, 268, 738, 268, BLUE, "ab", anim=True))
-    b.append(card(741, 232, 114, 72, "带引用生成", ["标注页码/行号", "可核查出处"], accent=EMERALD, title_size=12.2, sub_size=10.2))
+    b.append(arrow(500, 261, 526, 261, EMERALD, "ae", anim=True))
+    b.append(card(529, 224, 134, 74, "Cross-Encoder", ["逐词精细重排", "筛选 Top-5"], accent=BLUE, title_size=11.8, sub_size=9.8))
+    b.append(arrow(663, 261, 689, 261, BLUE, "ab", anim=True))
+    b.append(card(692, 224, 162, 74, "忠实度自检 + 生成", ["证据齐全 → 带引用答复", "缺失 → 改写查询多跳"], accent=EMERALD, title_size=11.8, sub_size=9.8))
+
+    # Agentic multi-hop feedback arrow
+    b.append(path_arrow("M 773 298 L 773 342 L 110 342 L 110 301", CORAL, "ar", dash="5 4", anim=True))
+    b.append(pill(442, 342, "Agentic 多跳闭环：若证据不足，自动改写关键词再次检索（最多 2–3 跳）", CORAL, "#FFFFFF", CORAL_BORDER, size=10.2, h=22))
 
     b.append(footer("排查 RAG 瓶颈的黄金三组对照：No-RAG（裸模型） vs Standard RAG（线上） vs Oracle Context（标准原文）", W, H))
-    save_svg("09-hybrid-rag-pipeline.svg", "混合 RAG 离线建库与在线双路召回融合精排流程图", b, W, H)
+    save_svg("09-hybrid-rag-pipeline.svg", "Contextual 混合 Agentic RAG 离线建库与在线双路召回融合精排流程图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -619,18 +626,31 @@ def d11_planning_paradigms() -> None:
     b.append(arrow(295, 293, 323, 293, EMERALD, "ae"))
     b.append(card(326, 264, 94, 58, "记忆重来", ["避开旧坑"], accent=EMERALD, title_size=12.2, sub_size=10))
 
-    # Bottom-right: LATS / MCTS
-    b.append(group_box(460, 222, pw, ph, "4. LATS / MCTS（多分支探索 + 可回溯）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
-    # Tiny tree schematic
-    b.append('<circle cx="520" cy="296" r="14" fill="#FFFFFF" stroke="{}" stroke-width="2"/>'.format(BLUE))
-    b.append(txt(520, 300, "S₀", size=11, color=INK, weight="700"))
-    b.append(arrow(534, 290, 594, 266, BLUE, "ab", width=1.6))
-    b.append(arrow(534, 296, 594, 296, CYAN, "ac", width=1.6))
-    b.append(arrow(534, 302, 594, 326, CORAL, "ar", width=1.6))
-    b.append(pill(642, 265, "分支 A · 0.82", EMERALD, "#FFFFFF", EMERALD_BORDER, size=10.2, h=22))
-    b.append(pill(642, 296, "分支 B · UCT?", BLUE, "#FFFFFF", BLUE_BORDER, size=10.2, h=22))
-    b.append(pill(642, 327, "分支 C · 剪枝", CORAL, "#FFFFFF", CORAL_BORDER, size=10.2, h=22))
-    b.append(card(718, 262, 130, 68, "回传更新", ["保留高分轨迹", "坏路随时回退"], accent=EMERALD, title_size=12, sub_size=10))
+    # Bottom-right: LATS / MCTS (genuine 2-level search tree with UCT stats + Backprop arrow)
+    b.append(group_box(460, 222, pw, ph, "4. LATS / MCTS（两层树搜索 · UCT + 回传）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
+    # Root S0
+    b.append('<circle cx="508" cy="298" r="17" fill="#FFFFFF" stroke="{}" stroke-width="2.2"/>'.format(BLUE))
+    b.append(txt(508, 296, "S₀", size=10.5, color=INK, weight="800"))
+    b.append(txt(508, 308, "n=5", size=8.5, color=MUTE, mono=True))
+    # Level 1 nodes: A (selected), B (pruned)
+    b.append(arrow(525, 290, 578, 272, EMERALD, "ae", width=2.2))
+    b.append(arrow(525, 306, 578, 326, CORAL, "ar", width=1.5))
+    b.append('<rect x="580" y="254" width="94" height="32" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="2"/>'.format(EMERALD))
+    b.append(txt(627, 268, "A · W=2.4", size=9.8, color=EMERALD, weight="700", mono=True))
+    b.append(txt(627, 281, "n=3 · UCT胜", size=8.6, color=SUB))
+    b.append('<rect x="580" y="310" width="94" height="32" rx="8" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(CORAL_SOFT, CORAL_BORDER))
+    b.append(txt(627, 324, "B · W=0.2", size=9.8, color=CORAL, weight="700", mono=True))
+    b.append(txt(627, 337, "n=2 · 剪枝", size=8.6, color=CORAL))
+    # Level 2 expansion from A
+    b.append(arrow(674, 266, 720, 264, EMERALD, "ae", width=1.8))
+    b.append(arrow(674, 276, 720, 298, BLUE, "ab", width=1.5))
+    b.append('<rect x="723" y="252" width="126" height="26" rx="7" fill="#FFFFFF" stroke="{}" stroke-width="1.8"/>'.format(EMERALD))
+    b.append(txt(786, 269, "A₁ 实测 R=0.95 ✓", size=9.6, color=EMERALD, weight="700"))
+    b.append('<rect x="723" y="286" width="126" height="26" rx="7" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(BLUE_BORDER))
+    b.append(txt(786, 303, "A₂ 待扩展 (n=0)", size=9.6, color=BLUE, weight="600"))
+    # Curved backpropagation arrow from A1 back to S0
+    b.append(path_arrow("M 786 312 Q 786 346 652 346 Q 508 346 508 317", AMBER, "aa", width=1.8, dash="4 3", anim=True))
+    b.append(pill(746, 336, "反向传播更新 W, n", AMBER, AMBER_SOFT, AMBER_BORDER, size=9.2, h=18))
 
     b.append(footer("选型口诀：简单任务用 ReAct，步骤清晰用 Plan-and-Execute，高成本不可逆决策先仿真或上树搜索", W, H))
     save_svg("11-planning-paradigms.svg", "ReAct、Plan-and-Execute、Reflexion 与 LATS 树搜索四种规划范式对比图", b, W, H)
@@ -729,34 +749,72 @@ def d13_sync_async() -> None:
 # 14: Multi-Agent Topologies & Independent vs Correlated Errors
 # ---------------------------------------------------------------------------
 def d14_multi_agent() -> None:
-    W, H = 900, 390
-    b = [header("多智能体协作拓扑与“投票陷阱”概率对比", "Fig. 14 · 协作边界胜过角色扮演", W)]
+    W, H = 900, 416
+    b = [header("多智能体协作拓扑（真实节点图）与“投票陷阱”概率对比", "Fig. 14 · 协作边界胜过角色扮演", W)]
 
-    # Left: 3 collaboration topologies
-    b.append(group_box(30, 72, 466, 250, "三种常见多智能体协作拓扑", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(card(52, 108, 128, 70, "路由分发", ["分类器转交", "对应专家"], tag="ROUTING", accent=BLUE, title_size=12.8, sub_size=10.4))
-    b.append(card(198, 108, 134, 70, "主从编排", ["主管拆任务", "工人并行干"], tag="ORCHESTRATOR", accent=CYAN, title_size=12.8, sub_size=10.4))
-    b.append(card(350, 108, 128, 70, "盲测隔离", ["写代码与测试", "屏蔽彼此上下文"], tag="BLIND EVAL", accent=EMERALD, title_size=12.8, sub_size=10.4))
+    # Left: 3 genuine mini-topology diagrams
+    b.append(group_box(30, 68, 476, 280, "三种常见多智能体拓扑结构", BLUE_SOFT, BLUE_BORDER, BLUE))
 
-    b.append(card(52, 206, 426, 94, "同预算公平对比原则（Ablation A/B/C/D）", [
+    # Sub-panel 1: Router fan-out
+    b.append('<rect x="46" y="102" width="138" height="122" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(BLUE_BORDER))
+    b.append(txt(115, 120, "1. 路由分发 Router", size=11.0, color=BLUE, weight="700"))
+    b.append('<circle cx="76" cy="172" r="14" fill="{}" stroke="{}" stroke-width="1.6"/>'.format(BLUE_SOFT, BLUE))
+    b.append(txt(76, 176, "R", size=11, color=BLUE, weight="800"))
+    b.append(arrow(90, 165, 126, 144, BLUE, "ab", width=1.5))
+    b.append(arrow(90, 172, 126, 172, CYAN, "ac", width=1.5))
+    b.append(arrow(90, 179, 126, 200, EMERALD, "ae", width=1.5))
+    b.append('<circle cx="144" cy="144" r="11" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(BLUE_SOFT, BLUE))
+    b.append(txt(144, 148, "E₁", size=9.2, color=INK, weight="700"))
+    b.append('<circle cx="144" cy="172" r="11" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(CYAN_SOFT, CYAN))
+    b.append(txt(144, 176, "E₂", size=9.2, color=INK, weight="700"))
+    b.append('<circle cx="144" cy="200" r="11" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(EMERALD_SOFT, EMERALD))
+    b.append(txt(144, 204, "E₃", size=9.2, color=INK, weight="700"))
+
+    # Sub-panel 2: Supervisor hub-and-spoke
+    b.append('<rect x="198" y="102" width="142" height="122" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(CYAN_BORDER))
+    b.append(txt(269, 120, "2. 主从编排 Supervisor", size=11.0, color=CYAN, weight="700"))
+    b.append('<rect x="235" y="132" width="68" height="24" rx="6" fill="{}" stroke="{}" stroke-width="1.5"/>'.format(CYAN_SOFT, CYAN))
+    b.append(txt(269, 148, "主管 Sup", size=9.8, color=CYAN, weight="700"))
+    b.append(arrow(252, 156, 232, 186, CYAN, "ac", width=1.5))
+    b.append(arrow(269, 156, 269, 186, BLUE, "ab", width=1.5))
+    b.append(arrow(286, 156, 306, 186, EMERALD, "ae", width=1.5))
+    for wx, lab in [(226, "W₁"), (269, "W₂"), (312, "W₃")]:
+        b.append('<circle cx="{}" cy="200" r="12" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(wx, SLATE_SOFT, SUB))
+        b.append(txt(wx, 204, lab, size=9.2, color=INK, weight="700"))
+
+    # Sub-panel 3: Blind Eval wall
+    b.append('<rect x="354" y="102" width="136" height="122" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(EMERALD_BORDER))
+    b.append(txt(422, 120, "3. 盲测隔离 Blind", size=11.0, color=EMERALD, weight="700"))
+    b.append('<rect x="364" y="144" width="46" height="52" rx="7" fill="{}" stroke="{}" stroke-width="1.4"/>'.format(BLUE_SOFT, BLUE))
+    b.append(txt(387, 168, "生成", size=9.8, color=BLUE, weight="700"))
+    b.append(txt(387, 184, "Gen", size=9.0, color=SUB, mono=True))
+    b.append('<line x1="422" y1="136" x2="422" y2="208" stroke="{}" stroke-width="2.4" stroke-dasharray="4 3"/>'.format(CORAL))
+    b.append(txt(422, 219, "盲墙", size=8.8, color=CORAL, weight="700"))
+    b.append('<rect x="434" y="144" width="46" height="52" rx="7" fill="{}" stroke="{}" stroke-width="1.4"/>'.format(EMERALD_SOFT, EMERALD))
+    b.append(txt(457, 168, "验真", size=9.8, color=EMERALD, weight="700"))
+    b.append(txt(457, 184, "Ver", size=9.0, color=SUB, mono=True))
+    b.append(arrow(410, 170, 432, 170, EMERALD, "ae", width=1.6))
+
+    b.append(card(46, 238, 444, 96, "同预算公平对比原则（Ablation A/B/C/D）", [
         "5 个角色各跑 10 分钟 ≠ 1 个角色跑 10 分钟",
-        "必须对齐总 Token、调用次数与硬件并发槽位后再评优劣"
-    ], tag="FAIR LEDGER", accent=AMBER, title_size=13.0, sub_size=10.8))
+        "必须对齐总 Token、调用次数与物理并发槽位后再评优劣"
+    ], tag="FAIR LEDGER", accent=AMBER, title_size=12.8, sub_size=10.6))
 
     # Right: Majority voting math bar comparison
-    b.append(group_box(522, 72, 348, 250, "3 人多数投票（单人正确率 p = 0.70）", SLATE_SOFT, SLATE_BORDER, SUB))
-    b.append(txt(544, 122, "情况一：错误相互独立（异构/盲测）", size=12, color=EMERALD, anchor="start", weight="700"))
-    b.append('<rect x="544" y="134" width="235" height="24" rx="6" fill="{}"/>'.format(EMERALD))
-    b.append(txt(788, 151, "78.4%", size=12.5, color=EMERALD, anchor="start", weight="800", mono=True))
-    b.append(txt(544, 178, "0.7³ + 3×0.7²×0.3 = 0.784（净升 +8.4pp）", size=10.6, color=MUTE, anchor="start", mono=True))
+    b.append(group_box(526, 68, 344, 280, "3 人多数投票（单人正确率 p = 0.70）", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(txt(546, 126, "情况一：错误相互独立（异构/盲测）", size=11.8, color=EMERALD, anchor="start", weight="700"))
+    b.append('<rect x="546" y="140" width="234" height="26" rx="6" fill="{}"/>'.format(EMERALD))
+    b.append(txt(790, 158, "78.4%", size=12.5, color=EMERALD, anchor="start", weight="800", mono=True))
+    b.append(txt(546, 186, "0.7³ + 3×0.7²×0.3 = 0.784（净升 +8.4pp）", size=10.4, color=MUTE, anchor="start", mono=True))
 
-    b.append(txt(544, 224, "情况二：同源模型+同提示（错误强相关）", size=12, color=CORAL, anchor="start", weight="700"))
-    b.append('<rect x="544" y="236" width="208" height="24" rx="6" fill="{}"/>'.format(CORAL))
-    b.append(txt(762, 253, "70.0%", size=12.5, color=CORAL, anchor="start", weight="800", mono=True))
-    b.append(txt(544, 280, "花掉 3 倍预算，准确率原地踏步", size=10.6, color=CORAL, anchor="start", weight="600"))
+    b.append(txt(546, 236, "情况二：同源模型+同提示（错误强相关）", size=11.8, color=CORAL, anchor="start", weight="700"))
+    b.append('<rect x="546" y="250" width="208" height="26" rx="6" fill="{}"/>'.format(CORAL))
+    b.append(txt(764, 268, "70.0%", size=12.5, color=CORAL, anchor="start", weight="800", mono=True))
+    b.append(txt(546, 296, "花掉 3 倍预算，准确率原地踏步", size=10.6, color=CORAL, anchor="start", weight="600"))
+    b.append(txt(546, 326, "提示：5 人独立投票 p=0.7 → 83.7%", size=10.2, color=SUB, anchor="start", mono=True))
 
     b.append(footer("能用确定性验证器（编译器/单测/物理传感器）一锤定音时，永远比拉三个同源大模型互相投票更可靠", W, H))
-    save_svg("14-multi-agent-patterns.svg", "多智能体协作拓扑与独立误差、强相关误差投票收益对比图", b, W, H)
+    save_svg("14-multi-agent-patterns.svg", "多智能体三种协作拓扑节点图与独立、强相关误差投票对比图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -793,11 +851,36 @@ def d15_eval_observability() -> None:
     b.append('<rect x="380" y="321" width="38" height="17" rx="4" fill="{}"/>'.format(BLUE))
     b.append(txt(48, 366, "必记字段：参数 / 收据 / 耗时 / Token / hash / 异常", size=10.4, color=MUTE, anchor="start"))
 
-    # Right bottom: Dual-track eval
-    b.append(group_box(470, 174, 400, 210, "终态 + 过程双轨科学评测", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
-    b.append(card(492, 208, 356, 48, "终态结果判定（执行器 > 裁判模型）", ["比对真实 DB / 文件 / 物理指标，防 Judge 偏置"], accent=BLUE, title_size=12.0, sub_size=9.9))
-    b.append(card(492, 266, 356, 48, "稳定性指标（pass@k vs pass^k）", ["探索上限看 pass@k，上线可靠度必须看 pass^k"], accent=CORAL, title_size=12.0, sub_size=9.9))
-    b.append(card(492, 324, 356, 48, "过程与安全指标（同预算公平）", ["0 安全违规红线 · 工具错误率 · Bootstrap 95% CI"], accent=EMERALD, title_size=12.0, sub_size=9.9))
+    # Right bottom: Genuine pass@k vs pass^k dual-curve mini-chart (p = 0.80, k = 1..10)
+    b.append(group_box(470, 174, 400, 210, "稳定性曲线：pass@k（探索上限）vs pass^k（连续可靠）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
+    # Plot box x=520..842 (w=322), y=214..334 (h=120)
+    b.append('<rect x="518" y="210" width="330" height="126" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="1.2"/>'.format(CARD_BORDER))
+    # Grid lines at 0%, 50%, 100%
+    for frac, lab in [(1.0, "100%"), (0.5, "50%"), (0.0, "0%")]:
+        gy = 326.0 - frac * 104.0
+        b.append('<line x1="528" y1="{:.1f}" x2="840" y2="{:.1f}" stroke="#E3ECF7" stroke-width="1"/>'.format(gy, gy))
+        b.append(txt(512, gy + 3.5, lab, size=9.2, color=MUTE, anchor="end", mono=True))
+    # Compute exact points for p = 0.80, k = 1..10
+    pts_at = []
+    pts_pow = []
+    for k in range(1, 11):
+        px = 536.0 + (k - 1) * 32.5
+        val_at = 1.0 - (0.20 ** k)
+        val_pow = 0.80 ** k
+        py_at = 326.0 - val_at * 104.0
+        py_pow = 326.0 - val_pow * 104.0
+        pts_at.append("{:.1f},{:.1f}".format(px, py_at))
+        pts_pow.append("{:.1f},{:.1f}".format(px, py_pow))
+        if k in (1, 3, 5, 8, 10):
+            b.append(txt(px, 349, "k=" + str(k), size=9.2, color=SUB, mono=True))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.6" stroke-linecap="round"/>'.format(" ".join(pts_at), EMERALD))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.6" stroke-linecap="round"/>'.format(" ".join(pts_pow), CORAL))
+    # Highlight k=10 endpoints
+    b.append('<circle cx="828.5" cy="{:.1f}" r="4.2" fill="{}"/>'.format(326.0 - (1.0 - 0.2**10) * 104.0, EMERALD))
+    b.append('<circle cx="828.5" cy="{:.1f}" r="4.2" fill="{}"/>'.format(326.0 - (0.8**10) * 104.0, CORAL))
+    b.append(txt(714, 240, "pass@k → 100%（至少对 1 次）", size=9.8, color=EMERALD, weight="700"))
+    b.append(txt(726, 278, "pass^10 = 10.7%（连续全对断崖）", size=9.8, color=CORAL, weight="700"))
+    b.append(txt(670, 372, "单次 p=0.80：探索看 pass@k，无人值守必须看 pass^k", size=10.2, color=SUB, weight="600"))
 
     b.append(footer("科学评测三要素：防数据污染（隐藏留出集）· 对齐总成本预算 · 汇报随机波动置信区间（95% CI）", W, H))
     save_svg("15-eval-passk-observability.svg", "智能体 Benchmark 四大分类全景、Trace 瀑布图与双轨评测体系图", b, W, H)
@@ -807,50 +890,63 @@ def d15_eval_observability() -> None:
 # 16: Multi-Turn Agentic RL & GRPO Loop
 # ---------------------------------------------------------------------------
 def d16_grpo_rl() -> None:
-    W, H = 900, 390
-    b = [header("多轮 Agentic RL 与 GRPO 组内相对优势更新闭环", "Fig. 16 · Search-R1 / RAGEN 范式", W)]
+    W, H = 900, 444
+    b = [header("多轮 Agentic RL、GRPO 相对优势与观测 Token 损失遮盖", "Fig. 16 · Search-R1 / DAPO / TIS 范式", W)]
 
     # Prompt on left
-    b.append(card(30, 146, 134, 88, "同一道题目 x", ["如多跳检索或", "光学实验设计"], tag="PROMPT", accent=SUB, title_size=13, sub_size=10.6))
+    b.append(card(30, 134, 134, 88, "同一道题目 x", ["如多跳检索或", "实验准直任务"], tag="PROMPT", accent=SUB, title_size=13, sub_size=10.6))
 
     # 4 rollout trajectories
-    b.append(group_box(208, 72, 260, 244, "并行采样 G = 4 条多轮轨迹", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(group_box(208, 68, 260, 224, "并行采样 G = 4 条多轮轨迹", BLUE_SOFT, BLUE_BORDER, BLUE))
     trajs = [
-        (110, "轨迹 τ₁ → 多步调工具", "R₁ = 1.0", EMERALD, EMERALD_SOFT, EMERALD_BORDER),
-        (160, "轨迹 τ₂ → 绕路答对", "R₂ = 0.6", CYAN, CYAN_SOFT, CYAN_BORDER),
-        (210, "轨迹 τ₃ → 漏调验证", "R₃ = 0.2", AMBER, AMBER_SOFT, AMBER_BORDER),
-        (260, "轨迹 τ₄ → 工具报错", "R₄ = 0.0", CORAL, CORAL_SOFT, CORAL_BORDER),
+        (102, "轨迹 τ₁ → 多步调工具", "R₁ = 1.0", EMERALD, EMERALD_SOFT, EMERALD_BORDER),
+        (148, "轨迹 τ₂ → 绕路答对", "R₂ = 0.6", CYAN, CYAN_SOFT, CYAN_BORDER),
+        (194, "轨迹 τ₃ → 漏调验证", "R₃ = 0.2", AMBER, AMBER_SOFT, AMBER_BORDER),
+        (240, "轨迹 τ₄ → 工具报错", "R₄ = 0.0", CORAL, CORAL_SOFT, CORAL_BORDER),
     ]
     for y, label, rew, col, bg, br in trajs:
-        b.append('<rect x="224" y="{}" width="166" height="36" rx="8" fill="{}" stroke="{}" stroke-width="1.2"/>'.format(y, "#FFFFFF", br))
-        b.append(txt(307, y + 22, label, size=11, color=INK, weight="600"))
-        b.append(pill(428, y + 18, rew, col, bg, br, size=10.4, h=22, mono=True))
-        b.append(arrow(164, 190, 206, y + 18, BLUE, "ab", width=1.4))
+        b.append('<rect x="224" y="{}" width="166" height="34" rx="8" fill="{}" stroke="{}" stroke-width="1.2"/>'.format(y, "#FFFFFF", br))
+        b.append(txt(307, y + 21, label, size=10.8, color=INK, weight="600"))
+        b.append(pill(428, y + 17, rew, col, bg, br, size=10.2, h=22, mono=True))
+        b.append(arrow(164, 178, 206, y + 17, BLUE, "ab", width=1.4))
 
     # Verifier & Group Advantage
-    b.append(arrow(468, 194, 514, 194, EMERALD, "ae", anim=True))
-    b.append(card(517, 108, 168, 172, "组内相对优势 Aᵢ", [
+    b.append(arrow(468, 180, 510, 180, EMERALD, "ae", anim=True))
+    b.append(card(513, 96, 172, 168, "组内相对优势 Aᵢ", [
         "RLVR 客观验证器打分",
         "无需额外 Critic 网络",
-        "Aᵢ = (Rᵢ - R̄) / σ",
-        "τ₁ 提高 · τ₄ 压低"
-    ], tag="GRPO ENGINE", accent=BLUE, title_size=13.5, sub_size=10.8))
+        "DAPO 丢弃全对/全错组",
+        "τ₁ 拔高 · τ₄ 压低"
+    ], tag="GRPO / DAPO", accent=BLUE, title_size=13.2, sub_size=10.4))
 
-    # Policy Update + KL guard
-    b.append(arrow(685, 194, 722, 194, BLUE, "ab", anim=True))
-    b.append(card(725, 108, 146, 172, "更新策略 π_θ", [
-        "裁剪比值防剧变",
-        "KL 惩罚拴住老模型",
-        "多轮观测 token 屏蔽",
-        "只对动作 token 求梯度"
-    ], tag="UPDATE", accent=EMERALD, title_size=13.2, sub_size=10.6))
+    # Policy Update + TIS guard
+    b.append(arrow(685, 180, 720, 180, BLUE, "ab", anim=True))
+    b.append(card(723, 96, 148, 168, "更新策略 π_θ", [
+        "Clip-Higher 放宽上界",
+        "GSPO 序列级比率稳 MoE",
+        "TIS 修正 FP8/BF16 错配",
+        "仅对模型动作算梯度"
+    ], tag="UPDATE", accent=EMERALD, title_size=13.0, sub_size=10.2))
 
     # Feedback arrow
-    b.append(path_arrow("M 798 280 L 798 326 L 338 326 L 338 318", BLUE, "ab", anim=True))
-    b.append(pill(568, 326, "更新后的新策略继续下一轮交互采样（异步管线需控制版本滞后）", BLUE, "#FFFFFF", BLUE_BORDER, size=10.4, h=22))
+    b.append(path_arrow("M 797 264 L 797 302 L 338 302 L 338 294", BLUE, "ab", anim=True))
+    b.append(pill(568, 302, "更新后的新策略回流采样（AReaL 异步解耦需限制版本滞后）", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=20))
 
-    b.append(footer("工程避坑：多轮工具返回的环境日志（Observation Tokens）必须用 Loss Mask 遮盖，避免模型去背诵报错文本", W, H))
-    save_svg("16-grpo-agentic-rl.svg", "多轮 Agentic RL 与 GRPO 组内相对优势闭环训练图", b, W, H)
+    # Bottom: Color-coded Multi-Turn Observation Loss Mask bar
+    b.append(group_box(30, 322, 840, 70, "多轮轨迹 Token 梯度遮盖（Observation Loss Masking：绿色 mask=1 求梯度，灰/红 mask=0 屏蔽）", SLATE_SOFT, SLATE_BORDER, SUB))
+    segs = [
+        (46, 118, "System · 0", SUB, "#FFFFFF", SLATE_BORDER),
+        (170, 116, "User · 0", SUB, "#FFFFFF", SLATE_BORDER),
+        (292, 176, "Asst 思考+工具调用 · 1", EMERALD, EMERALD_SOFT, EMERALD_BORDER),
+        (474, 198, "Tool 返回日志 (Obs) · 0", CORAL, CORAL_SOFT, CORAL_BORDER),
+        (678, 176, "Asst 自纠与终答 · 1", EMERALD, EMERALD_SOFT, EMERALD_BORDER),
+    ]
+    for sx, sw, slab, fg, bg, br in segs:
+        b.append('<rect x="{}" y="354" width="{}" height="28" rx="6" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(sx, sw, bg, br))
+        b.append(txt(sx + sw / 2.0, 372, slab, size=10.2, color=fg, weight="700"))
+
+    b.append(footer("工程铁律：必须遮盖外部工具返回的 Observation Tokens（mask=0），否则模型会去背诵报错日志而崩坏", W, H))
+    save_svg("16-grpo-agentic-rl.svg", "多轮 Agentic RL、GRPO 组内相对优势与观测 Token 损失遮盖图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -858,7 +954,7 @@ def d16_grpo_rl() -> None:
 # ---------------------------------------------------------------------------
 def d17_quantum_optics_sdl() -> None:
     W, H = 900, 410
-    b = [header("自驱量子光学实验室（SDL）四层技术栈", "Fig. 17 · 从文献假说到物理光子", W)]
+    b = [header("自驱量子光学实验室（SDL）四层技术栈", "Fig. 18 · 从文献假说到物理光子", W)]
 
     layers = [
         (74, "LAYER 4", "高层科研规划智能体", ["阅读论文 · 提出实验假说 · 编排多任务", "代表方向：AI-Mandel / 科研文献协同 Agent"], BLUE, BLUE_SOFT, BLUE_BORDER),
@@ -884,7 +980,7 @@ def d17_quantum_optics_sdl() -> None:
 # ---------------------------------------------------------------------------
 def d18_hal_interlock() -> None:
     W, H = 900, 420
-    b = [header("双后端 HAL、实验数字孪生仿真与物理安全互锁", "Fig. 18 · 先过仿真，再碰真光路", W)]
+    b = [header("双后端 HAL、实验数字孪生仿真与物理安全互锁", "Fig. 19 · 先过仿真，再碰真光路", W)]
 
     # Left: Agent
     b.append(card(28, 128, 162, 138, "自主智能体", ["统一调用 Ophyd /", "MCP 语义接口", "对后端无感知切换"], tag="AI AGENT", accent=BLUE, title_size=13.5, sub_size=10.5))
@@ -921,92 +1017,104 @@ def d18_hal_interlock() -> None:
 # 19: Mach-Zehnder Interferometer (MZI) Autonomous Alignment Loop
 # ---------------------------------------------------------------------------
 def d19_mzi_closed_loop() -> None:
-    W, H = 900, 470
-    b = [header("MZI 自主准直闭环与海量实验数据分析管线", "Fig. 19 · 第 19 章压轴实战", W)]
+    W, H = 900, 496
+    b = [header("MZI 自主准直闭环与海量实验数据分析管线", "Fig. 20 · 第 20 章压轴实战", W)]
 
-    # Top: Optical schematic (generous top room under group title!)
-    b.append(group_box(30, 66, 840, 196, "A. MZI 物理光路（BS 分束镜 · M₁/M₂ 反射镜 · PZT 移相器 · D₁/D₂ 探测器）", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append('<rect x="52" y="192" width="84" height="32" rx="6" fill="{}" stroke="{}" stroke-width="1.4"/>'.format(CORAL_SOFT, CORAL))
-    b.append(txt(94, 212, "激光源 Iᵢₙ", size=11.5, color=CORAL, weight="700"))
-    b.append('<line x1="136" y1="208" x2="250" y2="208" stroke="{}" stroke-width="2.6"/>'.format(BLUE))
-    b.append('<line x1="250" y1="208" x2="250" y2="138" stroke="{}" stroke-width="2.4"/>'.format(BLUE))
-    b.append('<line x1="250" y1="138" x2="610" y2="138" stroke="{}" stroke-width="2.4"/>'.format(BLUE))
-    b.append('<line x1="250" y1="208" x2="610" y2="208" stroke="{}" stroke-width="2.4"/>'.format(CYAN_BRIGHT))
-    b.append('<line x1="610" y1="208" x2="610" y2="138" stroke="{}" stroke-width="2.4"/>'.format(CYAN_BRIGHT))
+    # Top: Physically exact orthogonal MZI optical schematic
+    b.append(group_box(30, 64, 840, 224, "A. MZI 物理光路（严格正交双臂 · BS₁/BS₂ 分合束镜 · M₁/M₂ 反射镜 · PZT 移相器 · D₁/D₂ 互补探测器）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    # Laser source -> BS1 (250, 238)
+    b.append('<rect x="50" y="222" width="88" height="32" rx="6" fill="{}" stroke="{}" stroke-width="1.4"/>'.format(CORAL_SOFT, CORAL))
+    b.append(txt(94, 242, "激光源 Iᵢₙ", size=11.4, color=CORAL, weight="700"))
+    b.append('<line x1="138" y1="238" x2="250" y2="238" stroke="{}" stroke-width="2.6"/>'.format(BLUE))
+    # Upper arm: BS1(250,238) -> M1(250,176) -> BS2(610,176)
+    b.append('<line x1="250" y1="238" x2="250" y2="176" stroke="{}" stroke-width="2.4"/>'.format(BLUE))
+    b.append('<line x1="250" y1="176" x2="610" y2="176" stroke="{}" stroke-width="2.4"/>'.format(BLUE))
+    # Lower arm: BS1(250,238) -> M2(610,238) -> BS2(610,176)
+    b.append('<line x1="250" y1="238" x2="610" y2="238" stroke="{}" stroke-width="2.4"/>'.format(CYAN_BRIGHT))
+    b.append('<line x1="610" y1="238" x2="610" y2="176" stroke="{}" stroke-width="2.4"/>'.format(CYAN_BRIGHT))
 
-    b.append('<line x1="234" y1="224" x2="266" y2="192" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(INK))
-    b.append(pill(250, 240, "BS₁ 50:50", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=20, mono=True))
-    b.append('<line x1="234" y1="154" x2="266" y2="122" stroke="{}" stroke-width="4.5" stroke-linecap="round"/>'.format(SUB))
-    b.append(pill(250, 112, "M₁（电控 Δθₓ, Δθᵧ）", AMBER, AMBER_SOFT, AMBER_BORDER, size=9.8, h=20))
-    b.append('<rect x="394" y="123" width="84" height="30" rx="6" fill="{}" stroke="{}" stroke-width="1.5"/>'.format(CYAN_SOFT, CYAN))
-    b.append(txt(436, 142, "PZT Δφ", size=11.2, color=CYAN, weight="700", mono=True))
-    b.append('<line x1="594" y1="224" x2="626" y2="192" stroke="{}" stroke-width="4.5" stroke-linecap="round"/>'.format(SUB))
-    b.append(pill(610, 240, "M₂ 参考镜", SUB, "#FFFFFF", SLATE_BORDER, size=10.0, h=20))
-    b.append('<line x1="594" y1="154" x2="626" y2="122" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(INK))
-    b.append(pill(610, 112, "BS₂ 合束镜", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=20, mono=True))
+    # BS1 45 deg "/" at (250, 238)
+    b.append('<line x1="236" y1="252" x2="264" y2="224" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(INK))
+    b.append(pill(250, 270, "BS₁ 50:50", BLUE, "#FFFFFF", BLUE_BORDER, size=9.8, h=20, mono=True))
+    # M1 45 deg "/" at (250, 176)
+    b.append('<line x1="236" y1="190" x2="264" y2="162" stroke="{}" stroke-width="4.5" stroke-linecap="round"/>'.format(SUB))
+    b.append(pill(250, 144, "M₁（电控 Δθₓ, Δθᵧ）", AMBER, AMBER_SOFT, AMBER_BORDER, size=9.8, h=20))
+    # PZT on upper arm
+    b.append('<rect x="382" y="161" width="90" height="30" rx="6" fill="{}" stroke="{}" stroke-width="1.5"/>'.format(CYAN_SOFT, CYAN))
+    b.append(txt(427, 180, "PZT Δφ'", size=11.0, color=CYAN, weight="700", mono=True))
+    # M2 45 deg "/" at (610, 238)
+    b.append('<line x1="596" y1="252" x2="624" y2="224" stroke="{}" stroke-width="4.5" stroke-linecap="round"/>'.format(SUB))
+    b.append(pill(610, 270, "M₂ 参考镜", SUB, "#FFFFFF", SLATE_BORDER, size=9.8, h=20))
+    # BS2 45 deg "/" at (610, 176): outputs go strictly RIGHT (-> D1) and strictly UP (-> D2)!
+    b.append('<line x1="596" y1="190" x2="624" y2="162" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(INK))
+    b.append(pill(538, 206, "BS₂ 合束镜", BLUE, "#FFFFFF", BLUE_BORDER, size=9.8, h=20, mono=True))
 
-    b.append(card(728, 116, 122, 44, "探测器 D₁", ["I₁ 亮纹端口"], fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=11.8, sub_size=9.6))
-    b.append(path_arrow("M 626 138 L 724 138", EMERALD, "ae"))
-    b.append(card(728, 186, 122, 44, "探测器 D₂", ["I₂ 暗纹端口"], fill=CYAN_SOFT, stroke=CYAN_BORDER, accent=CYAN, title_size=11.8, sub_size=9.6))
-    b.append(path_arrow("M 610 154 L 664 208 L 724 208", CYAN, "ac", dash="4 3"))
+    # Orthogonal output 1 (strictly horizontal RIGHT -> D1)
+    b.append(path_arrow("M 624 176 L 722 176", EMERALD, "ae", width=2.4))
+    b.append(card(726, 154, 126, 44, "探测器 D₁", ["I₁ 亮纹端口"], fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=11.8, sub_size=9.6))
+
+    # Orthogonal output 2 (strictly vertical UP -> D2)
+    b.append(path_arrow("M 610 162 L 610 138", CYAN, "ac", width=2.4))
+    b.append(card(548, 92, 126, 42, "探测器 D₂", ["I₂ 互补暗纹端"], fill=CYAN_SOFT, stroke=CYAN_BORDER, accent=CYAN, title_size=11.6, sub_size=9.4))
 
     # Middle: Compute-offload massive data pipeline
-    b.append(group_box(30, 276, 840, 84, "B. 海量实验数据计算卸载管线（禁止把 MB/GB 原始光子流直接塞进 LLM 上下文）", CYAN_SOFT, CYAN_BORDER, CYAN))
-    b.append(card(48, 306, 180, 44, "原始数据流落盘", ["HDF5 / Zarr / Tiled + SHA"], accent=SUB, title_size=11.6, sub_size=9.6))
-    b.append(arrow(228, 328, 256, 328, CYAN, "ac", anim=True))
-    b.append(card(259, 306, 198, 44, "CodeAgent 计算沙箱", ["NumPy / SciPy 拟合 & g²(τ)"], accent=BLUE, title_size=11.6, sub_size=9.6))
-    b.append(arrow(457, 328, 485, 328, EMERALD, "ae", anim=True))
-    b.append(card(488, 306, 180, 44, "精简统计 + 诊断图", ["V=0.986 · χ² · 异常标记"], accent=EMERALD, title_size=11.6, sub_size=9.6))
-    b.append(arrow(668, 328, 696, 328, AMBER, "aa", anim=True))
-    b.append(card(699, 306, 152, 44, "LLM 战略决策", ["仅读百 Token 摘要"], accent=AMBER, title_size=11.6, sub_size=9.6))
+    b.append(group_box(30, 300, 840, 84, "B. 海量实验数据计算卸载管线（禁止把数千点原始数组直接塞进 LLM 上下文）", CYAN_SOFT, CYAN_BORDER, CYAN))
+    b.append(card(48, 330, 180, 44, "原始数据只读落盘", ["Parquet / Zarr / Tiled"], accent=SUB, title_size=11.6, sub_size=9.6))
+    b.append(arrow(228, 352, 256, 352, CYAN, "ac", anim=True))
+    b.append(card(259, 330, 198, 44, "计算卸载沙箱脚本", ["MAD 去尖峰 + 闭式拟合"], accent=BLUE, title_size=11.6, sub_size=9.6))
+    b.append(arrow(457, 352, 485, 352, EMERALD, "ae", anim=True))
+    b.append(card(488, 330, 180, 44, "百字节摘要 + 诊断图", ["V=0.940 · DW · 1200×压缩"], accent=EMERALD, title_size=11.4, sub_size=9.4))
+    b.append(arrow(668, 352, 696, 352, AMBER, "aa", anim=True))
+    b.append(card(699, 330, 152, 44, "LLM 战略决策", ["调优边界与异常诊断"], accent=AMBER, title_size=11.6, sub_size=9.6))
 
     # Bottom: Closed-loop strip
-    b.append(group_box(30, 372, 840, 46, "", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
-    b.append(txt(450, 399, "闭环控制节拍：  ① 粗扫找干涉斑  →  ② 精调倾角最大化 V  →  ③ 压电扫相锁亮纹  →  ④ 温漂监测与自愈（|Δθ| ≤ 0.25 mrad）", size=11.0, color=EMERALD, weight="700"))
+    b.append(group_box(30, 396, 840, 46, "", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
+    b.append(txt(450, 423, "闭环控制节拍：  ① 粗扫找干涉斑  →  ② 优化器工具精调倾角最大化 V  →  ③ 扫相锁亮纹  →  ④ 温漂自愈（|Δθ| ≤ 0.25 mrad）", size=10.8, color=EMERALD, weight="700"))
 
-    b.append(footer("物理公式：I₁ = (Iᵢₙ/2)(1 + V cos Δφ)，海量数据由确定性科学计算包处理，LLM 只读精炼指标与图表", W, H))
-    save_svg("19-mzi-closed-loop-agent.svg", "MZI 物理光路、海量实验数据计算卸载管线与自主准直闭环图", b, W, H)
+    b.append(footer("标定信号模型：I₁ = (Iᵢₙ/2)(1 + V cos Δφ')，海量数据由沙箱脚本确定性拟合，LLM 只读百字节摘要与残差图", W, H))
+    save_svg("19-mzi-closed-loop-agent.svg", "MZI 正交双臂光路、海量实验数据计算卸载管线与自主准直闭环图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
 # 20: 8-Week Freshman Learning Roadmap
 # ---------------------------------------------------------------------------
 def d20_learning_roadmap() -> None:
-    W, H = 900, 380
-    b = [header("自主智能体从零到精通 · 8 周研发进阶路线图", "Fig. 20 · 从零基础到科研实战", W)]
+    W, H = 900, 404
+    b = [header("自主智能体从零到精通 · 12 周双轨研发路线图（第 00–21 章）", "Fig. 21 · 内核原理 + 主流 2026 SDK", W)]
 
     weeks = [
-        ("WEEK 1–2", "打通底座", ["读第 01–04 章", "stage-01 至 stage-03", "闭环 + 异步 + 五道网关"], BLUE),
-        ("WEEK 3–4", "骨架与记忆", ["读第 05–10 章", "stage-04 至 stage-09", "协议 + 状态机 + 混合检索"], CYAN),
-        ("WEEK 5–6", "探索与评测", ["读第 11–16 章", "stage-10 与 stage-11", "熔断 + 异步总线 + 盲测"], EMERALD),
-        ("WEEK 7–8", "光学仿真闭环", ["读第 17–19 章", "stage-12 压轴闭环", "5 场景数字孪生零违规"], AMBER),
+        ("W 1–2", "底座与引擎", ["第 00–03 章", "stage-01 / 02", "Responses+httpx"], BLUE),
+        ("W 3–4", "工具与状态", ["第 04–07 章", "stage-03 至 06", "FastMCP+LangGraph"], CYAN),
+        ("W 5–6", "检索与记忆", ["第 08–10 章", "stage-07 至 09", "RRF+血缘治理"], EMERALD),
+        ("W 7–8", "探索与并发", ["第 11–14 章", "stage-10 / 11", "Agents SDK 交接"], BLUE),
+        ("W 9–10", "评测与源码", ["第 15–17 章", "6 大开源源码", "pytest + OTel"], AMBER),
+        ("W 11–12", "实验闭环台", ["第 18–21 章", "stage-12 压轴", "5 场景零违规"], CORAL),
     ]
-    cw, gap, x0 = 186, 28, 36
+    cw, gap, x0 = 126, 16, 32
     for i, (wk, title, lines, col) in enumerate(weeks):
         x = x0 + i * (cw + gap)
-        b.append(card(x, 96, cw, 162, title, lines, tag=wk, accent=col, title_size=15, sub_size=11.0))
-        if i < 3:
-            b.append(arrow(x + cw, 177, x + cw + gap - 2, 177, col, "ab", anim=True))
+        b.append(card(x, 90, cw, 174, title, lines, tag=wk, accent=col, title_size=13.2, sub_size=10.0))
+        if i < 5:
+            b.append(arrow(x + cw, 177, x + cw + gap - 2, 177, col, "ab", width=1.7, anim=True))
 
-    # Milestone ribbon
-    b.append(pill(129, 294, "里程碑 M1：会调工具", BLUE, BLUE_SOFT, BLUE_BORDER, size=10.5, h=24))
-    b.append(pill(343, 294, "里程碑 M2：会搭闭环", CYAN, CYAN_SOFT, CYAN_BORDER, size=10.5, h=24))
-    b.append(pill(557, 294, "里程碑 M3：会做评测", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=10.5, h=24))
-    b.append(pill(771, 294, "里程碑 M4：上台准直", AMBER, AMBER_SOFT, AMBER_BORDER, size=10.5, h=24))
+    # Dual-track milestone bar
+    b.append(group_box(32, 282, 836, 62, "双轨验收标准（每 2 周同步过关）", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(pill(232, 324, "轨道 A：labs/ 零依赖纯内核跑通并自改代码", BLUE, "#FFFFFF", BLUE_BORDER, size=10.2, h=24))
+    b.append(pill(652, 324, "轨道 B：uv sync 跑通 labs_ecosystem/ 主流 SDK", EMERALD, "#FFFFFF", EMERALD_BORDER, size=10.2, h=24))
 
-    b.append(footer("每周节奏建议：阅读 2–3 章 + 拖动网页交互模拟器 + 亲手修改一次 labs/ 里的 Python 实验并看结果变化", W, H))
-    save_svg("20-learning-roadmap.svg", "自主智能体从零到精通 8 周研发能力进阶路线图", b, W, H)
+    b.append(footer("每周节奏建议：读 2 章正文 + 玩交互模拟器 + 在双轨实验台对照源码与真实 API 实跑验收", W, H))
+    save_svg("20-learning-roadmap.svg", "自主智能体从零到精通 12 周双轨研发能力进阶路线图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
 # 02b: Transformer Internal Flow, RoPE, KV Cache, MoE & Chat Template
 # ---------------------------------------------------------------------------
 def d02b_transformer_kv_arch() -> None:
-    W, H = 900, 446
-    b = [header("Transformer 推理全链路、KV Cache 与 Chat Template 扁平化", "Fig. 02b · 看懂大模型内部引擎", W)]
+    W, H = 900, 486
+    b = [header("Transformer 因果注意力掩码、KV Cache 复用与 Chat Template", "Fig. 03a · 看懂大模型内部引擎", W)]
 
     # Top: Chat Template flattening
-    b.append(group_box(28, 66, 844, 86, "A. Chat Template：系统规则、用户输入与工具返回全被特殊标记拼进同一条一维 Token 序列", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(group_box(28, 64, 844, 78, "A. Chat Template：系统规则、用户输入与工具返回全被拼进同一条一维 Token 序列", SLATE_SOFT, SLATE_BORDER, SUB))
     toks = [
         ("<|system|> 规则", BLUE, BLUE_SOFT, BLUE_BORDER),
         ("<|user|> 提问", CYAN, CYAN_SOFT, CYAN_BORDER),
@@ -1016,38 +1124,62 @@ def d02b_transformer_kv_arch() -> None:
     tx = 46
     for i, (lab, fg, bg, br) in enumerate(toks):
         tw = 182 if i < 3 else 206
-        b.append('<rect x="{}" y="100" width="{}" height="34" rx="8" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(tx, tw, bg, br))
-        b.append(txt(tx + tw / 2.0, 121, lab, size=11.5, color=fg, weight="700", mono=True))
+        b.append('<rect x="{}" y="96" width="{}" height="32" rx="8" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(tx, tw, bg, br))
+        b.append(txt(tx + tw / 2.0, 116, lab, size=11.2, color=fg, weight="700", mono=True))
         if i < 3:
-            b.append(arrow(tx + tw, 117, tx + tw + 16, 117, SUB, "as", width=1.6))
+            b.append(arrow(tx + tw, 112, tx + tw + 16, 112, SUB, "as", width=1.6))
         tx += tw + 18
 
-    # Middle: Transformer Layer pipeline
-    b.append(group_box(28, 168, 844, 218, "B. 单个词片穿过 L 层 Transformer 产生下一个词的完整计算链", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(card(48, 206, 134, 90, "BPE + Embedding", ["文字切为整数 ID", "查表得词向量", "+ RoPE 旋转位置"], tag="STEP 1", accent=SUB, title_size=12.0, sub_size=9.8))
-    b.append(arrow(182, 251, 212, 251, BLUE, "ab", anim=True))
+    # Bottom-Left: 4x4 Causal Attention Mask Heatmap (QK^T + M_causal)
+    b.append(group_box(28, 156, 396, 272, "B. 4×4 因果注意力掩码矩阵（QKᵀ / √d + M_causal）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    labels = ["t₁ 我", "t₂ 爱", "t₃ 调", "t₄ 参"]
+    weights = [
+        [1.00, None, None, None],
+        [0.42, 0.58, None, None],
+        [0.18, 0.27, 0.55, None],
+        [0.12, 0.16, 0.34, 0.38],
+    ]
+    gx0, gy0, cell = 114, 212, 46
+    for idx, lab in enumerate(labels):
+        b.append(txt(gx0 + idx * cell + cell / 2.0, gy0 - 8, lab, size=10.2, color=SUB, weight="700"))
+        b.append(txt(gx0 - 10, gy0 + idx * cell + 27, lab, size=10.2, color=SUB, anchor="end", weight="700"))
+    for r in range(4):
+        for c in range(4):
+            cx = gx0 + c * cell
+            cy = gy0 + r * cell
+            val = weights[r][c]
+            if val is None:
+                b.append('<rect x="{}" y="{}" width="{}" height="{}" rx="5" fill="{}" stroke="{}" stroke-width="1"/>'.format(cx + 2, cy + 2, cell - 4, cell - 4, CORAL_SOFT, CORAL_BORDER))
+                b.append(txt(cx + cell / 2.0, cy + 27, "-∞", size=11.2, color=CORAL, weight="700", mono=True))
+            else:
+                bg = BLUE if val > 0.5 else (CYAN_BRIGHT if val > 0.3 else "#9CC2F5")
+                fg = "#FFFFFF" if val > 0.3 else INK
+                b.append('<rect x="{}" y="{}" width="{}" height="{}" rx="5" fill="{}" stroke="#FFFFFF" stroke-width="1"/>'.format(cx + 2, cy + 2, cell - 4, cell - 4, bg))
+                b.append(txt(cx + cell / 2.0, cy + 27, "{:.2f}".format(val), size=10.4, color=fg, weight="700", mono=True))
+    b.append(txt(226, 412, "上三角强制掩为 -∞：每个词只能回顾左侧历史，严禁偷看未来", size=10.2, color=SUB, weight="600"))
 
-    b.append(card(215, 206, 174, 90, "Causal Self-Attention", ["Q 与历史 K 点积打分", "因果掩码屏蔽未来词", "读取/追加 KV Cache"], tag="STEP 2 · O(L²)", accent=BLUE, title_size=12.0, sub_size=9.8))
-    b.append(arrow(389, 251, 419, 251, CYAN, "ac", anim=True))
+    # Bottom-Right: KV Cache Prefill vs Decode reuse blocks + MoE/MLA
+    b.append(group_box(444, 156, 428, 272, "C. KV Cache 显存复用（Prefill 一次性写入 → Decode 逐词追加）", CYAN_SOFT, CYAN_BORDER, CYAN))
+    b.append(txt(464, 200, "1. Prefill（并行算满前缀 K,V，吃计算算力）", size=10.8, color=BLUE, anchor="start", weight="700"))
+    for i in range(4):
+        bx = 464 + i * 74
+        b.append('<rect x="{}" y="210" width="66" height="32" rx="6" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(bx, BLUE_SOFT, BLUE))
+        b.append(txt(bx + 33, 230, "KV[t{}]".format(i + 1), size=10.2, color=BLUE, weight="700", mono=True))
+    b.append(pill(808, 226, "前缀缓存命中", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.6, h=22))
 
-    b.append(card(422, 206, 174, 90, "FFN / MoE 专家层", ["残差连接 + RMSNorm", "MoE 每次仅激活少数专家", "提速降费且存海量知识"], tag="STEP 3 · COMPUTE", accent=CYAN, title_size=12.0, sub_size=9.8))
-    b.append(arrow(596, 251, 626, 251, EMERALD, "ae", anim=True))
+    b.append(txt(464, 268, "2. Decode 第 5 步（只算新词 Q₅，直接复用历史 KV）", size=10.8, color=EMERALD, anchor="start", weight="700"))
+    for i in range(4):
+        bx = 464 + i * 74
+        b.append('<rect x="{}" y="278" width="66" height="32" rx="6" fill="#E8F0FA" stroke="{}" stroke-width="1.1" stroke-dasharray="3 2"/>'.format(bx, SLATE_BORDER))
+        b.append(txt(bx + 33, 298, "复用 t{}".format(i + 1), size=9.8, color=MUTE, weight="600"))
+    b.append('<rect x="760" y="278" width="88" height="32" rx="6" fill="{}" stroke="{}" stroke-width="1.8"/>'.format(EMERALD_SOFT, EMERALD))
+    b.append(txt(804, 298, "+ 新 KV[t₅]", size=10.2, color=EMERALD, weight="800", mono=True))
 
-    b.append(card(629, 206, 222, 90, "Logits → Softmax 采样", ["受限解码把非法词设 -∞", "温度 T / Top-p 抽取下一词", "拼回末尾进入下一轮 Decode"], tag="STEP 4 · OUTPUT", accent=EMERALD, title_size=12.0, sub_size=9.8))
+    b.append(card(464, 326, 188, 84, "GQA / MLA 压缩显存", ["MLA 仅缓存低秩潜向量", "矩阵吸收省下 90%+ 显存"], accent=CYAN, title_size=11.6, sub_size=9.6))
+    b.append(card(664, 326, 188, 84, "MoE 稀疏激活 + 量化", ["每次仅唤醒少数专家网络", "FP8 减少权重带宽搬运"], accent=AMBER, title_size=11.6, sub_size=9.6))
 
-    # KV Cache memory bar underneath step 2
-    b.append('<rect x="215" y="314" width="381" height="54" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(CYAN_BORDER))
-    b.append(pill(282, 341, "KV Cache 显存", CYAN, CYAN_SOFT, CYAN_BORDER, size=10.2, h=22, mono=True))
-    b.append(txt(348, 336, "缓存所有已算过历史词的 K、V 向量，避免重复算", size=10.8, color=INK, anchor="start", weight="600"))
-    b.append(txt(348, 355, "GQA / MLA 大幅压缩体积 · 前缀字节一致直接复用", size=10.2, color=MUTE, anchor="start"))
-    b.append(arrow(302, 314, 302, 298, CYAN, "ac", width=1.6))
-
-    b.append('<rect x="629" y="314" width="222" height="54" rx="10" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(AMBER_SOFT, AMBER_BORDER))
-    b.append(txt(740, 336, "量化（BF16 → FP8 / INT4）", size=11.0, color=AMBER, weight="700"))
-    b.append(txt(740, 355, "减小权重搬运体积，显著加速 Decode", size=10.0, color=SUB))
-
-    b.append(footer("关键桥梁：Chat Template 解释了为何提示注入能跨角色混入；KV Cache 与 MoE 决定了智能体的速度与账单", W, H))
-    save_svg("02b-transformer-kv-arch.svg", "Transformer 内部计算、KV Cache、MoE 与 Chat Template 扁平化全链路图", b, W, H)
+    b.append(footer("工程铁律：静态系统规则与工具定义必须固定置顶，才能逐字节命中 Prefill KV Prefix Cache 并大幅降本提速", W, H))
+    save_svg("02b-transformer-kv-arch.svg", "Transformer 4x4 因果注意力掩码矩阵与 KV Cache 复用架构图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -1144,63 +1276,158 @@ def d07b_dual_llm_camel() -> None:
 # 15b: Paired Bootstrap 95% CI & pass@k vs pass^k Visual Guide
 # ---------------------------------------------------------------------------
 def d15b_bootstrap_visual() -> None:
-    W, H = 900, 376
-    b = [header("零概率基础看懂统计显著性：成对 Bootstrap 95% 置信区间", "Fig. 15b · 区分真提升与运气波动", W)]
+    W, H = 900, 412
+    b = [header("科学评测两大核心判据：Paired Bootstrap 95% CI 与 Cohen's κ", "Fig. 15b · 区分真提升与裁判水分", W)]
 
-    # Left: 3 steps of Paired Bootstrap
-    b.append(group_box(30, 68, 434, 248, "成对 Bootstrap 三步“帽子抽签法”", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(card(50, 102, 394, 54, "1. 同题算差值：dᵢ = Score_A(i) - Score_B(i)", ["抵消题目难易波动，保留每题配对净胜分"], accent=BLUE, title_size=12.2, sub_size=10.2))
-    b.append(arrow(247, 156, 247, 172, BLUE, "ab", width=1.6))
-    b.append(card(50, 174, 394, 54, "2. 有放回抽签 B = 10,000 次，每次算一个平均差值", ["把 M 张差值纸条放进帽子里随机有放回抽 M 张"], accent=CYAN, title_size=12.2, sub_size=10.2))
-    b.append(arrow(247, 228, 247, 244, CYAN, "ac", width=1.6))
-    b.append(card(50, 246, 394, 54, "3. 排序后掐头去尾各 2.5%，得到 95% 置信区间", ["区间完全 > 0 才算统计显著；跨过 0 可能是运气"], accent=EMERALD, title_size=12.2, sub_size=10.2))
-
-    # Right: Visual CI comparison (Significant vs Inconclusive)
-    b.append(group_box(488, 68, 382, 248, "如何一眼看懂 95% CI 误差棒？", SLATE_SOFT, SLATE_BORDER, SUB))
-    # Zero reference line
-    b.append('<line x1="650" y1="122" x2="650" y2="300" stroke="{}" stroke-width="2" stroke-dasharray="5 4"/>'.format(CORAL))
-    b.append(txt(650, 114, "差值 = 0（无提升基准线）", size=10.5, color=CORAL, weight="700"))
+    # Left: Paired Bootstrap 95% CI error bar comparison
+    b.append(group_box(28, 66, 434, 286, "A. 成对 Bootstrap 95% 置信区间（10,000 次重采样）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(txt(48, 108, "同题配对差值 dᵢ = Aᵢ - Bᵢ → 有放回抽样 → 掐头去尾各 2.5%", size=10.6, color=SUB, anchor="start", weight="600"))
+    # Zero reference line (stop cleanly above bottom label so it never crosses text)
+    b.append('<line x1="204" y1="138" x2="204" y2="294" stroke="{}" stroke-width="2" stroke-dasharray="5 4"/>'.format(CORAL))
+    b.append(txt(204, 130, "差值 = 0（无提升线）", size=10.0, color=CORAL, weight="700"))
 
     # Case A: Significant
-    b.append(txt(506, 152, "方案 A vs 基线（显著提升）", size=11.6, color=EMERALD, anchor="start", weight="700"))
-    b.append('<line x1="684" y1="174" x2="826" y2="174" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(EMERALD))
-    b.append('<circle cx="755" cy="174" r="6" fill="{}"/>'.format(EMERALD))
-    b.append(txt(755, 198, "[+0.08, +0.26] 完全在 0 右侧", size=10.4, color=EMERALD, weight="600", mono=True))
+    b.append(txt(230, 168, "方案 A vs 基线（显著提升）", size=11.4, color=EMERALD, anchor="start", weight="700"))
+    b.append('<line x1="244" y1="192" x2="404" y2="192" stroke="{}" stroke-width="4.2" stroke-linecap="round"/>'.format(EMERALD))
+    b.append('<circle cx="324" cy="192" r="6" fill="{}"/>'.format(EMERALD))
+    b.append(txt(324, 216, "[+0.08, +0.26] 完全在 0 右侧 ✓", size=10.2, color=EMERALD, weight="700", mono=True))
 
-    # Case B: Not significant
-    b.append(txt(506, 238, "方案 B vs 基线（无法排除运气）", size=11.6, color=AMBER, anchor="start", weight="700"))
-    b.append('<line x1="592" y1="260" x2="736" y2="260" stroke="{}" stroke-width="4" stroke-linecap="round"/>'.format(AMBER))
-    b.append('<circle cx="664" cy="260" r="6" fill="{}"/>'.format(AMBER))
-    b.append(txt(664, 284, "[-0.04, +0.12] 横跨 0 线", size=10.4, color=AMBER, weight="600", mono=True))
+    # Case B: Inconclusive
+    b.append(txt(230, 256, "方案 B vs 基线（无法排除运气）", size=11.4, color=AMBER, anchor="start", weight="700"))
+    b.append('<line x1="142" y1="280" x2="294" y2="280" stroke="{}" stroke-width="4.2" stroke-linecap="round"/>'.format(AMBER))
+    b.append('<circle cx="218" cy="280" r="6" fill="{}"/>'.format(AMBER))
+    b.append(txt(218, 314, "[-0.04, +0.12] 横跨 0 线 ✗", size=10.2, color=AMBER, weight="700", mono=True))
 
-    b.append(footer("在只有几十至几百题的 Agent 评测里，只看平均分上涨 3% 极易自欺欺人——务必汇报 95% 置信区间", W, H))
-    save_svg("15b-bootstrap-kappa-visual.svg", "成对 Bootstrap 95% 置信区间重采样原理与误差棒判读图", b, W, H)
+    # Right: 2x2 Confusion Matrix + Cohen's Kappa calculation
+    b.append(group_box(482, 66, 390, 286, "B. LLM 裁判校准：2×2 混淆矩阵与 Cohen's κ", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(txt(694, 114, "LLM 裁判判通过", size=10.2, color=BLUE, weight="700"))
+    b.append(txt(798, 114, "LLM 裁判判失败", size=10.2, color=CORAL, weight="700"))
+    b.append(txt(628, 154, "人类判通过", size=10.2, color=EMERALD, anchor="end", weight="700"))
+    b.append(txt(628, 206, "人类判失败", size=10.2, color=AMBER, anchor="end", weight="700"))
+
+    # 2x2 boxes
+    cells = [
+        (642, 126, 100, 46, "85 题", EMERALD_SOFT, EMERALD_BORDER, EMERALD),
+        (748, 126, 100, 46, "5 题", AMBER_SOFT, AMBER_BORDER, AMBER),
+        (642, 178, 100, 46, "5 题", AMBER_SOFT, AMBER_BORDER, AMBER),
+        (748, 178, 100, 46, "5 题", CORAL_SOFT, CORAL_BORDER, CORAL),
+    ]
+    for cx, cy, cw, ch, lab, bg, br, fg in cells:
+        b.append('<rect x="{}" y="{}" width="{}" height="{}" rx="8" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(cx, cy, cw, ch, bg, br))
+        b.append(txt(cx + cw / 2.0, cy + 28, lab, size=12.6, color=fg, weight="800"))
+
+    b.append(card(502, 240, 350, 96, "表面一致率 p₀ = 90%，但 κ 仅 0.444！", [
+        "随机猜对期望 pₑ = 0.9×0.9 + 0.1×0.1 = 0.82",
+        "κ = (0.90 - 0.82) / (1 - 0.82) = 0.444（低于 0.70 须重修裁判）"
+    ], accent=CORAL, title_size=11.8, sub_size=9.8))
+
+    b.append(footer("科学评测双铁律：版本对比必须报 Paired Bootstrap 95% CI；启用 LLM 裁判前必须用人工集校准 κ >= 0.70", W, H))
+    save_svg("15b-bootstrap-kappa-visual.svg", "成对 Bootstrap 95% 置信区间误差棒与 2x2 混淆矩阵 Cohen's kappa 图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
 # 18b: Six Physical Non-Idealities Mapped to Agent Software Defenses
 # ---------------------------------------------------------------------------
 def d18b_noise_backlash_visual() -> None:
-    W, H = 900, 412
-    b = [header("物理世界六类非理想干扰 → 智能体软件应对全景图", "Fig. 18b · 零光学背景也能看懂的缺陷映射", W)]
+    """Redesigned with 6 genuine SVG signal/curve mini-plots + software defenses."""
+    W, H = 900, 486
+    b = [header("物理世界六类非理想信号形态 → 智能体软件应对全景图", "Fig. 19b · 一眼看懂真实仪器曲线特征", W)]
 
-    items = [
-        ("1. 泊松散粒噪声", "光子计数像雨滴，波动 √N", "→ 粗扫短积分，精调拉长积分", BLUE),
-        ("2. 暗计数背景底噪", "关光也有底噪，V 达不到 1.0", "→ 启动先测暗基线并设可达阈值", CYAN),
-        ("3. 温漂缓慢漂移", "最优点随室温持续移动", "→ 后台心跳监测，漂移超限重锁", EMERALD),
-        ("4. 机械回差死区", "反向先吞空程，小步往返打滑", "→ 驱动层封装单向逼近消死区", AMBER),
-        ("5. 探测器饱和截断", "强光平顶致盲，信号失真", "→ 置位 saturated，快回路急停", CORAL),
-        ("6. 通信抖动与乱序", "串口超时或旧报告迟到覆写", "→ call_id 幂等 + 域隔离 epoch", BLUE),
-    ]
-    cw, ch, gx, gy = 266, 120, 21, 18
-    for idx, (title, phenom, defense, col) in enumerate(items):
-        r, c = divmod(idx, 3)
-        x = 30 + c * (cw + gx)
-        y = 74 + r * (ch + gy)
-        b.append(card(x, y, cw, ch, title, [phenom, defense], tag="DEFECT 0" + str(idx + 1), accent=col, title_size=13.2, sub_size=10.6))
+    cw, ch, gx, gy = 268, 174, 20, 18
+    x_starts = [28, 316, 604]
+    y_starts = [66, 258]
 
-    b.append(footer("域随机化（Domain Randomization）：每次仿真测试随机波动上述 6 项参数，筛选出真正抗干扰的稳健智能体", W, H))
-    save_svg("18b-noise-backlash-visual.svg", "六类物理非理想干扰与对应智能体软件工程防御策略映射图", b, W, H)
+    def panel_frame(px: float, py: float, num: str, title: str, defense: str, col: str) -> None:
+        b.append('<rect x="{:.1f}" y="{:.1f}" width="{:.1f}" height="{:.1f}" rx="12" fill="#FFFFFF" stroke="{}" stroke-width="1.4" filter="url(#cs)"/>'.format(px, py, cw, ch, CARD_BORDER))
+        b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="3.6" stroke-linecap="round"/>'.format(px + 14, py + 2, px + cw - 14, py + 2, col))
+        b.append(txt(px + 14, py + 25, num + " " + title, size=12.0, color=INK, anchor="start", weight="700"))
+        # Mini plot canvas: x=px+14..px+cw-14 (w=240), y=py+36..py+132 (h=96)
+        b.append('<rect x="{:.1f}" y="{:.1f}" width="240" height="96" rx="7" fill="{}" stroke="#DDE8F5" stroke-width="1"/>'.format(px + 14, py + 36, BG))
+        b.append(txt(px + cw / 2.0, py + 156, defense, size=10.2, color=col, weight="700"))
+
+    # 1. Shot Noise (noisy curve vs smooth mean)
+    px, py = x_starts[0], y_starts[0]
+    panel_frame(px, py, "1.", "泊松散粒噪声 (σ = √N)", "对策：粗扫短积分，精调拉长 integration_ms", BLUE)
+    pts_smooth = []
+    pts_noisy = []
+    offsets = [9, -11, 8, -10, 12, -9, 7, -12, 10, -8, 11, -9, 8, -10, 9]
+    for i, off in enumerate(offsets):
+        tx = px + 26 + i * 15.4
+        base = py + 114 - 62 * (2.71828 ** (-(((i - 7) / 3.6) ** 2)))
+        pts_smooth.append("{:.1f},{:.1f}".format(tx, base))
+        pts_noisy.append("{:.1f},{:.1f}".format(tx, max(py + 42, min(py + 126, base + off))))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="1.8" stroke-dasharray="4 3"/>'.format(" ".join(pts_smooth), CYAN_BRIGHT))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.0"/>'.format(" ".join(pts_noisy), BLUE))
+    b.append(txt(px + 242, py + 52, "±√N 起伏", size=9.2, color=BLUE, anchor="end", weight="700"))
+
+    # 2. Dark Counts (raised baseline floor)
+    px, py = x_starts[1], y_starts[0]
+    panel_frame(px, py, "2.", "暗计数背景底噪 (N_dark)", "对策：开机先采暗基线扣除，设物理可达阈值", CYAN)
+    b.append('<rect x="{:.1f}" y="{:.1f}" width="236" height="24" rx="3" fill="{}"/>'.format(px + 16, py + 106, AMBER_SOFT))
+    b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(px + 16, py + 106, px + 252, py + 106, AMBER))
+    pts_dark = []
+    for i in range(19):
+        tx = px + 22 + i * 12.2
+        val = py + 76 - 26 * (1 if i % 6 in (1, 2) else (-1 if i % 6 in (4, 5) else 0))
+        import math
+        val = py + 78 - 28 * math.cos(i * 0.65)
+        pts_dark.append("{:.1f},{:.1f}".format(tx, val))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.2"/>'.format(" ".join(pts_dark), CYAN))
+    b.append(txt(px + 244, py + 122, "暗底噪抬高谷底 → V < 1", size=9.0, color=AMBER, anchor="end", weight="700"))
+
+    # 3. Thermal Drift (peak shifts right t0 -> t1)
+    px, py = x_starts[2], y_starts[0]
+    panel_frame(px, py, "3.", "环境温漂 (最优点缓慢移动)", "对策：后台心跳监测指标，跌破门槛自动重锁", EMERALD)
+    p_t0, p_t1 = [], []
+    for i in range(19):
+        tx = px + 22 + i * 12.2
+        y0 = py + 118 - 64 * (2.71828 ** (-(((i - 6.5) / 2.8) ** 2)))
+        y1 = py + 118 - 64 * (2.71828 ** (-(((i - 12.0) / 2.8) ** 2)))
+        p_t0.append("{:.1f},{:.1f}".format(tx, y0))
+        p_t1.append("{:.1f},{:.1f}".format(tx, y1))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.0" stroke-dasharray="4 3"/>'.format(" ".join(p_t0), SUB))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.4"/>'.format(" ".join(p_t1), EMERALD))
+    b.append(arrow(px + 106, py + 56, px + 162, py + 56, AMBER, "aa", width=1.8))
+    b.append(txt(px + 134, py + 49, "t₀ → t₁", size=9.2, color=AMBER, weight="700"))
+
+    # 4. Mechanical Backlash Hysteresis Loop
+    px, py = x_starts[0], y_starts[1]
+    panel_frame(px, py, "4.", "机械回差死区 (Backlash b)", "对策：驱动层封装分段限幅“单向逼近”", AMBER)
+    # Forward path (lower-right), backward path (upper-left) forming hysteresis parallelogram
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f}".format(px + 42, py + 114, px + 88, py + 114, px + 216, py + 54), BLUE, "ab", width=2.2))
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f}".format(px + 216, py + 54, px + 166, py + 54, px + 42, py + 114), AMBER, "aa", width=2.2))
+    b.append(txt(px + 66, py + 126, "死区空程 b", size=9.2, color=AMBER, weight="700"))
+    b.append(txt(px + 206, py + 108, "正向", size=9.2, color=BLUE, weight="700"))
+    b.append(txt(px + 74, py + 62, "反向打滑", size=9.2, color=AMBER, weight="700"))
+
+    # 5. Detector Saturation Flat-Top Clip
+    px, py = x_starts[1], y_starts[1]
+    panel_frame(px, py, "5.", "探测器强光饱和 (Flat-Top)", "对策：置位 saturated:true，快回路 <10ms 关闸", CORAL)
+    b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(px + 16, py + 64, px + 252, py + 64, CORAL))
+    pts_sat = []
+    for i in range(19):
+        tx = px + 22 + i * 12.2
+        ideal = py + 122 - 82 * (2.71828 ** (-(((i - 9) / 3.4) ** 2)))
+        clipped = max(py + 64, ideal)
+        pts_sat.append("{:.1f},{:.1f}".format(tx, clipped))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.6"/>'.format(" ".join(pts_sat), CORAL))
+    b.append(txt(px + 244, py + 54, "C_sat 削顶致盲危险!", size=9.2, color=CORAL, anchor="end", weight="700"))
+
+    # 6. Network Jitter & Out-of-Order Packets
+    px, py = x_starts[2], y_starts[1]
+    panel_frame(px, py, "6.", "通信抖动与旧回包乱序", "对策：call_id 幂等缓存 + 域隔离 epoch 拦截", BLUE)
+    b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="1.5"/>'.format(px + 26, py + 64, px + 242, py + 64, SLATE_BORDER))
+    b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="1.5"/>'.format(px + 26, py + 110, px + 242, py + 110, SLATE_BORDER))
+    b.append(txt(px + 28, py + 56, "发出 v1", size=9.0, color=CORAL, anchor="start", weight="700"))
+    b.append(txt(px + 92, py + 56, "发出 v2", size=9.0, color=EMERALD, anchor="start", weight="700"))
+    # v2 arrives early, v1 arrives late crossing over!
+    b.append(arrow(px + 106, py + 64, px + 140, py + 108, EMERALD, "ae", width=2.0))
+    b.append(arrow(px + 44, py + 64, px + 210, py + 108, CORAL, "ar", width=1.8, dash="4 3"))
+    b.append(txt(px + 140, py + 124, "v2先到✓", size=9.0, color=EMERALD, weight="700"))
+    b.append(txt(px + 216, py + 124, "v1迟到拦截✗", size=9.0, color=CORAL, weight="700"))
+
+    b.append(footer("域随机化（Domain Randomization）：每次仿真回归随机波动上述 6 项干扰参数，筛选出真正稳健的控制智能体", W, H))
+    save_svg("18b-noise-backlash-visual.svg", "六类物理非理想信号曲线形态与对应智能体软件工程防御策略全景图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -1281,9 +1508,222 @@ def d10b_provenance_dag() -> None:
     save_svg("10b-provenance-dag.svg", "长程记忆血缘 DAG 与异常原始记录撤回传播状态流转图", b, W, H)
 
 
+# ---------------------------------------------------------------------------
+# 00b: SSE Incremental UTF-8 Reassembly & Full Jitter Backoff (NEW - Ch 00)
+# ---------------------------------------------------------------------------
+def d00b_sse_utf8_jitter() -> None:
+    W, H = 900, 420
+    b = [header("工程起跑两大网络暗坑：UTF-8 跨分片截断 与 Full Jitter 退避", "Fig. 00b · 第 00 章网络通信细节", W)]
+
+    # Left: UTF-8 3-byte split across TCP chunks
+    b.append(group_box(28, 66, 424, 290, "A. 中文 3 字节 UTF-8 被 TCP 网络分片从中间劈开", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(txt(48, 108, "汉字“能”的 UTF-8 编码 = 3 字节：E8 · 83 · BD", size=11.0, color=INK, anchor="start", weight="700", mono=True))
+    # Chunk 1 and Chunk 2
+    b.append('<rect x="48" y="124" width="168" height="44" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="1.5"/>'.format(CORAL))
+    b.append(txt(132, 142, "TCP Chunk #1", size=10.2, color=CORAL, weight="700", mono=True))
+    b.append(txt(132, 160, "b'智' + [ 0xE8 ]", size=10.8, color=INK, weight="700", mono=True))
+
+    b.append('<rect x="248" y="124" width="184" height="44" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="1.5"/>'.format(CYAN))
+    b.append(txt(340, 142, "TCP Chunk #2", size=10.2, color=CYAN, weight="700", mono=True))
+    b.append(txt(340, 160, "[ 0x83 0xBD ] + b'体'", size=10.8, color=INK, weight="700", mono=True))
+
+    b.append(path_arrow("M 132 168 L 132 202", CORAL, "ar"))
+    b.append(path_arrow("M 340 168 L 340 202", EMERALD, "ae"))
+
+    b.append(card(48, 205, 168, 128, "逐块 .decode() 崩溃", [
+        "单独解 0xE8 →",
+        "UnicodeDecodeError",
+        "或变成乱码字符 "
+    ], tag="BAD", fill=CORAL_SOFT, stroke=CORAL_BORDER, accent=CORAL, title_size=11.8, sub_size=9.8))
+
+    b.append(card(236, 205, 196, 128, "IncrementalDecoder", [
+        "暂存残缺字节 0xE8",
+        "等 Chunk #2 拼齐 3 字节",
+        "→ 无损还原“智能体” ✓"
+    ], tag="GOOD", fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=11.8, sub_size=9.8))
+
+    # Right: Thundering Herd vs Full Jitter timeline
+    b.append(group_box(472, 66, 400, 290, "B. 限流 429 重试：惊群同步撞墙 vs Full Jitter 错峰", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(txt(492, 108, "1. 固定退避（10 个并发客户端同时重试 → 再次全部 429）", size=10.4, color=CORAL, anchor="start", weight="700"))
+    b.append('<line x1="492" y1="168" x2="852" y2="168" stroke="{}" stroke-width="1.5"/>'.format(SLATE_BORDER))
+    for rx, rlab in [(548, "1s"), (656, "2s"), (788, "4s")]:
+        b.append('<rect x="{}" y="122" width="12" height="46" rx="3" fill="{}"/>'.format(rx, CORAL))
+        b.append(txt(rx + 6, 184, rlab, size=9.6, color=CORAL, weight="700", mono=True))
+    b.append(pill(748, 136, "同步尖峰再次击垮网关", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.4, h=20))
+
+    b.append(txt(492, 224, "2. Full Jitter（uniform(0, cap) + 优先遵守 Retry-After）", size=10.4, color=EMERALD, anchor="start", weight="700"))
+    b.append('<line x1="492" y1="292" x2="852" y2="292" stroke="{}" stroke-width="1.5"/>'.format(SLATE_BORDER))
+    # Spread out random bars
+    bars = [(512, 18), (534, 24), (562, 16), (596, 22), (624, 15), (658, 26), (694, 18), (732, 20), (770, 14), (812, 22)]
+    for bx, bh in bars:
+        b.append('<rect x="{}" y="{}" width="12" height="{}" rx="3" fill="{}"/>'.format(bx, 292 - bh, bh, EMERALD))
+    b.append(txt(672, 316, "请求均匀错峰散开，网关平稳恢复 ✓", size=10.4, color=EMERALD, weight="700"))
+    b.append(txt(672, 338, "delay = max(retry_after, random.uniform(0, min(cap, base*2^k)))", size=9.4, color=SUB, mono=True))
+
+    b.append(footer("生产级 API 客户端两大基本功：流式解析用 codecs.getincrementaldecoder('utf-8')；退避用 Full Jitter + Retry-After", W, H))
+    save_svg("00b-sse-utf8-jitter.svg", "UTF-8 跨网络分片增量解码与 Full Jitter 随机退避错峰对比图", b, W, H)
+
+
+# ---------------------------------------------------------------------------
+# 01b: Anthropic 5 Deterministic Workflows vs Autonomous Agent (NEW - Ch 01)
+# ---------------------------------------------------------------------------
+def d01b_workflow_patterns() -> None:
+    W, H = 900, 444
+    b = [header("何时该用 Workflow，何时该上自主 Agent？六大拓扑选型全景", "Fig. 01b · Anthropic 工程选型指南", W)]
+
+    # 2 rows x 3 cols
+    pw, ph, gx, gy = 268, 150, 20, 18
+    xs = [28, 316, 604]
+    ys = [66, 234]
+
+    # 1. Prompt Chaining
+    x, y = xs[0], ys[0]
+    b.append(group_box(x, y, pw, ph, "1. 提示链 Chaining（固定流水线）", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(pill(x + 54, y + 76, "LLM₁", BLUE, "#FFFFFF", BLUE_BORDER, size=10.2, h=26))
+    b.append(arrow(x + 82, y + 76, x + 106, y + 76, BLUE, "ab", width=1.6))
+    b.append(pill(x + 134, y + 76, "门禁", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.8, h=26))
+    b.append(arrow(x + 162, y + 76, x + 186, y + 76, EMERALD, "ae", width=1.6))
+    b.append(pill(x + 214, y + 76, "LLM₂", BLUE, "#FFFFFF", BLUE_BORDER, size=10.2, h=26))
+    b.append(txt(x + pw / 2.0, y + 124, "步骤固定：大纲 → 质检 → 正文", size=10.2, color=SUB, weight="600"))
+
+    # 2. Routing
+    x, y = xs[1], ys[0]
+    b.append(group_box(x, y, pw, ph, "2. 路由 Routing（按类分流）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(pill(x + 64, y + 78, "分类器", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=26))
+    b.append(arrow(x + 100, y + 72, x + 150, y + 54, BLUE, "ab", width=1.6))
+    b.append(arrow(x + 100, y + 78, x + 150, y + 78, CYAN, "ac", width=1.6))
+    b.append(arrow(x + 100, y + 84, x + 150, y + 102, EMERALD, "ae", width=1.6))
+    b.append(pill(x + 202, y + 52, "简单小模型", BLUE, "#FFFFFF", BLUE_BORDER, size=9.4, h=20))
+    b.append(pill(x + 202, y + 78, "代码专家", CYAN, "#FFFFFF", CYAN_BORDER, size=9.4, h=20))
+    b.append(pill(x + 202, y + 104, "仪器手册", EMERALD, "#FFFFFF", EMERALD_BORDER, size=9.4, h=20))
+    b.append(txt(x + pw / 2.0, y + 132, "降低均摊成本，隔离不同提示词", size=10.0, color=SUB, weight="600"))
+
+    # 3. Parallelization
+    x, y = xs[2], ys[0]
+    b.append(group_box(x, y, pw, ph, "3. 并行化 Parallel（分片/多评）", CYAN_SOFT, CYAN_BORDER, CYAN))
+    b.append(pill(x + 48, y + 78, "分发", SUB, "#FFFFFF", SLATE_BORDER, size=9.8, h=24))
+    for dy, lab in [(-24, "子任务 A"), (0, "子任务 B"), (24, "子任务 C")]:
+        b.append(arrow(x + 74, y + 78, x + 98, y + 78 + dy, CYAN, "ac", width=1.4))
+        b.append(pill(x + 134, y + 78 + dy, lab, CYAN, "#FFFFFF", CYAN_BORDER, size=9.2, h=19))
+        b.append(arrow(x + 170, y + 78 + dy, x + 194, y + 78, EMERALD, "ae", width=1.4))
+    b.append(pill(x + 224, y + 78, "汇总", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.8, h=24))
+    b.append(txt(x + pw / 2.0, y + 132, "并行缩短延迟或独立交叉复核", size=10.0, color=SUB, weight="600"))
+
+    # 4. Orchestrator-Workers
+    x, y = xs[0], ys[1]
+    b.append(group_box(x, y, pw, ph, "4. 主从编排（动态拆子任务）", AMBER_SOFT, AMBER_BORDER, AMBER))
+    b.append(pill(x + 68, y + 78, "主管 LLM", AMBER, "#FFFFFF", AMBER_BORDER, size=9.8, h=26))
+    for dy, lab in [(-22, "Worker 1"), (2, "Worker 2"), (26, "Worker k")]:
+        b.append(arrow(x + 106, y + 78, x + 134, y + 78 + dy, AMBER, "aa", width=1.4))
+        b.append(pill(x + 174, y + 78 + dy, lab, BLUE, "#FFFFFF", BLUE_BORDER, size=9.2, h=19))
+    b.append(pill(x + 236, y + 78, "合", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=10.0, h=24))
+    b.append(txt(x + pw / 2.0, y + 132, "子任务数量在运行前无法写死", size=10.0, color=SUB, weight="600"))
+
+    # 5. Evaluator-Optimizer
+    x, y = xs[1], ys[1]
+    b.append(group_box(x, y, pw, ph, "5. 评估-优化闭环（带硬裁判）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
+    b.append(pill(x + 76, y + 66, "生成器", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=26))
+    b.append(arrow(x + 114, y + 66, x + 150, y + 66, BLUE, "ab", width=1.6))
+    b.append(pill(x + 194, y + 66, "客观评估器", EMERALD, "#FFFFFF", EMERALD_BORDER, size=9.8, h=26))
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f}".format(x + 194, y + 80, x + 194, y + 104, x + 76, y + 104, x + 76, y + 82), CORAL, "ar", width=1.6, dash="4 3"))
+    b.append(txt(x + 135, y + 98, "未达标→退回修改", size=9.2, color=CORAL, weight="700"))
+    b.append(txt(x + pw / 2.0, y + 132, "明确评分标准时效果极佳", size=10.0, color=SUB, weight="600"))
+
+    # 6. Autonomous Agent
+    x, y = xs[2], ys[1]
+    b.append(group_box(x, y, pw, ph, "6. 自主智能体（开放多步探索）", BLUE_SOFT, BLUE, BLUE))
+    b.append(pill(x + 76, y + 66, "LLM 策略", BLUE, "#FFFFFF", BLUE_BORDER, size=10.0, h=26))
+    b.append(arrow(x + 116, y + 66, x + 152, y + 66, BLUE, "ab", width=1.8, anim=True))
+    b.append(pill(x + 198, y + 66, "工具+环境", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.8, h=26))
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f}".format(x + 198, y + 80, x + 198, y + 104, x + 76, y + 104, x + 76, y + 82), CYAN, "ac", width=1.8, anim=True))
+    b.append(txt(x + 137, y + 98, "真实观察收据驱动决策", size=9.2, color=CYAN, weight="700"))
+    b.append(txt(x + pw / 2.0, y + 132, "路径不可预知时才启用（加硬预算）", size=10.0, color=BLUE, weight="700"))
+
+    b.append(footer("选型黄金原则：能用确定性 Workflow（1–5）稳稳解决的，绝不滥用高延迟、难预测的开放自主 Agent（6）", W, H))
+    save_svg("01b-workflow-patterns.svg", "Anthropic 五种确定性工作流与自主智能体架构选型对比图", b, W, H)
+
+
+# ---------------------------------------------------------------------------
+# 02a: Constrained Decoding FSM & -inf Logit Masking (NEW - Ch 02)
+# ---------------------------------------------------------------------------
+def d02a_constrained_decoding_fsm() -> None:
+    W, H = 900, 412
+    b = [header("受限解码（Constrained Decoding）：FSM 语法状态机与 -∞ Logit 掩码", "Fig. 02a · 结构化输出底层真相", W)]
+
+    # Left: FSM state transitions
+    b.append(group_box(28, 66, 396, 286, "A. 将 JSON Schema 编译为有限状态机（FSM）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(txt(48, 108, '已生成前缀：{"axis": "x", "delta": ', size=10.8, color=INK, anchor="start", weight="700", mono=True))
+    # State nodes
+    b.append(card(48, 128, 114, 62, "状态 S₂", ['等待 "delta" 键'], accent=SUB, title_size=11.6, sub_size=9.4))
+    b.append(arrow(162, 159, 198, 159, BLUE, "ab", anim=True))
+    b.append(card(201, 128, 116, 62, "状态 S₃（当前）", ["必须接数值或负号"], fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=11.4, sub_size=9.4))
+    b.append(arrow(317, 159, 344, 159, EMERALD, "ae"))
+    b.append(card(347, 128, 60, 62, "S₄", ["结束 }"], accent=CYAN, title_size=11.6, sub_size=9.4))
+
+    b.append(card(48, 214, 358, 116, "FSM 实时查询合法词表白名单", [
+        '允许 Token："-", "0", "0.1", "0.25", "1.5" ...（保持原 logit）',
+        '禁止 Token："好的", "大约", "°", "```" ...（强行设 -∞）',
+        '注意：FSM 只保语法合法，不替代物理安全范围检查！'
+    ], tag="MASK GENERATOR", accent=BLUE, title_size=12.0, sub_size=9.8))
+
+    # Right: Before/After Logits & Softmax Bar Chart
+    b.append(group_box(444, 66, 428, 286, "B. Softmax 采样前：非法 Token 概率被精确清零", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(txt(464, 106, "候选 Token", size=10.4, color=SUB, anchor="start", weight="700"))
+    b.append(txt(596, 106, "原始 Logit", size=10.4, color=SUB, weight="700"))
+    b.append(txt(748, 106, "掩码后 Softmax 概率", size=10.4, color=SUB, weight="700"))
+
+    rows = [
+        ('"好的" (聊天)', "z = +4.2", "→ -∞", 0.0, CORAL, "0.0%（屏蔽）"),
+        ('"0.15" (数字)', "z = +3.1", "保留", 0.68, EMERALD, "68.0% ✓"),
+        ('"-0.2" (数字)', "z = +2.3", "保留", 0.30, BLUE, "30.0% ✓"),
+        ('"9.99" (超限)', "z = -0.4", "保留*", 0.02, AMBER, "2.0%（需网关拦）"),
+    ]
+    for idx, (tok, ztxt, mtxt, prob, col, plab) in enumerate(rows):
+        ry = 136 + idx * 50
+        b.append('<rect x="460" y="{}" width="396" height="40" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="1.1"/>'.format(ry - 14, CARD_BORDER))
+        b.append(txt(470, ry + 10, tok, size=10.4, color=INK, anchor="start", weight="700", mono=True))
+        b.append(txt(588, ry + 10, ztxt, size=10.0, color=MUTE, mono=True))
+        b.append(pill(646, ry + 6, mtxt, col, BG, col, size=9.0, h=18, mono=True))
+        bw = max(4.0, prob * 106.0)
+        b.append('<rect x="684" y="{}" width="{:.1f}" height="14" rx="4" fill="{}"/>'.format(ry - 1, bw, col))
+        b.append(txt(848, ry + 10, plab, size=9.6, color=col, anchor="end", weight="700"))
+
+    b.append(footer("关键认知：受限解码消灭了 JSON 语法报错，但像 9.99 这种“语法合法却越界”的危险值仍须第 04 章安全网关拦截", W, H))
+    save_svg("02a-constrained-decoding-fsm.svg", "受限解码有限状态机与 -inf Logit 掩码概率清零原理图", b, W, H)
+
+
+# ---------------------------------------------------------------------------
+# 17-oss: Six Mainstream Open-Source Agent Architectures Map (NEW - Ch 17)
+# ---------------------------------------------------------------------------
+def d17_oss_agent_architectures() -> None:
+    W, H = 900, 466
+    b = [header("六大主流开源 Agent 项目源码架构全景对比（2025–2026）", "Fig. 17 · 第 17 章开源源码精读", W)]
+
+    projects = [
+        ("mini-SWE-agent", "Python · ~100 行极简循环", ["DefaultAgent.run/step 线性历史", "单一 Bash 原语 + 异常控预算", "最适合研究、教学与 RL 采样"], BLUE),
+        ("OpenAI Codex CLI", "Rust (codex-rs) · 终端工程", ["Responses API + 分层 AGENTS.md", "macOS Seatbelt / Linux Landlock", "毫秒级 OS 内核沙箱零容器开销"], CYAN),
+        ("OpenHands V1 SDK", "Python+TS · 事件流与 Hooks", ["EventStream + 不可变 Pydantic", "LocalConversation 或 Docker 沙箱", "文件声明式 Subagents + hooks.json"], EMERALD),
+        ("LangGraph", "Python/JS · Pregel 超步图", ["StateGraph 编译为 Plan-Exec-Commit", "Checkpointer 持久化 pending_writes", "interrupt() 跨小时挂起审批恢复"], BLUE),
+        ("HF smolagents", "Python · 代码即动作引擎", ["CodeAgent 单回合写循环调工具", "LocalPythonExecutor AST 防呆", "生产高危切换 Docker/E2B 远程沙箱"], AMBER),
+        ("OpenAI Agents SDK", "Python · 轻量多专家编排", ["Runner.run + 交接即工具 Handoff", "InputGuardrail 并发毫秒熔断", "原生挂载 MCPServer + Trace 追踪"], CORAL),
+    ]
+    cw, ch, gx, gy = 268, 166, 20, 18
+    for idx, (name, sub, lines, col) in enumerate(projects):
+        r, c = divmod(idx, 3)
+        x = 28 + c * (cw + gx)
+        y = 66 + r * (ch + gy)
+        b.append(card(x, y, cw, ch, name, [sub] + lines, tag="OSS 0" + str(idx + 1), accent=col, title_size=13.4, sub_size=10.1))
+
+    b.append(footer("科研实验台推荐组合：LangGraph（审批与断点恢复）+ FastMCP（仪器与求解器协议）+ 计算卸载沙箱 + 独立硬件 PLC 互锁", W, H))
+    save_svg("17-oss-agent-architectures.svg", "六大主流开源 Agent 项目源码架构全景对比图", b, W, H)
+
+
 def main() -> None:
+    d00b_sse_utf8_jitter()
     d01_open_vs_closed()
+    d01b_workflow_patterns()
     d02_llm_context_budget()
+    d02a_constrained_decoding_fsm()
     d02b_transformer_kv_arch()
     d02c_posttraining_pipeline()
     d03_api_json_rpc()
@@ -1305,12 +1745,13 @@ def main() -> None:
     d15_eval_observability()
     d15b_bootstrap_visual()
     d16_grpo_rl()
+    d17_oss_agent_architectures()
     d17_quantum_optics_sdl()
     d18_hal_interlock()
     d18b_noise_backlash_visual()
     d19_mzi_closed_loop()
     d20_learning_roadmap()
-    print("Generated 28 publication-grade SVG diagrams in {}".format(OUT))
+    print("Generated 32 publication-grade SVG diagrams in {}".format(OUT))
 
 
 if __name__ == "__main__":

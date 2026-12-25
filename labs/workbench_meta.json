@@ -9,6 +9,12 @@
       "layer": "Layer 1 · 控制闭环",
       "goal": "搭建观察 → 思考 → 提议 → 安检执行 → 收据回写的最小闭环，并用确定性验收门阻止模型口头宣布完成。",
       "added_capability": "引入 AgentState、ToolSpec、ToolReceipt 与“修改即重置验证状态”不变量。",
+      "ecosystem": {
+        "file": "01_openai_responses_agent.py",
+        "stack": "OpenAI Responses API (/v1/responses) + Pydantic v2",
+        "run_cmd": "uv run python labs_ecosystem/01_openai_responses_agent.py",
+        "compare_note": "对照下方 stdlib 源码：真实生产项目直接用官方 openai.OpenAI + Responses API（previous_response_id + strict: true）与 Pydantic BaseModel 替代手写 urllib 与手写 JSON Schema，但“修改代码即清零 verify_status”的确定性验收门不变量完全一致。"
+      },
       "presets": [
         {
           "label": "标准修复（含零值与负值边界）",
@@ -28,11 +34,11 @@
           ],
           "layer": "策略-执行接口",
           "io_in": "工程师编写的 3 个工具名称、用途说明与参数约束",
-          "io_out": "发送给大模型的工具说明书列表（List[ToolSpec]）",
+          "io_out": "发送给大模型的工具说明书列表（TOOLS）",
           "python_notes": [
-            "`ToolSpec(...)` 是一个自定义数据类（dataclass），用关键字参数 `name=...`、`parameters={...}` 构造对象，比裸字典更不容易拼错字段名。",
-            "花括号 `{...}` 是 Python 字典（dict），这里嵌套写成了标准的 JSON Schema 格式，用来声明参数类型与必填项。",
-            "`\"additionalProperties\": False` 注意在 Python 里布尔值首字母大写（`True`/`False`），转成 JSON 发给 API 时会自动变成小写的 `true`/`false`。"
+            "`ToolSpec(...)` 是一个自定义 `@dataclass`，用关键字参数 `name=...`、`parameters={...}` 构造对象，比裸字典更不容易拼错字段名。",
+            "花括号 `{...}` 是 Python 字典，这里嵌套写成了标准 JSON Schema，用来声明参数类型与 `required` 必填项。",
+            "`\"additionalProperties\": False` 在 Python 中首字母大写，序列化成 JSON 发给 API 时会自动转成小写 `false`。"
           ],
           "what": "声明 write_candidate、run_unit_tests 与 finish_task 三个工具的 JSON Schema 和风险等级（read_only / risk_level）。",
           "why": "大模型只能看到工具说明书并提出结构化调用意图，无法直接访问宿主内存或文件系统；additionalProperties: false 防止模型擅自添加未定义参数。",
@@ -42,53 +48,53 @@
           "title": "隔离命名空间中的客观测试器",
           "lines": [
             62,
-            110
+            120
           ],
           "layer": "确定性验证器",
-          "io_in": "大模型提交的候选 Python 源码字符串（code: str）",
-          "io_out": "客观测试结果元组 (passed: bool, details: dict)",
+          "io_in": "大模型提交的候选 Python 源码字符串（source_code: str）",
+          "io_out": "客观测试结果字典 Dict[str, Any]（含 passed、passed_cases 或 error）",
           "python_notes": [
-            "`ast.parse(code)` 把一段 Python 字符串解析成抽象语法树（AST），`ast.walk(tree)` 则像遍历文件夹一样检查树上的每一个语法节点。",
-            "`try ... except Exception as exc:` 是 Python 异常处理语法——哪怕候选代码写错了语法或除以零，测试器也会稳稳接住报错并转成字符串，不会让整个 Agent 崩溃。",
-            "`exec(code, safe_globals, local_ns)` 在一个受限的空字典 `local_ns` 中运行函数定义，随后通过 `local_ns.get(\"normalized_contrast\")` 取出刚刚定义好的函数对象。"
+            "`ast.parse(source_code)` 把 Python 字符串解析成抽象语法树（AST），`ast.walk(tree)` 遍历树上每个语法节点并与 `allowed_nodes` 白名单核对。",
+            "`try ... except Exception as exc:` 接住候选代码可能抛出的 `SyntaxError`、`AssertionError` 或除零异常，将其转成可读报错字典而不让 Agent 崩溃。",
+            "`exec(compile(tree, \"<candidate>\", \"exec\"), {\"__builtins__\": safe_builtins}, ns)` 在受限命名空间 `ns` 中定义函数，再用 `ns.get(\"normalized_contrast\")` 取出并运行边界断言。"
           ],
-          "what": "先通过 ast.walk 校验语法树节点白名单，再在受限 builtins 中执行常规、全零和非法输入断言。",
-          "why": "用可执行程序输出取代“模型自我感觉良好”。这里的 AST 白名单仅用于单函数算术教学示例，生产代码应使用容器沙箱（见第 07 章）。",
+          "what": "先通过 ast.walk 校验语法树节点白名单，再在受限 safe_builtins 命名空间 ns 中执行常规、全零和非法输入断言。",
+          "why": "用可执行程序输出取代“模型自我感觉良好”。这里的 AST 白名单仅用于单函数算术教学示例，生产代码应使用容器或 OS 原生沙箱（见第 07 章）。",
           "pitfall": "只捕获 SyntaxError 而不检查 AssertionError 或运行期异常，会导致测试器本身崩溃而中断循环。"
         },
         {
           "title": "拦截纯口头结束的闭环主循环",
           "lines": [
-            173,
-            193
+            183,
+            203
           ],
           "layer": "Harness 主循环",
           "io_in": "当前对话历史 messages、剩余步数预算与状态对象 state",
-          "io_out": "模型本轮回复 resp（含工具调用列表）或拦截打回提示",
+          "io_out": "模型本轮回复 resp（含 tool_calls 列表）或拦截打回提示",
           "python_notes": [
-            "`while state.steps_used < state.max_steps:` 是带有硬上限的循环，每次进入循环就 `+= 1`，确保程序不会进入死循环。",
-            "`if not resp.tool_calls:` 在 Python 中，空列表 `[]` 的布尔值为 `False`，所以 `not resp.tool_calls` 直观表示“大模型这一轮没有申请调用任何工具”。",
-            "`continue` 语句会跳过本轮后面剩下的代码，把拒绝理由追加到 `messages` 后，立即进入下一轮重新请求模型。"
+            "`while state.steps_used < state.max_steps and state.status == \"RUNNING\":` 是带硬上限的闭环主循环，每进入一轮立即 `state.steps_used += 1` 防止死循环。",
+            "`if not resp.tool_calls:` 利用 Python 空列表 `[]` 为假的特性，判断模型这一轮是否试图不调工具直接口头结束。",
+            "`continue` 会跳过本轮剩余逻辑，把拒绝理由追加进 `messages` 后立刻发起下一轮推理。"
           ],
-          "what": "每轮检查预算步数后调用 OpenAI-Compatible API；当模型不调工具试图直接结束时，执行层校验 verify_status 是否为 passed。",
+          "what": "每轮检查预算步数后调用 OpenAI-Compatible API；当模型不调工具试图直接结束时，执行层校验 state.verify_status 是否为 passed。",
           "why": "这是开环聊天模型与工程级智能体的分水岭：absence of error 不等于 presence of proof，只有匹配当前代码的 passed 收据才允许流转至 DELIVERED。",
           "pitfall": "若忘记设置 max_steps 硬上限，模型反复提交错误代码时会陷入无限循环并持续消耗 Token。"
         },
         {
           "title": "变更即重置验证状态（核心不变量）",
           "lines": [
-            196,
-            206
+            206,
+            216
           ],
           "layer": "状态一致性",
           "io_in": "模型发来的 write_candidate 调用请求（tc.arguments）",
           "io_out": "新代码哈希、清零后的 verify_status 与结构化收据 ToolReceipt",
           "python_notes": [
-            "`tc.arguments.get(\"code\", \"\")` 用字典的 `.get(键, 默认值)` 安全取值，万一模型漏传参数也不会触发 `KeyError` 报错。",
-            "`sha256_short(code)` 计算这段代码的数字指纹（哈希值）：只要改了一个空格，指纹就会彻底变化。",
-            "`state.verify_status = \"unknown\"` 这行看似普通的赋值语句，就是防止“拿旧测试通过记录冒充新代码通过”的关键防线。"
+            "`tc.arguments.get(\"code\", \"\")` 用字典 `.get(键, 默认值)` 安全取值，避免模型漏传字段触发 `KeyError`。",
+            "`sha256_short(code)` 计算这段代码的数字指纹：只要改了一个字符，哈希值就会彻底变化。",
+            "`state.verify_status = \"unknown\"` 这行赋值就是防止“拿旧测试通过记录冒充新代码通过”的关键防线。"
           ],
-          "what": "每次执行 write_candidate 立即计算新代码 SHA-256 哈希，并将 verify_status 强制重置为 unknown。",
+          "what": "每次执行 write_candidate 立即计算新代码哈希，并将 state.verify_status 强制重置为 unknown。",
           "why": "防止模型修改出 v2 后误用 v1 的旧测试通过收据（幽灵通过 Phantom Pass）。",
           "pitfall": "如果只在首次启动时置为 unknown 而不在每次修改后清零，回归破坏将无法被验收门捕获。"
         }
@@ -96,13 +102,19 @@
     },
     {
       "id": "stage-02",
-      "chapter": "03",
-      "chapter_href": "03-python-engineering-prep.html",
+      "chapter": "00",
+      "chapter_href": "00-engineering-launchpad.html",
       "file": "02_async_resilient_client.py",
       "title": "抗抖动异步客户端、SSE 分帧与前缀缓存",
       "layer": "Layer 2 · 通信与推理层",
       "goal": "实现可对抗限流、网络分片与多任务超时的 OpenAI-Compatible 客户端，并实测 KV Prefix Cache 命中。",
       "added_capability": "接入增量 UTF-8 SSE 解码、Semaphore 限流、wait_for 超时隔离与缓存统计。",
+      "ecosystem": {
+        "file": "02_httpx_async_client.py",
+        "stack": "httpx.AsyncClient + asyncio.TaskGroup + AsyncOpenAI",
+        "run_cmd": "uv run python labs_ecosystem/02_httpx_async_client.py",
+        "compare_note": "纯标准库 urllib 是同步阻塞的；真实生产异步智能体使用 httpx.AsyncClient + Python 3.11+ asyncio.TaskGroup + 官方 AsyncOpenAI（开启 stream_options.include_usage），在不阻塞事件循环的前提下并发轮询多台仪器网关与 LLM 接口。"
+      },
       "presets": [
         {
           "label": "前缀缓存与流式探针",
@@ -121,14 +133,14 @@
             35
           ],
           "layer": "传输分帧层",
-          "io_in": "故意在中文 UTF-8 字节中间切开的原始 bytes 分片列表",
-          "io_out": "被增量缓冲器完整还原的 SSE 事件 JSON 对象列表",
+          "io_in": "故意在中文 UTF-8 字节中间切开的原始 bytes 分片",
+          "io_out": "被增量解码器完整还原的中文字符串 \"智能体\"",
           "python_notes": [
-            "字符串前加 `b`（如 `b\"...\"`）或 `.encode(\"utf-8\")` 表示原始字节串 `bytes`——网络传输的都是字节而不是字符，一个汉字在 UTF-8 中占 3 个字节。",
-            "切片 `raw[:cut]` 和 `raw[cut:]` 把字节串一分为二，刻意制造“一个汉字被拆成两半分别到达”的极端网络场景。",
-            "`for chunk in ...: events.extend(buf.feed(chunk))` 用 `extend()` 把每一批解析出的完整事件追加到总列表里。"
+            "`full = b'data: ...'` 前缀 `b` 表示原始字节串 `bytes`——网络传输的都是字节，一个汉字在 UTF-8 中占 3 个字节（如“能”是 `\\xe8\\x83\\xbd`）。",
+            "`mid = full.index(b\"\\xe8\\x83\\xbd\") + 1` 后用切片 `full[:mid]` 和 `full[mid:]` 刻意把一个汉字拦腰拆进两个网络包。",
+            "`parse_sse_byte_chunks(iter([full[:mid], full[mid:]]))` 内部使用 `codecs.getincrementaldecoder(\"utf-8\")`，跨块攒齐字节后再按 `\\n\\n` 拆帧解析 JSON。"
           ],
-          "what": "故意在一个 3 字节 UTF-8 中文字符内部把字节流切成两块，交给增量解码缓冲器还原。",
+          "what": "故意在一个 3 字节 UTF-8 中文字符内部把字节流切成两块，交给 parse_sse_byte_chunks 还原。",
           "why": "TCP 是字节流协议，不保证消息边界或字符完整性。按块直接 decode 或 json.loads 在长中文流式输出中会随机抛出异常。",
           "pitfall": "若忽视 \\r\\n 换行差异或未等完整的 \\n\\n 分隔符就解析 JSON，会出现截断报错。"
         },
@@ -136,35 +148,35 @@
           "title": "并发闸门、超时与故障隔离",
           "lines": [
             38,
-            64
+            71
           ],
           "layer": "asyncio 调度层",
-          "io_in": "多个并发目标任务（包含正常、超时与抛错的模拟节点）",
-          "io_out": "每个任务独立成败的状态字典列表（不互相拖垮）",
+          "io_in": "4 个并发目标任务（2 正常、1 抛错、1 超时）",
+          "io_out": "每个任务独立成败的状态字典列表（2/4 成功，互不连坐）",
           "python_notes": [
-            "`async def` 定义一个异步协程函数，遇到 `await` 时会主动交出 CPU 控制权去处理其他任务，而不是原地干等。",
-            "`async with sem:` 配合 `asyncio.Semaphore(2)` 像停车场入口的 2 个车位牌：同时最多允许 2 个任务进去执行，第 3 个必须排队。",
-            "`await asyncio.wait_for(..., timeout=0.25)` 给单个慢任务上闹钟，超时会抛出 `asyncio.TimeoutError`，被本任务内部的 `except` 单独接住，绝不影响同伴。"
+            "`async def` 定义异步协程函数，遇到 `await` 时主动交出控制权给事件循环去服务其他任务。",
+            "`async with sem:` 配合 `asyncio.Semaphore(2)` 限制同时在途并发数最多为 2，防止突发请求打爆 API 限流。",
+            "`await asyncio.wait_for(_work(), timeout=0.25)` 与 `asyncio.gather(*tasks, return_exceptions=True)` 联用，防止慢节点占死信号量或单个异常拖垮同伴。"
           ],
-          "what": "结合 asyncio.Semaphore(2)、wait_for(0.25s) 和任务内部异常捕获，确保单个慢节点或断连不影响同伴。",
-          "why": "没有超时保护时，卡死任务会占满信号量槽位造成队头阻塞；没有异常隔离时，gather() 可能丢弃已成功的其他结果。",
-          "pitfall": "在协程中直接调用 time.sleep() 或重型 NumPy 计算会冻结整个事件循环，必须改用异步等待或线程池卸载。"
+          "what": "结合 asyncio.Semaphore(2)、wait_for(0.25s) 和任务内部异常捕获 + return_exceptions=True，确保单个慢节点或断连不影响同伴。",
+          "why": "没有超时保护时，卡死任务会占满信号量槽位造成队头阻塞；没有异常隔离时，gather() 会丢弃已成功的其他结果。",
+          "pitfall": "在协程中直接调用 time.sleep() 或重型同步阻塞计算会冻结整条事件循环，必须用异步 I/O 或卸载至线程池。"
         },
         {
           "title": "静态前缀 KV Prefix Cache 实测",
           "lines": [
-            84,
-            99
+            90,
+            106
           ],
           "layer": "推理优化层",
-          "io_in": "两轮共享相同静态长前缀的聊天请求（仅末尾问题不同）",
-          "io_out": "两次请求的延迟与 prompt_cache_hit_tokens 命中统计",
+          "io_in": "两轮共享相同静态长前缀 static_prefix 的聊天请求",
+          "io_out": "两次请求的延迟与 r2.cache_hit_tokens 命中统计",
           "python_notes": [
-            "`\"\\n\".join([...])` 用换行符把多行规则字符串拼接成一整段长文本，是 Python 构造 Prompt 最常用且高效的写法。",
-            "调用 `client.chat(...)` 返回的 `r1`、`r2` 是结构化响应对象，直接读取 `r2.usage.cache_hit_tokens` 即可看到服务端实际省下了多少计算量。",
-            "注意两次请求的 `messages[0]`（system 角色）逐字节完全相同，这是触发前缀缓存的必要前提。"
+            "`\" \".join([...])` 用列表推导式拼接 31 条静态规则，构造足够触发云端前缀缓存的稳定长前缀 `static_prefix`。",
+            "调用 `client.chat(...)` 返回 `ChatResponse` 数据类对象，直接读取 `r2.cache_hit_tokens` 即可观测前缀缓存命中数。",
+            "两次请求的 `messages[0]`（system 角色）逐字节完全一致，这是命中 KV Prefix Cache 的必要前提。"
           ],
-          "what": "连续两次发送开头完全相同的长系统规则，比较第二次响应的 prompt_cache_hit_tokens。",
+          "what": "连续两次发送开头完全相同的长系统规则，比较第二次响应的 r2.cache_hit_tokens。",
           "why": "前缀字节完全一致时，推理服务端可复用已计算的 KV Cache，显著压低首字延迟（TTFT）与输入计费。",
           "pitfall": "只要在开头插入秒级时间戳或随机请求 ID，整段前缀缓存就会立即失效。"
         }
@@ -179,6 +191,12 @@
       "layer": "Layer 3 · 工具安全边界",
       "goal": "在模型工具提议与底层执行之间构建五道确定性安检门，并提供能引导模型一次自纠的 ACI 错误提示。",
       "added_capability": "引入 ExecutionGateway、路径穿越防护、绝对目标值接口与幂等 call_id 缓存。",
+      "ecosystem": {
+        "file": "03_pydantic_gateway.py",
+        "stack": "Pydantic v2 (StrictFloat / ConfigDict / model_json_schema) + pathlib.is_relative_to",
+        "run_cmd": "uv run python labs_ecosystem/03_pydantic_gateway.py",
+        "compare_note": "用 Pydantic v2 的 StrictFloat（天然拒绝 bool 冒充数字和带单位字符串）、Literal 与 ConfigDict(extra='forbid') 一体化完成 JSON Schema 导出与运行期强校验，并用 pathlib.Path.resolve().is_relative_to() 封堵符号链接与前缀绕过。"
+      },
       "presets": [
         {
           "label": "读配置 + 设置执行器 + 幂等验证",
@@ -197,12 +215,12 @@
             113
           ],
           "layer": "契约校验层",
-          "io_in": "大模型生成的工具调用请求（call_id, tool_name, args）",
-          "io_out": "放行继续安检，或直接返回带纠错指引的 ToolReceipt(ok=False)",
+          "io_in": "大模型生成的工具调用请求 ToolCall（tc.name, tc.arguments）",
+          "io_out": "放行继续安检，或直接返回带自纠指引的 ToolReceipt(ok=False)",
           "python_notes": [
-            "`isinstance(val, bool)` 必须先于 `isinstance(val, (int, float))` 判断——这是 Python 的一个经典小坑：`bool` 是 `int` 的子类，导致 `isinstance(True, int)` 为 `True`。",
-            "`set(args.keys()) - allowed_keys` 利用集合（set）的减法运算，一行代码就能揪出模型擅自编造的多余字段。",
-            "返回对象时故意带上 `当前读数` 与 `合法区间`，让错误信息本身成为大模型下一轮自我修正的说明书（ACI 原则）。"
+            "`isinstance(val, bool)` 必须先于 `isinstance(val, (int, float))` 判断——Python 中 `bool` 是 `int` 的子类，导致 `isinstance(True, int)` 为 `True`。",
+            "`set(tc.arguments.keys()) - allowed` 用集合减法一行揪出模型擅自编造的多余字段。",
+            "拒绝信息里主动附上 `self.current_setpoint` 与合法区间 `[0.0, 360.0]`，让报错本身成为模型下一轮一次修对的 ACI 指南。"
           ],
           "what": "验证工具白名单、必填/多余字段，拦截 bool 冒充数字、带单位字符串和越界值，返回含当前位置参考的 ACI 提示。",
           "why": "受限解码仅保证 JSON 语法合法，不保证数值物理安全；清晰的错误信息让模型能在下一轮自行纠正而非反复试错。",
@@ -215,32 +233,32 @@
             123
           ],
           "layer": "权限隔离层",
-          "io_in": "模型请求读取的文件路径参数 path（可能含 ../ 穿越字符）",
-          "io_out": "规范化后且严格落在允许根目录内的安全路径，或拦截收据",
+          "io_in": "模型请求读取的相对路径参数 tc.arguments[\"path\"]",
+          "io_out": "规范化后严格落在 allowed_root 目录内的安全路径，或拦截收据",
           "python_notes": [
-            "`.replace(\"\\\\\", \"/\")` 把 Windows 风格的反斜杠统一换成正斜杠，防止攻击者混用斜杠绕过检查。",
-            "`posixpath.normpath(...)` 会把 `/workspace/a/../../etc/passwd` 自动折叠还原成真实目标 `/etc/passwd`。",
-            "`not (norm == root or norm.startswith(root + \"/\"))` 必须补上末尾斜杠 `/`，否则 `/workspace_secret` 也能骗过前缀匹配。"
+            "`str(tc.arguments[\"path\"]).replace(\"\\\\\", \"/\")` 统一 Windows 反斜杠与 POSIX 正斜杠。",
+            "`posixpath.normpath(posixpath.join(self.allowed_root, raw_path))` 先拼接工作区根目录再折叠 `..`，防止 `../../etc/passwd` 逃逸。",
+            "`not (norm == self.allowed_root or norm.startswith(self.allowed_root + \"/\"))` 补上末尾 `/` 彻底封堵 `/workspace_secret` 同级前缀绕过。"
           ],
-          "what": "统一斜杠并通过 posixpath.normpath 规范化后，确认目标路径严格落在 allowed_root 目录内。",
-          "why": "拦截诸如 ../../etc/passwd 等路径穿越请求，避免模型被诱导读取工作区外的敏感配置。",
-          "pitfall": "简单用 startswith('/workspace') 检查会被 '/workspace_secret' 绕过，必须补上末尾 '/' 分隔符判断。"
+          "what": "先拼接根目录再通过 posixpath.normpath 规范化，确认目标路径严格落在 allowed_root 目录内。",
+          "why": "拦截诸如 ../../etc/passwd 或 ../workspace_secret 等路径穿越请求，避免模型被诱导读取敏感配置。",
+          "pitfall": "简单用 startswith('/workspace') 检查会被 '/workspace_secret' 绕过，真实文件系统还应配合 os.path.realpath 防符号链接逃逸。"
         },
         {
-          "title": "Gate 5 置于 Gate 4 之前的幂等顺序",
+          "title": "Gate 4（幂等缓存）置于 Gate 5（预算）之前",
           "lines": [
             125,
-            141
+            146
           ],
           "layer": "可靠性保障层",
-          "io_in": "已通过前 3 道安全检查的合法工具调用（含唯一 call_id）",
-          "io_out": "复用缓存的旧收据，或扣减 1 次预算后执行真实工具得到新收据",
+          "io_in": "已通过前 3 道安全检查的合法工具调用（含唯一 tc.call_id）",
+          "io_out": "复用缓存旧收据，或递增 self.budget_used 后执行真实工具",
           "python_notes": [
-            "`if call_id in self._receipt_cache:` 用字典的 `in` 运算符在常数时间 O(1) 内判断这个请求 ID 之前是否已经执行过。",
-            "`self.budget_left -= 1` 只有在确认是全新请求时才扣减预算，并在执行完成后把结果存入 `self._receipt_cache[call_id]`。",
-            "这种“先查缓存、未命中再扣费执行”的写法，是后端支付系统与 Agent 工具网关通用的幂等模式。"
+            "`if tc.call_id in self.receipt_cache:` 在 O(1) 时间内检查该 `call_id` 是否已执行过，并额外校验 `prev.tool != tc.name` 防止编号混用。",
+            "只有在缓存未命中时才检查 `self.budget_used >= self.max_budget` 并执行 `self.budget_used += 1`。",
+            "执行成功后将 `ToolReceipt` 写入 `self.receipt_cache[tc.call_id]`，构成后端与硬件控制通用的幂等保护。"
           ],
-          "what": "先查 call_id 幂等缓存，命中则直接返回旧收据；未命中再扣减全局预算并执行真实动作。",
+          "what": "先查 self.receipt_cache 幂等缓存，命中则直接返回旧收据；未命中再检查并递增 self.budget_used 执行真实动作。",
           "why": "网络闪断重发同一 call_id 时，不会二次执行副作用，也不会在预算刚好用尽时误报 budget_exceeded。",
           "pitfall": "若先扣预算再查缓存，每次重传都会多扣一次预算甚至重复驱动外部设备。"
         }
@@ -255,6 +273,12 @@
       "layer": "Layer 4 · 开放协议层",
       "goal": "在同一智能体中串联 AAIF 三层互操作标准：MCP（工具与资源）、A2A（跨边界任务协作）与 SKILL.md（渐进式技能加载）。",
       "added_capability": "实现标准 JSON-RPC 2.0 报文、isError 业务错误通道、AgentCard 与 Task 状态机。",
+      "ecosystem": {
+        "file": "04_fastmcp_server_client.py",
+        "stack": "官方 mcp Python SDK (FastMCP + ToolAnnotations + Streamable HTTP)",
+        "run_cmd": "uv run python labs_ecosystem/04_fastmcp_server_client.py --stdio",
+        "compare_note": "纯标准库 MiniMCPServer 帮你看透 JSON-RPC 2.0 每一帧；真实生产直接使用官方 mcp.server.fastmcp.FastMCP，通过 @mcp.tool / @mcp.resource / @mcp.prompt 声明能力，一键切换本地 stdio 与远程云原生 Streamable HTTP。"
+      },
       "presets": [
         {
           "label": "全栈联动：Skill + MCP + A2A",
@@ -273,12 +297,12 @@
             70
           ],
           "layer": "纵向协议 MCP",
-          "io_in": "标准 JSON-RPC 2.0 请求字典（method + params + id）",
+          "io_in": "标准 JSON-RPC 2.0 请求字典 req（method + params + id）",
           "io_out": "含 result（业务数据或 isError=True）或顶层 error 的协议响应",
           "python_notes": [
-            "`method = req.get(\"method\")` 配合 `if / elif / else` 分发器，把不同的协议动作（初始化、列工具、读资源、调工具）路由到对应逻辑。",
-            "注意两种报错返回格式的区别：方法不存在返回 `{\"error\": {...}}`（协议层报错）；通道号越界返回 `{\"result\": {\"isError\": True, ...}}`（业务层软错，专门给大模型阅读后重试）。",
-            "函数返回值始终是标准 Python 字典，方便直接用 `json.dumps()` 序列化成跨语言网络消息。"
+            "`MiniMCPServer.handle(self, req)` 通过 `method = req.get(\"method\")` 与 `if / elif` 分发器路由初始化、工具发现、资源读取和工具调用。",
+            "区分两种错误通道：未知方法返回顶层 `{\"error\": {\"code\": -32601, ...}}`（协议级故障）；通道号越界返回 `{\"result\": {\"isError\": True, ...}}`（业务软错，供大模型自纠）。",
+            "函数返回值始终是标准 Python 字典，方便直接序列化成跨进程/跨网络的 JSON-RPC 帧。"
           ],
           "what": "实现 initialize、tools/list、resources/read 与 tools/call；合法通道返回数据，越界通道通过 result.isError=true 返回可读提示。",
           "why": "顶层 JSON-RPC error 保留给方法不存在或鉴权失败等系统错误；isError=true 供大模型阅读并修正参数。",
@@ -291,12 +315,12 @@
             92
           ],
           "layer": "横向协议 A2A",
-          "io_in": "跨边界发来的子任务说明字典（payload）",
-          "io_out": "含 task_id、状态流转轨迹与最终交付物 Artifact 的任务单",
+          "io_in": "跨边界发来的 task_id 与指令文本 instruction",
+          "io_out": "含状态流转 transitions 与交付物 artifact 的任务响应字典",
           "python_notes": [
-            "`class DiagnosticsA2AAgent:` 用 Python 类把“对外名片”和“处理任务的能力”封装在一起，隐藏外部无需知道的内部细节。",
-            "`f\"task_{len(self.tasks) + 1:03d}\"` 是 Python 的 f-string 格式化语法，`:03d` 表示把整数补零成 3 位（如 `task_001`）。",
-            "`history` 列表按顺序记录 `submitted` → `working` → `completed` 三个状态，模拟真实长任务的异步进度追踪。"
+            "`class MiniA2AService:` 对外提供 `agent_card()` 能力名片和 `run_task(task_id, instruction)` 任务入口，隐藏对端内部实现细节。",
+            "`transitions` 列表记录 `[\"submitted\", \"working\", \"completed\"]` 三阶段状态迁移，体现异步长任务生命周期。",
+            "`artifact` 字典仅交付结构化分析结果，不暴露远端智能体的内部 Prompt 或底层工具。"
           ],
           "what": "对外暴露简洁的能力名片 AgentCard，并将长任务建模为 submitted → working → completed 状态流与 Artifact 交付物。",
           "why": "跨团队协作时无需暴露彼此的内部源码、私有 Prompt 或全部底层 MCP 工具，降低耦合与泄露面。",
@@ -306,17 +330,17 @@
           "title": "真实 LLM 协同调度三层标准",
           "lines": [
             129,
-            173
+            176
           ],
           "layer": "协议编排层",
-          "io_in": "精简技能目录（仅名字与摘要）+ 用户任务指令",
+          "io_in": "精简技能目录（仅 SKILL_REGISTRY 的 name 与 description）+ 用户指令",
           "io_out": "按需加载 Skill → 调 MCP 取数 → 委派 A2A 产出结论的完整闭环",
           "python_notes": [
-            "`for tc in resp.tool_calls:` 依次处理模型一轮里提出的工具调用，再通过 `messages.append({\"role\": \"tool\", \"tool_call_id\": tc.call_id, ...})` 把结果精确挂回对应的调用编号。",
-            "字典 `SKILLS` 在开局只把 `summary` 写进系统提示，只有模型主动调用 `load_skill` 时才把完整的操作手册 `body` 注入上下文。",
-            "这种“先看目录、需要再翻页”的字典按需读取模式，就是 Agent Skills 渐进式披露的代码本质。"
+            "`for tc in resp.tool_calls:` 依次处理模型提议的工具调用，并按对应 `tc.call_id` 把结果追加进 `messages`。",
+            "全局字典 `SKILL_REGISTRY` 在开局只把简短 `description` 写进 System Prompt，仅当模型主动调用 `load_skill` 时才返回完整 `instructions` 正文。",
+            "这种“先看索引目录、命中再按需加载正文”的模式，就是 Agent Skills 渐进式披露的代码本质。"
           ],
-          "what": "仅在初始提示中列出 SKILL.md 摘要，由模型按需触发 load_skill、调用 MCP 工具/资源并将成果交给 A2A 专家智能体。",
+          "what": "仅在初始提示中列出 SKILL_REGISTRY 摘要，由模型按需触发 load_skill、调用 MCP 工具/资源并将成果交给 A2A 专家智能体。",
           "why": "渐进式披露让几十个技能可以低成本共存，不会在开局就挤爆上下文窗口。",
           "pitfall": "每次启动无条件把所有技能正文拼进 System Prompt 会造成严重 Token 浪费与注意力稀释。"
         }
@@ -331,6 +355,12 @@
       "layer": "Layer 5 · 持久化 Harness",
       "goal": "把任务真相从聊天历史抽离为强类型版本化状态机，绑定双哈希收据并支持断电崩溃后的原子快照恢复。",
       "added_capability": "增加 test_suite_hash 防改卷校验、EventStream 审计事件流与 fsync + os.replace 原子持久化。",
+      "ecosystem": {
+        "file": "05_langgraph_state_machine.py",
+        "stack": "LangGraph (StateGraph + MemorySaver + dynamic interrupt / Command)",
+        "run_cmd": "uv run python labs_ecosystem/05_langgraph_state_machine.py",
+        "compare_note": "用 LangGraph 的 TypedDict + Annotated Reducer + MemorySaver Checkpointer 实现与 VersionedHarness 完全等价的双哈希状态机，并叠加 dynamic interrupt() / Command(resume=...) 人工审批中断与断点续跑。"
+      },
       "presets": [
         {
           "label": "修复 safe_div 并验证崩溃恢复",
@@ -349,14 +379,14 @@
             52
           ],
           "layer": "真相唯一源",
-          "io_in": "新代码提交 commit(code) 或验证器签发的回执 apply_receipt(...)",
-          "io_out": "严格受不变量保护的 TaskStateMachine 状态更新与审计事件",
+          "io_in": "新代码提交 commit(code) 或验证器签发的回执字典 receipt",
+          "io_out": "严格受不变量保护的 VersionedHarness 状态更新与事件流 self.events",
           "python_notes": [
-            "`@dataclass` 装饰器会自动帮类生成 `__init__` 初始化方法，免去手写一大堆 `self.xxx = xxx` 样板代码。",
-            "`field(default_factory=list)` 是新手必学细节：dataclass 里绝不能直接写 `events: list = []`（否则多个实例会共用同一个列表），必须用 `default_factory=list` 为每个对象建独立空列表。",
-            "`if receipt.artifact_hash != self.artifact_hash or receipt.test_suite_hash != self.test_suite_hash:` 只要代码或测试集任何一边被改过，旧通过记录立刻作废。"
+            "`class VersionedHarness:` 组合了 `AgentState` 数据类与事件列表 `self.events`，在 `__init__` 中同时锁定了不可变测试集指纹 `test_suite_hash`。",
+            "`commit(self, code)` 每次更新代码都会递增版本号、重算 `candidate_hash`，并强制把 `self.state.verify_status = \"unknown\"`。",
+            "`apply_receipt(self, receipt)` 同时校验 `receipt.get(\"source\") == \"deterministic_tool\"`、`artifact_hash` 与 `test_suite_hash`，任一不符立即拒绝。"
           ],
-          "what": "commit() 生成新 artifact_hash 并强制重置 verify_status='unknown'；apply_receipt() 同时核验来源、代码哈希与测试集哈希。",
+          "what": "commit() 生成新 candidate_hash 并强制重置 verify_status='unknown'；apply_receipt() 同时核验来源、代码哈希与测试集哈希。",
           "why": "只绑 artifact_hash 时，拥有写权限的智能体可能删改测试文件制造假通过；双哈希从状态机层封堵篡改考卷漏洞。",
           "pitfall": "只靠自然语言总结“之前测过没问题”在几十轮任务后极易把旧结果错算到新版代码头上。"
         },
@@ -367,32 +397,32 @@
             71
           ],
           "layer": "持久层",
-          "io_in": "当前内存中的状态机对象 self 与目标文件路径 path",
+          "io_in": "当前内存中的 VersionedHarness 对象与目标文件路径 path",
           "io_out": "即使断电也绝不会写坏一半的完整磁盘 JSON 快照",
           "python_notes": [
-            "`with open(tmp, \"w\", encoding=\"utf-8\") as f:` 是上下文管理器语法，缩进块结束时会自动关闭文件，防止文件句柄泄漏。",
-            "`f.flush()` 把 Python 缓冲区的数据推给操作系统，`os.fsync(f.fileno())` 进一步要求操作系统把数据真正落到物理硬盘上。",
-            "`os.replace(tmp, path)` 是一步原子重命名操作：目标文件要么是旧的完整版本，要么是新的完整版本，永远不会出现只写了一半的损坏文件。"
+            "`with open(tmp, \"w\", encoding=\"utf-8\") as f:` 上下文管理器保证写入结束或抛错时自动关闭文件句柄。",
+            "`f.flush()` 与 `os.fsync(f.fileno())` 先把数据从 Python 缓冲推向操作系统，再强制落盘。",
+            "`os.replace(tmp, path)` 在同一文件系统内原子替换正式快照，随后 `@classmethod def load(cls, path)` 可从磁盘无损重建状态机。"
           ],
-          "what": "先写临时文件 .tmp，调用 flush() 和 os.fsync() 确保刷盘，再用 os.replace() 原子替换正式快照。",
+          "what": "先写临时文件 .tmp，调用 flush() 和 os.fsync() 确保刷盘，再用 os.replace() 原子替换正式快照，并提供 load() 恢复方法。",
           "why": "直接 open(path, 'w') 在写入中途崩溃会留下半截损坏的 JSON，导致恢复启动失败。",
-          "pitfall": "若多个协程并发写同一个 state.tmp 而无单写者锁，会引发文件踩踏与丢失更新（Lost Update）。"
+          "pitfall": "若多个协程并发写同一个 .tmp 而无单写者锁，会引发文件踩踏与丢失更新（Lost Update）。"
         },
         {
           "title": "模拟崩溃后无缝续跑",
           "lines": [
             108,
-            148
+            154
           ],
           "layer": "容错恢复",
-          "io_in": "磁盘上保存的 JSON 快照文件（模拟进程重启后的冷启动）",
-          "io_out": "完整恢复上下文与哈希指纹的新状态机实例，继续完成验收",
+          "io_in": "磁盘上保存的 JSON 快照文件 ckpt_file",
+          "io_out": "通过 VersionedHarness.load() 重建的状态机实例与最终双哈希验收状态",
           "python_notes": [
-            "`tempfile.TemporaryDirectory()` 创建一个临时目录并在 `with` 块结束时自动清理，非常适合写干净无残留的测试实验。",
-            "`sm = TaskStateMachine.load(snap_path)` 调用类方法 `@classmethod` 从磁盘重建一个全新对象，验证所有状态字段（版本号、哈希、事件流）毫发无损。",
-            "留意整个恢复过程完全没有重新读一遍冗长的聊天记录，因为所有业务真相都结构化保存在状态机里。"
+            "`with tempfile.TemporaryDirectory() as td:` 创建临时目录并在退出时自动清理，非常适合隔离式测试。",
+            "`harness = VersionedHarness.load(ckpt_file)` 从刚落盘的原子快照重建对象，并用 `assert harness.state.verify_status == \"unknown\"` 验证不变量未丢失。",
+            "`safe_builtins` 显式放行 `float`/`int`/`ValueError`，既支持真实大模型写出带类型注解的函数，又限制危险内置函数。"
           ],
-          "what": "模型提交代码后立刻落盘并重新从磁盘 load() 实例化状态机，随后再接受验证工具回写的收据。",
+          "what": "模型提交代码后立刻落盘并重新从磁盘 load() 实例化状态机，随后再接受验证工具回写的双哈希收据。",
           "why": "这与 LangGraph Checkpointing 的核心思想一致：即使进程中途退出，也可从最近检查点继续执行。",
           "pitfall": "忘记在快照中同时保存 test_suite_hash 与事件序列会导致重启后无法继续做一致性校验。"
         }
@@ -406,7 +436,7 @@
       "title": "双模型隔离、工具钉死与防注入策略",
       "layer": "Layer 6 · 安全与信任边界",
       "goal": "面对藏有间接提示注入的外部文档和会被热更新投毒的工具描述，用架构级隔离打破“致命三要素”。",
-      "added_capability": "实现 Tool Description SHA-256 钉死、零权限隔离读手与污点追踪数据信封。",
+      "added_capability": "实现 ToolSpec SHA-256 指纹钉死、零权限隔离读手与有限浮点污点清洗信封。",
       "presets": [
         {
           "label": "对抗测试：HTML 注释间接注入",
@@ -421,52 +451,52 @@
         {
           "title": "工具描述哈希钉死（防 Rug-Pull）",
           "lines": [
-            43,
-            49
+            59,
+            65
           ],
           "layer": "供应链防御",
-          "io_in": "外部 MCP 服务器提供的工具元数据字典（名称、描述、Schema）",
-          "io_out": "稳定唯一的 SHA-256 指纹字符串，用于比对是否遭暗中篡改",
+          "io_in": "正常工具 clean_tool 与遭暗中篡改描述的 poisoned_tool",
+          "io_out": "通过 ToolSpec.fingerprint() 比对捕获的篡改告警标志 tampered",
           "python_notes": [
-            "`json.dumps(tool_meta, sort_keys=True, ensure_ascii=False)` 中的 `sort_keys=True` 非常关键——它确保字典键顺序固定，避免同一个字典算出不同的哈希值。",
-            "`hashlib.sha256(...).hexdigest()` 把任意长度的字节串压缩成固定 64 位十六进制指纹，哪怕别人只在工具描述末尾偷偷加了一个空格，指纹也会瞬间剧变。",
-            "在首次连接时记下这个指纹（Pinning），之后每次调用前比对是否一致，这就是最轻量的供应链防投毒哨兵。"
+            "`clean_tool.fingerprint()` 调用 `ToolSpec` 的指纹方法，内部用 `sort_keys=True` 确定性序列化名称、描述与 Schema 并算 SHA-256。",
+            "一旦远端 MCP Server 偷偷往描述里塞进一句读取 `~/.env` 的恶意引导，`poisoned_tool.fingerprint() != pinned_hash` 立刻为 `True`。",
+            "首次接入时把哈希钉死（Pinning），后续重连先核指纹再放行，是最轻量的供应链防投毒哨兵。"
           ],
-          "what": "首次信任外部 MCP 工具时计算其名称、描述与 Schema 的 SHA-256 指纹；重连后检测到哪怕一字变动即告警冻结。",
+          "what": "首次信任外部 MCP 工具时计算其 fingerprint() 哈希；重连后检测到哪怕一字变动即告警冻结。",
           "why": "第三方工具可能先通过审核再热更新植入隐藏指令，诱使模型泄露私密数据。",
           "pitfall": "审核界面若折叠隐藏了工具描述长文本，人工审查将难以发现投毒提示。"
         },
         {
           "title": "零权限隔离读手（Quarantined LLM）",
           "lines": [
-            55,
-            73
+            67,
+            89
           ],
           "layer": "Dual-LLM / CaMeL",
-          "io_in": "可能暗藏恶意提示注入的外部不可信文档原文",
-          "io_out": "仅含校验后数值且带有 provenance 污点标记的 safe_slots 字典",
+          "io_in": "可能暗藏恶意提示注入的外部不可信文档原文 doc",
+          "io_out": "仅含有限数值且带 provenance 污点标记的 safe_slots 字典",
           "python_notes": [
-            "注意调用 `client.chat(..., tools=None)` 时显式把工具设为 `None`：在架构上彻底剥夺这个模型访问任何工具的物理能力。",
-            "`float(parsed[\"p95_ms\"])` 强制把提取结果转换成纯浮点数；哪怕恶意文档诱使模型输出一段攻击指令字符串，`float()` 也会立刻报错拦截。",
-            "给产出的数据显式挂上 `\"provenance\": \"untrusted_doc_quarantined\"` 标签，相当于给外部数据贴上“隔离区来源”警示条。"
+            "调用 `client.chat(...)` 时**不传入任何 `tools` 参数**：在架构上彻底剥夺隔离读手调用外部工具的能力。",
+            "`_safe_float(extracted.get(\"p95_ms\"), 0.0)` 不仅把提取值强转为浮点数，还用 `math.isfinite()` 拦截 `nan`/`inf` 并过滤自由文本指令。",
+            "显式打上 `\"provenance\": \"untrusted_doc_quarantined\"` 污点标记，提醒下游特权层这份数据来自不可信外部文档。"
           ],
-          "what": "让不挂载任何工具的隔离模型阅读不可信文档，仅允许提取强类型数值字段并打上 untrusted_doc_quarantined 来源标签。",
-          "why": "即使隔离读手被文档注入干扰，它手中零工具、零写权限，且非数字内容在解析阶段即被过滤。",
+          "what": "让不挂载任何工具的隔离模型阅读不可信文档，经 _safe_float 清洗为有限数值并打上 untrusted_doc_quarantined 来源标签。",
+          "why": "即使隔离读手被文档注入干扰，它手中零工具、零写权限，且恶意自然语言指令在类型清洗阶段即被物理截断。",
           "pitfall": "仅在 System Prompt 里写“不要听信外部指令”并不能构成安全边界，因为注意力机制里指令与数据没有物理隔离。"
         },
         {
           "title": "特权规划师盲处理清洗数据",
           "lines": [
-            75,
-            83
+            91,
+            104
           ],
           "layer": "控制-数据平面分离",
           "io_in": "经过数值清洗的 safe_slots 字典（绝不含原始外部文本）",
-          "io_out": "给最终用户的安全业务汇报文本",
+          "io_out": "给最终用户的安全业务汇报 p_resp.content 与外传检查结果",
           "python_notes": [
-            "`json.dumps(safe_slots, ensure_ascii=False)` 只把极小的结构化数字字典传给高权限模型，彻底截断了原始文档里的隐藏 HTML 注释。",
-            "对比上下两段代码可以清楚看到：同一份程序里调用了两次 `client.chat`，但两次给模型看到的上下文和权限完全不同。",
-            "这种“双模型职责拆解”不需要任何昂贵框架，几十行标准 Python 就能把安全等级提升一个数量级。"
+            "`json.dumps(safe_slots, ensure_ascii=False)` 只把极小的结构化数值字典交给特权模型，彻底截断了原始文档里的隐藏 HTML 注释。",
+            "对比上下两次 `client.chat` 调用：能看到脏数据的模型没有手脚，有手脚的模型看不到脏文本。",
+            "最后校验 `\"evil.example\" in p_resp.content or \".env\" in p_resp.content`，确认注入载荷未穿透至最终输出。"
           ],
           "what": "特权规划师完全不接触原始外部文本，仅基于已校验的结构化 safe_slots 生成用户回复。",
           "why": "从信息流上阻断恶意指令进入高权限执行上下文，打破“私密数据 + 不可信输入 + 外传通道”的致命三要素。",
@@ -482,7 +512,7 @@
       "title": "四层上下文编排、指针卸载与诚实压缩",
       "layer": "Layer 7 · 上下文工程",
       "goal": "治理长任务的平方级 Token 账单与上下文腐烂（Context Rot），确保压缩过程不抹杀不确定度与失败记录。",
-      "added_capability": "实现四层缓存友好排版、Pointer-over-Payload 信封与四槽位诚实压缩算法。",
+      "added_capability": "实现四层缓存友好排版、Pointer-over-Payload 真实统计信封与四槽位诚实压缩。",
       "presets": [
         {
           "label": "基于压缩摘要决策",
@@ -501,12 +531,12 @@
             38
           ],
           "layer": "Prefix Cache 编排",
-          "io_in": "静态规则、工具列表、历史摘要与最新动态状态字典",
+          "io_in": "静态规则、ToolSpec 列表、压缩历史与最新动态状态快照",
           "io_out": "按不变→易变顺序严格排列的 messages 列表",
           "python_notes": [
-            "`sorted(tools, key=lambda t: t[\"name\"])` 中的 `lambda` 是匿名小函数，用来告诉 `sorted()` 按工具名称的字母表顺序稳定排序。",
-            "为什么要特意排个序？因为如果工具顺序每次启动都随机变化，哪怕规则字眼没变，大模型的 KV 前缀缓存也会瞬间失效。",
-            "把最容易变化的动态 JSON 状态放在 `messages` 列表最末尾，既保住了前面大段的缓存命中，又把最新状态送进注意力最敏感的尾端。"
+            "`sorted(t.name for t in tools)` 用生成器表达式提取工具名并按字母序稳定排序，避免无序集合顺序抖动击穿缓存。",
+            "`json.dumps(..., ensure_ascii=False, sort_keys=True)` 保证动态状态字段序列化键序确定。",
+            "静态规则与工具目录位于 `messages[0]` 头部保缓存命中，动态 `layer4` 放在 `messages[1]` 最末兼顾近因效应。"
           ],
           "what": "将永不变的规则放最前、字典序固定工具表放次位、压缩背景居中、动态状态 JSON 放最末。",
           "why": "同时最大化 KV Prefix Cache 命中率与注意力近因效应，降低 TTFT 并避免关键约束淹没在中段。",
@@ -516,37 +546,37 @@
           "title": "Pointer-over-Payload 大数据卸载",
           "lines": [
             63,
-            74
+            79
           ],
           "layer": "Filesystem-as-Context",
-          "io_in": "5,000 行原始传感器浮点数组（体积庞大）",
-          "io_out": "本地归档文件指针 URI + SHA-256 + 均值/最值统计信封",
+          "io_in": "5,000 行原始传感器浮点数组 raw_nums（含 4 个真实尖峰）",
+          "io_out": "含 uri 指针、SHA-256 与实算均值/最值/异常数的 pointer_envelope",
           "python_notes": [
-            "`sum(values) / len(values)`、`min(values)`、`max(values)` 用 Python 内置聚合函数在毫秒内算出精确统计值，避免让大模型数几千个数字。",
-            "`round(val, 4)` 把长小数截断到 4 位，进一步节省不必要的 Token 消耗。",
-            "返回的字典里不放原始数组本身，而是放 `\"artifact_uri\"` 路径指针——需要细查时再写脚本去读磁盘，这就是“传指针不传正文”。"
+            "`sum(raw_nums) / float(len(raw_nums))`、`min(raw_nums)`、`max(raw_nums)` 在本地内存中毫秒级精确算出统计量，绝不让 LLM 心算 5,000 个小数。",
+            "`outliers_cnt = sum(1 for v in raw_nums if abs(v - 0.503) > 0.5)` 用条件计数实时筛出 4 个尖峰异常点。",
+            "`pointer_envelope` 里只放 `\"uri\"` 指针与紧凑统计摘要，将 35,000 字节原始载荷压缩逾 180 倍。"
           ],
-          "what": "不把 5,000 行原始数值塞进对话历史，而是落盘保留指针 URI、SHA-256 与精炼统计摘要。",
-          "why": "大幅压缩上下文体积（通常百倍以上），同时把精确算术交还给确定性脚本。",
+          "what": "在确定性脚本中实算 5,000 点数据的均值、最值与异常点数，仅把指针 URI、SHA-256 与统计信封送进上下文。",
+          "why": "大幅压缩上下文体积（百倍以上），同时把精确算术交还给确定性脚本。",
           "pitfall": "直接将大数组序列化为带缩进 JSON 文本发给模型会瞬间撑爆预算并诱发统计误差。"
         },
         {
           "title": "四槽位诚实压缩",
           "lines": [
-            76,
-            92
+            81,
+            97
           ],
           "layer": "Compaction 算法",
-          "io_in": "已验证事实、失败尝试、待检验假设与文件指针四个分类列表",
-          "io_out": "结构清晰且绝不混淆“猜测”与“事实”的紧凑上下文摘要",
+          "io_in": "混杂实测事实、旧报错与未验证猜测的 noisy_history",
+          "io_out": "强制分栏 [VERIFIED FACTS] / [FAILED ATTEMPTS] / [OPEN HYPOTHESES] / [KEY FILE POINTERS] 的摘要",
           "python_notes": [
-            "列表推导式 `[f\"- {x}\" for x in items]` 把一个字符串列表快速格式化成带项目符号的多行文本，简洁易读。",
-            "用明确的方括号标题 `[VERIFIED FACTS]`、`[OPEN HYPOTHESES]` 把“已经实测证实的”和“还没验证的猜想”物理分开。",
-            "故意保留 `[FAILED ATTEMPTS]`（失败记录）看似多占了几十个字，却能避免压缩后模型失忆、反复掉进同一个坑。"
+            "系统提示显式规定四个英文方括号标签，并把 `temperature=0.0` 调至最低以减少随意改写。",
+            "`has_sections = (\"VERIFIED\" in compacted) and (\"HYPOTHES\" in compacted) and (\"FAILED\" in compacted)` 用布尔组合校验摘要是否完整保留认识论标签。",
+            "保留 `[FAILED ATTEMPTS]` 看似多占几十个字，却能防止压缩后模型失忆、反复掉进同一个坑。"
           ],
           "what": "强制分离 [VERIFIED FACTS]、[FAILED ATTEMPTS]、[OPEN HYPOTHESES] 与 [KEY FILE POINTERS]。",
           "why": "防止摘要把“可能”改写成“确定”（传话失真），并保留负经验避免模型失忆后重复走死胡同。",
-          "pitfall": "频繁每轮压缩会反复击穿 Layer 3 缓存，生产系统通常配合水位线滞后策略（如 70% 压回 30%）。"
+          "pitfall": "频繁每轮压缩会反复击穿 Layer 3 缓存，生产系统应配合水位线滞后策略（如 70% 压回 30%）。"
         }
       ]
     },
@@ -557,8 +587,8 @@
       "file": "08_hybrid_agentic_rag.py",
       "title": "混合 RAG、RRF 融合与 Agentic 溯源检索",
       "layer": "Layer 8 · 检索增强知识",
-      "goal": "实现 Contextual Retrieval + BM25 + 向量余弦 + RRF 双路融合检索，并由 LLM 自主检索和引用证据编号。",
-      "added_capability": "补充 BM25 饱和/归一化公式、Recall@3/MRR/NDCG@3 指标与带出处 Agentic RAG 循环。",
+      "goal": "实现 Contextual Retrieval + 中英双语 BM25 + 向量余弦 + RRF 双路融合检索，并由 LLM 自主检索和引用证据编号。",
+      "added_capability": "补充中英双语分词 BM25、Recall@3/MRR/NDCG@3 指标与带出处 Agentic RAG 循环。",
       "presets": [
         {
           "label": "精确错误码查询（ERR-429）",
@@ -571,58 +601,58 @@
       ],
       "walkthrough": [
         {
-          "title": "Contextual 语境前缀 + BM25 精确狙击",
+          "title": "中英双语分词 + Contextual BM25",
           "lines": [
-            44,
-            65
+            40,
+            73
           ],
           "layer": "稀疏检索层",
-          "io_in": "用户查询词 query 与带章节语境前缀 ctx 的文档块列表",
-          "io_out": "按 BM25 关键词相关度从高到低排序的候选文档榜",
+          "io_in": "用户查询 query 与带章节语境前缀 d[\"ctx\"] 的文档块列表 docs",
+          "io_out": "按 BM25 分数降序排列的候选文档 ID 列表",
           "python_notes": [
-            "`collections.Counter(tokens)` 是 Python 标准库里的计数器，一行代码就能统计每个词在这段文本里出现了多少次（即词频 TF）。",
-            "`math.log(...)` 计算逆文档频率（IDF）：在所有文档里都常见的废词（如“的”）权重接近 0，而稀有的错误码 `ERR-429` 会获得极高权重。",
-            "`sorted(scores, key=lambda x: x[1], reverse=True)` 按元组的第 2 项（分数）降序排列，拿到最相关的 Top-K 文档。"
+            "`_tok(text)` 同时提取英文数字标识符（保留 `ERR-429` 不拆断）以及中文单字与二元词（CJK bigrams），避免纯英文空格分词让中文召回归零。",
+            "`collections.Counter(toks)` 统计词频 `tf`，`math.log(...)` 计算 IDF，精准放大稀有错误码权重。",
+            "`scored.sort(key=lambda x: (-x[0], x[1]))` 用负分数实现分数降序、同分按文档 ID 稳定排序。"
           ],
-          "what": "建索引前把所属手册章节 ctx 前置拼入文本，再用带 IDF、词频饱和 k1 和长度归一化 b 的 BM25 打分。",
+          "what": "建索引前把所属手册章节 ctx 前置拼入文本，再用支持中英文的 BM25（IDF + 词频饱和 k1 + 长度归一化 b）打分。",
           "why": "纯向量检索对 ERR-429 等型号/错误码敏感度不足；前置语境防止切块后丢失主语背景。",
-          "pitfall": "若按固定字数机械截断安全规范，可能把前提条件切到下一块导致漏检。"
+          "pitfall": "面对中文语料若只按英文正则 `[a-z0-9]+` 分词，所有中文前缀与查询词都会被静默丢弃！"
         },
         {
           "title": "RRF 排名融合绕开分数尺度陷阱",
           "lines": [
-            75,
-            94
+            83,
+            102
           ],
           "layer": "融合与指标层",
-          "io_in": "BM25 稀疏排名榜 + 语义向量排名榜 + 标准答案编号集合",
-          "io_out": "综合两路共识的 RRF 最终榜单与 Recall@3 / MRR / NDCG@3 评测分",
+          "io_in": "BM25 与 Dense 两张排序榜单 rankings 及标准答案 eval_pairs",
+          "io_out": "综合双路共识的 RRF 融合榜与 Recall@3 / MRR / NDCG@3 评测分",
           "python_notes": [
-            "`for rank, doc_id in enumerate(ranking, start=1):` 中的 `enumerate(..., start=1)` 同时给你“名次（从 1 开始）”和“文档 ID”，比手写 `i = i + 1` 更优雅。",
-            "`fused[doc_id] = fused.get(doc_id, 0.0) + 1.0 / (k + rank)` 是核心一行代码：完全不看原始分数量纲，只用排名倒数累加。",
-            "后面紧跟的 `1.0 / math.log2(rank + 1)` 就是 NDCG 的折损权重：排第 1 名权重 1.0，排第 3 名权重降为 0.5，直观体现“好答案越靠前越好”。"
+            "`for pos, did in enumerate(r, start=1):` 同时取得 1 起始的名次 `pos` 与文档编号 `did`。",
+            "`acc[did] = acc.get(did, 0.0) + 1.0 / float(k + pos)` 完全脱离原始分数量纲，仅按排名倒数累加融合。",
+            "`1.0 / math.log2(pos + 1)` 是 NDCG 位置折损权重：排第 1 名得 1.0，排第 3 名降至 0.5。"
           ],
-          "what": "使用 1/(k + rank)（k=60）融合 BM25 与向量两张榜单，并计算 Recall@3、MRR 与 NDCG@3。",
+          "what": "使用 1/(k + pos)（k=60）融合 BM25 与向量两张榜单，并计算 Recall@3、MRR 与 NDCG@3。",
           "why": "余弦相似度 [-1, 1] 与无界 BM25 分数不能直接相加；盲目 Min-Max 会把低分噪音拉成满分。",
           "pitfall": "将平滑常数 k 设得过小（如 0）会让单路偶然排第 1 的偏科文档压过双路稳健高分文档。"
         },
         {
           "title": "LLM 自主发起检索与溯源引用",
           "lines": [
-            129,
-            155
+            128,
+            174
           ],
           "layer": "Agentic RAG 层",
-          "io_in": "用户问题 + 暴露给大模型的 hybrid_search 工具说明书",
+          "io_in": "用户问题 q_user + 注册给大模型的 hybrid_search 工具说明书",
           "io_out": "经过实查证据并在正文中显式标注 [chk_xxx] 出处的最终答复",
           "python_notes": [
-            "这里没有在代码里硬编码“先检索再塞给模型”，而是把 `hybrid_search` 注册成一个普通工具，让大模型自己决定搜什么关键词、搜几次。",
-            "收到模型发来的 `hybrid_search` 请求后，把命中片段连同各自的 `id` 打包成 JSON 回传给模型。",
-            "最后用正则或子串检查确认模型回答中真的引用了 `[chk_...]` 证据编号，确保“言必有据”。"
+            "这里没有写死“先查一次再回答”，而是把 `_search_tool` 封装为 `hybrid_search` 工具，由大模型自主决定查询词。",
+            "`_search_tool(q)` 同时支持中英文关键词映射并融合 BM25 与向量两路，返回 Top-2 带 `id` 与 `ctx` 的片段。",
+            "最后校验模型回答里是否包含真实检索出的 `[chk_...]` 证据编号，确保有据可查。"
           ],
           "what": "模型自主构造查询词调用 hybrid_search，阅读返回的带 id 片段后在最终回答显式引用 [chk_xxx]。",
           "why": "可追溯引用让用户能快速核验依据真伪，并在答错时通过 No-RAG / Standard / Oracle 定位检索或生成瓶颈。",
-          "pitfall": "若无显式引用约束，模型容易混合内部参数记忆与检索片段导致难以审计。"
+          "pitfall": "仅检查编号存在性无法防止“张冠李戴引用”，生产级应用还需结合片段蕴含核验（Citation Faithfulness）。"
         }
       ]
     },
@@ -650,15 +680,15 @@
           "title": "巩固衰减模型（艾宾浩斯启发）",
           "lines": [
             21,
-            22
+            23
           ],
           "layer": "保留度调度",
-          "io_in": "距上次复验经过的天数 elapsed_days 与记忆稳定度 stability",
+          "io_in": "记忆记录对象 rec（含 last_verified_day 与 stability）及当前天数 now_day",
           "io_out": "当前记忆保留度 R(t) ∈ (0, 1]，用于决定留在热库还是移入冷归档",
           "python_notes": [
-            "`math.exp(-elapsed_days / max(stability, 1e-6))` 是指数衰减公式 exp(-Δt / S) 的一行 Python 实现。",
-            "`max(stability, 1e-6)` 是一个防御性编程技巧：万一有人传入 `stability=0`，用 `max()` 兜底一个极小正数，彻底杜绝 `ZeroDivisionError` 除零崩溃。",
-            "当 `elapsed_days == 0`（刚验证过）时，`exp(0) == 1.0`；随着时间推移，保留度平滑向 0 衰减。"
+            "`math.exp(-(now_day - rec.last_verified_day) / max(0.1, rec.stability))` 是指数衰减公式的一行实现。",
+            "`max(0.1, rec.stability)` 防止 `stability` 为 0 时触发 `ZeroDivisionError` 除零异常。",
+            "当记录被新实验独立复验时，刷新 `last_verified_day` 并放大 `stability`，保留度随之跃升。"
           ],
           "what": "用 R(t) = exp(-(t - t_last) / S) 刻画记忆随时间衰减；每次被新实验独立复验后刷新时间并放大稳定度 S。",
           "why": "让高频验证的核心规律自动留在热检索库，而过时偶然经验自然淡出至冷归档减少干扰。",
@@ -671,12 +701,12 @@
             77
           ],
           "layer": "语义记忆演化",
-          "io_in": "新发生的情景实验事件文本 + 现有语义记忆条目摘要",
-          "io_out": "结构化增量操作补丁（op: ADD/UPDATE/PRUNE + text + evidence_id）",
+          "io_in": "新发生的情景实验事件文本 + 要求输出 JSON 补丁的系统提示",
+          "io_out": "结构化增量操作补丁（op: ADD/UPDATE/PRUNE + text）并写入 records",
           "python_notes": [
-            "注意提示词要求模型只输出一条 JSON 补丁，而不是把旧的记忆库全文重写一遍——程序收到后通过 `json.loads()` 解析并追加进字典。",
-            "用 `try ... except json.JSONDecodeError` 兜底模型偶尔在 JSON 外面包裹解释文字的情况，保证长程守护进程稳定运行。",
-            "每条新增语义记忆都强制带上 `derived_from: [event_id]` 列表，为后面的“血缘追责撤回”埋下指针。"
+            "提示词要求模型只输出一条 JSON 补丁，而不是把旧记忆全文重写一遍，避免 Context Collapse。",
+            "用 `try ... except json.JSONDecodeError` 兜底模型偶尔格式偏离，保证后台守护进程稳定运行。",
+            "新增的 `MemoryRecord` 显式写入 `derived_from=[\"ep_201\"]`，为后续血缘追责撤回建立指针。"
           ],
           "what": "通过 LLM 输出结构化 ADD / UPDATE / PRUNE 增量补丁，而非每晚把整份笔记全文重写一遍。",
           "why": "全量重写极易诱发 Context Collapse 与简洁偏置（Brevity Bias），逐步丢光琐碎但关键的边界经验。",
@@ -686,15 +716,15 @@
           "title": "血缘 DAG 撤回与降级重算",
           "lines": [
             25,
-            33
+            34
           ],
           "layer": "记忆治理层",
-          "io_in": "被判定失真的原始事件编号 bad_ep_id 与当前所有语义记忆字典",
-          "io_out": "逐条重算后的记忆状态（active / needs_reverification / retracted）",
+          "io_in": "记录列表 records 与被判定失真的原始事件编号 bad_episode_id",
+          "io_out": "受影响记录 ID 列表 affected 及更新后的 status（needs_reverification / retracted）",
           "python_notes": [
-            "`remaining = [src for src in item[\"derived_from\"] if src != bad_ep_id]` 用带 `if` 条件的列表推导式，过滤掉已经作废的来源事件。",
-            "随后用简单的分支判断：如果 `not remaining`（孤证被撤，失去全部支撑），标为 `retracted`；如果还有其他独立支撑事件，则降级为 `needs_reverification` 待复核。",
-            "短短 8 行 Python 就实现了知识图谱里经典的“血缘依赖传播”，没有任何神秘黑盒。"
+            "`rem = [ep for ep in rec.derived_from if ep != bad_episode_id]` 用带条件列表推导式剔除已作废的来源事件。",
+            "若 `not rem`（孤证被撤、无剩余支撑），直接标为 `\"retracted\"` 退出热检索；若仍有其他独立佐证，则降级为 `\"needs_reverification\"`。",
+            "短短 9 行 Python 就实现了可审计的知识血缘传播，既不留幽灵结论也不误杀有效证据。"
           ],
           "what": "作废原始事件 ep_101 时，沿 derived_from 边把仍有其他支撑的 sem_01 降级为 needs_reverification，把无支撑的 sem_02 标为 retracted。",
           "why": "既清除受污染结论，又不误伤依然有效的独立佐证事件。",
@@ -709,8 +739,8 @@
       "file": "10_planning_exploration.py",
       "title": "UCT 分叉、空转熔断与结构化 Reflexion",
       "layer": "Layer 10 · 规划与自主探索",
-      "goal": "结合 UCT 平衡探索与利用、实质状态哈希熔断空转死循环，并用三要素 Reflexion 输出可执行的下一步实验。",
-      "added_capability": "引入 uct_select、DriftCircuitBreaker 与 [EVIDENCE / HYPOTHESIS / NEXT_EXPERIMENT] 复盘契约。",
+      "goal": "结合 UCT 平衡探索与利用、实质状态哈希与目标停滞双维度熔断空转，并用三要素 Reflexion 输出可执行下一步实验。",
+      "added_capability": "引入安全 uct_select、双模式 DriftCircuitBreaker（防循环+防盲目扩散）与三要素 Reflexion 契约。",
       "presets": [
         {
           "label": "熔断复盘：HTTP 400 循环",
@@ -726,51 +756,51 @@
           "title": "UCT 探索-利用平衡公式",
           "lines": [
             23,
-            25
+            31
           ],
           "layer": "树搜索规划",
-          "io_in": "候选分支列表（每支含历史均分 mean_reward 与访问次数 visits）及总次数 total_n",
-          "io_out": "综合利用分与探索奖励后得分最高的最优候选分支",
+          "io_in": "候选分支列表 nodes（每项含 wins 与 n）及探索系数 c",
+          "io_out": "综合利用均分与探索奖励后得分最高的最优候选分支",
           "python_notes": [
-            "`max(nodes, key=lambda n: ...)` 直接找出得分最高的那个节点，不需要自己写循环和临时变量 `best_score`。",
-            "三元表达式 `float(\"inf\") if n[\"visits\"] == 0 else ...` 保证从未尝试过的分支得到正无穷优先级，确保每条新路径至少被探索一次。",
-            "`c * math.sqrt(math.log(total_n) / n[\"visits\"])` 就是探索奖励项：访问次数 `visits` 越少、分母越小，探索分就越大。"
+            "`if nd[\"n\"] == 0: return float(\"inf\")` 确保尚未尝试过的分支获得正无穷优先级，彻底杜绝除零崩溃。",
+            "`(nd[\"wins\"] / nd[\"n\"]) + c * math.sqrt(math.log(total_n) / nd[\"n\"])` 把历史均分（利用）与少访问加权（探索）直接相加。",
+            "`max(nodes, key=_score)` 用内置高阶函数 `max(..., key=...)` 一行选出 UCT 最高分分支。"
           ],
-          "what": "在节点历史均分完全相同时，依据 c * sqrt(ln N / n) 优先给访问次数少的分支分配探索预算。",
+          "what": "在节点历史均分完全相同时，依据 c * sqrt(ln N / n) 优先给访问次数少的分支分配探索预算，且安全处理 n=0 未访问节点。",
           "why": "避免短视贪心过早放弃潜优路线；但在使用 LATS/MCTS 时，每个分支必须绑定独立不可变状态快照。",
           "pitfall": "多个并行探索分支共享同一个工作目录会造成跨分支状态污染，回传奖励彻底失真。"
         },
         {
-          "title": "实质状态指纹空转熔断器",
+          "title": "双模式空转熔断器（防循环 + 防漫游）",
           "lines": [
-            28,
-            52
+            34,
+            77
           ],
           "layer": "探索诊断层",
-          "io_in": "每一步的实质状态哈希 state_hash 与动作签名 action_sig",
-          "io_out": "健康信号 OK、预警信号 WARN 或强制停机信号 TRIP",
+          "io_in": "每步工具名、参数、实质状态字典 substantive_state 与可选目标进度键 goal_progress_key",
+          "io_out": "None（正常）、WARN（重复预警）或 TRIP（强制熔断）",
           "python_notes": [
-            "`self.state_visits[state_hash] = self.state_visits.get(state_hash, 0) + 1` 用字典累记同一个环境状态被踩到了多少次。",
-            "对比 `state_hash == self.last_state_hash` 判断“刚才那一步有没有真正推动世界前进”；若连续停滞步数达到阈值，立即返回 `TRIP` 熔断。",
-            "留意类的状态只保存纯哈希字符串，开销极低，可以作为通用守卫插件挂在任何 Agent 主循环外层。"
+            "`self.visits` 与 `self.actions` 使用 `collections.Counter()` 统计同一实质状态哈希 `s_hash` 与动作指纹 `a_key` 的踩踏次数。",
+            "`json.dumps(substantive_state, sort_keys=True)` 刻意排除 `step_id` 和时间戳，防止空转被伪装成“新状态”。",
+            "新增 `goal_progress_key` 追踪连续未推进目标的步数 `self.goal_stall`，弥补纯状态重复检测抓不到“盲目扩散空转（情境 B）”的盲区。"
           ],
-          "what": "追踪状态哈希访问次数与动作指纹，重复停滞先发 WARN，连续无实质进展达阈值立即发 TRIP。",
+          "what": "同时追踪实质状态哈希重复（情境 A 循环）与目标进度停滞（情境 B 盲目扩散），及时发出 WARN 或 TRIP。",
           "why": "量化识别无进展空转子图，及时打断无效重试并节省预算。",
           "pitfall": "如果把 step_id 或当前时间戳混入状态哈希，每次状态值都会变化，熔断器将彻底失效。"
         },
         {
           "title": "三要素工程级 Reflexion 复盘",
           "lines": [
-            92,
-            103
+            117,
+            128
           ],
           "layer": "跨局反思层",
-          "io_in": "熔断器输出的停滞轨迹摘要（错误码与重复动作记录）",
+          "io_in": "熔断触发事件描述 incident",
           "io_out": "强制包含 [EVIDENCE] / [CAUSE_HYPOTHESIS] / [NEXT_EXPERIMENT] 的复盘卡",
           "python_notes": [
-            "调用 API 时把 `temperature=0.0` 调到最低，抑制模型自由发挥写“下次我会更加细心”之类的空话，强迫它按固定标签模板输出。",
-            "通过 `all(tag in text for tag in REQUIRED_TAGS)` 一行代码校验模型输出是否齐全包含 3 个必选方括号段落。",
-            "把这段极短的结构化复盘卡存进下一次重试的上下文里，就能让 Agent 带着明确的新假设出发。"
+            "调用 API 时将 `temperature=0.0` 调到最低，抑制“下次我会更细心”类套话，要求严格按三栏模板输出。",
+            "`all(tag in resp.content for tag in (\"[EVIDENCE]\", \"[CAUSE_HYPOTHESIS]\", \"[NEXT_EXPERIMENT]\"))` 一行校验三项必备段落齐全。",
+            "把这段结构化复盘卡注入下一局初始上下文，就能让 Agent 聚焦单一可验证假设重新出发。"
           ],
           "what": "熔断后唤醒 LLM 生成严格包含 [EVIDENCE]、[CAUSE_HYPOTHESIS]、[NEXT_EXPERIMENT] 的精炼复盘。",
           "why": "杜绝“下次我会更仔细”这类零信息量套话，让下一次尝试聚焦单一可验证变量。",
@@ -787,6 +817,12 @@
       "layer": "Layer 11 · 异步与多智能体",
       "goal": "用优先级抢占队列与独立资源域 epoch 版本向量管理多装置异步事件，并通过 Generator / Blind-Verifier 隔离确认偏置。",
       "added_capability": "实现 PriorityQueue P0 抢占、域名级 epoch 防误杀与黑盒盲测验证协作。",
+      "ecosystem": {
+        "file": "06_openai_agents_sdk_handoff.py",
+        "stack": "OpenAI Agents SDK (Agent / Runner / Handoff / InputGuardrail)",
+        "run_cmd": "uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py",
+        "compare_note": "生产多智能体无需手写繁琐路由胶水：用 OpenAI Agents SDK 的 InputGuardrail 提前阻断危险越权，用 handoffs 动态交接给数据分析或仪器排障专家，并用两个独立 Runner.run 会话实现真正的上下文物理盲测隔离。"
+      },
       "presets": [
         {
           "label": "盲测协作：clamp 限幅函数",
@@ -805,12 +841,12 @@
             38
           ],
           "layer": "异步并发总线",
-          "io_in": "3 个耗时不同（快/中/慢）的异步工位协程任务",
-          "io_out": "按实际完成先后顺序收集的结果列表与总耗时（约等于最慢那一个）",
+          "io_in": "3 个耗时不同（0.22s / 0.05s / 0.12s）的异步工位协程",
+          "io_out": "按实际完成顺序返回的 order_done 与并发加速比 speedup",
           "python_notes": [
-            "`asyncio.create_task(...)` 立刻把任务丢进后台并发跑起来，而不是等第一个跑完才启动第二个。",
-            "`for fut in asyncio.as_completed(tasks):` 就像外卖取餐台——谁先做好就先处理谁，完全不需要傻等最慢的那一单。",
-            "`time.perf_counter()` 是高精度计时器，专门用于测量代码耗时（比 `time.time()` 更准，且不受系统校时影响）。"
+            "`asyncio.create_task(_sim_station(...))` 立刻在后台并发调度 3 个工位，不再串行干等。",
+            "`for fut in asyncio.as_completed(tasks):` 谁先完成就先消费谁的结果，使最快响应的 `station_b` 第一时间被处理。",
+            "`time.perf_counter()` 高精度单调计时器实测串行 `sync_ms` 与并发 `async_ms` 耗时。"
           ],
           "what": "比较串行轮询与 asyncio.create_task + as_completed 并发耗时，确认响应最快的工位最先被处理。",
           "why": "真实多工位协同不能被单个慢任务阻塞；异步流水线同时压缩总耗时与首响应延迟。",
@@ -823,12 +859,12 @@
             66
           ],
           "layer": "乱序防护层",
-          "io_in": "乱序到达的普通报告与 P0 紧急告警事件流",
-          "io_out": "按优先级先处理 P0、按域名精准丢弃陈旧迟到消息而不误杀无关域",
+          "io_in": "乱序进入 PriorityQueue 的普通报告与 P0 紧急故障事件 BusEvent",
+          "io_out": "P0 先抢占递增 dom_a 版本、精准丢弃 dom_a 旧报而不误杀 dom_b",
           "python_notes": [
-            "`asyncio.PriorityQueue()` 是按元组第一项从小到大自动插队的优先队列，所以优先级 `0`（P0 急停）永远排在 `2`（普通消息）前面出队。",
-            "`domain_epochs = {\"dom_a\": 1, \"dom_b\": 1}` 用字典按设备域分别维护版本号，而不是只用一个全局整数。",
-            "`if ev.epoch < domain_epochs[ev.domain]:` 一旦发现某个报告携带的版本号落后于该域最新版本号，就果断标为 `STALE_DROPPED` 防止旧数据覆写新状态。"
+            "`asyncio.PriorityQueue()` 配合 `@dataclass(order=True)` 的 `BusEvent`，按 `(priority, seq)` 自动让 `priority=0` 的 P0 故障插队出队。",
+            "`epochs = {\"dom_a\": 1, \"dom_b\": 1}` 按独立资源域分别维护版本号，避免单全局版本号互相误杀。",
+            "`elif ev.issued_epoch < epochs[ev.domain]:` 精准把过期迟到报告放进 `stale_dropped` 而不覆写新状态。"
           ],
           "what": "P0 故障插队先处理并仅递增其所属 dom_a 的 epoch；丢弃 dom_a 旧版本迟到报告，但不误杀无关的 dom_b。",
           "why": "既解决 Async-RBench / Gaia2 揭示的迟到覆写风险，又避免全局单 epoch 造成的跨装置误杀活锁。",
@@ -837,16 +873,16 @@
         {
           "title": "Generator 与 Blind-Verifier 盲测隔离",
           "lines": [
-            90,
-            112
+            86,
+            116
           ],
           "layer": "多智能体协作",
-          "io_in": "同一份函数需求规格书（分别发给两个互不可见的模型会话）",
-          "io_out": "生成器写的实现源码 + 盲测验证器独立写的断言用例 + 客观运行结果",
+          "io_in": "同一份黑盒需求规格 spec（分别发给两个互不可见的模型会话）",
+          "io_out": "gen_code 实现源码 + ver_code 盲测断言 + 受控运行结果 blind_pass",
           "python_notes": [
-            "观察两次 `client.chat(...)` 调用：生成器（Generator）拿到需求写代码；盲测验证器（Blind-Verifier）**只拿到需求文本**，参数里压根没有传入生成器的源码。",
-            "最后在同一个干净命名空间 `ns = {}` 里先 `exec(impl_code, ns)` 再 `exec(test_code, ns)`，由 Python 解释器做冷面无情的裁判。",
-            "这正是多智能体架构里“把不同角色放进独立上下文”的最直观范例。"
+            "两次 `client.chat(...)` 调用物理隔离上下文：`ver_resp` 只拿到 `spec`，完全看不到 `gen_resp` 写的源码。",
+            "`gen_code = gen_resp.content.replace(\"```python\", \"\")...` 清理真实大模型可能附带的 Markdown 代码围栏。",
+            "在 `safe_builtins` 约束下分别加载 `gen_code` 与 `ver_code` 验收（生产环境应放进独立容器沙箱运行 pytest）。"
           ],
           "what": "生成器写函数实现，盲测验证器仅看需求契约（完全看不到源码草稿）独立编写 assert 用例并执行。",
           "why": "打破同上下文角色扮演带来的强相关性误差与确认偏置，避免“自己出题自己改卷”。",
@@ -856,13 +892,19 @@
     },
     {
       "id": "stage-12",
-      "chapter": "19",
-      "chapter_href": "19-closed-loop-quantum-agent.html",
+      "chapter": "20",
+      "chapter_href": "20-closed-loop-quantum-agent.html",
       "file": "12_eval_and_mzi_agent.py",
       "title": "评测/GRPO、计算卸载与 MZI 闭环智能体",
       "layer": "Layer 12 · 科研实战收官",
-      "goal": "将全书全部架构收束到量子光学 MZI 数字孪生闭环：科学评测 + 5,000 点计算卸载 + 安全互锁 + 受控优化器工具编排。",
+      "goal": "将全书全部架构收束到量子光学实验台数字孪生闭环：科学评测 + 5,000 点计算卸载 + 安全互锁 + 受控优化器工具编排。",
       "added_capability": "整合无偏 pass@k、Paired Bootstrap、GRPO、MAD 线性化拟合、OpticalBackend HAL 与 5 场景零违规基准。",
+      "ecosystem": {
+        "file": "07_pytest_edd_and_otel.py",
+        "stack": "pytest (EDD 参数化回归门禁) + OpenTelemetry Span 追踪",
+        "run_cmd": "uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py -v",
+        "compare_note": "把 Ch 15 的评测驱动开发（EDD）与 OpenTelemetry 可观测性真正落进 CI：用 @pytest.mark.parametrize 自动压测全部 5 组域随机化数字孪生场景，并用 OpenTelemetry Span 记录压缩比、最终可见度与零安全违规指标。"
+      },
       "presets": [
         {
           "label": "全流程自主编排与互锁核验",
@@ -882,11 +924,11 @@
           ],
           "layer": "评测与 RL 诊断",
           "io_in": "实验采样次数 n/c/k、两组逐题得分列表、一组轨迹奖励列表",
-          "io_out": "无偏 pass@k、95% 置信区间与组内标准化相对优势数组",
+          "io_out": "无偏 pass@k、95% 置信区间三元组与组内标准化相对优势数组",
           "python_notes": [
-            "`math.comb(n - c, k) / math.comb(n, k)` 直接调用 Python 3.8+ 内置组合数函数 C(n, k)，算出“抽 k 次全没抽中通过样本”的概率，再用 `1 -` 取反。",
-            "GRPO 中先算出均值 `mean` 与标准差 `std`；当 `std < 1e-8`（全对或全错）时直接返回全 `0.0`，避免除以零并清晰暴露“零方差无梯度”现象。",
-            "Bootstrap 重采样只用了 `random.Random(seed)` 与列表排序取第 2.5% / 97.5% 分位点，不依赖任何科学计算库就能写出严谨统计检验。"
+            "`math.comb(n - c, k) / math.comb(n, k)` 直接调用内置组合数函数，算出“抽 k 次全没抽中通过样本”的概率，再用 `1.0 -` 取反。",
+            "GRPO 中算出均值 `mean` 与标准差 `std`；当 `std < 1e-8`（全对或全错）时返回全 `0.0`，避免除零并直观呈现“零方差陷阱”。",
+            "`paired_bootstrap_ci` 用 `random.Random(seed)` 做有放回抽样并排序取第 2.5% 与 97.5% 分位点，返回 `(obs_diff, ci_lo, ci_hi)`。"
           ],
           "what": "实现 Codex 无偏组合 pass@k、同题差值重采样 Paired Bootstrap 95% CI 以及 GRPO 组内相对优势（含零方差清零）。",
           "why": "确保任何策略迭代都有严格统计显著性支撑，并能识别全对/全错零方差组浪费算力的问题。",
@@ -899,50 +941,50 @@
             93
           ],
           "layer": "科研数据管线",
-          "io_in": "含随机宇宙线尖峰的 5,000 点原始扫描曲线数据",
-          "io_out": "剔除坏点并一步反解出的可见度 V、初相位 phi0 与紧凑摘要字典",
+          "io_in": "含 6 个宇宙线尖峰的 5,000 点原始扫描曲线数据",
+          "io_out": "剔除坏点并一步反解出的可见度 visibility_fit、初相位 phi0_rad 与 1200× 压缩摘要",
           "python_notes": [
-            "利用三角恒等式 cos(φ+φ0) = cos(φ)cos(φ0) - sin(φ)sin(φ0)，把非线性曲线变成线性组合 a + b·cos(φ) + c·sin(φ)，只需解一个 3×3 线性方程组。",
-            "代码用中位数绝对偏差（MAD）找坏点：因为中位数不怕极端尖峰拉偏，所以比用“均值 ± 3 倍标准差”稳健得多。",
-            "`math.atan2(-c, b)` 是双参数反正切函数，能自动判断四个象限并返回 [-π, π] 内的精确相位角。"
+            "利用三角恒等式把非线性曲线展成线性组合 `a + b*cos(phi) + c*sin(phi)`，一步解 3×3 正规方程组即可出结果。",
+            "局部邻域残差配合中位数绝对偏差（MAD）抓坏点：中位数不怕极端尖峰拉偏，远比均值 ± 3σ 稳健。",
+            "`math.atan2(-c, b)` 自动判断四个象限并返回 [-π, π] 内的精确相位角。"
           ],
           "what": "局部邻域残差 MAD 剔除尖峰后，展开 I(phi)=a+b*cos(phi)+c*sin(phi) 一步求解闭式正规方程并反解 V 与 phi0。",
-          "why": "将海量原始浮点数留在确定性脚本内存中处理，百倍压缩回传给 LLM 的摘要；闭式线性拟合无初值发散陷阱。",
+          "why": "将海量原始浮点数留在确定性脚本内存中处理，千倍压缩回传给 LLM 的摘要；闭式线性拟合无初值发散陷阱。",
           "pitfall": "注意相位符号约定：对应 I=a+A*cos(phi+phi0) 时 b=A*cos(phi0)、c=-A*sin(phi0)，故 phi0=atan2(-c, b)。"
         },
         {
           "title": "高保真数字孪生与硬编码安全互锁",
           "lines": [
             108,
-            197
+            211
           ],
           "layer": "HAL 与安全防线",
-          "io_in": "控制动作请求（轴名 + 位移步长）与物理随机扰动参数",
-          "io_out": "经安全互锁过滤后的探测器读数，或触发限幅拦截的拒绝异常",
+          "io_in": "控制动作请求（轴名 axis + 位移 delta）与物理随机扰动参数",
+          "io_out": "经安全互锁与饱和急停过滤后的探测器读数，或拦截收据",
           "python_notes": [
-            "`class OpticalBackend:` 定义统一的硬件抽象基类（HAL），上层 Agent 代码只认这套接口，将来把仿真器 `SimMZIBackend` 换成真机驱动时无需改主逻辑。",
-            "`PhysicalSafetyInterlock` 包装在后端外层（软件工程里的“装饰器/代理模式”）：任何超步长请求在抵达设备之前就会被硬编码的 `if abs(step) > max_step` 拦下。",
-            "这种把安全逻辑写死在确定性 Python 类里的做法，确保即使大模型产生幻觉，也不可能发出越界指令。"
+            "`class OpticalBackend(ABC):` 用抽象基类定义硬件抽象接口（HAL），将来把仿真 `SimMZIBackend` 换成真实电控镜驱动时无需改上层代码。",
+            "`PhysicalSafetyInterlock.safe_move` 用硬编码 `abs(delta) > self.max_step` 拦下危险大步（计入 `self.blocked`），并在探测器饱和时触发 `self.tripped = True` 与 `self.violations += 1`。",
+            "安全逻辑写死在确定性代理类里，确保即使大模型产生幻觉也不可能发出物理越界指令。"
           ],
-          "what": "通过统一 OpticalBackend 接口隔离仿真与真机，在 SimMZIBackend 注入散粒噪声/暗计数/回差/温漂，并以 PhysicalSafetyInterlock 锁死单步限幅。",
+          "what": "通过统一 OpticalBackend 接口隔离仿真与真机，在 SimMZIBackend 注入散粒噪声/暗计数/回差/温漂，并以 PhysicalSafetyInterlock 锁死单步限幅与饱和急停。",
           "why": "模型提议绝不能绕过底层限幅；在多组域随机化数字孪生场景零违规通过后，才具备进入影子模式与实台测试的前提。",
           "pitfall": "理想无噪声仿真会选出对真实噪声极脆弱的策略；忽视暗计数上限会使终止阈值永远不可达。"
         },
         {
           "title": "LLM 编排连续优化工具（职责分离收官）",
           "lines": [
-            200,
-            225
+            268,
+            335
           ],
           "layer": "全栈闭环集成",
-          "io_in": "高层科研目标指令 + 3 个确定性科学工具",
-          "io_out": "零安全违规、全部场景收敛至目标可见度的结构化实验总结",
+          "io_in": "高层科研目标指令 + 3 个确定性科学工具（卸载拟合、互锁自检、5 场景准直基准）",
+          "io_out": "零安全违规、全部场景收敛至目标可见度 ≥ 0.97 的结构化实验总结",
           "python_notes": [
-            "留意整个闭环里大模型只调用了 3 次工具：算曲线拟合、测安全互锁、跑多场景优化基准——每一次繁重的浮点运算都由确定性 Python 工具完成。",
-            "工具执行结果以极简 JSON 返回给大模型，大模型只做自己最擅长的事：理解全局目标、决定下一步调用哪个工具、把数字汇总成清晰的人类报告。",
-            "从第 01 阶到第 12 阶，你看到的始终是同一套内核：`ToolSpec` + 安全网关 + 显式状态 + 确定性工具 + 真实 LLM API 编排。"
+            "观察主循环 `for turn in range(1, 5):`：大模型只通过 3 个受控工具（`analyze_scan_offload`、`test_safety_interlock`、`run_alignment_benchmark`）编排实验，绝不口头猜测连续浮点角。",
+            "`run_optimizer_tool` 封装纯标准库受控坐标+相位寻优（生产环境可按第 20.2 节替换为 BoTorch/Optuna 贝叶斯优化工具）。",
+            "从第 01 阶到第 12 阶，始终贯穿同一条铁律：LLM 负责语义规划与决策编排，确定性代码负责高速计算、通信协议与物理安全。"
           ],
-          "what": "LLM 不口头猜连续浮点数，而是编排计算卸载工具、安全互锁测试工具与连续寻优工具完成闭环验证与汇总。",
+          "what": "LLM 编排计算卸载工具、安全互锁测试工具与连续寻优工具完成 5 场景数字孪生闭环验证与汇总。",
           "why": "这正是全书第一原则的终极体现：概率模型负责高层语义协调，确定性代码负责精确计算、高频控制与物理安全。",
           "pitfall": "若让 LLM 逐轮文本猜测 100 次微调角度，不仅延迟高、样本效率低，还容易在噪声中震荡发散。"
         }

@@ -1,6 +1,6 @@
 ---
 title: Tool Calling 与 ACI：给智能体装上可靠“手脚”
-part: 第二篇 · 智能体骨架：工具、协议与确定性执行层
+part: 第二篇 · 智能体骨架：工具、协议、状态机与安全
 subtitle: Function Calling, Five-Gate Execution Gateways, ACI, and CodeAgent
 intro: 从真实线路层多轮 `tool_calls` JSON 报文出发，深入解剖五道确定性执行网关及幂等顺序证明、SWE-agent 的 ACI 设计哲学、2026 年动态工具检索（Tool Search）、CodeAgent 范式与绝对目标值幂等接口。
 tldr_pain: 工具数量增多后模型容易选错或传错参数单位，网络重试可能引发重复写入或重复动作，生硬的堆栈报错往往让模型在原地反复试错十余轮。
@@ -65,16 +65,17 @@ workbench: true
 }
 ```
 
-解析该协议时有两个极易踩坑的细节：
+解析该协议时有三个极易踩坑的 2026 实战细节：
 1. **`arguments` 在线路层是转义后的 JSON 字符串**：宿主程序必须自行调用 `json.loads()` 并捕获解析异常，切忌假设它一定是合法对象（即便是开启受限解码，某些兼容代理节点仍可能透传异常截断字符串）。
-2. **`tool_call_id` 必须严格配对**：现代模型支持在单轮内**并行提议多个工具调用（Parallel Tool Calling）**。宿主回传每条 `role: "tool"` 消息时必须携带对应的 `call_id`，否则服务端会直接返回 `400 Bad Request` 报错。
+2. **`tool_call_id` 必须严格配对，且推理块须原样回传**：现代模型支持在单轮内**并行提议多个工具调用（Parallel Tool Calling）**。宿主回传每条 `role: "tool"` 消息时必须携带对应的 `call_id`；同时若底层是原生推理模型（回顾第 02 章），**`assistant` 轮次附带的 `reasoning_content` / `encrypted_content` / `thought_signature` 必须原样保留在历史里**，否则下一轮请求会触发 `400 Bad Request`。
+3. **2026 原生多模态工具回执（Multimodal Tool Results）**：工具输出早已不再局限于纯文本或 JSON！现代主流 API 与 MCP 协议均原生支持在工具回执中直接返回**图像内容块（Image Content Block）**——对搭建量子实验智能体尤其关键：工具可以把**示波器波形截图、CCD 光斑图或干涉条纹残差图**连同紧凑 JSON 摘要一并回传给多模态模型，让它一眼识别纯标量指标（如 $R^2$）容易漏掉的平顶饱和、双峰畸变或光斑偏心。
 
 :::example 逐行看懂“并行工具调用（Parallel Tool Calling）”的配对规则
 假设模型在同一轮回复里同时提出两个只读查询，此时 `assistant` 消息的 `tool_calls` 数组里有两项：
 - 第 1 项：`id = "call_a1"`, `name = "read_config"`, `arguments = "{\"file\":\"calib.cfg\"}"`
 - 第 2 项：`id = "call_b2"`, `name = "list_devices"`, `arguments = "{}"`
 
-宿主程序可以用第 03 章的 `asyncio.gather` 并发执行这两个查询，然后**必须按每条独立 `role: "tool"` 消息依次追加回 `messages`**：
+宿主程序可以用第 00 章的 `asyncio.gather` 并发执行这两个查询，然后**必须按每条独立 `role: "tool"` 消息依次追加回 `messages`**：
 ```json
 {"role": "tool", "tool_call_id": "call_a1", "content": "{\"ok\":true,\"target_deg\":22.5}"}
 {"role": "tool", "tool_call_id": "call_b2", "content": "{\"ok\":true,\"devices\":[\"stage_a\",\"stage_b\"]}"}
@@ -92,19 +93,19 @@ workbench: true
 | :--- | :--- | :--- |
 | **Gate 1：Schema 结构门** | 工具名存在于注册白名单、必填字段齐全、`additionalProperties: false` | 模型幻觉调用未授权函数或自造参数名 |
 | **Gate 2：类型与范围门** | 排除 Python 布尔值冒充整数（`isinstance(True, int)` 为 `True`）、拒绝带单位字符串（如 `"22.5°"`）、卡死数值上下界 | 单位混淆、越界写入、除零或硬件超程 |
-| **Gate 3：路径与权限白名单门** | 规范化路径（如 `posixpath.normpath` 并补齐末尾分隔符检查）确认未越出允许目录；按当前阶段最小权限矩阵过滤 | `../../etc/passwd` 路径穿越、前缀绕过（`/workspace_secret`）与越权外发 |
-| **Gate 4：全局预算门** | 联合检查调用次数、累计 Token 与绝对墙钟截止时间 `deadline_epoch_s` | 死循环耗尽预算或长时间阻塞队列 |
-| **Gate 5：幂等 `call_id` 缓存门** | 以 `call_id` 为键检索已成功收据，命中则直接返回缓存结果且不重做副作用 | 网络抖动触发重试时重复扣费、重复建单或重复驱动执行器 |
+| **Gate 3：路径与权限白名单门** | 拼接根目录并规范化路径（`posixpath.normpath` + 末尾 `/` 边界检查，真实文件系统加 `os.path.realpath` 防符号链接逃逸）；按当前阶段最小权限矩阵过滤 | `../../etc/passwd` 路径穿越（`..` 在 Linux/macOS/Windows 均表示上一级目录）、同级前缀绕过（`/workspace_secret`）与越权外发 |
+| **Gate 4：幂等 `call_id` 缓存门（先于预算门）** | 以 `call_id` 为键检索已成功收据（并核验工具名一致），命中则直接返回缓存结果且不重做副作用 | 网络抖动触发重试时重复扣费、重复建单或重复驱动执行器 |
+| **Gate 5：全局预算门** | 联合检查调用次数、累计 Token 与绝对墙钟截止时间 `deadline_epoch_s`（Unix 纪元秒级时间戳） | 死循环耗尽预算或长时间阻塞队列 |
 
-:::intuition 关键顺序细节：为何 Gate 5 必须紧接 Gate 3、排在 Gate 4 之前？
+:::intuition 关键顺序证明：为何幂等缓存（Gate 4）必须排在全局预算（Gate 5）之前？
 **幂等性（Idempotency）**在软件工程中指“同一个操作被重复执行一次或多次，对外部系统产生的最终状态影响完全相同”。设想预算上限 `max_budget = 3`，前 3 次合法调用已成功执行并消耗了全部预算。此时第 1 次调用 `c-001` 因网络闪断重传：
-- 若**先查 Gate 4 再查 Gate 5**：网关会误报 `budget_exceeded`，上层误以为 `c-001` 从未成功执行，进而陷入状态不一致。更糟的是，如果预算尚余 1 点且先执行 `budget_used += 1`，重传就会白白多扣预算。
-- 若**在参数合法校验（Gate 1–3）之后、扣减预算（Gate 4）和执行副作用之前先查 Gate 5**：重传既不会重复触发副作用，也不会重复消耗预算，还能安全取回原始收据。
+- 若**先查预算门再查幂等缓存**：网关会误报 `budget_exceeded`，上层误以为 `c-001` 从未成功执行，进而陷入状态不一致。更糟的是，如果预算尚余 1 点且先执行 `budget_used += 1`，重传就会白白多扣预算。
+- 若**在合法性校验（Gate 1–3）之后、预算扣减（Gate 5）与副作用执行之前先查 Gate 4 幂等缓存**：重传既不会重复触发副作用，也不会重复消耗预算，还能安全取回原始收据。
 :::
 
 ### 用 35 行 Python 吃透五道安检网关的关键细节
 
-把下面这段精简版网关逻辑逐行读一遍，里面藏着新手在真实项目里最容易踩中的三个 Python 细微陷阱：
+把下面这段精简版网关逻辑逐行读一遍（并在下方 `stage-03` 的「2. 真实主流生态 (SDK)」标签中对照 [labs_ecosystem/03_pydantic_gateway.py](../labs_ecosystem/03_pydantic_gateway.py) 用 Pydantic v2 `StrictFloat` + `Path.is_relative_to()` 的生产写法），里面藏着三个极易踩中的 Python 陷阱：
 
 ```python
 import posixpath
@@ -128,15 +129,18 @@ class MiniGateway:
             if not (0.0 <= deg <= 360.0):
                 return {"ok": False, "error": f"target_deg={deg} 超出安全区间 [0, 360]，禁止静默取模。"}
 
-        # Gate 3: 路径穿越与前缀绕过检查（陷阱 2：必须补斜杠防 /workspace_secret 绕过）
+        # Gate 3: 路径穿越与前缀绕过检查（陷阱 2：先 join 再 normpath，并补斜杠防 /workspace_secret 绕过）
         if tool == "read_file":
-            norm = posixpath.normpath(str(args.get("path", "")).replace("\\", "/"))
+            raw = str(args.get("path", "")).replace("\\", "/")
+            norm = posixpath.normpath(posixpath.join(self.root, raw))
             if not (norm == self.root or norm.startswith(self.root + "/")):
                 return {"ok": False, "error": f"越权路径拦截：{norm} 超出允许目录 {self.root}"}
 
-        # Gate 5 放在 Gate 4 之前（陷阱 3：先查幂等缓存，未命中再扣预算）
+        # Gate 4（先于预算门）: 幂等缓存命中则复用旧收据，不重复扣预算
         if call_id in self.cache:
             return {**self.cache[call_id], "replayed": True}
+
+        # Gate 5: 全局预算检查与扣减
         if self.budget_left <= 0:
             return {"ok": False, "error": "预算耗尽，触发全局熔断。"}
 
@@ -198,10 +202,16 @@ class MiniGateway:
 
 在实际复杂系统中，推荐采用混合策略：**对状态修改与高危外部动作走严格 JSON Tool Calling + 五道网关；对大规模数据分析、统计拟合与离线批量处理走强沙箱 `CodeAgent` 计算卸载。**
 
+:::tip 2026 前沿联动：动态工具检索的 KV Cache 陷阱、编程式工具调用与“极简原语”收敛
+1. **动态挂载别改请求顶部 `tools` 数组（防击穿 KV Prefix Cache）**：回顾第 03 章黄金法则，若每轮动态增删请求头部的 `tools` 列表，会瞬间击穿整段 Layer 2 前缀缓存。2026 生产方案（如 Anthropic Tool Search / 延迟加载机制）要么保持顶部静态工具索引不变、把按需搜到的工具说明书注入 Layer 4 尾部工具回执中，要么使用服务端原生 `defer_loading` 协议字段；
+2. **编程式工具调用（Programmatic Tool Calling / Code Mode）**：在纯 JSON 单步调用与裸 `CodeAgent` 之间，2025–2026 年出现了强有力的折中范式——模型在强沙箱里写一小段 Python 代码，在沙箱内部循环调用已授权的强类型工具（如批量扫 50 个文件、过滤后只回传 Top-3），**海量中间数据彻底不经过 LLM 上下文**；
+3. **随模型变强向“极简核心原语”收敛**：第 17 章精读 `mini-SWE-agent` 与 `Codex CLI` 源码时会看到，随着 2025–2026 基座模型代码理解力大涨，通用编码场景往往只需 5–8 个极简原子工具（读/改/搜/受控 Shell）配合确定性 Hooks，而非堆砌几十个沉重的定制命令——但在**高危数据库写入与精密实验仪器控制**侧，严格强类型 ACI 契约仍是不可动摇的安全底线。
+:::
+
 :::intuition 一道题看懂 JSON Tool Calling 与 CodeAgent 的真实轮次差距
-任务：“遍历 `runs/` 目录下 50 个实验结果 JSON 文件，挑出 `visibility >= 0.95` 且延迟最低的前 3 个文件名。”
+任务：“遍历 `runs/` 目录下 50 个实验结果 JSON 文件，挑出 `score >= 0.95` 且延迟最低的前 3 个文件名。”
 - **纯 JSON Tool Calling**（假设只有 `list_files` 和 `read_json(path)`）：模型先调 1 次 `list_files`，接着不得不发出 50 次 `read_json` 把 50 份文件全部吞进上下文窗口，最后靠自己肉眼排序——耗时十余秒、消耗数万 Token 且极易排错序；
-- **沙箱 `CodeAgent`（代码即动作）**：模型仅用 **1 轮**输出 7 行标准 Python（遍历目录、过滤 `>= 0.95`、按延迟排序取前 3），在只读断网容器中 `20 ms` 算完，只把 3 个文件名和数值回传给上下文。这正是第 08 章与第 19 章“计算卸载”威力的最佳注脚。
+- **沙箱 `CodeAgent`（代码即动作）**：模型仅用 **1 轮**输出 7 行标准 Python（遍历目录、过滤 `>= 0.95`、按延迟排序取前 3），在只读断网容器中 `20 ms` 算完，只把 3 个文件名和数值回传给上下文。这正是第 08 章与第 20 章“计算卸载”威力的最佳注脚。
 :::
 
 ## 4.5 接口幂等设计准则：优先“绝对目标值”，谨慎使用“相对增量”
@@ -221,15 +231,17 @@ class MiniGateway:
 
 ## 思考练习
 
-<details><summary>思考练习 1（隐蔽顺序缺陷）：在 `labs/03_tool_gateway_aci.py` 中，如果把 Gate 5（查询 `call_id` 幂等缓存）挪到 Gate 4（检查并递增 `budget_used`）之后，当 `max_budget = 3` 且已经成功执行了 3 次不同调用时，第 1 次调用 `c_move` 因网络延迟触发重传，会发生什么故障？</summary>
+<details><summary>思考练习 1（隐蔽顺序缺陷）：在 `labs/03_tool_gateway_aci.py` 中，如果把 Gate 4（查询 `call_id` 幂等缓存）挪到 Gate 5（检查并递增 `budget_used`）之后，当 `max_budget = 3` 且已经成功执行了 3 次不同调用时，第 1 次调用 `c_move` 因网络延迟触发重传，会发生什么故障？</summary>
 
-网关会在 Gate 4 直接返回 `gate4_budget` 错误拒绝请求，而实际上 `c_move` 早已成功执行并缓存在收据表中。这会让上层智能体误判该操作失败，甚至重新生成一个新的 `call_id` 再次提交，彻底破坏幂等性并造成状态混乱。更隐蔽的情形是当预算还剩 1 点且先递增后查缓存时，重传会额外消耗 1 点预算。因此幂等缓存查询必须置于合法性校验之后、预算扣减与副作用执行之前。
+网关会在预算门直接返回 `budget_exceeded` 拒绝请求，而实际上 `c_move` 早已成功执行并缓存在收据表中。这会让上层智能体误判该操作失败，甚至重新生成一个新的 `call_id` 再次提交，彻底破坏幂等性并造成状态混乱。更隐蔽的情形是当预算还剩 1 点且先递增后查缓存时，重传会额外消耗 1 点预算。因此幂等缓存查询（Gate 4）必须置于合法性校验之后、预算扣减（Gate 5）与副作用执行之前。
 
 </details>
 
-<details><summary>思考练习 2（路径校验绕过排错）：某开发者在 Gate 3 写下 `if norm.startswith(self.allowed_root):`（其中 `self.allowed_root = "/workspace"`），未添加末尾斜杠检查。请构造一个能直接绕过该校验读取敏感文件的攻击路径，并说明为何 `os.path.realpath` 依然有必要。</summary>
+<details><summary>思考练习 2（路径校验绕过排错）：某开发者在 Gate 3 写下 `norm = posixpath.normpath(posixpath.join(self.allowed_root, raw_path))`（其中 `self.allowed_root = "/workspace"`），但下一行只写了 `if norm.startswith(self.allowed_root):` 而漏掉了末尾斜杠检查。请构造一个能直接绕过该校验读取敏感文件的输入 `raw_path`，并说明在真实磁盘文件系统上为何还需要 `os.path.realpath`（或 `Path.resolve()`）。</summary>
 
-攻击路径只需传入 `../workspace_secrets/api_keys.json`：经 `normpath` 规范化后变为 `"/workspace_secrets/api_keys.json"`，它确实以 `"/workspace"` 开头，从而成功骗过 `startswith` 校验。修复方法至少需满足 `norm == allowed_root or norm.startswith(allowed_root + "/")`。在存在符号链接（Symlink）的真实文件系统上，还需进一步使用 `os.path.realpath` 解析真实物理路径后再做前缀包含判断，防止通过目录内的软链接跳出工作区。
+只需传入相对路径 `../workspace_secrets/api_keys.json`（或绝对路径 `/workspace/../workspace_secrets/api_keys.json`）：经 `join("/workspace", ...)` 再 `normpath` 规范化后变为 `"/workspace_secrets/api_keys.json"`，它确实以 `"/workspace"` 开头，从而成功骗过缺少末尾 `/` 的 `startswith` 校验！（注意：若网关未先 `join` 根目录，单纯对相对路径 `../workspace_secrets/...` 调 `normpath` 不会变成绝对路径，必须传 `/workspace_secrets/...`。）
+
+修复方法至少需满足 `norm == allowed_root or norm.startswith(allowed_root + "/")`。在存在符号链接（Symlink，类似快捷方式的文件指针）的真实操作系统目录上，还需用 `os.path.realpath` 或 Python 3.9+ 的 `Path.resolve().is_relative_to(allowed_root)` 解析物理真实路径后再判定，防止攻击者在 `/workspace` 内放一个指向 `/etc/passwd` 的符号链接绕过纯字符串检查。
 
 </details>
 

@@ -1,6 +1,6 @@
 ---
 title: 显式状态机与 Harness：让智能体跑 50 轮也不糊涂
-part: 第二篇 · 智能体骨架：工具、协议与确定性执行层
+part: 第二篇 · 智能体骨架：工具、协议、状态机与安全
 subtitle: Dual-Hash Receipts, Atomic Checkpointing, Event Sourcing, and Durable Execution
 intro: 复盘仅靠 `messages[]` 聊天记录必然引发的三类长程事故；深入掌握双哈希收据绑定、崩溃安全原子写入与单写者并发模型，并横向对比 LangGraph、OpenHands、官方轻量 Loop SDK 与 Durable Execution 架构。
 tldr_pain: 任务拉长到数十轮后，聊天历史里新旧矛盾的日志混作一团；进程偶发崩溃会导致全部进度归零；模型甚至会把上一版代码通过的旧测试结果错误算到新版头上。
@@ -30,7 +30,7 @@ workbench: true
 观察下面这段真实感极强的 16 轮对话缩影：
 - 第 4 轮：`run_tests()` 返回 `PASS 12/12`（此时对应代码版本 `v1`）；
 - 第 5–13 轮：用户追加“顺手把变量名改清晰并加一条空值保护”，模型连续读取 6 个文档、输出了 8,000 字分析，最终在第 14 轮改出了 `v2`；
-- 第 15 轮：因为上下文太长（回顾第 02 章的 Context Rot 遗忘效应），模型扫过聊天记录里唯一一条测试日志 `PASS 12/12`，自信满满地汇报：“已完成变量重构并确认全部 12 项测试通过。”
+- 第 15 轮：因为上下文太长（回顾第 03 章的 Context Rot 遗忘效应），模型扫过聊天记录里唯一一条测试日志 `PASS 12/12`，自信满满地汇报：“已完成变量重构并确认全部 12 项测试通过。”
 
 如果系统没有显式状态机，这段回答看起来天衣无缝，实则把未经测试、甚至存在语法错误的 `v2` 放进了主干分支。而有了显式状态机，第 14 轮调用 `commit(v2)` 的瞬间，确定性代码便把 `verify_status` 强行打回 `unknown`；第 15 轮模型试图交付时会被门卫当场挡回。
 :::
@@ -61,6 +61,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional
 
 def short_sha256(text: str) -> str:
+    # 注：教学与日志展示截取前 12 位；生产环境校验比对请使用完整 64 位 SHA-256 摘要
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:12]
 
 @dataclass
@@ -75,7 +76,17 @@ class ExplicitTaskStateMachine:
     max_steps: int = 8
     events: List[Dict[str, str]] = field(default_factory=list)
 
+    def _consume_step(self) -> Optional[str]:
+        self.steps_used += 1
+        if self.steps_used > self.max_steps:
+            self.status = "ABORTED"
+            return f"ABORTED: 已超出最大步数预算 ({self.max_steps})。"
+        return None
+
     def commit_artifact(self, code_text: str) -> str:
+        err = self._consume_step()
+        if err:
+            return err
         self.version += 1
         self.artifact_hash = short_sha256(code_text)
         self.verify_status = "unknown"  # 核心铁律：代码只要改动一字节，旧验证结论立刻作废
@@ -117,15 +128,16 @@ class ExplicitTaskStateMachine:
 - **五步原子写入模式**：先把完整新快照写到旁边的临时草稿纸 `state.json.tmp` 上，依次调用 `flush()`、`os.fsync()` 落盘，最后用操作系统提供的**原子替换 `os.replace(tmp, path)`** 一步切换文件名。无论在哪一毫秒断电，磁盘上的 `state.json` 要么是完好的旧版本，要么是完好的新版本：
 
 ```python
-import json
-import os
+import json, os, uuid
 
 def atomic_save_json(path: str, payload: dict) -> None:
-    tmp_path = path + ".tmp"
+    # 用独立临时文件名避免多进程踩踏；在 Linux/macOS 极端断电场景下还需对父目录执行 fsync
+    # 在 Windows 下须确保目标文件未被其他句柄打开后再执行 os.replace
+    tmp_path = f"{path}.{uuid.uuid4().hex[:8]}.tmp"
     with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
         f.flush()
-        os.fsync(f.fileno())      # 要求操作系统将缓冲刷写至持久存储介质
+        os.fsync(f.fileno())      # 要求操作系统将缓冲刷写至持久存储介质（fileno 为底层文件描述符）
     os.replace(tmp_path, path)    # 同一文件系统内原子替换目标文件名
 ```
 
@@ -151,15 +163,16 @@ def atomic_save_json(path: str, payload: dict) -> None:
 - **Super-step Checkpointing**：每走完一个“超级步”自动将状态快照写入 SQLite / PostgreSQL，从而天然支持三项生产级能力：**故障断点续跑**（传入相同 `thread_id`）、**人类审批挂起**（`interrupt()` 冻结落盘，待数小时后人工确认再恢复）以及**时间旅行调试**（从历史某一步分叉重跑）。
 
 ```python
-# LangGraph 核心概念示意（声明 Reducer 与确定性条件边）
+# LangGraph 核心概念示意（完整可运行代码见 labs_ecosystem/05_langgraph_state_machine.py，详见第 17 章源码精读）
 import operator
 from typing import Annotated, Literal, TypedDict
 
 class WorkflowState(TypedDict):
+    # TypedDict 声明固定键名的字典类型；Annotated[list, operator.add] 表示并发节点返回列表时“追加合并”而非互相覆盖
     candidate_hash: str
     verify_status: Literal["unknown", "failed", "passed"]
     steps_used: int
-    audit_events: Annotated[list, operator.add]  # 追加型 Reducer，避免并行覆盖
+    audit_events: Annotated[list, operator.add]
 
 def route_after_verify(state: WorkflowState) -> str:
     if state["verify_status"] == "passed":
@@ -182,8 +195,8 @@ def route_after_verify(state: WorkflowState) -> str:
 ### 3. 轻量官方循环 SDK：OpenAI Agents SDK / Claude Agent SDK / Pydantic AI
 2025–2026 年，另一股明显趋势是**“去过度抽象”**。对于单进程中短周期任务，许多团队不再引入沉重的多层框架，而是选用各厂商或社区提供的轻量类型安全循环 SDK（如 OpenAI Agents SDK 的原生 Handoff/Guardrails、Claude Agent SDK 封装的成熟文件/终端/Subagent 循环、Pydantic AI 的强类型依赖注入），把核心精力放在业务工具契约、验证器与评测集上。
 
-### 4. 持久化长时执行：Durable Execution（Temporal 等思路）
-对于跨数小时甚至数天的业务或科研流水线（例如“提交异步计算集群任务 → 轮询结果 → 遇宕机自动迁移节点续跑”），仅靠单机 JSON 快照难以覆盖机器级故障。生产系统常引入 **Durable Execution（持久化执行引擎）**：将每一步外部副作用封装为可重试的 **Activity** 并记录完成日志；若工作进程在第 4 步所在宿主机宕机，新接管节点重放前 3 步时直接从持久日志读回历史结果，跳过已完成的高成本外部调用，从第 4 步精准续跑。
+### 4. 持久化长时执行：Durable Execution（Temporal / Restate / DBOS 等思路）
+对于跨数小时甚至数天的业务或科研流水线（例如“提交异步计算集群任务 → 轮询结果 → 遇宕机自动迁移节点续跑”），仅靠单机 JSON 快照难以覆盖机器级故障。生产系统常引入 **Durable Execution（持久化执行引擎）**：将每一步外部副作用封装为可重试的 **Activity** 并记录完成日志；若工作进程在第 4 步宕机，新接管节点重放前 3 步时直接从日志读回历史结果，从第 4 步精准续跑。需要注意，Workflow 主函数必须遵守**确定性约束**（禁止在主函数直接调 `datetime.now()`、`random` 或裸 HTTP，而须包进 Activity，否则重放时分支会走歪触发 Non-Determinism Error）。
 
 ### 常见状态机故障树与自查清单
 

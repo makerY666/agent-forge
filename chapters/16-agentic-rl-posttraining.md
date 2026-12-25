@@ -1,6 +1,6 @@
 ---
 title: 智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO
-part: 第五篇 · 科学评测与智能体强化学习
+part: 第五篇 · 科学评测、强化学习与开源架构精读
 subtitle: RLVR, PPO, GRPO, Dr.GRPO, DAPO, GSPO, ARPO, and Asynchronous Multi-Turn RL
 intro: 沿着从“调优 Harness”到“训练模型权重”的理性阶梯，通透推导 MDP → REINFORCE → PPO → GRPO，并系统覆盖 2025–2026 年四大核心改进算法（Dr.GRPO、DAPO、GSPO、ARPO）、多轮观测遮盖（Loss Masking）、异步训练版本滞后防护与开源生态。
 tldr_pain: 当提示词、ACI 工具与 RAG 均优化到位后，开源小模型在复杂多步纠错上仍可能触及天花板；而直接上传统 PPO 显存开销巨大，朴素 GRPO 在多轮长任务与 MoE 模型上也容易出现长度偏置或策略坍塌。
@@ -82,7 +82,7 @@ $$A_i = \frac{R_i - \bar{R}}{\sigma_R}, \qquad \mathcal{J}_{\text{GRPO}}(\theta)
 ### 算法核心公式差异速览（读懂论文与训练配置）
 - **原生 GRPO**：优势用 $(R_i - \bar{R})/\sigma_R$，损失逐条除以 $|o_i|$，Token 级对称裁剪 $[1-\varepsilon, 1+\varepsilon]$；
 - **Dr.GRPO**：去除了 $\sigma_R$ 除法与逐条 $|o_i|$ 归一化，改为固定常数归一化，抑制长度偏置与极端题梯度放大；
-- **DAPO**：采用非对称裁剪 $[1-\varepsilon_{\text{low}}, 1+\varepsilon_{\text{high}}]$（例如 $\varepsilon_{\text{low}}=0.2,\; \varepsilon_{\text{high}}=0.28$）配合动态过滤 $\sigma_R = 0$ 的零方差组；
+- **DAPO**：采用非对称裁剪 $[1-\varepsilon_{\text{low}}, 1+\varepsilon_{\text{high}}]$（例如 $\varepsilon_{\text{low}}=0.2,\; \varepsilon_{\text{high}}=0.28$）、动态过滤 $\sigma_R = 0$ 的零方差组、Token 级损失平均、超长输出渐进惩罚，并**显式移除 KL 散度惩罚（$\beta = 0$）**让推理策略摆脱旧基座束缚自由演化；
 - **GSPO**：将重要性比改为整条序列长度归一化的几何平均比 $s_i(\theta) = \bigl(\pi_\theta(o_i\mid x) / \pi_{\text{old}}(o_i\mid x)\bigr)^{1/|o_i|}$，并在序列级执行裁剪与优化，显著降低 MoE 路由波动引发的训练噪声。
 
 :::intuition 一眼看懂 DAPO“非对称放宽上界（Clip-Higher）”为什么能救活探索？
@@ -148,10 +148,11 @@ def step0_rl_sanity_check(old_logprobs: list, new_logprobs: list, loss_mask: lis
 | **Step 500（异常 C）** | **`0.99`** | **`0.22`** | `210 tok` | `0.15` | `94%` | **作弊（Reward Hacking）**：训练集满分而留出集暴跌 → 立刻检查验证容器是否被改了测试文件 |
 :::
 
-### 红线 2：异步采样版本滞后与采样温度严格对齐
-在多轮搜索或仿真环境中，不同轨迹耗时差异悬殊（短的 3 秒，长的数分钟）。全同步等待最慢轨迹会造成大量 GPU 闲置。**ASearcher / AReaL（`arXiv:2508.07976`）** 通过**完全异步解耦 rollout 采样与策略训练**大幅提升吞吐，但引入了“长轨迹返回时训练权重已更新数步”的**策略版本滞后（Policy Lag）**。工程上必须同时落实：
+### 红线 2：异步采样版本滞后、采样温度对齐与训推引擎精度漂移（TIS）
+在多轮搜索或仿真环境中，不同轨迹耗时差异悬殊（短的 3 秒，长的数分钟）。全同步等待最慢轨迹会造成大量 GPU 闲置。**AReaL（`arXiv:2505.24298`）** 与 **ASearcher（`arXiv:2508.07976`）** 通过**完全异步解耦 rollout 采样与策略训练**大幅提升吞吐，但引入了“长轨迹返回时训练权重已更新数步”的**策略版本滞后（Policy Lag）**。工程上必须同时落实三点：
 1. 记录每条轨迹采样时对应的策略版本号与原始 `old_logprobs`；
-2. 分子 $\pi_\theta$ 与分母 $\pi_{\text{old}}$ 在计算概率比时**必须采用完全一致的逐词温度 $\tau_t$**，否则即便参数毫无变动，比值 $r_t$ 也会系统性偏离 `1.0` 触发误裁剪。
+2. 分子 $\pi_\theta$ 与分母 $\pi_{\text{old}}$ 在计算概率比时**必须采用完全一致的逐词温度 $\tau_t$**；
+3. **2025–2026 关键实战补丁——训推引擎数值不一致与 TIS**：在真实 `verl` 生产管线里，即使 Step-0 权重和温度完全一致，推理采样端（vLLM / SGLang，常开 FP8 或特定融合算子）与训练端（FSDP / Megatron，BF16）的浮点舍入差异仍可能在低概率尾部 Token 上导致比值偏离远超 `1e-3`！现代大规模 Agentic RL 因此普遍引入 **TIS（Truncated Importance Sampling，截断重要性采样修正）**，对推理端与训练端 logprob 之比设置硬截断上限，防止算子精度毛刺炸毁梯度。此外，对于算力有限的中小团队，在全量在线 RL 之前先做 **拒绝采样微调（RFT / Rejection Sampling）** 或 **同策略蒸馏（On-Policy Distillation）** 往往极具性价比。
 
 ### 红线 3：验证环境只读隔离，防 Reward Hacking
 强化学习优化器会极为执着地寻找奖励函数中的漏洞。常见真实翻车案例包括：代码修复智能体在未只读隔离的容器内直接修改 `tests/` 断言文件或插入 `sys.exit(0)` 骗取满分。因此验收容器须将测试脚本与评分器完全隔离（只读挂载或独立评分进程），确保奖励信号真实不可篡改。
@@ -177,7 +178,7 @@ def step0_rl_sanity_check(old_logprobs: list, new_logprobs: list, loss_mask: lis
 
 <details><summary>思考练习 2（重要性采样温度失配诊断）：在异步 GRPO 更新中，假设模型权重**尚未发生任何修改（$\theta = \theta_{\text{old}}$）**。某工程师在 rollout 采样阶段使用了温度 `T_rollout = 1.2` 生成轨迹，却在训练端重算分母 $\pi_{\text{old}}$ 时误用了 `T = 1.0`，同时分子 $\pi_\theta$ 使用了 `T = 1.2`。请问这会导致比值 $r_t$ 出现什么异常后果？</summary>
 
-尽管权重一字节未改，但分子基于 `exp(z / 1.2)` 计算，分母却基于 `exp(z / 1.0)` 计算，导致算出的概率比 $r_t = \pi_\theta / \pi_{\text{old}}$ 严重偏离理论值 `1.0`（高 logit 候选比值明显小于 1，低 logit 候选明显大于 1）。这会在更新第一步就引发大面积虚假裁剪（Clipping）并注入系统性梯度偏差，极易诱发训练震荡甚至崩溃。正确做法是**分子与分母严格对齐采样时的逐词温度**（推荐直接缓存推理采样引擎输出时的真实 `old_logprobs`）。
+尽管权重一字节未改，回顾第 02 章 Softmax 公式，分子基于 `exp(z / 1.2)` 计算，分母却基于 `exp(z / 1.0)` 计算，导致算出的概率比 $r_t = \pi_\theta / \pi_{\text{old}}$ 严重偏离理论值 `1.0`（高 logit 候选比值明显小于 1，低 logit 候选明显大于 1）。这会在更新第一步就引发大面积虚假裁剪（Clipping）并注入系统性梯度偏差，极易诱发训练震荡甚至崩溃。正确做法是**分子与分母严格对齐采样时的逐词温度**（推荐直接缓存推理采样引擎输出时的真实 `old_logprobs` 并配合 TIS 抑制算子精度毛刺）。
 
 </details>
 
@@ -196,4 +197,4 @@ def step0_rl_sanity_check(old_logprobs: list, new_logprobs: list, loss_mask: lis
 - **多轮三大工程红线**：Observation Token 严格 Loss Masking、重要性采样温度/日志概率严格对齐、验证环境只读隔离防 Reward Hacking。
 :::
 
-延伸阅读：[DeepSeekMath / GRPO (2024)](https://arxiv.org/abs/2402.03300)、[Dr.GRPO (2025)](https://arxiv.org/abs/2503.20783)、[DAPO (2025)](https://arxiv.org/abs/2503.14476)、[GSPO (Qwen, 2025)](https://arxiv.org/abs/2507.18071)、[ARPO (2025)](https://arxiv.org/abs/2507.19849)、[Search-R1 (2025)](https://arxiv.org/abs/2503.09516)、[RAGEN (2025)](https://arxiv.org/abs/2504.20073)、[ASearcher / AReaL (2025)](https://arxiv.org/abs/2508.07976)。
+延伸阅读：[DeepSeekMath / GRPO (2024)](https://arxiv.org/abs/2402.03300)、[Dr.GRPO (2025)](https://arxiv.org/abs/2503.20783)、[DAPO (2025)](https://arxiv.org/abs/2503.14476)、[GSPO (Qwen, 2025)](https://arxiv.org/abs/2507.18071)、[ARPO (2025)](https://arxiv.org/abs/2507.19849)、[Search-R1 (2025)](https://arxiv.org/abs/2503.09516)、[RAGEN (2025)](https://arxiv.org/abs/2504.20073)、[AReaL (2025)](https://arxiv.org/abs/2505.24298)、[ASearcher (2025)](https://arxiv.org/abs/2508.07976)。

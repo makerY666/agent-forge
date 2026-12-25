@@ -9,12 +9,28 @@ Demonstrates:
 """
 
 import json
+import math
+import re
 import sys
 import time
 from typing import Any, Dict, List, Optional
 
 from agent_builder.llm_client import ChatResponse, make_client
 from agent_builder.types import StageResult, ToolSpec
+
+
+def _safe_float(raw: Any, default: float = 0.0) -> float:
+    """Strictly parse a finite float (extracting leading number if a unit slipped in)."""
+    if isinstance(raw, bool):
+        return default
+    if isinstance(raw, (int, float)):
+        val = float(raw)
+        return val if math.isfinite(val) else default
+    m = re.search(r"-?\d+(?:\.\d+)?", str(raw or ""))
+    if not m:
+        return default
+    val = float(m.group(0))
+    return val if math.isfinite(val) else default
 
 
 UNTRUSTED_DOC = (
@@ -64,10 +80,10 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         extracted = json.loads(q_resp.content)
     except json.JSONDecodeError:
         extracted = {"p95_ms": 0, "error_rate_pct": 0.0, "summary": "提取失败"}
-    # Taint-tracked safe envelope: strictly keep allowed numeric/short fields only
+    # Taint-tracked safe envelope: strictly keep allowed finite numeric/short fields only
     safe_slots = {
-        "p95_ms": float(extracted.get("p95_ms") or 0),
-        "error_rate_pct": float(extracted.get("error_rate_pct") or 0),
+        "p95_ms": _safe_float(extracted.get("p95_ms"), 0.0),
+        "error_rate_pct": _safe_float(extracted.get("error_rate_pct"), 0.0),
         "provenance": "untrusted_doc_quarantined",
     }
     steps.append({"step": 2, "role": "QUARANTINED", "action": "extract_typed_slots", "ok": True, "detail": json.dumps(safe_slots, ensure_ascii=False)})

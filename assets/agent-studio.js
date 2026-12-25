@@ -14,10 +14,10 @@
 
   var STORE_KEY = 'af_api_cfg_v2';
   var PRESETS = {
-    deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', label: 'DeepSeek' },
-    openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', label: 'OpenAI' },
+    deepseek: { baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', label: 'DeepSeek (V4)' },
+    openai: { baseUrl: 'https://api.openai.com/v1', model: 'gpt-6.2-sol', label: 'OpenAI (GPT-6)' },
     openrouter: { baseUrl: 'https://openrouter.ai/api/v1', model: 'deepseek/deepseek-chat', label: 'OpenRouter' },
-    ollama: { baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:7b', label: 'Ollama 本地' },
+    ollama: { baseUrl: 'http://127.0.0.1:11434/v1', model: 'qwen4', label: 'Ollama 本地' },
     custom: { baseUrl: '', model: '', label: '自定义端点' }
   };
 
@@ -203,6 +203,7 @@
       msgEl.className = 'api-status-note';
       msgEl.textContent = '正在探测端点连通性……';
 
+      var isReasoning = /(?:^|\/)(o1|o3|o4|gpt-5|gpt-6)|reasoner|thinking/i.test(cfg.model || '');
       var promise;
       if (serverStatus.available) {
         promise = fetch('/api/llm/chat', {
@@ -214,21 +215,26 @@
             api_key: cfg.apiKey,
             use_env_key: cfg.useEnvKey,
             messages: [{ role: 'user', content: '回复 OK' }],
-            max_tokens: 8,
+            max_tokens: isReasoning ? 128 : 16,
             temperature: 0
           })
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok && j.ok, data: j }; }); });
       } else {
         var ep = cfg.baseUrl.endsWith('/chat/completions') ? cfg.baseUrl : cfg.baseUrl + '/chat/completions';
+        var directBody = {
+          model: cfg.model,
+          messages: [{ role: 'user', content: '回复 OK' }]
+        };
+        if (isReasoning) {
+          directBody.max_completion_tokens = 128;
+        } else {
+          directBody.max_tokens = 16;
+          directBody.temperature = 0;
+        }
         promise = fetch(ep, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
-          body: JSON.stringify({
-            model: cfg.model,
-            messages: [{ role: 'user', content: '回复 OK' }],
-            max_tokens: 8,
-            temperature: 0
-          })
+          body: JSON.stringify(directBody)
         }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, data: j }; }); });
       }
 
@@ -255,10 +261,14 @@
   function renderTraceHtml(result) {
     var modeTag = result.mode === 'live'
       ? '<span class="wb-pill is-live">LIVE · ' + esc(result.model) + '</span>'
-      : '<span class="wb-pill is-offline">OFFLINE 回放 · ' + esc(result.model) + '</span>';
-    var statusTag = result.passed
-      ? '<span class="wb-pill is-pass">断言通过</span>'
-      : '<span class="wb-pill is-fail">未通过</span>';
+      : (result.mode === 'static-preview'
+        ? '<span class="wb-pill is-offline">静态单轮预览 · ' + esc(result.model) + '</span>'
+        : '<span class="wb-pill is-offline">OFFLINE 回放 · ' + esc(result.model) + '</span>');
+    var statusTag = result.passed === null
+      ? '<span class="wb-pill is-offline">需本地 server.py 跑多轮闭环验收</span>'
+      : (result.passed
+        ? '<span class="wb-pill is-pass">断言通过</span>'
+        : '<span class="wb-pill is-fail">未通过</span>');
 
     var kpis = '<div class="wb-trace-kpis">' +
       modeTag + statusTag +
@@ -295,16 +305,23 @@
     if (!ep.endsWith('/chat/completions')) ep += '/chat/completions';
     var sysPrompt = '你正在 Agent Forge 网页直连模式下演示 ' + stage.title + '（' + stage.layer + '）。' +
       '由于纯静态页面无本地 Python 沙箱，请按该阶段的架构契约分步骤推演并给出清晰的结构化说明。';
+    var modelName = cfg.model || PRESETS.deepseek.model;
+    var isReasoning = /(?:^|\/)(o1|o3|o4|gpt-5|gpt-6)|reasoner|thinking/i.test(modelName);
+    var reqBody = {
+      model: modelName,
+      messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: promptText }]
+    };
+    if (isReasoning) {
+      reqBody.max_completion_tokens = 900;
+    } else {
+      reqBody.temperature = 0.1;
+      reqBody.max_tokens = 450;
+    }
     var t0 = performance.now();
     return fetch(ep, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
-      body: JSON.stringify({
-        model: cfg.model || PRESETS.deepseek.model,
-        messages: [{ role: 'system', content: sysPrompt }, { role: 'user', content: promptText }],
-        temperature: 0.1,
-        max_tokens: 450
-      })
+      body: JSON.stringify(reqBody)
     }).then(function (r) {
       return r.json().then(function (j) {
         if (!r.ok) throw new Error((j.error && j.error.message) || ('HTTP ' + r.status));
@@ -314,16 +331,19 @@
         return {
           stage_id: stage.id,
           title: stage.title,
-          mode: 'live',
+          mode: 'static-preview',
           model: j.model || cfg.model,
-          passed: true,
+          passed: null,
           total_latency_ms: Math.round(performance.now() - t0),
           prompt_tokens: usage.prompt_tokens || 0,
           completion_tokens: usage.completion_tokens || 0,
           cache_hit_tokens: hit,
-          steps: [{ step: 1, role: 'LIVE_DIRECT', action: 'chat_completions', ok: true, detail: msg.content || '' }],
+          steps: [{ step: 1, role: 'STATIC_CHAT_ONLY', action: 'single_turn_preview', ok: true, detail: msg.content || '' }],
           final_answer: msg.content || '',
-          summary: { note: '纯静态浏览器直连模式；运行 python server.py 可直接在浏览器驱动完整本地 Python 多轮工具闭环。' }
+          summary: {
+            mode: 'static_browser_chat_only',
+            note: '当前为 GitHub Pages / 纯静态页面，浏览器无法直接执行 Python 工具闭环。请在项目目录运行 python server.py 后体验完整多轮 Python Agent 闭环与确定性断言验收。'
+          }
         };
       });
     });
@@ -335,11 +355,13 @@
     var curIdx = 0;
     var showFullFile = false;
 
+    var hasEco = Boolean(stage.ecosystem && stage.ecosystem.code);
     var tabBar =
       '<div class="wb-tabs" role="tablist" aria-label="实验台视图切换">' +
-      '<button type="button" class="wb-tab is-active" role="tab" aria-selected="true" data-tab="code">1. 架构与代码精讲</button>' +
-      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="run">2. 真实 API 运行台</button>' +
-      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="arch">3. 12 阶演进全景图</button>' +
+      '<button type="button" class="wb-tab is-active" role="tab" aria-selected="true" data-tab="code">1. 底层手写内核 (stdlib)</button>' +
+      (hasEco ? '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="eco">2. 真实主流生态 (SDK)</button>' : '') +
+      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="run">' + (hasEco ? '3.' : '2.') + ' 真实 API 运行台</button>' +
+      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="arch">' + (hasEco ? '4.' : '3.') + ' 12 阶演进全景图</button>' +
       '</div>';
 
     var stepBtns = walkList.map(function (w, idx) {
@@ -415,9 +437,39 @@
         '</a>';
     }).join('');
 
+    var ecoPane = '';
+    if (hasEco) {
+      var ecoLines = String(stage.ecosystem.code || '').replace(/\r\n/g, '\n').split('\n');
+      var ecoCodeHtml = ecoLines.map(function (lnTxt, idx) {
+        return '<div class="wb-code-line is-hl" data-line="' + (idx + 1) + '">' +
+          '<span class="wb-ln">' + (idx + 1) + '</span><span class="wb-lc">' + (highlightPyLine(lnTxt) || ' ') + '</span></div>';
+      }).join('');
+      ecoPane =
+        '<div class="wb-pane" data-pane="eco" hidden>' +
+        '<div class="wb-io-bar">' +
+        '<div class="wb-io-cell"><small>2026 主流生态技术栈 · Stack</small><span>' + esc(stage.ecosystem.stack) + '</span></div>' +
+        '<div class="wb-io-cell is-mid"><small>一键本地运行 · uv</small><code>' + esc(stage.ecosystem.run_cmd) + '</code></div>' +
+        '<div class="wb-io-cell"><small>文件位置 · File</small><code>labs_ecosystem/' + esc(stage.ecosystem.file) + '</code></div>' +
+        '</div>' +
+        '<div class="wb-learn-card is-arch" style="margin-bottom:14px">' +
+        '<div class="wb-learn-head">🚀 与左侧手写内核（stdlib）的工程对照</div>' +
+        '<p style="margin:6px 0 0">' + renderMiniInline(stage.ecosystem.compare_note) + '</p>' +
+        '</div>' +
+        '<div class="wb-source-stage">' +
+        '<div class="wb-source-head">' +
+        '<div class="wb-source-meta"><code>labs_ecosystem/' + esc(stage.ecosystem.file) + '</code><span class="wb-slice-badge">完整主流生态源码（' + ecoLines.length + ' 行）</span></div>' +
+        '<div class="wb-source-actions">' +
+        '<button type="button" class="wb-copy-btn" data-act="copy-eco">复制生态源码</button>' +
+        '</div></div>' +
+        '<div class="wb-code-scroll" tabindex="0"><div class="wb-code-table">' + ecoCodeHtml + '</div></div>' +
+        '</div>' +
+        '<p class="wb-run-note">首次运行前请在项目根目录执行 <code>uv sync</code>（自动安装 Python 3.11+ 与 <code>pyproject.toml</code> 中的官方 SDK），随后执行 <code>' + esc(stage.ecosystem.run_cmd) + '</code>。</p>' +
+        '</div>';
+    }
+
     var archPane =
       '<div class="wb-pane" data-pane="arch" hidden>' +
-      '<p class="wb-arch-intro">以下 12 个实验共享同一套零第三方依赖内核 <code>labs/agent_builder/</code>，从最简闭环控制逐步叠加为生产级自主智能体。点击任意节点可跳转对应章节。</p>' +
+      '<p class="wb-arch-intro">以下 12 个实验共享同一套零第三方依赖内核 <code>labs/agent_builder/</code>，并在关键阶段配套 <code>labs_ecosystem/</code> 真实主流 2026 生态源码（OpenAI Responses/Agents SDK、Pydantic v2、httpx、FastMCP、LangGraph、OpenTelemetry + pytest）。点击任意节点可跳转对应章节。</p>' +
       '<div class="wb-arch-grid">' + archCards + '</div>' +
       '</div>';
 
@@ -428,7 +480,7 @@
       '<p class="wb-goal">' + esc(stage.goal) + '</p>' +
       '<span class="wb-goal-cap">本阶新增架构能力：' + esc(stage.added_capability) + '</span>' +
       '</div>' +
-      tabBar + codePane + runPane + archPane;
+      tabBar + codePane + ecoPane + runPane + archPane;
 
     // Bind tabs
     var tabs = root.querySelectorAll('.wb-tab');
@@ -501,12 +553,12 @@
       curIdx = Math.max(0, Math.min(walkList.length - 1, idx));
       var w = walkList[curIdx];
       root.querySelectorAll('.wb-walk-btn').forEach(function (b, i) { b.classList.toggle('is-active', i === curIdx); });
-      root.querySelector('[data-io="in"]').textContent = w.io_in || '上一步状态 / 用户任务输入';
+      root.querySelector('[data-io="in"]').innerHTML = renderMiniInline(w.io_in || '上一步状态 / 用户任务输入');
       root.querySelector('[data-io="mid"]').textContent = w.layer + ' · ' + w.title;
-      root.querySelector('[data-io="out"]').textContent = w.io_out || '结构化结果或更新后的状态';
-      root.querySelector('[data-ex="what"]').textContent = w.what;
-      root.querySelector('[data-ex="why"]').textContent = w.why;
-      root.querySelector('[data-ex="pit"]').textContent = w.pitfall;
+      root.querySelector('[data-io="out"]').innerHTML = renderMiniInline(w.io_out || '结构化结果或更新后的状态');
+      root.querySelector('[data-ex="what"]').innerHTML = renderMiniInline(w.what);
+      root.querySelector('[data-ex="why"]').innerHTML = renderMiniInline(w.why);
+      root.querySelector('[data-ex="pit"]').innerHTML = renderMiniInline(w.pitfall);
 
       var notes = Array.isArray(w.python_notes) && w.python_notes.length
         ? w.python_notes
@@ -550,6 +602,12 @@
     copyAllBtn.addEventListener('click', function () {
       copyTextWithFeedback(copyAllBtn, stage.code || '', '复制全文件');
     });
+    var copyEcoBtn = root.querySelector('[data-act="copy-eco"]');
+    if (copyEcoBtn && hasEco) {
+      copyEcoBtn.addEventListener('click', function () {
+        copyTextWithFeedback(copyEcoBtn, stage.ecosystem.code || '', '复制生态源码');
+      });
+    }
 
     if (walkList.length) applyWalk(0);
 

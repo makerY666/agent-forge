@@ -122,17 +122,22 @@ class ExecutionGateway:
                     "路径越界拦截：'{}' 超出允许工作区 '{}'。".format(raw_path, self.allowed_root),
                 )
 
-        # Gate 5 BEFORE Gate 4: idempotent replay must not burn budget or double-actuate
+        # Gate 4 (Idempotent Cache BEFORE Gate 5 Budget): replay must not burn budget or double-actuate
         if tc.call_id in self.receipt_cache:
             prev = self.receipt_cache[tc.call_id]
+            if prev.tool != tc.name:
+                return self._reject(
+                    tc, "gate4_idempotent_conflict",
+                    "call_id '{}' 已绑定工具 '{}'，禁止复用于 '{}'。".format(tc.call_id, prev.tool, tc.name),
+                )
             return ToolReceipt(
                 ok=prev.ok, call_id=prev.call_id, tool=prev.tool,
-                data=prev.data, stage="gate5_idempotent_hit", idempotent_replay=True,
+                data=prev.data, stage="gate4_idempotent_hit", idempotent_replay=True,
             )
 
-        # Gate 4: Global budget enforcement
+        # Gate 5: Global budget enforcement
         if self.budget_used >= self.max_budget:
-            return self._reject(tc, "gate4_budget", "已达到调用预算上限 ({}/{})。".format(self.budget_used, self.max_budget))
+            return self._reject(tc, "gate5_budget", "已达到调用预算上限 ({}/{})。".format(self.budget_used, self.max_budget))
 
         self.budget_used += 1
         out = self.handlers[tc.name](tc.arguments)

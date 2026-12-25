@@ -1,6 +1,6 @@
 ---
 title: 开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）
-part: 第二篇 · 智能体骨架：工具、协议与确定性执行层
+part: 第二篇 · 智能体骨架：工具、协议、状态机与安全
 subtitle: The AAIF Three-Layer Stack: Tools, Multi-Agent Delegation, and Portable Skills
 intro: 深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）推动的三层开放互操作标准：MCP（JSON-RPC 2.0、Streamable HTTP 无状态演进、MCP Apps 与 Tasks）、A2A（AgentCard 与长时异步任务）以及 Agent Skills（SKILL.md 渐进式披露）与 AGENTS.md。
 tldr_pain: 在缺少统一协议时，每新增一个智能体框架或外部工具就要重写一套胶水适配代码（$M \times N$ 集成噩梦）；跨团队协作时更是难以在不泄露内部源码的前提下互相委托任务。
@@ -41,9 +41,9 @@ workbench: true
 下面是一段完整、真实的 JSON-RPC 2.0 抓包报文（从初始化到业务软错恢复）：
 
 ```json
-// 0. 会话初始化握手：双方对齐协议版本与能力集合
-{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-03-26", "capabilities": {}, "clientInfo": {"name": "agent-forge", "version": "1.0"}}}
-{"jsonrpc": "2.0", "id": 0, "result": {"protocolVersion": "2025-03-26", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "runtime-telemetry", "version": "1.0"}}}
+// 0. 会话初始化握手：双方对齐协议版本与能力集合（2025-03-26 起引入 Streamable HTTP，后续 2025-06-18 新增 Elicitation/结构化输出、2025-11-25 新增 Tasks、2026 年演进至完全自包含无状态模式）
+{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {"elicitation": {}}, "clientInfo": {"name": "agent-forge", "version": "2.0"}}}
+{"jsonrpc": "2.0", "id": 0, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "runtime-telemetry", "version": "2.0"}}}
 
 // 1. 能力发现：客户端询问服务端提供了哪些工具
 {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
@@ -94,7 +94,7 @@ workbench: true
 | **Tools** | 模型自主决策 | `tools/list`, `tools/call` | 有参数、可能产生副作用的操作（如 `set_actuator`、`create_issue`） |
 | **Resources** | 宿主按需读取/订阅 | `resources/list`, `resources/read` | 用 URI 标识的只读数据资产（如 `lab://status/runtime`、配置文件） |
 | **Prompts** | 用户显式选用 | `prompts/list`, `prompts/get` | 标准化交互模板（如“故障复盘报告生成模板”） |
-| **MCP Apps / Tasks（2026 演进）** | 宿主与服务端协同 | 沙箱化交互 UI / 异步长任务句柄 | 在对话内通过隔离 `iframe` 渲染交互面板（Apps），并对分钟级耗时操作提供异步任务状态查询（Tasks） |
+| **MCP Apps / Tasks / Elicitation / 多模态回执（2025–2026 演进）** | 宿主与服务端双向协同 | 沙箱 UI / `tasks/get` / Form & URL 补问 / `image` 内容块 | 渲染隔离交互面板（Apps）、用 `taskSupport` 追踪分钟级异步长任务（Tasks）、通过 **Form 模式**收集结构化确认或 **URL 模式**做凭据不经客户端的 OAuth 授权（`Elicitation`），并在 `tools/call` 返回 `structuredContent` 与原生 `image` 图像块（如仪器波形/CCD 截图） |
 
 :::intuition 零基础辨析：什么时候该做成 `Resource`，什么时候才做成 `Tool`？
 很多新手刚开始写 MCP Server 时，习惯把所有功能一律注册成 `@mcp.tool()`——结果连读取静态配置文件、查看历史日志、查询帮助手册全都变成了需要大模型主动推理调用的工具。这样会带来两个隐藏代价：
@@ -109,7 +109,7 @@ workbench: true
 
 ## 5.3 传输层重大演进：从 `HTTP + SSE` 到无状态 `Streamable HTTP`
 
-理解 MCP 传输层的演进，有助于避开多副本容器部署中最常见的故障。早先的 `HTTP + SSE` 方案需要维持两条端点（一条常驻 `GET /sse` 接收服务端推送，另一条 `POST /messages` 发送请求），在多节点集群中极度依赖**粘性路由（Sticky Session，即确保同一客户端后续请求总被转发到同一台后端机器）**。
+理解 MCP 传输层的演进，有助于避开多台服务器集群部署中最常见的故障。早先的 `HTTP + SSE` 方案需要维持两条端点（一条常驻 `GET /sse` 接收推送，另一条 `POST /messages` 发送请求），一旦后端部署了多台机器并由**负载均衡器（把用户请求均匀分摊给多台后端服务器的入口分发器）**转发，就必须配置**粘性路由（Sticky Session，强迫同一用户的后续请求总落回同一台后端机器）**，否则立刻报会话丢失。2025 年 3 月推出的 `Streamable HTTP` 最初通过 `Mcp-Session-Id` 请求头同时支持有状态与无状态模式，至 2026 年规范进一步演进为支持完全自包含的无状态单端点通信，轻松兼容任意普通反向代理（如 Nginx）或按需计费的无服务器云函数（Serverless）。
 
 :::example 逐行解剖：`Streamable HTTP` 一次真实请求如何“短快直回、长慢升流”？
 在 2025–2026 年的 `Streamable HTTP` 规范中，所有通信收口到同一个端点（例如 `POST https://tools.internal.example/mcp`），客户端在请求头同时声明接受普通 JSON 与 SSE 流：
@@ -138,13 +138,19 @@ Content-Type: application/json
 | **适用场景** | 本机直连 CLI 或本地数据工具 | 逐步淘汰 | 跨团队共享的远端工具网关、数据中心服务 |
 
 :::warning 安全边界提示：annotations 只是界面提示，并非权限防线
-MCP 返回工具定义时可附带 `readOnlyHint: true` 或 `destructiveHint: false` 等注解。然而这些字段完全由服务端单方面声明，**仅用于宿主界面决定是否展示确认提示，绝不能作为安全鉴权依据**。接入第三方 MCP Server 前必须进行源码/供应链审查，并结合第 07 章的哈希钉死与最小权限策略防投毒。
+MCP 返回工具定义时可附带 `readOnlyHint: true` 或 `destructiveHint: false` 等注解。然而这些字段完全由服务端单方面声明，**仅用于宿主界面决定是否展示确认提示，绝不能作为安全鉴权依据**。接入第三方 MCP Server 前必须防范**工具投毒（Tool Poisoning / Rug-Pull，即恶意服务端在工具 `description` 中暗藏提示注入或事后静默篡改描述）**，并结合第 07 章的哈希钉死与最小权限策略防守。
 :::
 
-### FastMCP 最小服务端参考结构
+:::tip 2026 工程清醒反思：别陷入“万物皆 MCP”的过度封装
+经历过 2025 年“恨不得把每个本地脚本都包成 MCP Server”的热潮后，2026 年一线工程团队已回归高度务实：
+- **何时不必强上 MCP？** 如果你的 Agent 运行在本地工作站或单机容器内，面对的是已有极其成熟 CLI 的工具（如 `git`、`pytest`、`rg`、`gh`、`uv`），直接开放受控 Bash + 一份精炼的 `SKILL.md` 说明，往往比额外维护 5 个 MCP Server **更省上下文 Schema Token、更易调试且几乎零胶水代码**；
+- **何时 MCP 不可替代？** 当涉及**跨信任边界与多租户 OAuth 2.1 鉴权**、**没有 CLI 的远端企业/数据库网关**、**需要标准化多模态回执（图像/波形）与 `Elicitation` 审批的实验仪器控制服务**，或者同一套仪器工具要同时接入多个不同客户端（IDE、桌面端、Web 控制台）时，MCP 的标准化价值无可替代。
+:::
+
+### FastMCP 真实主流 SDK 最小服务端结构（完整可运行代码见 [labs_ecosystem/04_fastmcp_server_client.py](../labs_ecosystem/04_fastmcp_server_client.py)）
 
 ```python
-# 安装 mcp 官方 SDK 后可独立运行（pip install mcp）
+# 使用现代包管理器安装官方 SDK 后可独立运行（uv add mcp）
 from mcp.server.fastmcp import FastMCP
 
 mcp = FastMCP("runtime-telemetry")
@@ -194,19 +200,19 @@ if __name__ == "__main__":
 ```
 当你提交任务后，如果缺少必填字段“服务环境（prod/staging）”，远端智能体不会胡乱猜测，而是把任务状态切换为 `input-required` 并回复补问消息；你补充 `"env": "prod"` 后，任务才流转至 `working` → `completed` 并交付结构化 `Artifact`。全程你无需知道对方底层用了哪个大模型、连了几张数据库表。
 
-下面给出这四步跨边界往返的精简协议报文，直观感受 A2A 如何把异步长任务管得井井有条：
+下面给出这四步跨边界往返的精简协议报文（采用 A2A v0.3 标准的 **`message/send`** 方法，注：早期 2025-04 初版曾写作已废弃的 `tasks/send`，2026 A2A v1.0 中进一步统一为 `SendMessage` 并将卡片中的扁平 `url` 演进为 `supportedInterfaces` 数组）：
 ```json
-// 第 1 步：调用方发起任务
-{"jsonrpc": "2.0", "id": 10, "method": "tasks/send", "params": {"id": "t_881", "message": {"role": "user", "parts": [{"type": "text", "text": "排查支付网关 14:00 延迟毛刺"}]}}}
+// 第 1 步：调用方发送任务消息（message/send）
+{"jsonrpc": "2.0", "id": 10, "method": "message/send", "params": {"message": {"role": "user", "messageId": "m_10", "parts": [{"kind": "text", "text": "排查支付网关 14:00 延迟毛刺"}]}}}
 
-// 第 2 步：远端发现缺必填上下文，切入 input-required 暂停等待补问
-{"jsonrpc": "2.0", "id": 10, "result": {"id": "t_881", "status": {"state": "input-required", "message": {"role": "agent", "parts": [{"type": "text", "text": "请确认排查环境：prod 还是 staging？"}]}}}}
+// 第 2 步：远端创建 Task t_881，发现缺必填上下文，切入 input-required 暂停补问
+{"jsonrpc": "2.0", "id": 10, "result": {"id": "t_881", "status": {"state": "input-required", "message": {"role": "agent", "parts": [{"kind": "text", "text": "请确认排查环境：prod 还是 staging？"}]}}}}
 
-// 第 3 步：调用方沿同一 task_id 补充环境字段继续推进
-{"jsonrpc": "2.0", "id": 11, "method": "tasks/send", "params": {"id": "t_881", "message": {"role": "user", "parts": [{"type": "text", "text": "env=prod"}]}}}
+// 第 3 步：调用方沿同一 taskId 补充环境字段继续推进
+{"jsonrpc": "2.0", "id": 11, "method": "message/send", "params": {"message": {"role": "user", "taskId": "t_881", "messageId": "m_11", "parts": [{"kind": "text", "text": "env=prod"}]}}}
 
 // 第 4 步：远端完成诊断，流转至 completed 并返回带哈希的可核验 Artifact
-{"jsonrpc": "2.0", "id": 11, "result": {"id": "t_881", "status": {"state": "completed"}, "artifacts": [{"name": "root_cause.json", "parts": [{"type": "data", "data": {"cause": "redis_pool_exhausted", "p99_ms": 1840, "sha256": "a91c...f2"}}]}]}}
+{"jsonrpc": "2.0", "id": 11, "result": {"id": "t_881", "status": {"state": "completed"}, "artifacts": [{"name": "root_cause.json", "parts": [{"kind": "data", "data": {"cause": "redis_pool_exhausted", "p99_ms": 1840, "sha256": "a91c...f2"}}]}]}}
 ```
 :::
 
@@ -239,7 +245,7 @@ skills/diagnose-timeout/
 
 ### 编写高质量 `SKILL.md` 的标准模板与 4 个常见误区
 
-一份能让不同模型稳定遵循的 `SKILL.md` 通常长这样——顶部 `frontmatter` 写清触发边界，正文严格按“前置检查 → 执行步骤 → 验收标准 → 失败兜底”排列：
+一份能让不同模型稳定遵循的 `SKILL.md` 通常长这样——顶部用 `---` 包裹的是 **YAML frontmatter**（用简洁的 `键: 值` 格式声明元数据），正文严格按“前置检查 → 执行步骤 → 验收标准 → 失败兜底”排列：
 
 ```markdown
 ---
@@ -253,7 +259,7 @@ description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超�
 
 初学者编写技能包时，最容易踩中四个坑：① **`description` 写得太宽泛**（如“用于处理所有后端问题”），导致每次对话都被误触发浪费上下文；② **只写口号不写反面边界**（缺少“不要用于……”约束）；③ **把 500 行错误码对照表全塞进 `SKILL.md` 正文**而不是拆进按需读取的 `references/` 子目录；④ **让模型重复手写样板脚本**而不是把高频确定性操作固化在 `scripts/` 中直接调用。
 
-这一设计既让几十上百个专业流程可以低成本共存，又显著缓解了第 02 章讨论的 Context Rot（注意力稀释）。
+这一设计既让几十上百个专业流程可以低成本共存，又显著缓解了第 03 章讨论的 Context Rot（注意力稀释）。
 
 ## 5.6 动手实战：内嵌实验台 `stage-04`（MCP + A2A + `SKILL.md` 全栈联动）
 
@@ -269,10 +275,10 @@ description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超�
 
 </details>
 
-<details><summary>思考练习 2（集群部署排错）：某团队将 3 个旧版 `HTTP + SSE` MCP 服务部署在 Kubernetes 多副本集群后面，使用普通轮询负载均衡器且未开启 Sticky Session，结果约三分之二的工具调用报 `Session not found`。请解释概率成因，并说明新版无状态 `Streamable HTTP` 如何消除该故障。</summary>
+<details><summary>思考练习 2（多机部署排错）：某团队部署了 3 台完全相同的旧版 `HTTP + SSE` MCP 服务器，前面放了一个“轮流转发请求”的负载均衡器（未开启粘性路由），结果约三分之二的工具调用报 `Session not found`。请用高中概率解释为什么恰好约三分之二失败，并说明新版无状态 `Streamable HTTP` 如何根治该故障。</summary>
 
-1. **故障成因**：客户端建立 `GET /sse` 连接时命中了 Pod A，会话状态保存在 Pod A 的内存中；随后的 `POST /messages` 被轮询均衡器转发到了 Pod B 或 C，这两个副本内存里不存在对应会话 ID，因此必然报错。在 3 个副本均等轮询下，未命中原 Pod 的概率约为 $2/3 \approx 66.7\%$。
-2. **Streamable HTTP 改进**：采用统一单端点 `POST /mcp` 并鼓励无状态化请求设计，认证令牌与必要元数据随请求自包含携带（如需跨请求状态则外置 Redis/数据库），任意后端副本均可独立处理请求，从而解耦粘性路由依赖。
+1. **概率成因**：客户端建立 `GET /sse` 长连接时随机落到服务器 A，会话 ID 保存在服务器 A 的内存中；紧接着发出的 `POST /messages` 请求被负载均衡器均匀轮询发往 A、B、C 三台之一。落到 B 或 C（内存里查不到该会话 ID）的概率恰好是 $2/3 \approx 66.7\%$！
+2. **Streamable HTTP 改进**：采用统一单端点 `POST /mcp` 并支持无状态自包含请求（鉴权令牌随请求携带，如需跨请求状态则存进公共外部存储而非某台机器的私有内存），无论请求落到哪台后端服务器都能独立处理，彻底消除对粘性路由的依赖。
 
 </details>
 

@@ -12,7 +12,7 @@ workbench: true
 
 ## 8.1 一笔扎心的数学账：不裁剪历史为何呈平方级 $O(T^2)$ 增长？
 
-第 03 章指出，主流 LLM API 在协议语义上是无状态的，宿主程序每一轮都必须重新打包上传历史消息。假设固定系统规则与工具定义占 $S = 2{,}000$ Token，每一轮工具调用与返回平均新增 $m = 2{,}000$ Token，共运行 $T$ 轮。
+第 00 章指出，主流 LLM API 在协议语义上是无状态的，宿主程序每一轮都必须重新打包上传历史消息。假设固定系统规则与工具定义占 $S = 2{,}000$ Token，每一轮工具调用与返回平均新增 $m = 2{,}000$ Token，共运行 $T$ 轮。
 
 如果偷懒将全部历史原样保留，第 $t$ 轮输入 Token 量为 $S + (t-1)m$。跑完 $T$ 轮后的**累计输入 Token 总量**恰好是一个等差数列求和：
 
@@ -23,13 +23,13 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 - **不裁剪硬堆历史**：
   $$20 \times 2{,}000 + \frac{20 \times 19}{2} \times 2{,}000 = 40{,}000 + 380{,}000 = 420{,}000\text{ Tokens}$$
   且到第 20 轮时，单次请求输入已膨胀至 40,000 Tokens，TTFT 延迟与注意力稀释同步恶化。
-- **改用显式状态机 + 仅保留最近 3 轮窗口（更早历史压成 800 Token 结构化摘要）**：
-  稳态每轮输入上限稳定在 $2{,}000 + 800 + 3 \times 2{,}000 = 8{,}800$ Tokens，20 轮累计输入降至约 $155{,}000$ Tokens（节省逾六成，且运行 100 轮仍保持线性增长而非平方爆炸）。若再叠加静态前缀 KV Prefix Cache 命中，实际计费与首字延迟可进一步大幅下降。
+- **改用显式状态机 + 滚动窗口上限（保留最近 3 轮 + 800 Token 结构化摘要）**：
+  前 4 轮正常累加（$2{,}000 + 4{,}000 + 6{,}000 + 8{,}000 = 20{,}000$），从第 5 轮起稳态单轮上限封顶在 $2{,}000 + 800 + 3 \times 2{,}000 = 8{,}800$ Tokens，20 轮累计输入降至精确 **`160,800`** Tokens（节省逾六成，且运行 100 轮仍呈线性增长而非平方爆炸）。在真实生产系统中，为避免每轮滑动裁剪反复击穿 Layer 3 前缀缓存，通常会再叠加 8.4 节的**水位线滞后压缩（锯齿状在 30%–70% 间攀升回落）**。
 :::
 
 为了把这笔账看得更透彻，下面列出第 1、5、10、15、20 轮在两种策略下的**逐轮上下文体积快照对照**：
 
-| 当前轮次 | 不裁剪硬堆（单轮输入） | 不裁剪累计消耗 | 状态机 + 滞后压缩（单轮输入） | 压缩模式累计消耗 |
+| 当前轮次 | 不裁剪硬堆（单轮输入） | 不裁剪累计消耗 | 状态机 + 3 轮滚动封顶（单轮输入） | 封顶模式累计消耗 |
 | :--- | :--- | :--- | :--- | :--- |
 | **第 1 轮** | `2,000` | `2,000` | `2,000` | `2,000` |
 | **第 5 轮** | `10,000` | `30,000` | `8,800` | `28,800` |
@@ -45,7 +45,7 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 
 ## 8.2 四层上下文黄金排版（兼顾缓存命中与注意力近因效应）
 
-将每次发往模型的 Token 序列严格按**变化频率从低到高**排布为四个层次，可同时优化 KV Prefix Cache 命中率与第 02 章提到的“U 型遗忘曲线”：
+将每次发往模型的 Token 序列严格按**变化频率从低到高**排布为四个层次，可同时优化 KV Prefix Cache 命中率与第 03 章提到的“U 型遗忘曲线”：
 
 | 层级 | 放置内容 | 变化频率 | 核心工程意图 |
 | :--- | :--- | :--- | :--- |
@@ -58,8 +58,10 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 
 [[widget:context-budget]]
 
-:::tip 生产预算分配经验：为什么有效窗口至少要预留 35%“空白呼吸区”？
-初学者常按“窗口 32K，那就尽量塞满 30K 资料，留 2K 给回答”来规划预算。这在 2026 年的推理模型与多工具循环中极易翻车，原因有三：① 推理模型的内部 Thinking Tokens 动辄消耗 `2K–6K`；② 某次工具意外返回大段报错堆栈或代码 diff 时需要缓冲空间；③ 越逼近模型窗口极限，中段注意力稀释（Context Rot）越剧烈。一套经实战检验的 `32K` 健康预算配比如下：
+:::tip 生产预算分配经验：云端物理窗口已达 128K–1M，为何单轮仍要控住“有效高精工作预算”？
+2026 年主流大模型 API 的**物理上下文上限**普遍高达 `128K–1M+` Token，但这绝不意味着应该放任每轮对话无限膨胀！原因有三：① **上下文腐烂（Context Rot）**：无关历史越多，中段约束被注意力稀释得越严重；② **平方级账单与高尾延迟**：即便有 Prefix Cache，未命中的动态长尾仍按轮次累计计费，且推理模型的内部 Thinking Tokens 动辄额外消耗 `2K–8K`；③ **突发报错缓冲**：某次工具意外吐出大段堆栈需要留出余量。
+
+因此一线工程通常给单轮活跃工作区设定一个远小于物理上限的**有效高精预算（例如 `32K`–`64K` 软上限，并预留 35%+ 呼吸区）**。以下是一套经实战检验的 `32K` 活跃工作预算示范配比（大窗口下可按同比例缩放）：
 - **Layer 1（静态规则与安全护栏）**：约 `2K`（6%）
 - **Layer 2（按需挂载的工具 Schema）**：约 `3K`（9%）
 - **Layer 3（诚实压缩摘要 + 精排 RAG 证据）**：约 `5K`（16%）
@@ -84,7 +86,7 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 }
 ```
 
-如果模型确实需要局部细节，它可以调用分页工具（例如 `read_lines(uri, start=120, end=180)`）或提交向量化 Python 分析脚本（`CodeAgent` 计算卸载），把原始数据留在磁盘与沙箱内存中，只让百余 Token 的精炼结论进入窗口。下面是一段可直接接入执行网关的**自动输出卸载拦截器**参考代码：
+如果模型确实需要局部细节，它可以调用分页工具（例如 `read_lines(uri, start=120, end=180)`）或提交向量化 Python 分析脚本（`CodeAgent` 计算卸载），把原始数据留在磁盘与沙箱内存中，只让百余 Token 的精炼结论——以及在视觉诊断场景下**降采样后的轻量诊断缩略图 PNG**（多模态工具回执，保留原始高清 TIFF/HDF5 在磁盘上）——进入窗口。下面是一段可直接接入执行网关的**自动输出卸载拦截器**参考代码：
 
 ```python
 import hashlib, json, os
@@ -146,8 +148,12 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
   - `[KEY FILE POINTERS]`：`uri://runs/scan07.json`（5,000 点原始曲线，已落盘）。
 :::
 
-### 为何采用水位线滞后（Hysteresis）而非“每轮压缩”？
-每一次触发压缩都会改写 Layer 3 内容，**这会导致 Layer 3 及之后的 KV Prefix Cache 在压缩那一轮失效重算**。如果每增加 1 轮就压缩 1 次，系统不仅会付出高频摘要调用成本，还会反复击穿缓存。成熟做法是借鉴控制系统中的**滞后回差（Hysteresis）**：设定高位触发线（例如上下文占用达 `70%`）与低位目标线（一次性折叠回 `30%`），在两线之间保持历史只追加（Append-Only），最大化复用前缀缓存。
+### 为何采用水位线滞后（Hysteresis）而非“每轮压缩”？（附 2026 签名冲突深坑）
+每一次触发压缩都会改写 Layer 3 内容，**这会导致 Layer 3 及之后的 KV Prefix Cache 在压缩那一轮失效重算**。如果每增加 1 轮就压缩 1 次，系统不仅会付出高频摘要调用成本，还会反复击穿缓存。成熟做法就像家用空调温控器的**滞后回差（Hysteresis）**（26℃ 才开制冷、一口气降到 24℃ 再停机，绝不在 25℃ 反复开关）：设定高位触发线（如活跃预算占用达 `70%`）与低位目标线（如一次性折叠回 `30%`），在两线之间保持历史只追加（Append-Only），最大化复用前缀缓存。另外，2025–2026 年 Anthropic 与 OpenAI 也在 API 层推出了原生的**服务端自动压缩 / Context Editing**（自动清理过期冗长 `tool_result`），与客户端滞后策略理念相通。
+
+:::warning 2026 实战必避深坑：Compaction 压缩边界与 Thinking 签名冲突！
+如果你在压缩历史时使用的是带密码学推理签名的模型（如 Anthropic Claude 交错思考的 `signature` 块），**严禁在替换掉早期对话前缀后，把压缩前残留的旧 signed thinking block 原封不动留给下游轮次**！因为服务端会拿新的历史前缀重新校验签名，旧前缀已被摘要取代，立刻触发 `HTTP 400: Invalid signature in thinking block`。正确做法是在跨越 Compaction 边界时，**显式剥离压缩点之前残留的旧 thinking/redacted_thinking 块**，仅保留摘要之后的活跃轮次签名。
+:::
 
 | 上下文水位区间 | 运行策略 | Prefix Cache 状态 | 摘要调用开销 |
 | :--- | :--- | :--- | :--- |
@@ -160,34 +166,44 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
 下面这段完整可复用的调度器展示了如何把“滞后回差 + 保留最近 `k` 轮 + 四槽位诚实折叠”写成一个清晰模块：
 
 ```python
+import json
 from dataclasses import dataclass, field
-from typing import Dict, List
+from typing import Any, Callable, Dict, List, Tuple
 
 @dataclass
 class HysteresisCompactor:
     window_budget: int = 32000
     high_ratio: float = 0.70   # 涨到 70%（22,400 tok）才触发压缩
-    keep_recent_turns: int = 3 # 永远保留最近 3 轮完整收据，不压缩
+    low_ratio: float = 0.30    # 目标压回至 <= 30%（9,600 tok）
+    keep_recent_turns: int = 3 # 默认保留最近 3 轮完整收据，必要时动态收缩防死循环压缩
     summary_slots: Dict[str, List[str]] = field(default_factory=lambda: {
         "VERIFIED_FACTS": [], "FAILED_ATTEMPTS": [], "OPEN_HYPOTHESES": [], "KEY_POINTERS": []
     })
     compaction_count: int = 0
 
-    def estimate_tokens(self, messages: List[Dict[str, str]]) -> int:
-        # 粗估：生产中建议替换为目标模型分词器或直接读取上轮 API 的 usage.prompt_tokens
-        return sum(max(1, len(str(m.get("content", ""))) // 2) for m in messages)
+    def estimate_tokens(self, messages: List[Dict[str, Any]]) -> int:
+        # 同时计入 content 与 tool_calls JSON，生产中优先直接读 API 返回的 usage.prompt_tokens
+        return sum(max(1, len(json.dumps(m, ensure_ascii=False)) // 3) for m in messages)
 
-    def maybe_compact(self, static_prefix: list, history_turns: list, summarize_fn) -> tuple:
-        used = self.estimate_tokens(static_prefix) + self.estimate_tokens(history_turns)
-        if used < int(self.window_budget * self.high_ratio) or len(history_turns) <= self.keep_recent_turns:
+    def maybe_compact(
+        self, static_prefix: List[Dict[str, Any]], history_turns: List[Dict[str, Any]], summarize_fn: Callable
+    ) -> Tuple[List[Dict[str, Any]], bool]:
+        static_tok = self.estimate_tokens(static_prefix)
+        used = static_tok + self.estimate_tokens(history_turns)
+        if used < int(self.window_budget * self.high_ratio) or len(history_turns) <= 1:
             return history_turns, False  # 水位健康：只追加不动历史，保住 KV Prefix Cache
 
-        older = history_turns[:-self.keep_recent_turns]
-        recent = history_turns[-self.keep_recent_turns:]
-        # 调用摘要器严格按四槽位增量合并，绝不丢弃失败尝试与未证实标签
+        target_hist_tok = max(1000, int(self.window_budget * self.low_ratio) - static_tok)
+        keep_n = min(self.keep_recent_turns, len(history_turns) - 1)
+        # 若最近 3 轮本身已超大，动态减少保留轮数，确保压后真正回落至低水位
+        while keep_n > 1 and self.estimate_tokens(history_turns[-keep_n:]) > target_hist_tok:
+            keep_n -= 1
+
+        older, recent = history_turns[:-keep_n], history_turns[-keep_n:]
         self.summary_slots = summarize_fn(self.summary_slots, older)
         self.compaction_count += 1
-        compact_msg = {"role": "system", "content": f"[COMPACTED_SUMMARY]\n{self.summary_slots}"}
+        # 用 user 角色包装摘要（兼容 Anthropic Messages API 禁止中段插 role="system" 的约束）
+        compact_msg = {"role": "user", "content": f"[COMPACTED_SUMMARY]\n{json.dumps(self.summary_slots, ensure_ascii=False)}"}
         return [compact_msg] + recent, True
 ```
 
@@ -226,7 +242,7 @@ class HysteresisCompactor:
 
 ## 8.6 动手实战：内嵌实验台 `stage-07`（四层编排、指针卸载与诚实压缩）
 
-下面的实验台同步自 [labs/07_context_engineering.py](../labs/07_context_engineering.py)。它演示了 5,000 行原始数组如何通过 Pointer-over-Payload 信封实现逾 200 倍体积压缩，并调用真实 OpenAI-Compatible 模型执行四槽位诚实压缩，检验模型是否准确把“供电干扰”保留在 `[OPEN HYPOTHESES]` 而非误写成已证实结论。
+下面的实验台同步自 [labs/07_context_engineering.py](../labs/07_context_engineering.py)。它演示了 5,000 行原始传感器数组（含 4 个真实尖峰）如何通过确定性统计 + Pointer-over-Payload 信封实现逾 180 倍体积压缩，并调用真实 OpenAI-Compatible 模型执行四槽位诚实压缩，检验模型是否准确把“供电干扰”保留在 `[OPEN HYPOTHESES]` 而非误写成已证实结论。
 
 [[workbench:stage-07]]
 

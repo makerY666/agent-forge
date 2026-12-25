@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="汇总全书 22 章六大模块高频核心术语与常见误区、2025–2026 年经过核验的高影响力论文与开源仓库索引、按周验收的 12 周双轨实战路线图（labs/ 纯内核 + labs_ecosystem/ 主流 SDK），以及 3 道贯穿全书的综合架构设计挑战（全书共 66 道思考练习）。">
+<title>21 全书术语速查、核验论文索引与 12 周实战路线 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">量子实验专篇</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html" aria-current="page">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html" aria-current="page"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 科研闭环实战：量子光学实验自主智能体</a><span class="chapter-num-tag">CHAPTER 21 / 22</span></div><h1>全书术语速查、核验论文索引与 12 周实战路线</h1><p class="chapter-subtitle">Comprehensive Glossary, Verified 2026 Reading List, 12-Week Dual-Track Roadmap &amp; Capstone Challenges</p><p class="chapter-lead">汇总全书 22 章六大模块高频核心术语与常见误区、2025–2026 年经过核验的高影响力论文与开源仓库索引、按周验收的 12 周双轨实战路线图（<code>labs/</code> 纯内核 + <code>labs_ecosystem/</code> 主流 SDK），以及 3 道贯穿全书的综合架构设计挑战（全书共 66 道思考练习）。</p><div class="chapter-meta-row"><span>预计阅读约 23 分钟</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>系统学完全书 22 章、12 阶双轨实验台与六大开源项目源码剖析后，在做架构评审或阅读新论文时容易忘记某些缩写的精确边界、典型误区以及应当先翻哪份资料。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>将全书收束为一张可按周验收的 12 周双轨成长路线图、六张即查即用的术语与误区对照表、一份核验过的核心论文/开源仓库索引，以及三道端到端综合设计题。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>建立可长期复用的自主智能体架构速查手册，检验自己是否真正具备独立设计与评审复杂自主智能体（含科研实验台闭环）的工程能力。</span></div></div></section><div class="prose"><h2 id="21-1-12-周双轨实战进阶路线图-面向大一高潜与自主智能体开发者">21.1 12 周双轨实战进阶路线图（面向大一高潜与自主智能体开发者）<a class="heading-anchor" href="#21-1-12-周双轨实战进阶路线图-面向大一高潜与自主智能体开发者" aria-label="本节链接">#</a></h2>
+<p>不必急于一口气通读全部 22 章。建议按每两周一个冲刺模块推进，同时跑通<strong>“双轨验收”</strong>：① 在本地运行 <code>labs/</code> 零依赖内核验证底层原理；② 用 <code>uv sync</code> 切入 <code>labs_ecosystem/</code> 跑通真实主流 2026 SDK（OpenAI Responses API、Pydantic v2、FastMCP、LangGraph、OpenAI Agents SDK、OpenTelemetry）并能脱稿讲清 2 个反例或架构权衡：</p>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：自主智能体从零到精通 12 周双轨研发能力进阶路线图"><img src="../assets/diagrams/20-learning-roadmap.svg" alt="自主智能体从零到精通 12 周双轨研发能力进阶路线图"></div><figcaption><span>自主智能体从零到精通 12 周双轨研发能力进阶路线图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<div class="table-wrap" tabindex="0"><table class="table-dense">
+<thead>
+<tr>
+<th style="text-align:left">冲刺阶段</th>
+<th style="text-align:left">建议章节</th>
+<th style="text-align:left">零依赖内核实验（<code>labs/</code>）</th>
+<th style="text-align:left">主流 2026 生态对照（<code>labs_ecosystem/</code>）</th>
+<th style="text-align:left">阶段工程验收标准</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Week 1–2 · 工程起跑与大模型引擎</strong></td>
+<td style="text-align:left">第 00–03 章</td>
+<td style="text-align:left"><code>01_minimal_agent_loop.py</code><br><code>02_async_resilient_client.py</code></td>
+<td style="text-align:left"><code>01_openai_responses_agent.py</code><br><code>02_httpx_async_client.py</code></td>
+<td style="text-align:left">配好 <code>uv</code> 与 API 环境；讲清 Softmax/Min-p/推理模型 <code>temperature</code> 限制、KV Prefix Cache 与增量 UTF-8 SSE 解码</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Week 3–4 · 工具、协议、状态与安全</strong></td>
+<td style="text-align:left">第 04–07 章</td>
+<td style="text-align:left"><code>03_tool_gateway_aci.py</code><br><code>04_mcp_a2a_skills.py</code><br><code>05_state_machine_harness.py</code><br><code>06_security_defense.py</code></td>
+<td style="text-align:left"><code>03_pydantic_gateway.py</code><br><code>04_fastmcp_server_client.py</code><br><code>05_langgraph_state_machine.py</code></td>
+<td style="text-align:left">独立写出五道闸门网关（幂等先于预算）；串联 FastMCP 与 A2A；复现双哈希收据与 <code>LangGraph</code> 动态 <code>interrupt()</code> 挂起恢复</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Week 5–6 · 上下文、检索与长期记忆</strong></td>
+<td style="text-align:left">第 08–10 章</td>
+<td style="text-align:left"><code>07_context_engineering.py</code><br><code>08_hybrid_agentic_rag.py</code><br><code>09_memory_governance.py</code></td>
+<td style="text-align:left">复用 <code>Pydantic</code> + 本地索引脚本</td>
+<td style="text-align:left">实现迟滞双水位压缩、支持中文分词的 BM25+向量 RRF 混合检索、以及带防投毒准入门的血缘 DAG 撤回</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Week 7–8 · 规划、探索、并发与多角色</strong></td>
+<td style="text-align:left">第 11–14 章</td>
+<td style="text-align:left"><code>10_planning_exploration.py</code><br><code>11_async_multi_agent.py</code></td>
+<td style="text-align:left"><code>06_openai_agents_sdk_handoff.py</code></td>
+<td style="text-align:left">实现含目标进展键的空转熔断与三要素反思；验证域隔离 <code>epoch</code>、TTL 租约锁与 <code>OpenAI Agents SDK</code> 并发护栏交接</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Week 9–10 · 评测、强化学习与源码精读</strong></td>
+<td style="text-align:left">第 15–17 章</td>
+<td style="text-align:left"><code>12_eval_and_mzi_agent.py</code>（前半段评测与 GRPO）</td>
+<td style="text-align:left"><code>07_pytest_edd_and_otel.py</code></td>
+<td style="text-align:left">会算无偏 <code>pass@k</code>/<code>pass^k</code> 与 Paired Bootstrap 95% CI；讲透 DAPO/GSPO/TIS；对照源码横向对比 6 大开源 Agent 架构</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Week 11–12 · 科研闭环实战收官</strong></td>
+<td style="text-align:left">第 18–20 章</td>
+<td style="text-align:left"><code>12_eval_and_mzi_agent.py</code>（全闭环 MZI）</td>
+<td style="text-align:left">组合 <code>FastMCP</code> + <code>LangGraph</code> + <code>OTel</code></td>
+<td style="text-align:left">在 <code>SimMZIBackend</code> 新增一类真实非理想缺陷（如探测死时间或周期温漂），重跑 5 场景基准达标且保持 <code>0</code> 硬件违规</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="21-2-六大模块权威术语速查与常见误区表">21.2 六大模块权威术语速查与常见误区表<a class="heading-anchor" href="#21-2-六大模块权威术语速查与常见误区表" aria-label="本节链接">#</a></h2>
+<h3 id="a-工程起跑-推理采样与-transformer-引擎">A. 工程起跑、推理采样与 Transformer 引擎<a class="heading-anchor" href="#a-工程起跑-推理采样与-transformer-引擎" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Responses API / Chat Completions</strong></td>
+<td style="text-align:left">2026 主流多轮状态与工具原生 API / 经典无状态消息列表接口</td>
+<td style="text-align:left">把推理模型当普通模型强传 <code>temperature</code> 或旧字段 <code>max_tokens</code></td>
+<td style="text-align:left"><a href="00-engineering-launchpad.html">00</a> / <a href="02-llm-sampling-reasoning.html">02</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Full Jitter / SSE UTF-8 Framing</strong></td>
+<td style="text-align:left">带 <code>Retry-After</code> 的随机指数退避 / 跨 TCP 字节流增量解码分帧</td>
+<td style="text-align:left">忽略中文 3 字节 UTF-8 字符可能被网络分片劈开</td>
+<td style="text-align:left"><a href="00-engineering-launchpad.html">00</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Open-Loop / Closed-Loop / Harness</strong></td>
+<td style="text-align:left">开环单次生成 vs 靠外部客观收据迭代修正 / 模型外围护栏与状态框架</td>
+<td style="text-align:left">把“模型多写几段思维链文字”误当成真闭环</td>
+<td style="text-align:left"><a href="01-what-is-agent.html">01</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Temperature / Top-p / Min-p / Entropy</strong></td>
+<td style="text-align:left">缩放 logits / 动态截断尾部概率 / 按最大概率相对门槛过滤 / 分布不确定度</td>
+<td style="text-align:left">误以为 <code>T = 0</code> 在 GPU 批推理下绝对 100% 比特可复现</td>
+<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Constrained Decoding (FSM/CFG)</strong></td>
+<td style="text-align:left">用有限状态机在每步把非法 Token 的 logit 掩码为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi mathvariant="normal">∞</mi></mrow><annotation encoding="application/x-tex">-\infty</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">∞</span></span></span></span></td>
+<td style="text-align:left">误以为语法合法即可取代数值范围、权限与物理安全校验</td>
+<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>TTFT / TPS / KV Prefix Cache</strong></td>
+<td style="text-align:left">首字延迟 / 输出吞吐 / 复用逐字节一致开头前缀的 KV 缓存</td>
+<td style="text-align:left">在 System Prompt 开头插当前时间戳导致每次缓存归零</td>
+<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Interleaved Thinking &amp; 推理签名</strong></td>
+<td style="text-align:left">2026 推理模型在多轮工具间持续思考，须原样透传加密块/签名</td>
+<td style="text-align:left">多轮循环丢弃 <code>encrypted_content</code>/<code>signature</code>/<code>thought_signature</code>/<code>reasoning_content</code> 或跨越 Compaction 未清理旧签名触发 400</td>
+<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a> / <a href="08-context-engineering.html">08</a> / <a href="11-reasoning-planning.html">11</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>GQA / MLA / Hybrid Sparse / Context Rot</strong></td>
+<td style="text-align:left">分组/潜向量/混合线性与稀疏注意力支撑 1M 窗口 / 长窗口注意力稀释</td>
+<td style="text-align:left">把“支持 1M 物理窗口”误当成无需活跃预算与上下文治理</td>
+<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a> / <a href="08-context-engineering.html">08</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="b-工具网关-开放协议-状态机与安全隔离">B. 工具网关、开放协议、状态机与安全隔离<a class="heading-anchor" href="#b-工具网关-开放协议-状态机与安全隔离" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>ACI / Dynamic Tool Search</strong></td>
+<td style="text-align:left">面向模型窗口设计的分页与自纠接口 / 按需动态检索工具 Schema</td>
+<td style="text-align:left">一次塞入上百工具或把动态增删插进 KV 缓存前缀区</td>
+<td style="text-align:left"><a href="04-tool-calling-aci.html">04</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Idempotency Gate (<code>call_id</code>)</strong></td>
+<td style="text-align:left">重复请求命中缓存直接返回原收据，<strong>必须排在扣费/预算门之前</strong></td>
+<td style="text-align:left">先扣预算再查缓存，导致网络重试把额度扣空</td>
+<td style="text-align:left"><a href="04-tool-calling-aci.html">04</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AAIF（MCP / A2A / Skills / <code>AGENTS.md</code>）</strong></td>
+<td style="text-align:left">工具协议、跨边界智能体协议（<code>message/send</code>）、按需规程与仓库规范</td>
+<td style="text-align:left">把 MCP <code>readOnlyHint</code> 注解误当成服务端安全鉴权</td>
+<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Streamable HTTP / Elicitation</strong></td>
+<td style="text-align:left">MCP 无状态单端点传输（<code>Mcp-Session-Id</code>）/ 服务端向用户反向补问</td>
+<td style="text-align:left">在多副本负载均衡集群仍死守旧版双端点有状态 SSE</td>
+<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Dual-Hash / Durable Execution</strong></td>
+<td style="text-align:left">同时锁死产物哈希与测试集哈希 / 靠幂等事件日志支撑跨天断点续跑</td>
+<td style="text-align:left">只锁源码哈希却放开测试脚本写权限造成篡改作弊</td>
+<td style="text-align:left"><a href="06-state-machine-harness.html">06</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Lethal Trifecta / CaMeL / Rug-Pull</strong></td>
+<td style="text-align:left">私密数据+不可信输入+外传通道 / 控制与数据流隔离 / 工具描述热更新投毒</td>
+<td style="text-align:left">用提示词“请忽略外部指令”替代确定性信任域隔离</td>
+<td style="text-align:left"><a href="07-security-sandbox.html">07</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Seatbelt / Landlock + seccomp</strong></td>
+<td style="text-align:left">macOS 与 Linux 操作系统内核态原生沙箱，毫秒级封堵越权文件与外网</td>
+<td style="text-align:left">把纯 Python 进程内 <code>exec()</code> 白名单当成防恶意代码的强沙箱</td>
+<td style="text-align:left"><a href="07-security-sandbox.html">07</a> / <a href="17-open-source-agent-architectures.html">17</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="c-上下文工程-混合-rag-与长程记忆">C. 上下文工程、混合 RAG 与长程记忆<a class="heading-anchor" href="#c-上下文工程-混合-rag-与长程记忆" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Filesystem-as-Context / Pointer</strong></td>
+<td style="text-align:left">大输出自动落盘仅传 URI 与百字节摘要，按需脚本切片分析</td>
+<td style="text-align:left">把数千行原始采样数组直接粘贴进对话历史</td>
+<td style="text-align:left"><a href="08-context-engineering.html">08</a> / <a href="20-closed-loop-quantum-agent.html">20</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Hysteresis Compaction</strong></td>
+<td style="text-align:left">按高/低双水位线触发保留负经验与认识论标签的结构化压缩</td>
+<td style="text-align:left">每轮滚动重算摘要导致前缀缓存持续击穿</td>
+<td style="text-align:left"><a href="08-context-engineering.html">08</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Contextual Retrieval / HNSW Pre-Filter</strong></td>
+<td style="text-align:left">分块前置全文语境再建双索引 / 向量近邻搜索前置元数据权限过滤</td>
+<td style="text-align:left">机械按字数切块腰斩前提条件，或后过滤导致返回空集</td>
+<td style="text-align:left"><a href="09-hybrid-rag.html">09</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>BM25 / RRF / NDCG@k</strong></td>
+<td style="text-align:left">精确词频饱和打分 / 排名倒数融合绕开尺度陷阱 / 分级排序质量指标</td>
+<td style="text-align:left">忽略中文分词或对无界 BM25 分数做 Min-Max 后硬加</td>
+<td style="text-align:left"><a href="09-hybrid-rag.html">09</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ACE / Provenance DAG / Write Gate</strong></td>
+<td style="text-align:left">增量补丁防坍塌 / <code>derived_from</code> 血缘级联撤回 / 记忆写入防投毒门</td>
+<td style="text-align:left">每晚整篇重写长期总结导致关键细节逐步流失</td>
+<td style="text-align:left"><a href="10-long-horizon-memory.html">10</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="d-规划-探索-异步执行与多智能体">D. 规划、探索、异步执行与多智能体<a class="heading-anchor" href="#d-规划-探索-异步执行与多智能体" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Budget Forcing / Best-of-N / PRM</strong></td>
+<td style="text-align:left">强制延长或截断思考步数（<em>s1</em>）/ 多样本抽样择优 / 过程奖励裁判</td>
+<td style="text-align:left">无差别开启超长思考把简单任务延迟拉爆 10 倍</td>
+<td style="text-align:left"><a href="11-reasoning-planning.html">11</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>LATS (MCTS) / UCT</strong></td>
+<td style="text-align:left">可快照回滚的树搜索 / 平衡历史均分与未探访加成（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">n=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 优先）</td>
+<td style="text-align:left">多分支共享同一工作目录导致跨分支状态污染</td>
+<td style="text-align:left"><a href="11-reasoning-planning.html">11</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MDP / Spark / Explore-then-Act (ECC)</strong></td>
+<td style="text-align:left">状态-动作-转移-奖励框架 / 高熵点分岔 / 先无目标摸底写环境笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span></td>
+<td style="text-align:left">空转哈希混入时间戳，或漏检“无目标进展的伪探索”</td>
+<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>CANOPY (<code>2609.01245</code>)</strong></td>
+<td style="text-align:left">覆盖率锚定与在策略 KL 约束，缓解长程 RL 的<strong>信号饥饿与策略漂移</strong></td>
+<td style="text-align:left">误将其说成“好奇心引发目标漂移”或堆砌易钻空子的塑形奖励</td>
+<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Fast-Slow Dual-Rate / LPT</strong></td>
+<td style="text-align:left"><code>&lt;10 ms</code> 本地快环护安全、秒级慢环做规划 / 异步优先派发长耗时任务</td>
+<td style="text-align:left">把硬件急停保护串联进云端 LLM API 超时链路</td>
+<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Domain Epoch Guard / TTL Lease</strong></td>
+<td style="text-align:left">按独立资源域拦迟到旧回包 / 防协程崩溃死锁的带超时租约锁</td>
+<td style="text-align:left">多台无关设备共用单一全局 <code>epoch</code> 造成跨工位误杀活锁</td>
+<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MAST / Correlated Errors</strong></td>
+<td style="text-align:left">三大类 14 种多智能体失败分类学 / 同源盲区吞噬投票收益</td>
+<td style="text-align:left">不对齐总 Token 预算与并发上限就宣称多智能体更强</td>
+<td style="text-align:left"><a href="14-multi-agent-systems.html">14</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="e-评测-强化学习与开源架构精读">E. 评测、强化学习与开源架构精读<a class="heading-anchor" href="#e-评测-强化学习与开源架构精读" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Unbiased <code>pass@k</code> / <code>pass^k</code> / Bootstrap</strong></td>
+<td style="text-align:left">无偏上限估计 / 连续 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 次稳定率 / 同题差值重采样 95% CI</td>
+<td style="text-align:left">拿 <code>pass@5</code> 宣传无人值守可靠性，或不报置信区间谈提升</td>
+<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Cohen's <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi></mrow><annotation encoding="application/x-tex">\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span></span></span></span> / EDD / <code>p99</code></strong></td>
+<td style="text-align:left">扣除随机一致的裁判校准系数 / 评测驱动开发 / 第 99 分位尾延迟</td>
+<td style="text-align:left">用同一批题反复调参却不设锁定留出集（Holdout）</td>
+<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>PPO / GRPO / DAPO / GSPO</strong></td>
+<td style="text-align:left">经典近端策略优化 / 免 Critic 组内优势 / 动态过滤与 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>β</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\beta=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0528em;">β</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> / 序列级裁剪</td>
+<td style="text-align:left">保留全对/全错零方差组白烧训练算力，或漏遮盖工具返回文本</td>
+<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>KL 散度 / TIS（截断重要性采样）</strong></td>
+<td style="text-align:left">衡量策略偏离参考模型的距离 / 修正 BF16 训练与 FP8 推理数值错配</td>
+<td style="text-align:left">异步采样引擎与训练引擎精度不一致却不做重要性比率截断</td>
+<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Pregel Super-Step / CUA</strong></td>
+<td style="text-align:left">LangGraph 底层 Plan-Exec-Commit 超步图引擎 / 视觉或 DOM 界面智能体</td>
+<td style="text-align:left">让 CUA 直接在宿主机登录态下点击不可逆高危按钮</td>
+<td style="text-align:left"><a href="17-open-source-agent-architectures.html">17</a></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="f-零光学基础量子实验自主智能体实战">F. 零光学基础量子实验自主智能体实战<a class="heading-anchor" href="#f-零光学基础量子实验自主智能体实战" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">术语</th>
+<th style="text-align:left">精确定义</th>
+<th style="text-align:left">常见误区警示</th>
+<th style="text-align:left">章节</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>VISA / SCPI / EPICS / Bluesky</strong></td>
+<td style="text-align:left">通用仪器驱动接口 / 文本控制指令 / 大装置控制协议 / 四文档采集流</td>
+<td style="text-align:left">向 LLM 裸露原始 SCPI 字符串接口或用单份 CSV 记录实验</td>
+<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>PID / PLC / PyTheus / AI-Mandel</strong></td>
+<td style="text-align:left">毫秒级比例积分微分稳控 / 工业急停控制器 / 专用光学构型图求解器</td>
+<td style="text-align:left">让 LLM 直接充当毫秒级反馈控制器或凭纯文本脑补光路图</td>
+<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Shot Noise / Backlash / Domain Rand</strong></td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>SNR</mtext><mo>=</mo><msqrt><mi>N</mi></msqrt></mrow><annotation encoding="application/x-tex">\text{SNR}=\sqrt{N}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">SNR</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1133em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9267em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span><span style="top:-2.8867em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1133em;"><span></span></span></span></span></span></span></span></span> / 换向空程死区 / 参数区间随机化压测</td>
+<td style="text-align:left">忽略暗计数压低可达 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>V</mi><mi>max</mi><mo>⁡</mo></msub></mrow><annotation encoding="application/x-tex">V_{\max}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，或消回差单步超出 <code>max_step</code></td>
+<td style="text-align:left"><a href="19-hardware-control-safety.html">19</a></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MZI / MAD / BO (GP+UCB)</strong></td>
+<td style="text-align:left">3 输入 2 输出干涉控制对象 / 抗尖峰稳健偏差 / 代理模型连续优化</td>
+<td style="text-align:left">把 5,000 点原始曲线塞进提示词，或让大模型口头盲猜浮点角</td>
+<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="21-3-核验核心论文与开源项目精选索引">21.3 核验核心论文与开源项目精选索引<a class="heading-anchor" href="#21-3-核验核心论文与开源项目精选索引" aria-label="本节链接">#</a></h2>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">类别</th>
+<th style="text-align:left">名称与核验链接</th>
+<th style="text-align:left">阅读时重点关注的核心贡献</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>工程权威</strong></td>
+<td style="text-align:left"><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic · Building Effective Agents</a></td>
+<td style="text-align:left">5 种确定性 Workflow 与自主 Agent 的选型边界</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工程权威</strong></td>
+<td style="text-align:left"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic · Effective Context Engineering</a></td>
+<td style="text-align:left">Context Rot、最小高信号 Token 集合与子智能体隔离</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工程权威</strong></td>
+<td style="text-align:left"><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic · Contextual Retrieval</a></td>
+<td style="text-align:left">分块前置语境 + BM25/向量混合 + 精排降低检索失败率</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>开放协议</strong></td>
+<td style="text-align:left"><a href="https://modelcontextprotocol.io/">MCP 官方规范</a> / <a href="https://a2a-protocol.org/">A2A 官方文档</a></td>
+<td style="text-align:left">Streamable HTTP、Elicitation、<code>AgentCard</code> 与 <code>message/send</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>开源源码</strong></td>
+<td style="text-align:left"><a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a> / <a href="https://github.com/openai/codex">OpenAI Codex CLI</a></td>
+<td style="text-align:left">百行极简 Bash 循环 vs Rust 内核 + 分层 <code>AGENTS.md</code> + OS 原生沙箱</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>开源源码</strong></td>
+<td style="text-align:left"><a href="https://github.com/OpenHands/OpenHands">OpenHands</a> / <a href="https://github.com/langchain-ai/langgraph">LangGraph</a></td>
+<td style="text-align:left"><code>EventStream</code> + 容器 Runtime vs <code>Pregel</code> 超步 Checkpointer + <code>interrupt()</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>开源源码</strong></td>
+<td style="text-align:left"><a href="https://github.com/huggingface/smolagents">Hugging Face smolagents</a> / <a href="https://github.com/openai/openai-agents-python">OpenAI Agents SDK</a></td>
+<td style="text-align:left"><code>CodeAgent</code> 代码即动作 vs 极简 <code>Runner</code> + 交接即工具 + 并发护栏</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>安全防御</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2503.18813">CaMeL (2503.18813)</a> / <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Lethal Trifecta</a></td>
+<td style="text-align:left">控制/数据流能力隔离与高危会话三要素审计</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>记忆治理</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2310.08560">MemGPT (2310.08560)</a> / <a href="https://arxiv.org/abs/2510.04618">ACE (2510.04618)</a> / <a href="https://arxiv.org/abs/2606.10677">Infini Memory (2606.10677)</a> / <a href="https://arxiv.org/abs/2602.22769">AMA-Bench (2602.22769)</a> / <a href="https://arxiv.org/abs/2606.30306">Always-On Agents (2606.30306)</a></td>
+<td style="text-align:left">主动换页、增量补丁防坍塌、可维护主题文档与血缘撤回</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>规划探索</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2501.19393">s1: Budget Forcing (2501.19393)</a> / <a href="https://arxiv.org/abs/2601.20209">Spark (2601.20209)</a> / <a href="https://arxiv.org/abs/2605.16143">Look Before You Leap (2605.16143)</a> / <a href="https://arxiv.org/abs/2609.01245">CANOPY (2609.01245)</a> / <a href="https://arxiv.org/abs/2610.30933">ReflectPO (2610.30933)</a> / <a href="https://arxiv.org/abs/2603.03680">MAGE (2603.03680)</a></td>
+<td style="text-align:left">思考预算控制、动态分岔、自由摸底笔记、覆盖锚定与跨局进化</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>异步与协作</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2412.07017">AsyncLM (2412.07017)</a> / <a href="https://arxiv.org/abs/2605.15077">AsyncFC (2605.15077)</a> / <a href="https://arxiv.org/abs/2602.11964">Gaia2 (2602.11964)</a> / <a href="https://arxiv.org/abs/2610.32429">Async-RBench (2610.32429)</a> / <a href="https://arxiv.org/abs/2503.13657">MAST (2503.13657)</a></td>
+<td style="text-align:left">Future 并发、异步乱序基准与 14 种多智能体失效分类学</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>基准评测</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2310.06770">SWE-bench (2310.06770)</a> / <a href="https://scale.com/leaderboard/swe_bench_pro_public">SWE-bench Pro</a> / <a href="https://www.tbench.ai/">Terminal-Bench</a> / <a href="https://arxiv.org/abs/2506.07982">τ²-bench (2506.07982)</a> / <a href="https://arxiv.org/abs/2404.07972">OSWorld (2404.07972)</a> / <a href="https://arxiv.org/abs/2410.05080">ScienceAgentBench (2410.05080)</a></td>
+<td style="text-align:left">执行终态核验、抗污染多语言基准、终端与桌面 GUI 评测</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Agentic RL</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2402.03300">GRPO (2402.03300)</a> / <a href="https://arxiv.org/abs/2503.20783">Dr.GRPO (2503.20783)</a> / <a href="https://arxiv.org/abs/2503.14476">DAPO (2503.14476)</a> / <a href="https://arxiv.org/abs/2507.18071">GSPO (2507.18071)</a> / <a href="https://arxiv.org/abs/2507.19849">ARPO (2507.19849)</a> / <a href="https://arxiv.org/abs/2505.24298">AReaL (2505.24298)</a> / <a href="https://arxiv.org/abs/2508.07976">ASearcher (2508.07976)</a></td>
+<td style="text-align:left">组内优势、去偏置与动态过滤、序列级裁剪、异步解耦与搜索 RL</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>科研与光学</strong></td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2210.09980">PyTheus (Quantum 2023, 2210.09980)</a> / <a href="https://arxiv.org/abs/2511.11752">AI-Mandel (2511.11752)</a> / <a href="https://arxiv.org/abs/1703.06907">Domain Randomization (1703.06907)</a> / <a href="https://www.nature.com/articles/s41586-023-06792-0">Coscientist (Nature 2023)</a> / <a href="https://blueskyproject.io/">Bluesky Project</a></td>
+<td style="text-align:left">专用求解器封装、多智能体联动、域随机化与四文档采集标准</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="21-4-全书收官综合架构设计挑战">21.4 全书收官综合架构设计挑战<a class="heading-anchor" href="#21-4-全书收官综合架构设计挑战" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 1（端到端架构与威胁建模）：你要为一个量子光学课题组构建“文献调研 + 实验 SOP 检索 + 数据拟合 + 仪器调参 + 邮件汇报”智能体系统。请用“致命三要素”标出高危交叉点，并结合 AAIF 标准（MCP / A2A / <code>SKILL.md</code>）、Dual-LLM、OS/容器沙箱、开源框架选型与 L0/L1/L2 审批给出完整防御方案。</span></summary><div class="exercise-body"><ol>
+<li><strong>高危交叉点</strong>：该系统同时接触外部不可信论文网页（要素 2）、内部未发表实验数据与仪器控制权限（要素 1）以及对外邮件发送通道（要素 3），处于高危数据外泄与硬件误控暴露面。</li>
+<li><strong>分层防御与框架选型</strong>：
+<ul>
+<li><strong>编排与协议层</strong>：用 <code>LangGraph</code>（带数据库 Checkpointer 与 <code>interrupt()</code>）管理长周期实验状态机；仪器驱动与计算工具通过 <code>FastMCP</code>（Streamable HTTP + 描述 SHA-256 钉死防 Rug-Pull）暴露；实验 SOP 规程写成 <code>SKILL.md</code> 按需披露。</li>
+<li><strong>信任域隔离（Dual-LLM / CaMeL）</strong>：外部文献抓取引流至零权限隔离读手，仅输出强类型字段与带来源污点标签的摘要；特权规划师绝不直读脏 HTML。</li>
+<li><strong>计算卸载与硬件安全</strong>：曲线拟合脚本在无网只读容器内运行；所有仪器动作须经 <code>PhysicalSafetyInterlock</code> 限幅限位，快回路急停由独立 PLC/光闸在 <code>&lt;10 ms</code> 内接管。</li>
+<li><strong>分级审批</strong>：L0 自动检索与只读采集；L1 在隔离沙箱跑拟合与受限微步；L2 对外发邮件、激光功率调节或复位急停强制 <code>interrupt()</code> 挂起人工确认。</li>
+</ul>
+</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 2（多工位异步故障复盘改造）：某自动化实验平台同时调度 4 套物理独立光路与 1 台共享激光源，上线后偶发三类事故：① 某工位传感器每毫秒推数据导致主控内存飙升；② 共享激光源持锁协程崩溃后全部工位挂死；③ 1 号工位报错重启后，2 号工位耗时 8 秒的正常扫描回报竟被错误丢弃。请逐一给出精确架构修法。</span></summary><div class="exercise-body"><ol>
+<li><strong>内存飙升（缺少背压）</strong>：在事件总线入口加入时间窗口事件合并（Coalescing）与有界队列，仅向慢回路 LLM 推送窗口最新值、极值与方差摘要，原始高频流直接旁路落盘至 HDF5/Parquet（Bluesky Tiled）。</li>
+<li><strong>全部挂死（缺少 TTL 与急停旁路）</strong>：将共享资源的普通 <code>asyncio.Lock</code> 替换为带自动过期时间（TTL）的异步租约锁，持锁异常或超时即强制取消任务并回收租约；同时把急停与只读健康检测完全旁路化，绝不等待业务锁。</li>
+<li><strong>跨工位误杀（全局 <code>epoch</code> 粒度过粗）</strong>：拆分为按独立资源域维护的版本向量（<code>epochs[&quot;station_1&quot;]</code>、<code>epochs[&quot;station_2&quot;]</code>、<code>epochs[&quot;shared_laser&quot;]</code>），仅当 1 号工位自身或其共同依赖发生变化时才递增对应版本号，消除跨无关工位误杀活锁。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 3（从离线评测到 Agentic RL 的迭代决策）：某团队使用开源 8B 模型搭建实验与工具智能体，当前私有 100 题锁定留出集通过率为 <code>62%</code>（<code>pass^5 = 9%</code>），主管想立刻拨款启动大规模 GRPO 强化学习。作为架构师，你会按怎样的证据顺序推进决策并设定启动门槛？</span></summary><div class="exercise-body"><ol>
+<li><strong>先做 Trace 死因归因与解耦评测</strong>：用 OpenTelemetry Trace 把 38 道失败按“工具参数报错 / 检索漏召 / 上下文腐烂 / 状态机假通过 / 模型推理极限”分类统计，并对 RAG 跑 <code>No-RAG / Standard / Oracle</code> 对照；用 <code>p50/p95/p99</code> Span 定位延迟瓶颈。</li>
+<li><strong>优先完成低成本 Harness 迭代</strong>：针对前三类工程缺陷优化 ACI 报错、动态工具检索、四层上下文排版与双哈希状态机；每次改动在 100 题开发集上跑 <strong>Paired Bootstrap 95% CI</strong> 确认显著性（注意 <code>CI</code> 是否跨 0）并重算 <code>pass^5</code> 与精度-成本帕累托前沿。</li>
+<li><strong>达门槛后才启动后训练</strong>：仅当确认外部护栏与检索已接近饱和、主要瓶颈来自模型多步规划本身，且备好<strong>只读隔离的可验证奖励环境</strong>时，再按 <code>SFT/RFT → RLVR（Dr.GRPO/DAPO 过滤零方差组 + Observation Loss Masking + TIS 修正精度错配）</code> 稳步推进，最后在从未参与调参的锁定留出集上以 <code>pass^k</code> 与零安全违规门验收。</li>
+</ol>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">结语</span></div><p>可靠的自主智能体工程建立在三条长期有效的底座之上：对概率模型能力边界保持清醒认知、以确定性软件护栏与硬件互锁兜底运行风险、以可复现评测与真实开源视野驱动系统演进。祝你在 <code>labs/</code> 与 <code>labs_ecosystem/</code> 的双轨实践中，亲手搭出属于自己的下一代科研与工程自主智能体！</p>
+</aside>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="21-glossary-roadmap" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="20-closed-loop-quantum-agent.html"><small>← 上一章 · 20</small><strong>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</strong></a><a class="adj-link is-next" href="../index.html#curriculum"><small>已读完全书</small><strong>回到课程总览 →</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#21-1-12-周双轨实战进阶路线图-面向大一高潜与自主智能体开发者">21.1 12 周双轨实战进阶路线图（面向大一高潜与自主智能体开发者）</a><a class="toc-link" href="#21-2-六大模块权威术语速查与常见误区表">21.2 六大模块权威术语速查与常见误区表</a><a class="toc-link is-h3" href="#a-工程起跑-推理采样与-transformer-引擎">A. 工程起跑、推理采样与 Transformer 引擎</a><a class="toc-link is-h3" href="#b-工具网关-开放协议-状态机与安全隔离">B. 工具网关、开放协议、状态机与安全隔离</a><a class="toc-link is-h3" href="#c-上下文工程-混合-rag-与长程记忆">C. 上下文工程、混合 RAG 与长程记忆</a><a class="toc-link is-h3" href="#d-规划-探索-异步执行与多智能体">D. 规划、探索、异步执行与多智能体</a><a class="toc-link is-h3" href="#e-评测-强化学习与开源架构精读">E. 评测、强化学习与开源架构精读</a><a class="toc-link is-h3" href="#f-零光学基础量子实验自主智能体实战">F. 零光学基础量子实验自主智能体实战</a><a class="toc-link" href="#21-3-核验核心论文与开源项目精选索引">21.3 核验核心论文与开源项目精选索引</a><a class="toc-link" href="#21-4-全书收官综合架构设计挑战">21.4 全书收官综合架构设计挑战</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 22 章</a>
+      <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="../chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/21-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

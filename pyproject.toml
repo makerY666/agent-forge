@@ -1,0 +1,26 @@
+[project]
+name = "agent-forge-ecosystem"
+version = "2.0.0"
+description = "Agent Forge 2026 真实主流生态实战工程（uv + OpenAI Responses/Agents SDK + Pydantic v2 + httpx + FastMCP + LangGraph + OpenTelemetry + pytest）"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.70.0",
+    "pydantic>=2.10.0",
+    "httpx>=0.28.0",
+    "mcp>=1.6.0",
+    "langgraph>=0.3.0",
+    "openai-agents>=0.0.12",
+    "opentelemetry-api>=1.30.0",
+    "opentelemetry-sdk>=1.30.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["labs_ecosystem"]
+asyncio_mode = "auto"

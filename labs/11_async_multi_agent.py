@@ -101,9 +101,14 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     ns = {}  # type: Dict[str, Any]
     blind_pass = False
     err = ""
+    safe_builtins = {
+        "max": max, "min": min, "abs": abs, "float": float, "int": int,
+        "range": range, "isinstance": isinstance, "ValueError": ValueError,
+        "TypeError": TypeError, "AssertionError": AssertionError,
+    }
     try:
-        exec(gen_code, {"__builtins__": {"max": max, "min": min, "ValueError": ValueError}}, ns)
-        exec(ver_code, {"__builtins__": {"max": max, "min": min, "abs": abs, "ValueError": ValueError}, "clamp": ns["clamp"]}, ns)
+        exec(gen_code, {"__builtins__": safe_builtins}, ns)
+        exec(ver_code, {"__builtins__": safe_builtins, "clamp": ns["clamp"]}, ns)
         blind_pass = True
     except Exception as exc:
         err = str(exc)

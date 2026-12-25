@@ -67,7 +67,7 @@ function startServer() {
 async function auditAllSvgs(page) {
   const diagDir = path.join(ROOT, 'assets', 'diagrams');
   const svgs = fs.readdirSync(diagDir).filter((f) => f.endsWith('.svg')).sort();
-  assert.equal(svgs.length, 28, `Expected 28 SVGs, got ${svgs.length}`);
+  assert.equal(svgs.length, 32, `Expected 32 SVGs, got ${svgs.length}`);
 
   const report = [];
   for (const file of svgs) {
@@ -188,7 +188,7 @@ async function auditAllSvgs(page) {
     const curTheme = await page.locator('html').getAttribute('data-theme');
     if (curTheme === 'dark') await page.locator('#theme-toggle').click();
     await page.waitForTimeout(450);
-    assert.equal(await page.locator('.chapter-row').count(), 20);
+    assert.equal(await page.locator('.chapter-row').count(), 22);
     await page.screenshot({ path: path.join(SHOT_DIR, 'home-light.png') });
 
     // Part filter
@@ -220,9 +220,9 @@ async function auditAllSvgs(page) {
     await page.locator('#theme-toggle').click();
     await page.waitForTimeout(200);
 
-    // 3. Crawl all 20 chapters on Desktop
+    // 3. Crawl all 22 chapters on Desktop
     const chapterFiles = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d{2}-.*\.html$/.test(f)).sort();
-    assert.equal(chapterFiles.length, 20);
+    assert.equal(chapterFiles.length, 22);
     let totalMath = 0, totalWidgets = 0, totalWorkbenches = 0, totalDiagrams = 0, totalExercises = 0;
 
     for (const f of chapterFiles) {
@@ -295,9 +295,9 @@ async function auditAllSvgs(page) {
     }
     assert.equal(totalWidgets, 16);
     assert.equal(totalWorkbenches, 12);
-    assert.equal(totalDiagrams, 28);
-    assert.equal(totalExercises, 60);
-    console.log(`PASS 20 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams, ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
+    assert.equal(totalDiagrams, 32);
+    assert.equal(totalExercises, 66);
+    console.log(`PASS 22 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams, ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
 
     // 4a. Test API config dialog & embedded 12-stage workbench interactions
     await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
@@ -311,6 +311,8 @@ async function auditAllSvgs(page) {
     await wb1.locator('[data-act="toggle-full"]').click();
     assert.ok((await wb1.locator('.wb-code-line').count()) > 100, 'Expected full-file view after toggle');
     await wb1.locator('[data-act="toggle-full"]').click();
+    await wb1.locator('[data-tab="eco"]').click();
+    assert.match(await wb1.locator('[data-pane="eco"]').textContent(), /labs_ecosystem\/01_openai_responses_agent\.py/);
     await wb1.locator('[data-tab="run"]').click();
     await wb1.locator('[data-act="run-offline"]').click();
     assert.match(await wb1.locator('[data-out="trace"]').textContent(), /断言通过/);
@@ -322,15 +324,24 @@ async function auditAllSvgs(page) {
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch01-workbench.png') });
 
     // 4. Exercise key interactive widgets & capture visual screenshots
+    await page.goto(base + 'chapters/00-engineering-launchpad.html', { waitUntil: 'networkidle' });
+    await page.locator('[data-al-m="block"]').click();
+    assert.match(await page.locator('#al-msg').textContent(), /事件循环/);
+
     await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
     await page.locator('[data-mode="closed"]').click();
     await page.locator('[data-act="run"]').click();
     await page.waitForTimeout(2200);
     assert.match(await page.locator('[data-out="summary"]').textContent(), /5\/5/);
 
-    await page.goto(base + 'chapters/02-llm-engine-for-agent.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/02-llm-sampling-reasoning.html', { waitUntil: 'networkidle' });
     await page.locator('#ts-draw').click();
     assert.match(await page.locator('#ts-result').textContent(), /抽样结果/);
+    await page.locator('details.exercise').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-exercises.png') });
+
+    await page.goto(base + 'chapters/03-transformer-kv-context.html', { waitUntil: 'networkidle' });
     await page.locator('[data-att-sc="small"]').click();
     assert.match(await page.locator('#att-msg').textContent(), /防尘箱/);
     await page.locator('[data-kv-mode="bad"]').click();
@@ -339,13 +350,6 @@ async function auditAllSvgs(page) {
     await page.locator('[data-widget="attention-inspector"]').scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-attention-lab.png') });
-    await page.locator('details.exercise').first().scrollIntoViewIfNeeded();
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-exercises.png') });
-
-    await page.goto(base + 'chapters/03-python-engineering-prep.html', { waitUntil: 'networkidle' });
-    await page.locator('[data-al-m="block"]').click();
-    assert.match(await page.locator('#al-msg').textContent(), /事件循环/);
 
     await page.goto(base + 'chapters/04-tool-calling-aci.html', { waitUntil: 'networkidle' });
     await page.locator('[data-preset="ok"]').click();
@@ -398,7 +402,7 @@ async function auditAllSvgs(page) {
     assert.match(await page.locator('#gp-msg').textContent(), /零方差陷阱/);
 
     // Capstone MZI alignment lab test + screenshot
-    await page.goto(base + 'chapters/19-closed-loop-quantum-agent.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/20-closed-loop-quantum-agent.html', { waitUntil: 'networkidle' });
     await page.locator('.diagram-card').scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-diagram.png') });
@@ -412,8 +416,8 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-mzi-lab.png') });
 
-    // Diagram 18 & 19 screenshot check
-    await page.goto(base + 'chapters/18-hardware-control-safety.html', { waitUntil: 'networkidle' });
+    // Diagram 19 screenshot check
+    await page.goto(base + 'chapters/19-hardware-control-safety.html', { waitUntil: 'networkidle' });
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch18-diagram.png') });
@@ -422,9 +426,9 @@ async function auditAllSvgs(page) {
     await page.locator('#mark-done-btn').click();
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await page.locator('#mark-done-btn').getAttribute('aria-pressed'), 'true');
-    console.log('PASS ALL 12 INTERACTIVE WIDGETS, LIGHTBOX & PERSISTENCE.');
+    console.log('PASS ALL 16 INTERACTIVE WIDGETS, ECOSYSTEM TAB, LIGHTBOX & PERSISTENCE.');
 
-    // 5. Responsive Overflow Check across 4 viewports on ALL 21 pages
+    // 5. Responsive Overflow Check across 4 viewports on ALL 23 pages
     const allPaths = ['index.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
     for (const vp of [
       { width: 1440, height: 900 },
@@ -450,17 +454,19 @@ async function auditAllSvgs(page) {
         await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-390.png') });
       }
     }
-    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 21 pages.');
+    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 23 pages.');
 
     // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes
     await page.setViewportSize({ width: 1440, height: 900 });
     const auditPages = [
       'index.html',
+      'chapters/00-engineering-launchpad.html',
       'chapters/01-what-is-agent.html',
       'chapters/09-hybrid-rag.html',
       'chapters/15-evaluation-observability.html',
-      'chapters/19-closed-loop-quantum-agent.html',
-      'chapters/20-glossary-roadmap.html',
+      'chapters/17-open-source-agent-architectures.html',
+      'chapters/20-closed-loop-quantum-agent.html',
+      'chapters/21-glossary-roadmap.html',
     ];
     for (const theme of ['light', 'dark']) {
       await page.goto(base, { waitUntil: 'networkidle' });

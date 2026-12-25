@@ -38,7 +38,15 @@ QUERIES = [
 
 
 def _tok(text: str) -> List[str]:
-    return re.findall(r"[a-z0-9_-]+", text.lower())
+    """Tokenize BOTH ASCII terms (e.g. ERR-429) AND CJK unigrams/bigrams for Chinese BM25."""
+    low = text.lower()
+    ascii_toks = re.findall(r"[a-z0-9_-]+", low)
+    cjk_runs = re.findall(r"[\u4e00-\u9fff]+", low)
+    cjk_toks = []  # type: List[str]
+    for run in cjk_runs:
+        cjk_toks.extend(list(run))
+        cjk_toks.extend(run[i:i + 2] for i in range(len(run) - 1))
+    return ascii_toks + cjk_toks
 
 
 def bm25_rank(query: str, docs: Sequence[Dict[str, Any]], k1: float = 1.5, b: float = 0.75) -> List[str]:
@@ -120,7 +128,17 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     # 2. Agentic RAG loop with real LLM issuing search query & citing chunk ID
     def _search_tool(q: str) -> List[Dict[str, str]]:
         rb = bm25_rank(q, CORPUS)
-        qv = {"network": 0.85 if "429" in q or "retry" in q.lower() else 0.4, "retry": 0.9 if "429" in q or "backoff" in q.lower() else 0.2, "rag": 0.9 if "rrf" in q.lower() else 0.1}
+        ql = q.lower()
+        qv = {
+            "network": 0.85 if any(k in ql for k in ("429", "retry", "限流", "流式", "sse")) else 0.3,
+            "retry": 0.95 if any(k in ql for k in ("429", "backoff", "限流", "重试")) else 0.1,
+            "stream": 0.95 if any(k in ql for k in ("sse", "utf", "流式", "乱码", "断帧")) else 0.1,
+            "encoding": 0.95 if any(k in ql for k in ("utf", "乱码", "中文", "编码")) else 0.1,
+            "rag": 0.95 if any(k in ql for k in ("rrf", "bm25", "检索", "融合")) else 0.1,
+            "security": 0.95 if any(k in ql for k in ("mcp", "投毒", "rug", "钉死")) else 0.1,
+            "state": 0.95 if any(k in ql for k in ("hash", "哈希", "状态机", "收据")) else 0.1,
+            "lock": 0.95 if any(k in ql for k in ("lock", "锁", "死锁", "租约")) else 0.1,
+        }
         rd = [did for _, did in sorted([(_cos(qv, d["vec"]), d["id"]) for d in CORPUS], key=lambda x: (-x[0], x[1]))]
         top_ids = [did for did, _ in rrf_fuse([rb, rd], k=60)[:2]]
         by_id = {d["id"]: d for d in CORPUS}
