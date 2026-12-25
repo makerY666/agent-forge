@@ -173,7 +173,7 @@ async function auditAllSvgs(page) {
       if (r.status() >= 400 && r.url().startsWith(base)) errors.push(`HTTP ${r.status()} ${r.url()}`);
     });
 
-    // 1. SVG Zero-Overlap & Zero-Clipping Audit across ALL 20 diagrams
+    // 1. SVG Zero-Overlap & Zero-Clipping Audit across ALL 32 diagrams
     const svgAudit = await auditAllSvgs(page);
     if (svgAudit.report.length > 0) {
       console.log('SVG_ISSUES_JSON=' + JSON.stringify(svgAudit.report, null, 2));

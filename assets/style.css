@@ -1569,7 +1569,7 @@ kbd {
   display: flex;
   justify-content: center;
   border-bottom: 1px solid var(--rule);
-  transition: background-color 0.2s;
+  transition: background-color 0.2s, filter 0.2s;
 }
 .diagram-stage:hover { background: #eff5fe; }
 .diagram-stage img {
@@ -1578,6 +1578,15 @@ kbd {
   max-width: 100%;
   height: auto;
   border-radius: 8px;
+}
+[data-theme="dark"] .diagram-stage {
+  background: #131e33;
+}
+[data-theme="dark"] .diagram-stage:hover {
+  background: #182640;
+}
+[data-theme="dark"] .diagram-stage img {
+  filter: brightness(0.90) contrast(1.03);
 }
 .diagram-card figcaption {
   padding: 11px 16px;

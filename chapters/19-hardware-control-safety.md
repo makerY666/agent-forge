@@ -25,7 +25,7 @@ tldr_gain: 能准确说出 6 类仪器非理想现象各自对应的智能体工
 
 ![六类物理非理想干扰与对应智能体软件工程防御策略映射图](../assets/diagrams/18b-noise-backlash-visual.svg)
 
-:::intuition 零基础补习站：用“接雨滴”一分钟看懂泊松散粒噪声与 $\text{SNR}=\sqrt{N}$
+:::intuition 物理直觉：用“接雨滴”一分钟看懂泊松散粒噪声与 $\text{SNR}=\sqrt{N}$
 很多同学看到“泊松分布 $\sigma = \sqrt{N}$”会发怵。其实画面非常简单：极微弱的光不是连续水流，而像天空里**一颗颗独立随机落进量筒的雨滴（光子）**。就算天气完全稳定、平均每秒落进量筒 $N$ 颗雨滴，你这一秒实际数到的颗数也会在 $N \pm \sqrt{N}$ 附近随机起伏：
 - 平均只接 `100` 颗光子时，随机起伏就有 $\sqrt{100} = 10$ 颗（相对误差高达 `10%`）；
 - 把采样时间拉长 100 倍、平均接 `10,000` 颗光子时，起伏是 $\sqrt{10000} = 100$ 颗，但占总数的相对误差骤降到 **`1%`**。
@@ -76,6 +76,7 @@ class NoisyOpticalTwin:
 
     def read_counts(self, integration_ms: float = 100.0) -> dict:
         scale = integration_ms / 100.0
+        # 高斯型光斑重合衰减：失准偏移 self.pos 越大，耦合进探测器的有效信号越弱（0.32 为标定宽度系数）
         true_signal = 4000.0 * math.exp(-(self.pos ** 2) / 0.32) * scale
         expected = true_signal + self.dark_cps * scale
         # 3. 泊松散粒噪声近似（大计数下近似 N(expected, sqrt(expected))）

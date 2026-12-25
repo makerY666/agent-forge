@@ -144,8 +144,8 @@
   // ---- 5. Chapter Completion Progress ----
   function syncProgressUI() {
     var done = getDoneSet();
-    var total = 20;
-    var pct = Math.round((done.length / total) * 100);
+    var total = (window.BOOK_INDEX && window.BOOK_INDEX.length) || 22;
+    var pct = Math.min(100, Math.round((done.length / total) * 100));
 
     document.querySelectorAll('.progress-fill').forEach(function (el) {
       el.style.width = pct + '%';

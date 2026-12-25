@@ -603,8 +603,8 @@
         {
           "title": "中英双语分词 + Contextual BM25",
           "lines": [
-            40,
-            73
+            42,
+            76
           ],
           "layer": "稀疏检索层",
           "io_in": "用户查询 query 与带章节语境前缀 d[\"ctx\"] 的文档块列表 docs",
@@ -621,8 +621,8 @@
         {
           "title": "RRF 排名融合绕开分数尺度陷阱",
           "lines": [
-            83,
-            102
+            86,
+            107
           ],
           "layer": "融合与指标层",
           "io_in": "BM25 与 Dense 两张排序榜单 rankings 及标准答案 eval_pairs",
@@ -639,8 +639,8 @@
         {
           "title": "LLM 自主发起检索与溯源引用",
           "lines": [
-            128,
-            174
+            133,
+            179
           ],
           "layer": "Agentic RAG 层",
           "io_in": "用户问题 q_user + 注册给大模型的 hybrid_search 工具说明书",

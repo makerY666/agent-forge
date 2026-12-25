@@ -15,7 +15,11 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
+import sys
+import tempfile
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 from openai import OpenAI
@@ -43,21 +47,28 @@ def sha256_full(text: str) -> str:
 
 
 def run_deterministic_verifier(code: str) -> dict[str, Any]:
-    """确定性验证器：测试常规、全零边界与非法输入（生产环境应放进容器/OS 沙箱运行 pytest）。"""
-    ns: dict[str, Any] = {}
-    safe_builtins = {"ValueError": ValueError, "TypeError": TypeError, "float": float, "int": int, "abs": abs}
+    """确定性验证器：在独立子进程中测试常规、全零边界与非法输入（生产环境应进一步放入容器/OS 沙箱运行 pytest）。"""
+    harness = (
+        code
+        + "\n\n"
+        + "assert abs(normalized_contrast(10.0, 2.0) - (8.0 / 12.0)) < 1e-9\n"
+        + "assert normalized_contrast(0.0, 0.0) == 0.0\n"
+        + "for bad in [(-1.0, 0.0), (2.0, 5.0)]:\n"
+        + "    try:\n"
+        + "        normalized_contrast(*bad)\n"
+        + "    except ValueError:\n"
+        + "        continue\n"
+        + "    raise AssertionError(f'非法输入 {bad} 未抛出 ValueError')\n"
+    )
     try:
-        exec(compile(code, "<candidate>", "exec"), {"__builtins__": safe_builtins}, ns)
-        fn = ns["normalized_contrast"]
-        assert abs(fn(10.0, 2.0) - (8.0 / 12.0)) < 1e-9
-        assert fn(0.0, 0.0) == 0.0
-        for bad in [(-1.0, 0.0), (2.0, 5.0)]:
-            try:
-                fn(*bad)
-            except ValueError:
-                continue
-            raise AssertionError(f"非法输入 {bad} 未抛出 ValueError")
-        return {"passed": True, "checked_cases": 4}
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "verify_candidate.py"
+            script.write_text(harness, encoding="utf-8")
+            proc = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=5)
+        if proc.returncode == 0:
+            return {"passed": True, "checked_cases": 4}
+        err_tail = (proc.stderr or proc.stdout).strip().splitlines()[-1:] or ["VerificationFailed"]
+        return {"passed": False, "error": err_tail[0][:240]}
     except Exception as exc:
         return {"passed": False, "error": f"{type(exc).__name__}: {exc}"}
 

@@ -806,7 +806,7 @@ function build() {
       <div class="eyebrow" style="--i:0">自主智能体从零到精通 · 2026 权威工程教材与实战平台</div>
       <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体</h1>
       <p class="hero-deck" lang="en" style="--i:2">From Zero to Autonomous Agents</p>
-      <p class="hero-intro" style="--i:3">面向高潜大一学生与自主智能体构建者：以通用自主智能体为核心，贯穿 2026 主流生态（Responses API / Pydantic v2 / FastMCP / LangGraph / OpenAI Agents SDK / OTel）与六大开源项目源码精读，并面向零光学基础读者无缝衔接量子实验仪器操作与安全闭环。</p>
+      <p class="hero-intro" style="--i:3">面向具备基础 Python 语法的读者与自主智能体构建者：以通用自主智能体为核心，贯穿 2026 主流生态（Responses API / Pydantic v2 / FastMCP / LangGraph / OpenAI Agents SDK / OTel）与六大开源项目源码精读，并面向无需光学背景的读者无缝衔接量子实验仪器操作与安全闭环。</p>
       <div class="hero-actions" style="--i:4">
         <a class="glass-primary" href="chapters/00-engineering-launchpad.html">开始第 00 章 →</a>
         <a class="glass-btn" href="#curriculum">浏览全部 ${chapters.length} 章</a>

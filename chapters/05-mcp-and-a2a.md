@@ -32,20 +32,15 @@ workbench: true
 
 ![MCP 会话握手、业务错误通道与 A2A 异步任务时序图](../assets/diagrams/05b-mcp-a2a-sequence.svg)
 
-会话建立后，Client 与 Server 严格按照**四阶段握手与调用时序**通过 **JSON-RPC 2.0** 通信：
-1. **阶段一 · 能力协商（`initialize` → `notifications/initialized`）**：双方先交换协议版本号与各自支持的能力开关（比如 Server 是否支持资源订阅、Client 是否支持交互式确认）；
-2. **阶段二 · 目录发现（`tools/list`、`resources/list`）**：Client 拉取工具说明书与只读资源目录，按需整理后注入大模型上下文；
-3. **阶段三 · 实际执行（`tools/call`、`resources/read`）**：大模型提出工具意图，宿主经安全网关核验后由 Client 转发给 Server 执行；
-4. **阶段四 · 分流纠错**：若传输层或方法名非法，返回顶层 `error`；若仅是业务参数越界，通过 `result.isError: true` 返回可读引导让大模型自纠。
+通信建立后，Client 与 Server 通过 **JSON-RPC 2.0** 协同，具体流程视传输层而定（详见下方 Fig. 05b）：
+1. **阶段一 · 能力发现与会话建立**：在**本地 `stdio` 管道模式**（及早期 2025 有状态 HTTP）中，双方先执行 `initialize` → `notifications/initialized` 握手对齐能力；而在 **MCP `2026-07-28` 无状态 `Streamable HTTP` 核心规范**中，协议层已移除强制会话握手与 `Mcp-Session-Id`，客户端直接通过自描述 HTTP 头（如 `Mcp-Method`、`Mcp-Name`）发送完全自包含的 `tools/list`、`resources/list` 请求，天然兼容任意无状态负载均衡器；
+2. **阶段二 · 实际执行（`tools/call`、`resources/read`）**：大模型提出工具意图，宿主经安全网关核验后由 Client 转发给 Server 执行；若为分钟级异步长任务，服务端可借助 **MCP Tasks 扩展（`SEP-1686`）** 返回任务句柄，供客户端异步查询 `tasks/get` 或取消 `tasks/cancel`；
+3. **阶段三 · 分流纠错**：若传输层或方法名非法，返回顶层 `error`；若仅是业务参数越界，通过 `result.isError: true` 返回可读引导让大模型自纠。
 
-下面是一段完整、真实的 JSON-RPC 2.0 抓包报文（从初始化到业务软错恢复）：
+下面是一段完整、真实的 JSON-RPC 2.0 抓包报文（涵盖 2026 无状态单端点调用与业务软错恢复；若使用本地 `stdio` 模式，开头再前置一组 `initialize` 握手即可）：
 
 ```json
-// 0. 会话初始化握手：双方对齐协议版本与能力集合（2025-03-26 起引入 Streamable HTTP，后续 2025-06-18 新增 Elicitation/结构化输出、2025-11-25 新增 Tasks、2026 年演进至完全自包含无状态模式）
-{"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": "2025-11-25", "capabilities": {"elicitation": {}}, "clientInfo": {"name": "agent-forge", "version": "2.0"}}}
-{"jsonrpc": "2.0", "id": 0, "result": {"protocolVersion": "2025-11-25", "capabilities": {"tools": {}, "resources": {}}, "serverInfo": {"name": "runtime-telemetry", "version": "2.0"}}}
-
-// 1. 能力发现：客户端询问服务端提供了哪些工具
+// 1. 能力发现（2026-07-28 无状态 Streamable HTTP 可直接发 POST /mcp 并附带头 Mcp-Method: tools/list，无需前置会话握手）
 {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
 
 // 服务端返回工具清单（包含输入 JSON Schema 与安全提示注解）
@@ -96,7 +91,7 @@ workbench: true
 | **Prompts** | 用户显式选用 | `prompts/list`, `prompts/get` | 标准化交互模板（如“故障复盘报告生成模板”） |
 | **MCP Apps / Tasks / Elicitation / 多模态回执（2025–2026 演进）** | 宿主与服务端双向协同 | 沙箱 UI / `tasks/get` / Form & URL 补问 / `image` 内容块 | 渲染隔离交互面板（Apps）、用 `taskSupport` 追踪分钟级异步长任务（Tasks）、通过 **Form 模式**收集结构化确认或 **URL 模式**做凭据不经客户端的 OAuth 授权（`Elicitation`），并在 `tools/call` 返回 `structuredContent` 与原生 `image` 图像块（如仪器波形/CCD 截图） |
 
-:::intuition 零基础辨析：什么时候该做成 `Resource`，什么时候才做成 `Tool`？
+:::intuition 核心辨析：什么时候该做成 `Resource`，什么时候才做成 `Tool`？
 很多新手刚开始写 MCP Server 时，习惯把所有功能一律注册成 `@mcp.tool()`——结果连读取静态配置文件、查看历史日志、查询帮助手册全都变成了需要大模型主动推理调用的工具。这样会带来两个隐藏代价：
 1. **工具菜单膨胀**：工具列表从 6 个膨胀到 25 个，不仅多吃数千输入 Token，还会明显提高大模型在关键时刻选错工具的概率；
 2. **权限控制模糊**：读写混在同一个工具池里，宿主难以对只读数据做无感自动放行。
@@ -119,6 +114,8 @@ Host: tools.internal.example
 Authorization: Bearer <OAUTH_2_1_ACCESS_TOKEN>
 Accept: application/json, text/event-stream
 Content-Type: application/json
+Mcp-Method: tools/call
+Mcp-Name: read_channel
 
 {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 1}}}
 ```
@@ -181,13 +178,15 @@ if __name__ == "__main__":
    $$\text{submitted} \;\longrightarrow\; \text{working} \;\rightleftarrows\; \text{input-required（向调用方或人类补问信息）} \;\longrightarrow\; \text{completed / failed / canceled}$$
 3. **`Artifact` 结构化交付物**：任务完成后，对方返回的是可验证、可下游消费的结构化结果（如 JSON 报告、代码补丁、图表指针），而不是一团混杂内部思考草稿的聊天记录。
 
-:::example 实景报文：一份真实的 A2A `AgentCard` 与 `input-required` 多轮协作
-当兄弟团队的“数据诊断智能体”对外开放协作时，你在 `/.well-known/agent-card.json` 拉到的名片非常精炼：
+:::example 实景报文：一份真实的 A2A v1.0 `AgentCard` 与 `input-required` 多轮协作
+当兄弟团队的“数据诊断智能体”对外开放协作时，你在 `/.well-known/agent-card.json` 拉到的 A2A v1.0 名片非常精炼（早期 v0.3 曾写作扁平 `url` 字段，v1.0 统一演进为 `supportedInterfaces` 数组）：
 ```json
 {
   "name": "TelemetryDiagnosticsAgent",
-  "url": "https://diag.internal.example/a2a",
   "version": "1.2.0",
+  "supportedInterfaces": [
+    {"url": "https://diag.internal.example/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+  ],
   "capabilities": {"streaming": true, "pushNotifications": false},
   "skills": [
     {
@@ -200,16 +199,16 @@ if __name__ == "__main__":
 ```
 当你提交任务后，如果缺少必填字段“服务环境（prod/staging）”，远端智能体不会胡乱猜测，而是把任务状态切换为 `input-required` 并回复补问消息；你补充 `"env": "prod"` 后，任务才流转至 `working` → `completed` 并交付结构化 `Artifact`。全程你无需知道对方底层用了哪个大模型、连了几张数据库表。
 
-下面给出这四步跨边界往返的精简协议报文（采用 A2A v0.3 标准的 **`message/send`** 方法，注：早期 2025-04 初版曾写作已废弃的 `tasks/send`，2026 A2A v1.0 中进一步统一为 `SendMessage` 并将卡片中的扁平 `url` 演进为 `supportedInterfaces` 数组）：
+下面给出这四步跨边界往返的精简协议报文（采用 **A2A v1.0 标准方法 `SendMessage`**；注：早期 v0.3 写作 `message/send`，更早初版写作 `tasks/send`）：
 ```json
-// 第 1 步：调用方发送任务消息（message/send）
-{"jsonrpc": "2.0", "id": 10, "method": "message/send", "params": {"message": {"role": "user", "messageId": "m_10", "parts": [{"kind": "text", "text": "排查支付网关 14:00 延迟毛刺"}]}}}
+// 第 1 步：调用方发送任务消息（SendMessage）
+{"jsonrpc": "2.0", "id": 10, "method": "SendMessage", "params": {"message": {"role": "user", "messageId": "m_10", "parts": [{"kind": "text", "text": "排查支付网关 14:00 延迟毛刺"}]}}}
 
 // 第 2 步：远端创建 Task t_881，发现缺必填上下文，切入 input-required 暂停补问
 {"jsonrpc": "2.0", "id": 10, "result": {"id": "t_881", "status": {"state": "input-required", "message": {"role": "agent", "parts": [{"kind": "text", "text": "请确认排查环境：prod 还是 staging？"}]}}}}
 
 // 第 3 步：调用方沿同一 taskId 补充环境字段继续推进
-{"jsonrpc": "2.0", "id": 11, "method": "message/send", "params": {"message": {"role": "user", "taskId": "t_881", "messageId": "m_11", "parts": [{"kind": "text", "text": "env=prod"}]}}}
+{"jsonrpc": "2.0", "id": 11, "method": "SendMessage", "params": {"message": {"role": "user", "taskId": "t_881", "messageId": "m_11", "parts": [{"kind": "text", "text": "env=prod"}]}}}
 
 // 第 4 步：远端完成诊断，流转至 completed 并返回带哈希的可核验 Artifact
 {"jsonrpc": "2.0", "id": 11, "result": {"id": "t_881", "status": {"state": "completed"}, "artifacts": [{"name": "root_cause.json", "parts": [{"kind": "data", "data": {"cause": "redis_pool_exhausted", "p99_ms": 1840, "sha256": "a91c...f2"}}]}]}}

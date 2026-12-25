@@ -71,7 +71,7 @@ tldr_gain: 零光学基础看懂实验台仪器接口契约与软硬件分工边
 - 面向中小型桌面实验室，常配合 **`QCoDeS`**（微软与多所高校维护的 Python 仪器测量框架）把各家厂商的 SCPI 指令封装成带单位与范围校验的 Python `Parameter` 对象。
 
 ```python
-# 零基础速览：用“安全包装函数”隔离底层 SCPI 文本指令（不让 LLM 直接拼原始串口字符串）
+# 接口封装速览：用“安全包装函数”隔离底层 SCPI 文本指令（不让 LLM 直接拼原始串口字符串）
 def read_power_meter(visa_resource) -> dict:
     raw = visa_resource.query(":MEAS:POW?").strip()   # 典型返回 "+1.425E-03" (单位 W)
     watts = float(raw)

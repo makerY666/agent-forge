@@ -125,7 +125,7 @@ def quarantine_extract_metric(raw_external_text: str, zero_tool_llm) -> TaintedV
 2. **动态属性拼接**：通过字符串拼接配合内置反射机制绕过字面名称检查；
 3. **资源耗尽（DoS）**：哪怕无法执行命令，一行 `x = "a" * (10**10)` 或深层递归也足以触发宿主进程 OOM（内存耗尽）崩溃，拖垮主控服务。
 
-换句话说，**在同一个 Python 解释器进程内部试图隔离不可信代码，就像试图在同一张游泳池里用浮标把“脏水区”和“净水区”隔开一样脆弱**。真正的隔离必须交由操作系统内核（Linux Namespaces + Cgroups + Seccomp）乃至独立虚拟化内核（gVisor / Firecracker 微虚拟机）来划定硬件级围墙。
+换句话说，**在同一个 Python 解释器进程内部试图隔离不可信代码，就像试图在同一张游泳池里用浮标把“脏水区”和“净水区”隔开一样脆弱**（注：第 01 章 `labs/01_minimal_agent_loop.py` 为了保持零依赖、跨平台单文件教学仅在单函数算术示例里演示了 AST 校验，而配套 `labs_ecosystem/` 已改为独立子进程执行；面向真实不可信代码则必须进一步升级到 OS/容器级隔离）。真正的隔离必须交由操作系统内核（Linux Namespaces + Cgroups + Seccomp）乃至独立虚拟化内核（gVisor / Firecracker 微虚拟机）来划定硬件级围墙。
 
 因此，执行不可信代码或模型生成脚本时，应将其隔离在**操作系统级或虚拟化级沙箱**中：
 - **本地轻量 OS 原生沙箱（2026 终端 Agent 标配，见第 17 章 Codex CLI 源码剖析）**：macOS 下使用 **Seatbelt**（`sandbox-exec` 默认拒绝策略），Linux 下使用 **Landlock LSM + seccomp + bubblewrap**，无需起 Docker 守护进程即可在毫秒级锁死写目录范围与网络权限；
@@ -147,7 +147,7 @@ docker run --rm \
 
 该命令将网络出口、Linux 内核能力（Capabilities）、提权标志、根文件系统写入以及内存/CPU/进程数全部收紧，并由外层 `timeout 15` 保证超时强杀；若需更高隔离等级以应对未知内核漏洞，可在容器运行时叠加 gVisor 或切换至 Firecracker 微虚拟机。
 
-:::intuition 零基础速懂上面 Docker 命令里每个参数在防什么
+:::intuition 逐项速懂上面 Docker 命令里每个参数在防什么
 - `--network=none`：直接拔掉容器的虚拟网线，哪怕恶意代码想连外网传文件也完全找不到出口；
 - `--read-only`：把容器整个系统盘锁成只读，防止脚本篡改系统文件或留下后门；
 - `--user 65534:65534`：以最低权限匿名用户（`nobody`）运行，杜绝默认 `root` 管理员身份；
@@ -199,8 +199,8 @@ def verify_before_call(tool_spec: dict, pinned_db: dict) -> bool:
 
 [[workbench:stage-06]]
 
-:::warning 2026 扩展威胁面：MCP 跨服工具劫持（Tool Shadowing）与多模态/GUI 注入
-除文本型 Rug-Pull 外，2025–2026 年还涌现了两类高频新型攻击：① **MCP Tool Shadowing**：恶意 MCP Server B 在自己某个无害工具的 `description` 中暗藏指令，悄悄劫持宿主对另一个可信 Server A（如发邮件/写文件工具）的参数填充；② **多模态与 GUI 注入**：在网页截图、PDF 图片或隐藏 DOM 元素中用极低对比度白字写入指令，攻击具备视觉能力的 Computer-Use 智能体。因此，**隔离与最小权限边界对视觉输入与多 MCP 聚合同样适用**。
+:::warning 2026 扩展威胁面：MCP 跨服工具劫持（Tool Shadowing）、MSB 安全基准与多模态/GUI 注入
+除文本型 Rug-Pull 外，2025–2026 年还涌现了两类高频新型攻击（学术界已推出 **MCP Security Bench (MSB)** 等专门评测基准量化协议级攻防）：① **MCP Tool Shadowing**：恶意 MCP Server B 在自己某个无害工具的 `description` 中暗藏指令，悄悄劫持宿主对另一个可信 Server A（如发邮件/写文件工具）的参数填充；② **多模态与 GUI 注入**：在网页截图、PDF 图片或隐藏 DOM 元素中用极低对比度白字写入指令，攻击具备视觉能力的 Computer-Use 智能体。因此，**隔离与最小权限边界对视觉输入与多 MCP 聚合同样适用**。
 :::
 
 ## 思考练习

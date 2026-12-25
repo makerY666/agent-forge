@@ -28,7 +28,7 @@ LABS_DIR = ROOT / "labs"
 if str(LABS_DIR) not in sys.path:
     sys.path.insert(0, str(LABS_DIR))
 
-from agent_builder.llm_client import DEFAULT_BASE_URL, DEFAULT_MODEL, detect_live_config  # noqa: E402
+from agent_builder.llm_client import DEFAULT_BASE_URL, DEFAULT_MODEL, _is_reasoning_model, detect_live_config  # noqa: E402
 
 STAGE_FILES = {
     "stage-01": "01_minimal_agent_loop.py",
@@ -181,12 +181,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 return
             base_url = str(body.get("base_url") or (env_base if use_env else DEFAULT_BASE_URL)).rstrip("/")
             endpoint = base_url if base_url.endswith("/chat/completions") else base_url + "/chat/completions"
+            model_name = str(body.get("model") or (env_model if use_env else DEFAULT_MODEL))
+            max_tok = min(4096, int(body.get("max_tokens", body.get("max_completion_tokens", 500))))
             fwd = {
-                "model": str(body.get("model") or (env_model if use_env else DEFAULT_MODEL)),
+                "model": model_name,
                 "messages": body.get("messages") or [],
-                "temperature": float(body.get("temperature", 0.1)),
-                "max_tokens": min(2048, int(body.get("max_tokens", 500))),
-            }
+            }  # type: Dict[str, Any]
+            if _is_reasoning_model(model_name):
+                fwd["max_completion_tokens"] = max(2048, max_tok)
+            else:
+                fwd["temperature"] = float(body.get("temperature", 0.1))
+                fwd["max_tokens"] = max_tok
             if body.get("tools"):
                 fwd["tools"] = body["tools"]
             if body.get("response_format"):

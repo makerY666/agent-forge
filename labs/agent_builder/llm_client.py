@@ -271,7 +271,7 @@ class OpenAICompatClient:
             "messages": messages,
         }  # type: Dict[str, Any]
         if _is_reasoning_model(self.model):
-            body["max_completion_tokens"] = max_tokens
+            body["max_completion_tokens"] = max(max_tokens, 2048)
         else:
             body["temperature"] = temperature
             body["max_tokens"] = max_tokens
@@ -328,7 +328,7 @@ class OpenAICompatClient:
             "stream": True,
         }  # type: Dict[str, Any]
         if _is_reasoning_model(self.model):
-            body["max_completion_tokens"] = max_tokens
+            body["max_completion_tokens"] = max(max_tokens, 2048)
         else:
             body["temperature"] = temperature
             body["max_tokens"] = max_tokens

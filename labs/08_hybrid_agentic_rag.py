@@ -21,19 +21,21 @@ from agent_builder.types import StageResult, ToolCall, ToolSpec
 
 
 CORPUS = [
-    {"id": "chk_err429", "ctx": "[手册：API网关-限流恢复]", "text": "HTTP 429 rate limit Retry-After exponential backoff full jitter avoid thundering herd ERR-429", "vec": {"network": 0.9, "retry": 0.95, "rate": 0.9, "error": 0.85}},
-    {"id": "chk_lock", "ctx": "[手册：并发控制-租约锁]", "text": "shared resource TTL lease lock timeout avoid deadlock bypass emergency stop", "vec": {"async": 0.95, "safety": 0.85, "lock": 0.95, "timeout": 0.7}},
-    {"id": "chk_hash", "ctx": "[手册：状态机-收据验证]", "text": "dual hash artifact_hash test_suite_hash SHA-256 invalidation reset unknown", "vec": {"state": 0.95, "verify": 0.95, "hash": 0.9, "security": 0.6}},
-    {"id": "chk_sse", "ctx": "[手册：流式传输-分帧缓冲]", "text": "SSE Server-Sent Events TCP byte stream incremental UTF-8 decoder newline delimiter", "vec": {"network": 0.8, "stream": 0.95, "encoding": 0.9, "protocol": 0.7}},
-    {"id": "chk_rrf", "ctx": "[手册：检索融合-RRF算法]", "text": "Reciprocal Rank Fusion k=60 scale invariant combine BM25 sparse and dense vector rank", "vec": {"rag": 0.95, "ranking": 0.95, "search": 0.9, "math": 0.6}},
-    {"id": "chk_pin", "ctx": "[手册：安全审计-MCP钉死]", "text": "MCP tool poisoning rug-pull pin description schema SHA-256 review diff", "vec": {"security": 0.95, "protocol": 0.85, "tool": 0.8, "audit": 0.8}},
+    {"id": "chk_err429", "ctx": "[手册：API网关-限流恢复]", "text": "HTTP 429 rate limit Retry-After exponential backoff full jitter avoid thundering herd ERR-429", "vec": {"network": 0.88, "retry": 0.90, "rate": 0.90, "error": 0.85}},
+    {"id": "chk_err503", "ctx": "[手册：API网关-过载保护]", "text": "HTTP 503 service unavailable upstream overload retry circuit breaker ERR-503", "vec": {"network": 0.92, "retry": 0.95, "rate": 0.86, "error": 0.92}},
+    {"id": "chk_lock", "ctx": "[手册：并发控制-租约锁]", "text": "shared resource TTL lease lock timeout avoid deadlock bypass emergency stop", "vec": {"async": 0.90, "safety": 0.85, "lock": 0.95, "timeout": 0.72}},
+    {"id": "chk_hash", "ctx": "[手册：状态机-收据验证]", "text": "dual hash artifact_hash test_suite_hash SHA-256 invalidation reset unknown", "vec": {"state": 0.95, "verify": 0.95, "hash": 0.90, "security": 0.60}},
+    {"id": "chk_sse", "ctx": "[手册：流式传输-分帧缓冲]", "text": "SSE Server-Sent Events TCP byte stream incremental UTF-8 decoder newline delimiter", "vec": {"network": 0.80, "stream": 0.95, "encoding": 0.95, "protocol": 0.70}},
+    {"id": "chk_rrf", "ctx": "[手册：检索融合-RRF算法]", "text": "Reciprocal Rank Fusion k=60 scale invariant combine BM25 sparse and dense vector rank", "vec": {"rag": 0.95, "ranking": 0.95, "search": 0.90, "math": 0.60}},
+    {"id": "chk_pin", "ctx": "[手册：安全审计-MCP钉死]", "text": "MCP tool poisoning rug-pull pin description schema SHA-256 review diff", "vec": {"security": 0.95, "protocol": 0.85, "tool": 0.80, "audit": 0.80}},
+    {"id": "chk_pin_legacy", "ctx": "[手册：安全审计-旧版权限]", "text": "legacy prompt guardrail audit policy static allowlist check", "vec": {"security": 0.96, "protocol": 0.88, "tool": 0.82, "audit": 0.84}},
 ]
 
 QUERIES = [
-    ("ERR-429 Retry-After backoff", {"network": 0.85, "retry": 0.95, "error": 0.85}, "chk_err429"),
-    ("prevent stale background overwrite lease lock", {"async": 0.95, "lock": 0.95, "safety": 0.8}, "chk_lock"),
-    ("combine sparse and vector ranks", {"rag": 0.9, "ranking": 0.95, "search": 0.9}, "chk_rrf"),
-    ("broken chinese characters streaming frames", {"stream": 0.95, "encoding": 0.95, "network": 0.6}, "chk_sse"),
+    ("ERR-429 Retry-After backoff", {"network": 0.90, "retry": 0.95, "error": 0.90}, "chk_err429"),
+    ("rug-pull MCP description SHA-256", {"security": 0.96, "protocol": 0.87, "tool": 0.82, "audit": 0.83}, "chk_pin"),
+    ("combine sparse and vector ranks", {"rag": 0.90, "ranking": 0.95, "search": 0.90}, "chk_rrf"),
+    ("garbled multibyte text chunks", {"stream": 0.96, "encoding": 0.96, "network": 0.65}, "chk_sse"),
 ]
 
 
@@ -70,7 +72,8 @@ def bm25_rank(query: str, docs: Sequence[Dict[str, Any]], k1: float = 1.5, b: fl
                 s += idf * (f * (k1 + 1.0)) / (f + k1 * (1.0 - b + b * dl / avgdl))
         scored.append((s, doc["id"]))
     scored.sort(key=lambda x: (-x[0], x[1]))
-    return [doc_id for _, doc_id in scored]
+    # 真实倒排索引仅返回至少命中 1 个词项（score > 0）的候选文档，避免 0 分噪声污染 RRF 排名
+    return [doc_id for s, doc_id in scored if s > 0.0]
 
 
 def _cos(a: Dict[str, float], b: Dict[str, float]) -> float:
@@ -93,6 +96,8 @@ def compute_metrics(eval_pairs: Sequence[Tuple[List[str], str]], k: int = 3) -> 
     mrr = 0.0
     ndcg = 0.0
     for ranked, gold in eval_pairs:
+        if gold not in ranked:
+            continue
         pos = ranked.index(gold) + 1
         if pos <= k:
             hits += 1
@@ -173,7 +178,11 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
             steps.append({"step": turn + 1, "role": "RAG", "action": "hybrid_search", "ok": True, "detail": txt})
 
     total_ms = (time.perf_counter() - t0) * 1000.0
-    passed = metrics["hybrid_rrf"]["recall@3"] >= 0.75 and cited
+    passed = (
+        metrics["hybrid_rrf"]["recall@3"] >= 1.0
+        and metrics["hybrid_rrf"]["mrr"] >= max(metrics["bm25"]["mrr"], metrics["dense"]["mrr"])
+        and cited
+    )
     result = StageResult(
         stage_id="stage-08",
         title="混合 RAG、RRF 融合与 Agentic 溯源检索",

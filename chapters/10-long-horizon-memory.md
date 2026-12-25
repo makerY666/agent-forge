@@ -178,7 +178,7 @@ def memory_write_gate(entry: dict) -> bool:
 4. **敏感信息零入库**：绝不把真实 API Key 或内部账号写进可被检索提交的记忆文件。
 
 ### 4. *Always-On Agents*（Ding et al., 2026, `arXiv:2606.30306`）、*AMA-Bench*（`arXiv:2602.22769`）与主流开源生态
-常驻智能体综述 *Always-On Agents* 系统梳理了持久状态的**六大治理维度（权威性 authority、作用域 scope、可变性 mutability、血缘 provenance、可恢复性 recoverability、可执行性 actionability）**与 AOEP-v0 评测协议；*AMA-Bench* 则以因果图与工具增强检索评估超长程记忆覆盖与溯源。在 2025–2026 工业开源生态中，你还会频繁见到 **Mem0**（轻量跨会话事实提取与检索层）与 **Zep / Graphiti**（时序知识图谱 Temporal KG，原生跟踪事实的 `valid_from` / `invalid_at` 双时间轴）——它们本质上都是上述四层治理思想的不同工程封装。
+常驻智能体综述 *Always-On Agents* 系统梳理了持久状态的**六大治理维度（权威性 authority、作用域 scope、可变性 mutability、血缘 provenance、可恢复性 recoverability、可执行性 actionability）**与 AOEP-v0 评测协议；*AMA-Bench*（连同社区常用的 *LoCoMo*、*LongMemEval* 等多会话长记忆基准）则以因果图与工具增强检索评估超长程记忆覆盖与溯源。在 2025–2026 工业开源生态中，你还会频繁见到 **Mem0**（轻量跨会话事实提取与检索层）与 **Zep / Graphiti**（时序知识图谱 Temporal KG，原生跟踪**双时间轴**：事实在真实世界生效的 `valid_from / invalid_at` 与系统入库记录的 `recorded_at`，从而精准回答“3 月 5 日才补录进来的 2 月份配置变更”这类跨时间查询）——它们本质上都是上述四层治理思想的不同工程封装。
 
 ### 四大主流长程记忆架构选型对照（帮你的项目挑对方案）
 
@@ -199,7 +199,7 @@ def memory_write_gate(entry: dict) -> bool:
 
 $$R(t) = \exp\!\left(-\frac{t - t_{\text{last}}}{S}\right)$$
 
-:::intuition 零基础直觉：把稳定度 $S$ 理解成“记忆半衰期的标尺”
+:::intuition 直观理解：把稳定度 $S$ 看成“记忆半衰期的标尺”
 没学过微积分也能一眼看懂这个指数公式：
 - 当天刚验证过的经验（$t - t_{\text{last}} = 0$）：$e^0 = 1.00$（`100%` 新鲜）；
 - 过了正好 $S$ 天且没人复验（$t - t_{\text{last}} = S$）：$e^{-1} \approx 0.368$（只剩约 `37%` 热度）；

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generate 20 publication-grade, overlap-free SVG diagrams for Agent Forge.
+"""Generate 32 publication-grade, overlap-free SVG diagrams for Agent Forge.
 
 Compatible with Python 3.8+. Every diagram uses the Quantum Optics porcelain
 sky / cobalt / cyan palette, generous gutters, dynamic pill widths, and
@@ -300,7 +300,7 @@ def d02_llm_context_budget() -> None:
 # ---------------------------------------------------------------------------
 def d03_api_json_rpc() -> None:
     W, H = 900, 380
-    b = [header("智能体通信基础：HTTP / JSON-RPC 与异步事件循环", "Fig. 03 · 工程必备底座", W)]
+    b = [header("智能体通信基础：HTTP / JSON-RPC 与异步事件循环", "Fig. 00a · 工程起跑通信底座", W)]
 
     # Left: Python Agent process
     b.append(group_box(30, 70, 250, 246, "本地 Python 智能体进程", BLUE_SOFT, BLUE_BORDER, BLUE))
@@ -561,32 +561,52 @@ def d09_hybrid_rag() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 10: Long-Horizon Hierarchical Memory & Governance
+# 10: Long-Horizon Hierarchical Memory & Governance (with visual decay curve)
 # ---------------------------------------------------------------------------
 def d10_memory_hierarchy() -> None:
-    W, H = 900, 390
+    W, H = 900, 424
     b = [header("长程智能体分层记忆与巩固治理闭环", "Fig. 10 · 记住该记的，忘掉过时的", W)]
 
     # 4 memory cards across top
     mems = [
         ("WORKING", "工作记忆", ["当前上下文窗口", "毫秒级 · 容量极小"], BLUE),
-        ("EPISODIC", "情节记忆", ["单次任务轨迹日志", "带时间戳与实验环境"], CYAN),
-        ("SEMANTIC", "语义记忆", ["抽象规律与主题文档", "跨任务复用核心知识"], EMERALD),
-        ("PROCEDURAL", "技能记忆", ["验证过的工具模板", "可复现操作配方"], AMBER),
+        ("EPISODIC", "情节记忆", ["只追加轨迹日志 WAL", "带时间戳与 SHA-256"], CYAN),
+        ("SEMANTIC", "语义记忆", ["可维护主题文档", "ACE 增量补丁演化"], EMERALD),
+        ("PROCEDURAL", "技能记忆", ["验证过的 SKILL.md", "可复现确定性脚本"], AMBER),
     ]
     cw, gap, x0 = 186, 28, 36
     for i, (tag, t, lines, col) in enumerate(mems):
         x = x0 + i * (cw + gap)
-        b.append(card(x, 86, cw, 108, t, lines, tag=tag, accent=col, title_size=14.5))
+        b.append(card(x, 76, cw, 102, t, lines, tag=tag, accent=col, title_size=14.0, sub_size=10.6))
         if i < 3:
-            b.append(arrow(x + cw, 140, x + cw + gap - 2, 140, col, "ab", anim=True))
+            b.append(arrow(x + cw, 127, x + cw + gap - 2, 127, col, "ab", anim=True))
 
-    # Bottom governance bar
-    b.append(group_box(36, 224, 828, 104, "记忆治理引擎（防止过期摘要与“幻觉自我复制”）", SLATE_SOFT, SLATE_BORDER, SUB))
-    b.append(card(56, 258, 184, 56, "写入标签", ["区分 verified vs hypothesis"], accent=BLUE, title_size=12.6, sub_size=10.3))
-    b.append(card(260, 258, 184, 56, "巩固与主题归并", ["重复验证经验晋升长期"], accent=EMERALD, title_size=12.6, sub_size=10.3))
-    b.append(card(464, 258, 184, 56, "衰减与冷归档", ["长期未用或低分条目淘汰"], accent=AMBER, title_size=12.6, sub_size=10.3))
-    b.append(card(668, 258, 176, 56, "血缘删除传播", ["删原记录时同步清衍生摘要"], accent=CORAL, title_size=12.6, sub_size=10.3))
+    # Bottom-left: Governance pillars
+    b.append(group_box(36, 200, 514, 162, "四项治理防线（防冲突 / 防坍塌 / 防投毒 / 可撤回）", SLATE_SOFT, SLATE_BORDER, SUB))
+    b.append(card(54, 234, 232, 54, "写入门控 & Scope 隔离", ["严防外部脏数据与 eval/prod 混写"], accent=BLUE, title_size=11.8, sub_size=9.8))
+    b.append(card(300, 234, 232, 54, "ACE 增量补丁（ADD/UPDATE）", ["禁全量重写，根治 Context Collapse"], accent=EMERALD, title_size=11.8, sub_size=9.8))
+    b.append(card(54, 298, 232, 54, "双时间轴 & 冲突裁决", ["valid_from / superseded_by 判现行"], accent=CYAN, title_size=11.8, sub_size=9.8))
+    b.append(card(300, 298, 232, 54, "derived_from 血缘撤回", ["原记录作废时级联降级衍生结论"], accent=CORAL, title_size=11.8, sub_size=9.8))
+
+    # Bottom-right: Genuine visual Ebbinghaus consolidation/decay curve
+    b.append(group_box(568, 200, 296, 162, "巩固保留度曲线 R(t) = exp(-Δt / S)", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append('<rect x="584" y="232" width="264" height="116" rx="8" fill="#FFFFFF" stroke="{}" stroke-width="1.1"/>'.format(CARD_BORDER))
+    # Threshold theta = 0.35 line (y = 334 - 0.35 * 90 = 302.5)
+    b.append('<line x1="594" y1="302.5" x2="838" y2="302.5" stroke="{}" stroke-width="1.4" stroke-dasharray="4 3"/>'.format(AMBER))
+    b.append(txt(600, 315, "热检索门槛 θ=0.35", size=8.6, color=AMBER, anchor="start", weight="700"))
+    import math
+    pts_un = []
+    pts_co = []
+    for day in range(0, 21):
+        px = 598.0 + day * 11.6
+        r_un = math.exp(-day / 8.0)
+        r_co = math.exp(-day / 8.0) if day < 5 else math.exp(-(day - 5) / 12.4)
+        pts_un.append("{:.1f},{:.1f}".format(px, 334.0 - r_un * 90.0))
+        pts_co.append("{:.1f},{:.1f}".format(px, 334.0 - r_co * 90.0))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.0" stroke-dasharray="4 3"/>'.format(" ".join(pts_un), CORAL))
+    b.append('<polyline points="{}" fill="none" stroke="{}" stroke-width="2.4"/>'.format(" ".join(pts_co), EMERALD))
+    b.append(txt(838, 248, "复验巩固(热留存)", size=8.8, color=EMERALD, anchor="end", weight="700"))
+    b.append(txt(838, 338, "未复验→冷归档", size=8.6, color=CORAL, anchor="end", weight="700"))
 
     b.append(footer("核心教训：如果摘要把“猜想可能漏光”压缩成“已证实漏光”，虚假事实会在未来每一轮不断自我强化", W, H))
     save_svg("10-memory-hierarchy.svg", "长程智能体四层记忆架构与巩固遗忘治理闭环图", b, W, H)
@@ -723,15 +743,19 @@ def d13_sync_async() -> None:
     b.append('<line x1="410" y1="156" x2="410" y2="214" stroke="{}" stroke-width="2" stroke-dasharray="4 3"/>'.format(AMBER))
     b.append(pill(502, 185, "全等齐 A 才汇总", AMBER, AMBER_SOFT, AMBER_BORDER, size=10.2, h=22))
 
-    # Lane 3: Future Async + Priority Preemption
-    b.append(txt(34, 248, "3. EventStream", size=12.8, color=INK, anchor="start", weight="700"))
-    b.append(txt(34, 264, "多装置异步 + 抢占", size=10.2, color=MUTE, anchor="start"))
-    b.append('<rect x="160" y="228" width="250" height="14" rx="4" fill="{}"/>'.format(CORAL))
-    b.append('<rect x="188" y="246" width="84" height="14" rx="4" fill="{}"/>'.format(CYAN_BRIGHT))
-    b.append('<rect x="216" y="264" width="150" height="14" rx="4" fill="{}"/>'.format(EMERALD))
-    b.append(pill(386, 254, "B 先到→推进 v2", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.8, h=20))
-    b.append(path_arrow("M 410 235 L 526 235", CORAL, "ar"))
-    b.append(pill(646, 235, "A 迟到(旧标 v1) → 拒绝覆盖", CORAL, CORAL_SOFT, CORAL_BORDER, size=10.0, h=22))
+    # Lane 3: Future Async + Priority Preemption (extra vertical spacing, zero pill/bar collision)
+    b.append(txt(34, 244, "3. EventStream", size=12.8, color=INK, anchor="start", weight="700"))
+    b.append(txt(34, 260, "多装置异步 + 抢占", size=10.2, color=MUTE, anchor="start"))
+    # Bars for A (slow/stale), B (fast, completes first -> epoch v2), C (medium)
+    b.append('<rect x="160" y="224" width="250" height="13" rx="4" fill="{}"/>'.format(CORAL))
+    b.append('<rect x="188" y="244" width="84" height="13" rx="4" fill="{}"/>'.format(CYAN_BRIGHT))
+    b.append('<rect x="216" y="264" width="150" height="13" rx="4" fill="{}"/>'.format(EMERALD))
+    # Vertical dashed epoch transition line right when B finishes (x=272)
+    b.append('<line x1="272" y1="242" x2="272" y2="282" stroke="{}" stroke-width="1.8" stroke-dasharray="3 2"/>'.format(EMERALD))
+    b.append(path_arrow("M 272 250 L 420 250", EMERALD, "ae", width=1.6))
+    b.append(pill(512, 250, "B 先到 → 推进 epoch v2", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.8, h=20))
+    b.append(path_arrow("M 410 230 L 526 230", CORAL, "ar"))
+    b.append(pill(652, 230, "A 迟到(旧标 v1) → 拒绝覆盖", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.8, h=20))
 
     # Bottom: Fast-Slow Dual-Rate Architecture strip
     b.append(group_box(28, 294, 844, 88, "多实验装置低延迟关键：快慢双回路（Fast-Slow Dual-Rate）+ 优先级抢占队列", BLUE_SOFT, BLUE_BORDER, BLUE))
@@ -827,10 +851,10 @@ def d15_eval_observability() -> None:
     # Top row: 4-category Benchmark Taxonomy strip
     b.append(group_box(30, 68, 840, 88, "主流 Agent Benchmark 四大家族（各测一种核心能力，切忌拿单榜当万能尺）", SLATE_SOFT, SLATE_BORDER, SUB))
     benches = [
-        ("软件与桌面", ["SWE-bench · OSWorld", "WebArena · 补丁/GUI"], BLUE),
-        ("工具与合规", ["BFCL · τ-bench 系列", "pass^k 测一致性"], CYAN),
-        ("动态异步记忆", ["GAIA · Gaia2 · AMA", "Async-RBench"], EMERALD),
-        ("科研与实验", ["ScienceAgentBench", "LAB-Bench · 自定义台"], AMBER),
+        ("软件与终端", ["SWE-bench · Terminal-Bench", "OSWorld · WebArena"], BLUE),
+        ("工具与合规", ["BFCL · τ²/τ³-bench", "pass^k 测连续一致性"], CYAN),
+        ("动态异步记忆", ["GAIA · Gaia2 · AMA-Bench", "Async-RBench"], EMERALD),
+        ("科研与实验", ["ScienceAgentBench", "LAB-Bench · 私有留出集"], AMBER),
     ]
     bw, bg, bx0 = 192, 12, 48
     for i, (bt, blines, col) in enumerate(benches):
@@ -1187,7 +1211,7 @@ def d02b_transformer_kv_arch() -> None:
 # ---------------------------------------------------------------------------
 def d02c_posttraining_pipeline() -> None:
     W, H = 900, 360
-    b = [header("大模型进化四部曲：从续写文本到具备工具规划能力的智能体大脑", "Fig. 02c · 连接第 02 章与第 16 章", W)]
+    b = [header("大模型进化四部曲：从续写文本到具备工具规划能力的智能体大脑", "Fig. 03b · 连接第 03 章与第 16 章", W)]
 
     stages = [
         ("STAGE 1", "预训练 Pretraining", ["海量互联网与代码语料", "学会世界知识与语言规律", "只会续写，尚不懂听指令"], SUB, SLATE_SOFT, SLATE_BORDER),
@@ -1207,33 +1231,53 @@ def d02c_posttraining_pipeline() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 04b: Bad Tool Interface vs Good ACI Design
+# 04b: Bad Tool Interface vs Good ACI Design (with visual viewport & flow contrast)
 # ---------------------------------------------------------------------------
 def d04b_aci_comparison() -> None:
-    W, H = 900, 370
+    W, H = 900, 408
     b = [header("工具接口设计对照：脆弱脚本接口 vs 面向智能体的 ACI 契约", "Fig. 04b · Agent-Computer Interface", W)]
 
-    # Left: Bad interface
-    b.append(group_box(30, 70, 408, 236, "反例：直接暴露底层原始函数（高频诱发模型犯错）", CORAL_SOFT, CORAL_BORDER, CORAL))
-    b.append(card(50, 108, 368, 82, "move_rel(axis, delta_steps)  [相对步进]", [
-        "1. 网络重发同一请求 → 设备多走一倍（无幂等）",
-        "2. 单位含糊（步/度/弧度？），模型常传 \"45°\""
-    ], accent=CORAL, title_size=12.6, sub_size=10.5))
-    b.append(card(50, 206, 368, 82, "模糊报错：Error 500: invalid param", [
-        "1. 未告知合法区间与当前位置，模型反复盲猜",
-        "2. 越界值被静默取模 % 360 掩盖严重逻辑 Bug"
-    ], accent=AMBER, title_size=12.6, sub_size=10.5))
+    # Left: Bad HCI-style raw script interface
+    b.append(group_box(30, 68, 408, 276, "反例：直接暴露底层脚本（撑爆窗口 + 盲猜死循环）", CORAL_SOFT, CORAL_BORDER, CORAL))
+    # Mini visual 1: Raw dump overflowing window
+    b.append('<rect x="48" y="102" width="372" height="106" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(CORAL_BORDER))
+    b.append(txt(64, 122, "cat big.py / move_rel(delta=+5)", size=11.4, color=CORAL, anchor="start", weight="700", mono=True))
+    b.append('<rect x="64" y="132" width="212" height="22" rx="5" fill="{}"/>'.format(CORAL))
+    b.append(txt(170, 147, "5,000 行裸日志瞬间撑爆上下文", size=9.8, color="#FFFFFF", weight="700"))
+    b.append(pill(344, 143, "重发→双倍位移", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.4, h=20))
+    b.append(txt(64, 174, "• 相对步进无幂等：网络重试导致多走一倍", size=10.2, color=SUB, anchor="start"))
+    b.append(txt(64, 194, "• 单位含糊（步/度/弧度），模型频传 \"45°\"", size=10.2, color=SUB, anchor="start"))
 
-    # Right: Good ACI interface
-    b.append(group_box(462, 70, 408, 236, "正例：ACI 友好契约（自解释、幂等、可一次自纠）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
-    b.append(card(482, 108, 368, 82, "set_angle(device, target_deg)  [绝对目标]", [
-        "1. 天然幂等 + call_id 缓存，重发不重复副作用",
-        "2. enum 白名单 + 纯浮点 [0, 360] 写进 JSON Schema"
-    ], accent=EMERALD, title_size=12.6, sub_size=10.5))
-    b.append(card(482, 206, 368, 82, "自纠错收据：当前 12.0°，合法 [0, 360]，勿带单位", [
-        "1. 报错直接给出参考状态与精确修正示例",
-        "2. 模型下一轮即可 100% 精准修正并顺利通过"
-    ], accent=BLUE, title_size=12.6, sub_size=10.5))
+    # Mini visual 2: Blind retry loop
+    b.append('<rect x="48" y="220" width="372" height="108" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(AMBER_BORDER))
+    b.append(txt(64, 240, "模糊报错：Error 500: invalid param", size=11.4, color=AMBER, anchor="start", weight="700", mono=True))
+    b.append(pill(116, 272, "盲猜 '22.5°'", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.4, h=22))
+    b.append(arrow(174, 272, 206, 272, CORAL, "ar", width=1.6))
+    b.append(pill(260, 272, "改猜 '22 deg'", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.4, h=22))
+    b.append(arrow(318, 272, 344, 272, CORAL, "ar", width=1.6))
+    b.append(pill(378, 272, "烧预算", CORAL, CORAL_SOFT, CORAL_BORDER, size=9.4, h=22))
+    b.append(txt(64, 310, "缺合法区间与当前状态，越界若静默 %360 更易埋隐患", size=10.0, color=MUTE, anchor="start"))
+
+    # Right: Good ACI contract
+    b.append(group_box(462, 68, 408, 276, "正例：面向 Token 窗口的 ACI 契约（分页 + 自纠 + 幂等）", EMERALD_SOFT, EMERALD_BORDER, EMERALD))
+    # Mini visual 1: Paginated viewport + absolute idempotent target
+    b.append('<rect x="480" y="102" width="372" height="106" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(EMERALD_BORDER))
+    b.append(txt(496, 122, "read_page(1..100) / set_angle(target=22.5)", size=11.0, color=EMERALD, anchor="start", weight="700", mono=True))
+    b.append('<rect x="496" y="132" width="124" height="22" rx="5" fill="{}"/>'.format(EMERALD))
+    b.append(txt(558, 147, "100 行带行号视口", size=9.6, color="#FFFFFF", weight="700"))
+    b.append(pill(736, 143, "call_id 幂等 + AST 回滚", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=9.4, h=20))
+    b.append(txt(496, 174, "• 绝对目标 + enum + [0,360] 写进 JSON Schema", size=10.2, color=SUB, anchor="start"))
+    b.append(txt(496, 194, "• 写文件前自动做语法 Linter 检查，失败原子回滚", size=10.2, color=SUB, anchor="start"))
+
+    # Mini visual 2: 1-turn self-correction
+    b.append('<rect x="480" y="220" width="372" height="108" rx="10" fill="#FFFFFF" stroke="{}" stroke-width="1.3"/>'.format(BLUE_BORDER))
+    b.append(txt(496, 240, "自纠收据：当前 12.0°，须纯浮点 [0,360]，勿带单位", size=11.0, color=BLUE, anchor="start", weight="700"))
+    b.append(pill(548, 272, "收到明确规范", BLUE, BLUE_SOFT, BLUE_BORDER, size=9.4, h=22))
+    b.append(arrow(606, 272, 646, 272, BLUE, "ab", width=1.6, anim=True))
+    b.append(pill(716, 272, "下轮改传 22.5", CYAN, CYAN_SOFT, CYAN_BORDER, size=9.4, h=22))
+    b.append(arrow(784, 272, 804, 272, EMERALD, "ae", width=1.6))
+    b.append(pill(826, 272, "✓", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=10.2, h=22))
+    b.append(txt(496, 310, "1 轮精准自纠通过，零污染中间态、零重复副作用", size=10.0, color=EMERALD, anchor="start", weight="600"))
 
     b.append(footer("SWE-agent 核心启示：把工具报错当成写给大模型的“即时纠错指南”，往往比换更贵的模型提效更显著", W, H))
     save_svg("04b-aci-bad-vs-good.svg", "脆弱底层脚本接口与面向智能体的 ACI 契约设计对照图", b, W, H)
@@ -1305,23 +1349,23 @@ def d15b_bootstrap_visual() -> None:
     b.append(txt(628, 154, "人类判通过", size=10.2, color=EMERALD, anchor="end", weight="700"))
     b.append(txt(628, 206, "人类判失败", size=10.2, color=AMBER, anchor="end", weight="700"))
 
-    # 2x2 boxes
+    # 2x2 boxes (strictly aligned with Ch 15.3 prose example: 70/10/10/10 -> p_o=80%, p_e=68%, kappa=0.375)
     cells = [
-        (642, 126, 100, 46, "85 题", EMERALD_SOFT, EMERALD_BORDER, EMERALD),
-        (748, 126, 100, 46, "5 题", AMBER_SOFT, AMBER_BORDER, AMBER),
-        (642, 178, 100, 46, "5 题", AMBER_SOFT, AMBER_BORDER, AMBER),
-        (748, 178, 100, 46, "5 题", CORAL_SOFT, CORAL_BORDER, CORAL),
+        (642, 126, 100, 46, "70 题", EMERALD_SOFT, EMERALD_BORDER, EMERALD),
+        (748, 126, 100, 46, "10 题", AMBER_SOFT, AMBER_BORDER, AMBER),
+        (642, 178, 100, 46, "10 题", AMBER_SOFT, AMBER_BORDER, AMBER),
+        (748, 178, 100, 46, "10 题", CORAL_SOFT, CORAL_BORDER, CORAL),
     ]
     for cx, cy, cw, ch, lab, bg, br, fg in cells:
         b.append('<rect x="{}" y="{}" width="{}" height="{}" rx="8" fill="{}" stroke="{}" stroke-width="1.3"/>'.format(cx, cy, cw, ch, bg, br))
         b.append(txt(cx + cw / 2.0, cy + 28, lab, size=12.6, color=fg, weight="800"))
 
-    b.append(card(502, 240, 350, 96, "表面一致率 p₀ = 90%，但 κ 仅 0.444！", [
-        "随机猜对期望 pₑ = 0.9×0.9 + 0.1×0.1 = 0.82",
-        "κ = (0.90 - 0.82) / (1 - 0.82) = 0.444（低于 0.70 须重修裁判）"
+    b.append(card(502, 240, 350, 96, "表面一致率 p₀ = 80%，但 κ 仅 0.375！", [
+        "随机猜对期望 pₑ = 0.8×0.8 + 0.2×0.2 = 0.68",
+        "κ = (0.80 - 0.68) / (1 - 0.68) = 0.375（< 0.6 暂不宜替人）"
     ], accent=CORAL, title_size=11.8, sub_size=9.8))
 
-    b.append(footer("科学评测双铁律：版本对比必须报 Paired Bootstrap 95% CI；启用 LLM 裁判前必须用人工集校准 κ >= 0.70", W, H))
+    b.append(footer("科学评测双铁律：版本对比必须报 Paired Bootstrap 95% CI；LLM 裁判须与人工盲标对齐（κ >= 0.6–0.8）", W, H))
     save_svg("15b-bootstrap-kappa-visual.svg", "成对 Bootstrap 95% 置信区间误差棒与 2x2 混淆矩阵 Cohen's kappa 图", b, W, H)
 
 
@@ -1431,48 +1475,49 @@ def d18b_noise_backlash_visual() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 05b: MCP Handshake / isError vs A2A Async Task Lifecycle Sequence
+# 05b: MCP 2026 Stateless / isError vs A2A v1.0 Async Task Lifecycle Sequence
 # ---------------------------------------------------------------------------
 def d05b_mcp_a2a_sequence() -> None:
-    W, H = 900, 412
-    b = [header("MCP 四阶段握手纠错 与 A2A 异步长任务流转时序", "Fig. 05b · 协议报文与生命周期", W)]
+    W, H = 900, 420
+    b = [header("MCP 2026 无状态调用纠错 与 A2A v1.0 异步长任务流转时序", "Fig. 05b · 2026 协议报文与生命周期", W)]
 
-    # Left: MCP 4-step sequence
-    b.append(group_box(28, 66, 412, 286, "A. MCP 会话时序（Host Client ↔ Tool Server）", CYAN_SOFT, CYAN_BORDER, CYAN))
+    # Left: MCP 2026 sequence (Stateless Streamable HTTP + stdio compat)
+    b.append(group_box(28, 66, 412, 294, "A. MCP 调用时序（2026-07-28 无状态 HTTP / stdio 兼容）", CYAN_SOFT, CYAN_BORDER, CYAN))
     b.append(pill(116, 108, "MCP Client", BLUE, "#FFFFFF", BLUE_BORDER, size=10.6, h=24))
     b.append(pill(352, 108, "MCP Server", CYAN, "#FFFFFF", CYAN_BORDER, size=10.6, h=24))
-    b.append('<line x1="116" y1="122" x2="116" y2="336" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(BLUE_BORDER))
-    b.append('<line x1="352" y1="122" x2="352" y2="336" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(CYAN_BORDER))
+    b.append('<line x1="116" y1="122" x2="116" y2="344" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(BLUE_BORDER))
+    b.append('<line x1="352" y1="122" x2="352" y2="344" stroke="{}" stroke-width="1.6" stroke-dasharray="4 3"/>'.format(CYAN_BORDER))
 
-    b.append(arrow(116, 152, 348, 152, BLUE, "ab", anim=True))
-    b.append(txt(234, 144, "1. initialize + capabilities 握手", size=10.6, color=INK, weight="600"))
+    b.append(arrow(116, 152, 348, 152, SUB, "as", dash="4 3"))
+    b.append(txt(234, 144, "0. (仅 stdio 需 initialize；HTTP 无状态免握手)", size=9.6, color=SUB, weight="600"))
     b.append(arrow(116, 198, 348, 198, CYAN, "ac"))
-    b.append(txt(234, 190, "2. tools/list 拉取 JSON Schema", size=10.6, color=INK, weight="600"))
+    b.append(txt(234, 190, "1. POST /mcp [Mcp-Method: tools/list]", size=10.0, color=INK, weight="600"))
     b.append(arrow(116, 244, 348, 244, CORAL, "ar"))
-    b.append(txt(234, 236, "3. tools/call (channel=9 越界)", size=10.6, color=CORAL, weight="600"))
-    b.append(arrow(348, 286, 120, 286, AMBER, "aa"))
-    b.append(txt(234, 278, "result.isError=true（供 LLM 自纠）", size=10.4, color=AMBER, weight="700"))
-    b.append(arrow(116, 326, 348, 326, EMERALD, "ae", anim=True))
-    b.append(txt(234, 318, "4. 模型修正为 channel=1 → 成功", size=10.6, color=EMERALD, weight="700"))
+    b.append(txt(234, 236, "2. tools/call (channel=9 越界)", size=10.4, color=CORAL, weight="600"))
+    b.append(arrow(348, 288, 120, 288, AMBER, "aa"))
+    b.append(txt(234, 280, "result.isError=true（供 LLM 自纠）", size=10.2, color=AMBER, weight="700"))
+    b.append(arrow(116, 330, 348, 330, EMERALD, "ae", anim=True))
+    b.append(txt(234, 322, "3. 修正 channel=1 → JSON 直回 / 长任务转 Tasks", size=9.8, color=EMERALD, weight="700"))
 
-    # Right: A2A Task State Machine
-    b.append(group_box(460, 66, 412, 286, "B. A2A 跨边界长任务状态机（不泄露内部源码）", BLUE_SOFT, BLUE_BORDER, BLUE))
-    b.append(card(482, 106, 368, 50, "0. 拉取 /.well-known/agent-card.json", ["自动发现远端技能、端点与 OAuth 鉴权方式"], accent=SUB, title_size=12.0, sub_size=9.8))
-    b.append(arrow(666, 156, 666, 174, BLUE, "ab"))
-    b.append(card(482, 176, 108, 54, "submitted", ["已受理排队"], accent=BLUE, title_size=12.0, sub_size=9.8))
-    b.append(arrow(590, 203, 614, 203, BLUE, "ab", anim=True))
-    b.append(card(617, 176, 104, 54, "working", ["后台执行中"], accent=CYAN, title_size=12.0, sub_size=9.8))
-    b.append(arrow(721, 203, 745, 203, EMERALD, "ae", anim=True))
-    b.append(card(748, 176, 102, 54, "completed", ["交付 Artifact"], fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=12.0, sub_size=9.8))
+    # Right: A2A v1.0 Task State Machine
+    b.append(group_box(460, 66, 412, 294, "B. A2A v1.0 跨边界长任务状态机（不泄露内部源码）", BLUE_SOFT, BLUE_BORDER, BLUE))
+    b.append(card(482, 106, 368, 52, "0. 拉取 /.well-known/agent-card.json", ["解析 supportedInterfaces、技能清单与 OAuth 2.1 鉴权"], accent=SUB, title_size=11.8, sub_size=9.6))
+    b.append(arrow(666, 158, 666, 178, BLUE, "ab"))
+    b.append(txt(744, 171, "SendMessage", size=9.4, color=BLUE, weight="700", mono=True))
+    b.append(card(482, 180, 108, 54, "submitted", ["已受理排队"], accent=BLUE, title_size=12.0, sub_size=9.8))
+    b.append(arrow(590, 207, 614, 207, BLUE, "ab", anim=True))
+    b.append(card(617, 180, 104, 54, "working", ["后台执行中"], accent=CYAN, title_size=12.0, sub_size=9.8))
+    b.append(arrow(721, 207, 745, 207, EMERALD, "ae", anim=True))
+    b.append(card(748, 180, 102, 54, "completed", ["交付 Artifact"], fill=EMERALD_SOFT, stroke=EMERALD_BORDER, accent=EMERALD, title_size=12.0, sub_size=9.8))
 
-    b.append(path_arrow("M 669 230 L 669 266", AMBER, "aa", width=1.8))
-    b.append(card(510, 268, 316, 66, "input-required（按需暂停补问）", [
+    b.append(path_arrow("M 669 234 L 669 272", AMBER, "aa", width=1.8))
+    b.append(card(510, 274, 316, 68, "input-required（按需暂停补问）", [
         "缺少关键参数时挂起任务，向调用方或人类补问",
-        "补齐后再回到 working 继续执行，绝不瞎猜"
-    ], fill=AMBER_SOFT, stroke=AMBER_BORDER, accent=AMBER, title_size=12.0, sub_size=9.8))
+        "补齐后再发 SendMessage 回到 working 续跑"
+    ], fill=AMBER_SOFT, stroke=AMBER_BORDER, accent=AMBER, title_size=11.8, sub_size=9.8))
 
-    b.append(footer("协议分界：MCP 靠 isError=true 支撑秒级工具自纠；A2A 靠 Task 状态机与 Artifact 支撑跨团队异步协作", W, H))
-    save_svg("05b-mcp-a2a-sequence.svg", "MCP 会话握手、业务错误通道与 A2A 异步任务时序图", b, W, H)
+    b.append(footer("协议分界：MCP 2026 靠无状态 HTTP + isError=true 支撑工具自纠；A2A v1.0 靠 SendMessage + Task 支撑跨团队异步协作", W, H))
+    save_svg("05b-mcp-a2a-sequence.svg", "MCP 2026 无状态调用纠错与 A2A v1.0 异步任务时序图", b, W, H)
 
 
 # ---------------------------------------------------------------------------
@@ -1693,29 +1738,95 @@ def d02a_constrained_decoding_fsm() -> None:
 
 
 # ---------------------------------------------------------------------------
-# 17-oss: Six Mainstream Open-Source Agent Architectures Map (NEW - Ch 17)
+# 17-oss: Six Mainstream Open-Source Agent Architectures (True Mini Topologies!)
 # ---------------------------------------------------------------------------
 def d17_oss_agent_architectures() -> None:
-    W, H = 900, 466
-    b = [header("六大主流开源 Agent 项目源码架构全景对比（2025–2026）", "Fig. 17 · 第 17 章开源源码精读", W)]
+    W, H = 900, 488
+    b = [header("六大主流开源 Agent 项目源码架构拓扑对比（2026）", "Fig. 17 · 第 17 章开源源码精读", W)]
 
-    projects = [
-        ("mini-SWE-agent", "Python · ~100 行极简循环", ["DefaultAgent.run/step 线性历史", "单一 Bash 原语 + 异常控预算", "最适合研究、教学与 RL 采样"], BLUE),
-        ("OpenAI Codex CLI", "Rust (codex-rs) · 终端工程", ["Responses API + 分层 AGENTS.md", "macOS Seatbelt / Linux Landlock", "毫秒级 OS 内核沙箱零容器开销"], CYAN),
-        ("OpenHands V1 SDK", "Python+TS · 事件流与 Hooks", ["EventStream + 不可变 Pydantic", "LocalConversation 或 Docker 沙箱", "文件声明式 Subagents + hooks.json"], EMERALD),
-        ("LangGraph", "Python/JS · Pregel 超步图", ["StateGraph 编译为 Plan-Exec-Commit", "Checkpointer 持久化 pending_writes", "interrupt() 跨小时挂起审批恢复"], BLUE),
-        ("HF smolagents", "Python · 代码即动作引擎", ["CodeAgent 单回合写循环调工具", "LocalPythonExecutor AST 防呆", "生产高危切换 Docker/E2B 远程沙箱"], AMBER),
-        ("OpenAI Agents SDK", "Python · 轻量多专家编排", ["Runner.run + 交接即工具 Handoff", "InputGuardrail 并发毫秒熔断", "原生挂载 MCPServer + Trace 追踪"], CORAL),
-    ]
-    cw, ch, gx, gy = 268, 166, 20, 18
-    for idx, (name, sub, lines, col) in enumerate(projects):
-        r, c = divmod(idx, 3)
-        x = 28 + c * (cw + gx)
-        y = 66 + r * (ch + gy)
-        b.append(card(x, y, cw, ch, name, [sub] + lines, tag="OSS 0" + str(idx + 1), accent=col, title_size=13.4, sub_size=10.1))
+    cw, ch, gx, gy = 268, 178, 20, 18
+    xs = [28, 316, 604]
+    ys = [64, 260]
 
-    b.append(footer("科研实验台推荐组合：LangGraph（审批与断点恢复）+ FastMCP（仪器与求解器协议）+ 计算卸载沙箱 + 独立硬件 PLC 互锁", W, H))
-    save_svg("17-oss-agent-architectures.svg", "六大主流开源 Agent 项目源码架构全景对比图", b, W, H)
+    def oss_frame(px: float, py: float, tag: str, title: str, col: str, bg: str, br: str, caption: str) -> None:
+        b.append('<rect x="{:.1f}" y="{:.1f}" width="{:.1f}" height="{:.1f}" rx="12" fill="#FFFFFF" stroke="{}" stroke-width="1.4" filter="url(#cs)"/>'.format(px, py, cw, ch, CARD_BORDER))
+        b.append('<line x1="{:.1f}" y1="{:.1f}" x2="{:.1f}" y2="{:.1f}" stroke="{}" stroke-width="3.6" stroke-linecap="round"/>'.format(px + 14, py + 2, px + cw - 14, py + 2, col))
+        b.append(txt(px + 14, py + 23, tag + " · " + title, size=11.6, color=INK, anchor="start", weight="700"))
+        b.append('<rect x="{:.1f}" y="{:.1f}" width="244" height="106" rx="8" fill="{}" stroke="{}" stroke-width="1"/>'.format(px + 12, py + 34, bg, br))
+        b.append(txt(px + cw / 2.0, py + 162, caption, size=9.8, color=col, weight="700"))
+
+    # 1. mini-SWE-agent: Linear loop + single Bash
+    px, py = xs[0], ys[0]
+    oss_frame(px, py, "01", "mini-SWE-agent (Python)", BLUE, BLUE_SOFT, BLUE_BORDER, "百行线性循环 · 单一 Bash 原语 · 契合 RL")
+    b.append(pill(px + 66, py + 70, "messages[]", SUB, "#FFFFFF", SLATE_BORDER, size=9.0, h=22, mono=True))
+    b.append(arrow(px + 110, py + 70, px + 140, py + 70, BLUE, "ab", width=1.6, anim=True))
+    b.append(pill(px + 190, py + 70, "LLM Query", BLUE, "#FFFFFF", BLUE_BORDER, size=9.0, h=22))
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f} L {:.1f} {:.1f}".format(px + 190, py + 82, px + 190, py + 112, px + 132, py + 112), CYAN, "ac", width=1.6))
+    b.append(pill(px + 76, py + 112, "Single Bash", CYAN, "#FFFFFF", CYAN_BORDER, size=9.0, h=22, mono=True))
+    b.append(path_arrow("M {:.1f} {:.1f} L {:.1f} {:.1f}".format(px + 66, py + 100, px + 66, py + 84), EMERALD, "ae", width=1.6))
+    b.append(txt(px + 194, py + 128, "异常抛 Submitted / Limits", size=8.6, color=SUB, weight="600"))
+
+    # 2. Codex CLI (codex-rs): AGENTS.md + Responses + OS Native Sandbox
+    px, py = xs[1], ys[0]
+    oss_frame(px, py, "02", "OpenAI Codex CLI (Rust)", CYAN, CYAN_SOFT, CYAN_BORDER, "Responses API · 分层 AGENTS.md · OS 内核沙箱")
+    b.append(pill(px + 66, py + 62, "AGENTS.md", SUB, "#FFFFFF", SLATE_BORDER, size=8.8, h=20, mono=True))
+    b.append(arrow(px + 112, py + 62, px + 138, py + 62, BLUE, "ab", width=1.5))
+    b.append(pill(px + 192, py + 62, "codex-core", BLUE, "#FFFFFF", BLUE_BORDER, size=9.0, h=20, mono=True))
+    b.append(arrow(px + 192, py + 74, px + 192, py + 94, CORAL, "ar", width=1.5))
+    b.append('<rect x="{:.1f}" y="{:.1f}" width="224" height="36" rx="7" fill="#FFFFFF" stroke="{}" stroke-width="1.4" stroke-dasharray="4 2"/>'.format(px + 22, py + 96, CORAL))
+    b.append(txt(px + 134, py + 112, "OS 原生内核沙箱 + execpolicy", size=9.2, color=CORAL, weight="700"))
+    b.append(txt(px + 134, py + 126, "Seatbelt (macOS) / Landlock+seccomp", size=8.4, color=SUB, mono=True))
+
+    # 3. OpenHands V1 SDK: EventStream Bus + Hooks + Dual Runtime
+    px, py = xs[2], ys[0]
+    oss_frame(px, py, "03", "OpenHands V1 SDK", EMERALD, EMERALD_SOFT, EMERALD_BORDER, "事件溯源总线 · hooks.json · 本地/容器双运行时")
+    b.append(pill(px + 72, py + 58, "Controller", BLUE, "#FFFFFF", BLUE_BORDER, size=8.8, h=20))
+    b.append(pill(px + 196, py + 58, "StuckDetector", AMBER, "#FFFFFF", AMBER_BORDER, size=8.6, h=20))
+    b.append('<rect x="{:.1f}" y="{:.1f}" width="224" height="22" rx="6" fill="{}"/>'.format(px + 22, py + 78, EMERALD))
+    b.append(txt(px + 134, py + 93, "EventStream（不可变 Action / Obs + Hooks）", size=8.8, color="#FFFFFF", weight="700"))
+    b.append(arrow(px + 72, py + 68, px + 72, py + 77, BLUE, "ab", width=1.4))
+    b.append(arrow(px + 196, py + 77, px + 196, py + 69, AMBER, "aa", width=1.4))
+    b.append(arrow(px + 86, py + 100, px + 86, py + 111, EMERALD, "ae", width=1.4))
+    b.append(arrow(px + 186, py + 100, px + 186, py + 111, CYAN, "ac", width=1.4))
+    b.append(pill(px + 78, py + 124, "LocalConv", EMERALD, "#FFFFFF", EMERALD_BORDER, size=8.6, h=20, mono=True))
+    b.append(pill(px + 190, py + 124, "Docker Runtime", CYAN, "#FFFFFF", CYAN_BORDER, size=8.6, h=20, mono=True))
+
+    # 4. LangGraph v1: Pregel Super-Step + Checkpointer + interrupt()
+    px, py = xs[0], ys[1]
+    oss_frame(px, py, "04", "LangGraph v1 (Pregel)", BLUE, BLUE_SOFT, BLUE_BORDER, "超步状态图 · Checkpointer · interrupt() 挂起")
+    b.append(pill(px + 56, py + 68, "Plan", BLUE, "#FFFFFF", BLUE_BORDER, size=9.0, h=22))
+    b.append(arrow(px + 86, py + 68, px + 106, py + 68, BLUE, "ab", width=1.5))
+    b.append(pill(px + 138, py + 68, "Exec", CYAN, "#FFFFFF", CYAN_BORDER, size=9.0, h=22))
+    b.append(arrow(px + 168, py + 68, px + 188, py + 68, EMERALD, "ae", width=1.5))
+    b.append(pill(px + 220, py + 68, "Commit", EMERALD, "#FFFFFF", EMERALD_BORDER, size=8.8, h=22))
+    b.append(arrow(px + 138, py + 80, px + 138, py + 104, AMBER, "aa", width=1.5))
+    b.append(pill(px + 82, py + 118, "Checkpointer", SUB, "#FFFFFF", SLATE_BORDER, size=8.6, h=22, mono=True))
+    b.append(pill(px + 196, py + 118, "interrupt() 审批", AMBER, AMBER_SOFT, AMBER_BORDER, size=8.6, h=22))
+
+    # 5. HF smolagents: Code-as-Action + AST / Remote Sandbox
+    px, py = xs[1], ys[1]
+    oss_frame(px, py, "05", "HF smolagents (CodeAct)", AMBER, AMBER_SOFT, AMBER_BORDER, "代码即动作 · 单回合循环计算 · 远程强沙箱")
+    b.append(pill(px + 50, py + 70, "LLM", BLUE, "#FFFFFF", BLUE_BORDER, size=9.2, h=22))
+    b.append(arrow(px + 78, py + 70, px + 102, py + 70, AMBER, "aa", width=1.5, anim=True))
+    b.append(pill(px + 166, py + 70, "Python Code Block", AMBER, "#FFFFFF", AMBER_BORDER, size=8.8, h=22, mono=True))
+    b.append(arrow(px + 166, py + 82, px + 166, py + 102, EMERALD, "ae", width=1.5))
+    b.append(pill(px + 86, py + 116, "AST / Docker / E2B", CORAL, CORAL_SOFT, CORAL_BORDER, size=8.4, h=22))
+    b.append(arrow(px + 162, py + 116, px + 186, py + 116, EMERALD, "ae", width=1.4))
+    b.append(pill(px + 220, py + 116, "state{}", EMERALD, "#FFFFFF", EMERALD_BORDER, size=8.6, h=22, mono=True))
+
+    # 6. OpenAI Agents SDK: Parallel Guardrail + Runner + Handoff + MCP
+    px, py = xs[2], ys[1]
+    oss_frame(px, py, "06", "OpenAI Agents SDK", CORAL, CORAL_SOFT, CORAL_BORDER, "轻量 Runner · 并发熔断护栏 · 交接即工具")
+    b.append(pill(px + 82, py + 58, "InputGuardrail 并发", CORAL, "#FFFFFF", CORAL_BORDER, size=8.4, h=20))
+    b.append(pill(px + 82, py + 94, "Runner.run 主循环", BLUE, "#FFFFFF", BLUE_BORDER, size=8.6, h=22))
+    b.append(arrow(px + 144, py + 94, px + 168, py + 76, BLUE, "ab", width=1.5))
+    b.append(arrow(px + 144, py + 94, px + 168, py + 112, CYAN, "ac", width=1.5))
+    b.append(pill(px + 208, py + 74, "Handoff", EMERALD, EMERALD_SOFT, EMERALD_BORDER, size=8.4, h=20))
+    b.append(pill(px + 208, py + 112, "MCP / OTel", CYAN, CYAN_SOFT, CYAN_BORDER, size=8.4, h=20))
+    b.append(txt(px + 82, py + 126, "tripwire 触发即刻熔断", size=8.4, color=CORAL, weight="600"))
+
+    b.append(footer("2026 生态全景延伸：厂商 SDK（Claude Agent SDK / Google ADK / MS Agent Framework / PydanticAI）与本地常驻 OpenClaw 见正文", W, H))
+    save_svg("17-oss-agent-architectures.svg", "六大主流开源 Agent 项目源码架构拓扑对比图", b, W, H)
 
 
 def main() -> None:

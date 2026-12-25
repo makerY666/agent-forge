@@ -2,7 +2,7 @@
 title: 工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端
 part: 第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎
 subtitle: Python Essentials, uv, Responses vs Chat Completions, Pydantic v2, SSE Framing, and Asyncio
-intro: 为具备基础 Python 语法与良好高中数学功底的大一学生量身定制的起跑底座：先把环境搭建（uv/venv 与环境变量）、读懂全书 12 阶源码与主流 SDK 所需的 Python 工程核心惯用法一次补齐，再拆解 JSON 语法、无状态 Chat Completions 与 2026 Responses API、Pydantic v2 契约、带 Retry-After 的 Full Jitter 重试、UTF-8 增量 SSE 分帧与 asyncio 并发实战。
+intro: 面向具备基础 Python 语法的读者量身定制的起跑底座：先把环境搭建（uv/venv 与环境变量）、读懂全书 12 阶源码与主流 SDK 所需的 Python 工程核心惯用法一次补齐，再拆解 JSON 语法、无状态 Chat Completions 与 2026 Responses API、Pydantic v2 契约、带 Retry-After 的 Full Jitter 重试、UTF-8 增量 SSE 分帧与 asyncio 并发实战。
 tldr_pain: 刚学完变量、循环与函数的同学打开真实开源 Agent 仓库时，常被 `@dataclass`、类型注解、OOP 类、`uv` 环境配置、HTTP 429 限流重试、流式 SSE 中文断字报错以及 `asyncio.Semaphore` 并发控制拦在门外。
 tldr_idea: 现代智能体的外围通信层并不神秘，核心围绕同一条清晰流水线运转：“用 Pydantic/强类型 Python 打包 JSON → 通过异步限流发往 API 端点 → 按状态码区分报错或抖动重试 → 按完整帧增量还原流式响应”。
 tldr_gain: 彻底配好本机开发与真实 API 环境，熟练掌握全书与主流生态（`openai`/`httpx`/`pydantic`）通用 Python 惯用法，并在内嵌 `stage-02` 实验台对照手写内核与 `httpx` 主流生态源码。
@@ -10,9 +10,15 @@ lab: true
 workbench: true
 ---
 
-如果你刚上大一、写过一些简单的 Python 题目（熟悉变量、`if`、`for`、`def` 函数和列表），并且有不错的高中数学功底，那么你已经完全具备学完本教材的全部前置条件。
+只要你有过一点 Python 编程经验（熟悉变量、`if`、`for`、`def` 函数和列表字典），就已经完全具备学完本教材的全部前置条件。
 
-**为什么第 00 章排在“什么是 Agent”之前？** 很多教程第一章就直接贴出几百行工程代码，结果初学者还没明白 Agent 的思想，就先被 `@dataclass`、类型注解、环境变量、JSON 转义和异步协程卡住了。本章先花 20 分钟把全书 22 章与 2026 主流开源生态（`uv`、`openai`、`pydantic`、`httpx`、`mcp`、`langgraph`）共同依赖的工程积木一次性铺平，之后你在阅读全书任何一段代码时都不会再遇到陌生语法障碍。
+**为什么第 00 章排在“什么是 Agent”之前？** 很多教程第一章就直接贴出几百行工程代码，结果读者还没明白 Agent 的思想，就先被 `@dataclass`、类型注解、环境变量、JSON 转义和异步协程卡住了。本章把全书 22 章与 2026 主流开源生态（`uv`、`openai`、`pydantic`、`httpx`、`mcp`、`langgraph`）共同依赖的工程积木一次性铺平。
+
+:::tip 阅读节奏建议（避免开局信息过载）
+本章覆盖了“Python 工程惯用法 + 网络通信 + 异步并发”三块底座，初次上手不必一口气全背完：
+1. **第一遍快速起跑**：先读完 **0.1–0.4 节**（环境、8 项 Python 惯用法、API 与 JSON Schema），然后直接进入**第 01 章**跑通第一个最小闭环 `stage-01`；
+2. **第二遍补齐并发与流式**：学完第 02–03 章准备进入工具与协议实战前，再回来细读 **0.5–0.8 节**（限流抖动重试、UTF-8 增量 SSE、`asyncio` 与 `stage-02`）。
+:::
 
 ---
 
@@ -25,6 +31,10 @@ workbench: true
 在 2026 年的 AI Python 工程界，Rust 编写的超高速包管理器 **`uv`** 已基本取代传统缓慢的 `pip + venv` 组合，一行命令即可自动安装 Python 3.11+ 并锁定全部依赖：
 
 ```bash
+# 0. 先打开终端（Windows 可用 PowerShell，macOS/Linux 用 Terminal）确认基础工具就绪
+python --version   # 期望 Python 3.8+（跑轨道 B 主流生态建议 3.11+）
+git --version      # 期望输出 git 版本号
+
 # 1. 安装 uv（仅首次需要；Windows PowerShell 与 macOS/Linux 二选一）
 # Windows PowerShell:
 #   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"

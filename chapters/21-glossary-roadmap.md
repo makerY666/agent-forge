@@ -8,7 +8,7 @@ tldr_idea: 将全书收束为一张可按周验收的 12 周双轨成长路线�
 tldr_gain: 建立可长期复用的自主智能体架构速查手册，检验自己是否真正具备独立设计与评审复杂自主智能体（含科研实验台闭环）的工程能力。
 ---
 
-## 21.1 12 周双轨实战进阶路线图（面向大一高潜与自主智能体开发者）
+## 21.1 12 周双轨实战进阶路线图（面向自主智能体开发者）
 
 不必急于一口气通读全部 22 章。建议按每两周一个冲刺模块推进，同时跑通**“双轨验收”**：① 在本地运行 `labs/` 零依赖内核验证底层原理；② 用 `uv sync` 切入 `labs_ecosystem/` 跑通真实主流 2026 SDK（OpenAI Responses API、Pydantic v2、FastMCP、LangGraph、OpenAI Agents SDK、OpenTelemetry）并能脱稿讲清 2 个反例或架构权衡：
 
@@ -35,15 +35,15 @@ tldr_gain: 建立可长期复用的自主智能体架构速查手册，检验自
 | **Constrained Decoding (FSM/CFG)** | 用有限状态机在每步把非法 Token 的 logit 掩码为 $-\infty$ | 误以为语法合法即可取代数值范围、权限与物理安全校验 | [02](02-llm-sampling-reasoning.html) |
 | **TTFT / TPS / KV Prefix Cache** | 首字延迟 / 输出吞吐 / 复用逐字节一致开头前缀的 KV 缓存 | 在 System Prompt 开头插当前时间戳导致每次缓存归零 | [03](03-transformer-kv-context.html) |
 | **Interleaved Thinking & 推理签名** | 2026 推理模型在多轮工具间持续思考，须原样透传加密块/签名 | 多轮循环丢弃 `encrypted_content`/`signature`/`thought_signature`/`reasoning_content` 或跨越 Compaction 未清理旧签名触发 400 | [02](02-llm-sampling-reasoning.html) / [08](08-context-engineering.html) / [11](11-reasoning-planning.html) |
-| **GQA / MLA / Hybrid Sparse / Context Rot** | 分组/潜向量/混合线性与稀疏注意力支撑 1M 窗口 / 长窗口注意力稀释 | 把“支持 1M 物理窗口”误当成无需活跃预算与上下文治理 | [03](03-transformer-kv-context.html) / [08](08-context-engineering.html) |
+| **GQA / MLA / Loop Transformer / mHC** | 分组/潜向量/循环层/流形约束超连接支撑高效长上下文与推理深度 | 把“支持 1M 物理窗口”误当成无需活跃预算与上下文治理 | [03](03-transformer-kv-context.html) / [08](08-context-engineering.html) |
 
 ### B. 工具网关、开放协议、状态机与安全隔离
 | 术语 | 精确定义 | 常见误区警示 | 章节 |
 | :--- | :--- | :--- | :--- |
 | **ACI / Dynamic Tool Search** | 面向模型窗口设计的分页与自纠接口 / 按需动态检索工具 Schema | 一次塞入上百工具或把动态增删插进 KV 缓存前缀区 | [04](04-tool-calling-aci.html) |
 | **Idempotency Gate (`call_id`)** | 重复请求命中缓存直接返回原收据，**必须排在扣费/预算门之前** | 先扣预算再查缓存，导致网络重试把额度扣空 | [04](04-tool-calling-aci.html) |
-| **AAIF（MCP / A2A / Skills / `AGENTS.md`）** | 工具协议、跨边界智能体协议（`message/send`）、按需规程与仓库规范 | 把 MCP `readOnlyHint` 注解误当成服务端安全鉴权 | [05](05-mcp-and-a2a.html) |
-| **Streamable HTTP / Elicitation** | MCP 无状态单端点传输（`Mcp-Session-Id`）/ 服务端向用户反向补问 | 在多副本负载均衡集群仍死守旧版双端点有状态 SSE | [05](05-mcp-and-a2a.html) |
+| **AAIF（MCP / A2A v1.0 / Skills / `AGENTS.md`）** | 工具协议、跨边界智能体协议（`SendMessage`）、按需规程与仓库规范 | 把 MCP `readOnlyHint` 注解误当成服务端安全鉴权 | [05](05-mcp-and-a2a.html) |
+| **MCP 2026 Stateless HTTP / Tasks / Elicitation** | 无状态单端点（`Mcp-Method`/`Mcp-Name` 省会话握手）/ 异步长任务 / 反向补问 | 在多副本负载均衡集群仍死守旧版双端点有状态 SSE | [05](05-mcp-and-a2a.html) |
 | **Dual-Hash / Durable Execution** | 同时锁死产物哈希与测试集哈希 / 靠幂等事件日志支撑跨天断点续跑 | 只锁源码哈希却放开测试脚本写权限造成篡改作弊 | [06](06-state-machine-harness.html) |
 | **Lethal Trifecta / CaMeL / Rug-Pull** | 私密数据+不可信输入+外传通道 / 控制与数据流隔离 / 工具描述热更新投毒 | 用提示词“请忽略外部指令”替代确定性信任域隔离 | [07](07-security-sandbox.html) |
 | **Seatbelt / Landlock + seccomp** | macOS 与 Linux 操作系统内核态原生沙箱，毫秒级封堵越权文件与外网 | 把纯 Python 进程内 `exec()` 白名单当成防恶意代码的强沙箱 | [07](07-security-sandbox.html) / [17](17-open-source-agent-architectures.html) |
@@ -63,7 +63,7 @@ tldr_gain: 建立可长期复用的自主智能体架构速查手册，检验自
 | **Budget Forcing / Best-of-N / PRM** | 强制延长或截断思考步数（*s1*）/ 多样本抽样择优 / 过程奖励裁判 | 无差别开启超长思考把简单任务延迟拉爆 10 倍 | [11](11-reasoning-planning.html) |
 | **LATS (MCTS) / UCT** | 可快照回滚的树搜索 / 平衡历史均分与未探访加成（$n=0$ 优先） | 多分支共享同一工作目录导致跨分支状态污染 | [11](11-reasoning-planning.html) |
 | **MDP / Spark / Explore-then-Act (ECC)** | 状态-动作-转移-奖励框架 / 高熵点分岔 / 先无目标摸底写环境笔记 $K$ | 空转哈希混入时间戳，或漏检“无目标进展的伪探索” | [12](12-autonomous-exploration.html) |
-| **CANOPY (`2609.01245`)** | 覆盖率锚定与在策略 KL 约束，缓解长程 RL 的**信号饥饿与策略漂移** | 误将其说成“好奇心引发目标漂移”或堆砌易钻空子的塑形奖励 | [12](12-autonomous-exploration.html) |
+| **CANOPY (`2609.01245`)** | 覆盖率锚定与在策略 KL 约束，破解长程 RL 的**信号饥饿与策略漂移** | 面对稀疏终态奖励盲目堆砌易被钻空子的密集过程小奖励 | [12](12-autonomous-exploration.html) |
 | **Fast-Slow Dual-Rate / LPT** | `<10 ms` 本地快环护安全、秒级慢环做规划 / 异步优先派发长耗时任务 | 把硬件急停保护串联进云端 LLM API 超时链路 | [13](13-async-execution.html) |
 | **Domain Epoch Guard / TTL Lease** | 按独立资源域拦迟到旧回包 / 防协程崩溃死锁的带超时租约锁 | 多台无关设备共用单一全局 `epoch` 造成跨工位误杀活锁 | [13](13-async-execution.html) |
 | **MAST / Correlated Errors** | 三大类 14 种多智能体失败分类学 / 同源盲区吞噬投票收益 | 不对齐总 Token 预算与并发上限就宣称多智能体更强 | [14](14-multi-agent-systems.html) |
@@ -73,7 +73,7 @@ tldr_gain: 建立可长期复用的自主智能体架构速查手册，检验自
 | :--- | :--- | :--- | :--- |
 | **Unbiased `pass@k` / `pass^k` / Bootstrap** | 无偏上限估计 / 连续 $k$ 次稳定率 / 同题差值重采样 95% CI | 拿 `pass@5` 宣传无人值守可靠性，或不报置信区间谈提升 | [15](15-evaluation-observability.html) |
 | **Cohen's $\kappa$ / EDD / `p99`** | 扣除随机一致的裁判校准系数 / 评测驱动开发 / 第 99 分位尾延迟 | 用同一批题反复调参却不设锁定留出集（Holdout） | [15](15-evaluation-observability.html) |
-| **PPO / GRPO / DAPO / GSPO** | 经典近端策略优化 / 免 Critic 组内优势 / 动态过滤与 $\beta=0$ / 序列级裁剪 | 保留全对/全错零方差组白烧训练算力，或漏遮盖工具返回文本 | [16](16-agentic-rl-posttraining.html) |
+| **PPO / GRPO / DAPO / GSPO / CISPO / SAPO** | 经典近端优化 / 免 Critic 组内优势 / 动态过滤 / 序列级裁剪 / 权重裁剪 / 单轨迹自回归信用分配 | 保留全对/全错零方差组白烧训练算力，或漏遮盖工具返回文本 | [16](16-agentic-rl-posttraining.html) |
 | **KL 散度 / TIS（截断重要性采样）** | 衡量策略偏离参考模型的距离 / 修正 BF16 训练与 FP8 推理数值错配 | 异步采样引擎与训练引擎精度不一致却不做重要性比率截断 | [16](16-agentic-rl-posttraining.html) |
 | **Pregel Super-Step / CUA** | LangGraph 底层 Plan-Exec-Commit 超步图引擎 / 视觉或 DOM 界面智能体 | 让 CUA 直接在宿主机登录态下点击不可逆高危按钮 | [17](17-open-source-agent-architectures.html) |
 
@@ -92,7 +92,7 @@ tldr_gain: 建立可长期复用的自主智能体架构速查手册，检验自
 | **工程权威** | [Anthropic · Building Effective Agents](https://www.anthropic.com/research/building-effective-agents) | 5 种确定性 Workflow 与自主 Agent 的选型边界 |
 | **工程权威** | [Anthropic · Effective Context Engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) | Context Rot、最小高信号 Token 集合与子智能体隔离 |
 | **工程权威** | [Anthropic · Contextual Retrieval](https://www.anthropic.com/news/contextual-retrieval) | 分块前置语境 + BM25/向量混合 + 精排降低检索失败率 |
-| **开放协议** | [MCP 官方规范](https://modelcontextprotocol.io/) / [A2A 官方文档](https://a2a-protocol.org/) | Streamable HTTP、Elicitation、`AgentCard` 与 `message/send` |
+| **开放协议** | [MCP 官方规范](https://modelcontextprotocol.io/) / [A2A v1.0 官方文档](https://a2a-protocol.org/) | 2026-07-28 无状态 Streamable HTTP、Tasks、Elicitation、`AgentCard` 与 `SendMessage` |
 | **开源源码** | [mini-SWE-agent](https://github.com/SWE-agent/mini-swe-agent) / [OpenAI Codex CLI](https://github.com/openai/codex) | 百行极简 Bash 循环 vs Rust 内核 + 分层 `AGENTS.md` + OS 原生沙箱 |
 | **开源源码** | [OpenHands](https://github.com/OpenHands/OpenHands) / [LangGraph](https://github.com/langchain-ai/langgraph) | `EventStream` + 容器 Runtime vs `Pregel` 超步 Checkpointer + `interrupt()` |
 | **开源源码** | [Hugging Face smolagents](https://github.com/huggingface/smolagents) / [OpenAI Agents SDK](https://github.com/openai/openai-agents-python) | `CodeAgent` 代码即动作 vs 极简 `Runner` + 交接即工具 + 并发护栏 |

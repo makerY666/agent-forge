@@ -14,6 +14,10 @@ from __future__ import annotations
 
 import hashlib
 import operator
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
 from langgraph.checkpoint.memory import MemorySaver
@@ -53,14 +57,14 @@ def commit_patch_node(state: HarnessGraphState) -> dict:
 
 
 def verify_node(state: HarnessGraphState) -> dict:
-    """确定性验收节点：双哈希绑定校验（仅执行器有权写入 passed）。"""
-    ns: dict = {}
-    safe_builtins = {"float": float, "int": int, "ZeroDivisionError": ZeroDivisionError}
+    """确定性验收节点：在独立子进程中执行双哈希绑定校验（仅执行器有权写入 passed；生产可套容器/OS 沙箱）。"""
     ok = False
     try:
-        exec(compile(state["source_code"], "<patch>", "exec"), {"__builtins__": safe_builtins}, ns)
-        fn = ns["safe_div"]
-        ok = fn(6.0, 2.0) == 3.0 and fn(5.0, 0.0) == 0.0
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "verify_patch.py"
+            script.write_text(f"{state['source_code']}\n\n{TEST_SUITE_SPEC}\n", encoding="utf-8")
+            proc = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=5)
+            ok = proc.returncode == 0
     except Exception:
         ok = False
     verdict: Literal["passed", "failed"] = "passed" if ok else "failed"

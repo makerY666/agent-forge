@@ -210,7 +210,7 @@
 <li><strong>SCPI（Standard Commands for Programmable Instruments）</strong> 是绝大多数商用激光器、功率计、示波器听得懂的纯文本问答指令（类似极简 CLI）：例如发送 <code>&quot;*IDN?&quot;</code> 查询设备型号，发送 <code>&quot;:MEAS:POW?&quot;</code> 读取当前光功率，发送 <code>&quot;:MOT:POS 12.50&quot;</code> 移动电机。</li>
 <li>面向中小型桌面实验室，常配合 <strong><code>QCoDeS</code></strong>（微软与多所高校维护的 Python 仪器测量框架）把各家厂商的 SCPI 指令封装成带单位与范围校验的 Python <code>Parameter</code> 对象。</li>
 </ul>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 零基础速览：用“安全包装函数”隔离底层 SCPI 文本指令（不让 LLM 直接拼原始串口字符串）</span>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 接口封装速览：用“安全包装函数”隔离底层 SCPI 文本指令（不让 LLM 直接拼原始串口字符串）</span>
 <span class="tok-kw">def</span> read_power_meter(visa_resource) -&gt; dict:
     raw = visa_resource.query(<span class="tok-str">&quot;:MEAS:POW?&quot;</span>).strip()   <span class="tok-com"># 典型返回 &quot;+1.425E-03&quot; (单位 W)</span>
     watts = float(raw)

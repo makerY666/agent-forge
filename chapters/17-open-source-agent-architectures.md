@@ -62,7 +62,7 @@ class DefaultAgent:
         return response
 ```
 
-### 大一读者必须看懂的 3 个工程亮点
+### 必须看懂的 3 个工程亮点
 1. **反直觉的“单工具”威力**：它不定义 30 个零碎工具，而是只给模型一个无状态 `bash` 执行环境（每次调用运行一条独立命令并返回 `stdout`/`stderr`/`returncode`）。只要底层模型足够强，Unix 管道（`rg`、`sed`、`pytest`、`git diff`）本身就是表达力最强的 ACI。
 2. **用异常控制流替代深层 `if/else`**：正常提交抛出 `Submitted`，超预算抛出 `LimitsExceeded`，环境故障抛出 `FormatError` 并作为观察写回历史让模型自纠——主循环干净得像教材伪代码。
 3. **天然契合 KV Cache 与 Agentic RL**：因为消息历史严格按“线性追加（Append-Only）”演化、不在中途篡改早期 System Prompt，既省 API 费用，又能直接拿整条轨迹去做第 16 章的 GRPO/DAPO 强化学习训练。
@@ -82,6 +82,18 @@ class DefaultAgent:
   - **macOS**：动态生成 Apple **Seatbelt（`sandbox-exec`）** 策略文件，白名单开放当前工作区写权限、屏蔽外网与 `~/.ssh` 等敏感路径；
   - **Linux**：组合 **`Landlock` LSM + `seccomp` 系统调用过滤 + `bubblewrap` 命名空间**，在内核态封死越权文件写入与网络外连；
   - **Windows**：使用受限令牌（Restricted Token）与工作区访问控制隔离。
+
+```rust
+// 提炼自 openai/codex (codex-rs/core & execpolicy) 的关键解耦思路：
+// 1. sandbox_mode（内核强制边界）与 approval_policy（何时弹窗问人）严格正交解耦
+match execpolicy::evaluate(&cmd, &policy) {
+    Decision::Forbidden(reason) => return ToolOutput::rejected(reason),
+    Decision::NeedsApproval     => if !wait_human_approval(&cmd).await { return ToolOutput::denied(); },
+    Decision::Allow             => {}
+}
+// 2. 放行后依然包裹在 OS 原生内核沙箱（Seatbelt / Landlock+seccomp+bwrap）内执行
+let out = sandboxing::run_in_os_sandbox(&cmd, &workspace_root, SandboxMode::WorkspaceWrite).await?;
+```
 
 :::intuition 为什么 `Codex CLI` 与 `Claude Code` 不约而同选择“分层 `AGENTS.md` + 原生沙箱”？
 把所有项目约定写死在代码里会失去通用性；每次跑一句 `pytest` 就拉起一个新 Docker 容器又太慢太重。分层 `AGENTS.md` 让项目规范随代码库一起做 Git 版本管理（第 05 章的 AAIF 开放约定），而 OS 原生沙箱以**毫秒级开销**拦住了第 07 章提到的“致命三要素”外泄通道。
@@ -122,6 +134,16 @@ class DefaultAgent:
    - 每个 Super-Step 落盘一份 `Checkpoint`（Postgres/SQLite/内存），并记录同一步内已成功子任务的 **`pending_writes`**——哪怕 3 个并发节点里第 2 个崩溃了，恢复重跑时已成功的节点不会重复触发副作用；
    - 节点内部只需调用 `approved = interrupt({"action": ...})`，引擎便保存当前 `thread_id` 快照并彻底退出进程（不占内存）；几小时后操作员审批通过，外部调用 `graph.invoke(Command(resume=True), config)`，LangGraph 便从检查点恢复并将 `True` 精确注入当初挂起的位置（配套可运行示例见 `labs_ecosystem/05_langgraph_state_machine.py`）。
 
+```python
+# 提炼自 langchain-ai/langgraph (pregel/main.py) 超步引擎与 interrupt 恢复语义
+# 每一轮 Super-Step：Plan(找本拍就绪节点) -> Exec(隔离并发运行) -> Commit(Reducer 归并并落盘 Checkpoint)
+def approval_node(state: WorkflowState) -> dict:
+    # 首次执行到这里会抛出 GraphInterrupt 冻结当前 thread_id 快照；
+    # 数小时后调用 graph.invoke(Command(resume=True), config) 时，interrupt() 直接返回 True 并继续往下走
+    approved = interrupt({"artifact_hash": state["artifact_hash"], "action": "deploy_patch"})
+    return {"status": "DELIVERED" if approved else "REJECTED"}
+```
+
 ## 17.6 代码即动作的轻量引擎：`Hugging Face smolagents`
 
 传统 Tool Calling 每做一次小计算或循环都要往返一次 LLM API；Hugging Face 的 **`smolagents`**（仓库 `huggingface/smolagents`）则系统化落地了 **Code-as-Action（代码即动作）** 思想（参见 Wang et al., *CodeAct*, ICML 2024）。
@@ -129,6 +151,16 @@ class DefaultAgent:
 ### 真实源码要点（对照 `src/smolagents/`）
 - **`agents.py`（`MultiStepAgent` / `CodeAgent`）**：与普通 `ToolCallingAgent` 吐 JSON 不同，`CodeAgent` 要求模型直接输出一段可执行的 Python 代码片段，在一个思考回合里用 `for` 循环、`if` 分支和变量组合调用多个工具，大幅压缩多步推理的 API 往返次数与上下文 Token 消耗。
 - **`local_python_executor.py`（`LocalPythonExecutor`）**：使用 Python 标准库 `ast.parse()` 将模型代码解析成抽象语法树，**逐节点白名单解释执行**（禁止任意 `import`、禁止访问双下划线魔术属性如 `__subclasses__`、限制循环最大迭代次数与总操作步数），并把变量持久保存在 `state` 字典中供下一轮直接引用。
+
+```python
+# 提炼自 huggingface/smolagents (src/smolagents/agents.py -> CodeAgent.step) 核心闭环
+code_blob = parse_code_blobs(self.model(self.memory.to_messages()).content)
+# 单回合执行整段 Python（可含 for 循环与多个工具调用），变量跨轮持久化保存在 python_executor.state
+output, logs, is_final = self.python_executor(code_blob)
+if is_final:
+    return output
+self.memory.append_observation(logs)  # 若抛 SyntaxError/安全拦截，直接把报错写回观测让下轮自纠
+```
 
 :::warning 关键安全红线：AST 解释器 ≠ 强安全沙箱
 `smolagents` 官方文档自己也明确警告：Python 动态语言特性极其复杂，纯进程内 AST 白名单（`LocalPythonExecutor`）适合**受信任研究环境下的防呆与计算卸载**，但绝不能替代内核/容器隔离去跑高危不可信代码。面向生产或多租户场景时，务必切换其内置的 `executor_type="docker"`、`e2b` 或 `modal` 远程沙箱后端。
@@ -143,6 +175,33 @@ class DefaultAgent:
 2. **`handoffs.py`（交接即工具）**：非常优雅的设计——它没有为多智能体发明新协议，而是把每个下游专家包装成一条名为 `transfer_to_<agent_name>` 的标准工具！模型调用该工具，运行时就把控制权无缝移交给对应专家，并可选附带 `input_filter` 裁剪跨角色上下文。
 3. **`guardrail.py`（并发输入/输出/工具护栏）**：`InputGuardrail` 可以与主模型**并发运行**（例如用廉价小模型实时拦截提示词注入或越权硬件指令），一旦 `tripwire_triggered=True` 立刻熔断主链路抛出异常，避免等待主模型输出完毕才事后报警（可运行示例见 `labs_ecosystem/06_openai_agents_sdk_handoff.py`）。
 4. **`mcp/`（原生 MCP 客户端）**：内置 `MCPServerStdio` 与 `MCPServerStreamableHttp`，把外部 MCP 工具直接挂载到 `Agent(mcp_servers=[...])`，零胶水代码接入第 05 章的开放工具生态。
+
+```python
+# 提炼自 openai/openai-agents-python (src/agents/_run_impl.py & run.py) 核心调度循环
+guard_task = asyncio.create_task(run_input_guardrails(active_agent, user_input))  # 首轮并发跑输入护栏
+for turn in range(max_turns):
+    resp = await model.get_response(active_agent.instructions, items, tools=all_tools_and_handoffs)
+    if turn == 0 and (await guard_task).tripwire_triggered:
+        raise InputGuardrailTripwireTriggered("输入护栏触发，即刻熔断主链路")
+    if resp.handoff_target is not None:
+        active_agent = resp.handoff_target   # 交接即工具：平滑切换当前活跃专家指针
+        continue
+    if not resp.tool_calls:
+        return RunResult(final_output=resp.output_text, last_agent=active_agent)
+    items.extend(await asyncio.gather(*(execute_tool(tc) for tc in resp.tool_calls)))
+```
+
+### 2026 生态全景延伸：厂商官方 SDK 与本地常驻 Agent 浪潮
+
+除上述六大代表仓库外，2026 年底的工业与开源生态还汇聚了五个极具影响力的技术支柱，了解它们的定位即可看清全貌：
+
+| 框架 / 平台（2026 主流） | 主导方与定位 | 核心架构特点 | 最适用场景 |
+| :--- | :--- | :--- | :--- |
+| **`Claude Agent SDK`** | Anthropic 官方（Python / TS） | 直接开放 **Claude Code** 底层引擎：`query()` 主循环、原生 MCP、文件系统上下文、Subagents 与 `PreToolUse/PostToolUse` 生命周期 Hooks | 深度代码工程、长程自主文档与知识自动化 |
+| **`Google ADK`**（Agent Development Kit） | Google 开源（多语言） | “Agent-First”企业编排栈：内置上下文压缩、多智能体图路由、OpenTelemetry 追踪、结构化评测与 Vertex AI / Gemini 深度集成 | Google Cloud / 多云企业级高并发与强合规管线 |
+| **`Microsoft Agent Framework`** | 微软官方（Python / .NET / Go） | **正式统一 AutoGen 与 Semantic Kernel**：原生融合多智能体对话编排、持久化 Checkpointing、人工审批与企业级 MCP/Azure 集成 | 跨语言企业级多智能体协作系统 |
+| **`PydanticAI`** | Pydantic 团队开源（Python） | 极致轻量的 Python 类型安全 Agent 框架：基于泛型依赖注入（`RunContext[Deps]`）与 Pydantic v2 强校验结构化输出，零重型黑盒 | 追求代码清爽可控、模型无关的 Python 后端工程 |
+| **`OpenClaw`** | 开源社区（TS / Swift） | 2026 现象级**本地优先、聊天原生自托管个人 Agent**，直接驻留 WhatsApp / Telegram / Slack / Discord 等即时通讯软件，桥接本机工作区与日常多应用自动化 | 个人或小团队常驻桌面/聊天入口的日常自主助手 |
 
 ## 17.8 前沿延伸：Computer Use / GUI 与浏览器智能体（CUA）
 
@@ -166,9 +225,9 @@ class DefaultAgent:
 | 你的真实需求场景 | 推荐首选架构 | 核心理由 |
 | :--- | :--- | :--- |
 | **学习原理 / 算法评测 / RL 轨迹采集** | **自研百行循环**（参考 `mini-SWE-agent` + 本书 `labs/`） | 零黑盒封装、完全掌控每条消息与随机种子，调试成本最低 |
-| **个人或团队本地写代码与终端运维** | **`Codex CLI`** / Claude Code 范式（`AGENTS.md` + OS 沙箱） | 毫秒级本地隔离 + Git 原生协同，无需维护重型集群 |
-| **长周期多分支流程 + 人工审批 + 宕机续跑** | **`LangGraph`**（`StateGraph` + Postgres Checkpointer + `interrupt()`） | 生产级状态持久化和人工挂起恢复目前最成熟 |
-| **多专家轻量分工 + 并发护栏 + 快速接 MCP** | **`OpenAI Agents SDK`**（`Agent` + `Handoff` + `InputGuardrail`） | 心智负担极低，几十行代码即可跑通企业级可观测多智能体 |
+| **个人或团队本地写代码与终端运维** | **`Codex CLI` / `Claude Agent SDK`** 范式（`AGENTS.md` + OS 沙箱 + Hooks） | 毫秒级本地隔离 + Git 原生协同，无需维护重型集群 |
+| **长周期多分支流程 + 人工审批 + 宕机续跑** | **`LangGraph v1`**（`StateGraph` + Postgres Checkpointer + `interrupt()`） | 生产级状态持久化和人工挂起恢复目前最成熟 |
+| **多专家轻量分工 + 并发护栏 + 快速接 MCP** | **`OpenAI Agents SDK` / `PydanticAI` / `Google ADK`** | 心智负担低、强类型可控，几十行代码即可跑通企业级可观测多智能体 |
 | **数据分析 / 科学计算密集型任务** | **`smolagents` (`CodeAgent` + Docker/E2B 沙箱)** | 单回合用 Python 串联循环与数学库，避免上下文塞原始数组 |
 | **量子光学实验室自主智能体（本书第六篇场景）** | **混合分层架构**：**LangGraph（审批与状态机）+ FastMCP（统一仪器与求解器接口）+ 计算卸载沙箱（NumPy/SciPy 拟合）+ 本地硬实时 PLC/光闸互锁** | 把确定性流程、标准工具协议、数值计算与硬件安全彻底解耦，下一章我们将从零搭建这套完整实战栈 |
 

@@ -1,8 +1,8 @@
 ---
 title: 智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO
 part: 第五篇 · 科学评测、强化学习与开源架构精读
-subtitle: RLVR, PPO, GRPO, Dr.GRPO, DAPO, GSPO, ARPO, and Asynchronous Multi-Turn RL
-intro: 沿着从“调优 Harness”到“训练模型权重”的理性阶梯，通透推导 MDP → REINFORCE → PPO → GRPO，并系统覆盖 2025–2026 年四大核心改进算法（Dr.GRPO、DAPO、GSPO、ARPO）、多轮观测遮盖（Loss Masking）、异步训练版本滞后防护与开源生态。
+subtitle: RLVR, PPO, GRPO, Dr.GRPO, DAPO, GSPO, ARPO, SAPO, CISPO, and Async Multi-Turn RL
+intro: 沿着从“调优 Harness”到“训练模型权重”的理性阶梯，通透推导 MDP → REINFORCE → PPO → GRPO，并系统覆盖 2025–2026 年核心改进算法（Dr.GRPO、DAPO、GSPO、ARPO 及 2026 前沿 SAPO / CISPO）、多轮观测遮盖（Loss Masking）、异步训练版本滞后与 TIS 防护及主流开源生态（verl / SkyRL）。
 tldr_pain: 当提示词、ACI 工具与 RAG 均优化到位后，开源小模型在复杂多步纠错上仍可能触及天花板；而直接上传统 PPO 显存开销巨大，朴素 GRPO 在多轮长任务与 MoE 模型上也容易出现长度偏置或策略坍塌。
 tldr_idea: 遵循“SFT/LoRA 学基础规范 → 可验证奖励强化学习（RLVR）在交互沙箱试错进化”路线；通过组内相对优势免去 Critic 网络，再借 Dr.GRPO/DAPO/GSPO/ARPO 稳定多轮训练并严格遮盖环境观测 Token。
 tldr_gain: 能逐符号读懂 GRPO 目标函数与 2025–2026 四项核心改进各自修补了哪个漏洞，掌握 Observation Loss Masking、温度对齐与只读验证隔离三大红线。
@@ -19,17 +19,19 @@ lab: true
 
 ![多轮 Agentic RL 与 GRPO 组内相对优势闭环训练图](../assets/diagrams/16-grpo-agentic-rl.svg)
 
-## 16.2 零基础数学热身 + 推导链条：MDP → REINFORCE → PPO → GRPO
+## 16.2 前置数学直觉 + 推导链条：MDP → REINFORCE → PPO → GRPO
 
-在直接面对强化学习公式里的 $\mathbb{E}[\cdot]$、$\sigma_R$、$D_{\text{KL}}$ 之前，先花两分钟用最通俗的例子把四个高频数学符号彻底拆开：
+在直接面对强化学习公式里的 $\mathbb{E}[\cdot]$、$\sigma_R$、$\log \pi$、$D_{\text{KL}}$ 之前，先花两分钟用通俗算例把五个高频数学工具拆开：
 
-:::intuition 零概率论基础补习站：读懂 GRPO 公式只需认识这四个符号
+:::intuition 核心符号直觉：读懂 GRPO 公式与代码只需认识这五点
 1. **均值 $\bar{R}$ 与标准差 $\sigma_R$（衡量“平均分”与“成绩拉开了多大差距”）**：
    假设同一道题让智能体独立试跑了 4 遍，分别得分 `[0.0, 0.2, 0.6, 1.0]`。平均分 $\bar{R} = (0+0.2+0.6+1.0)/4 = 0.45$。每条成绩离平均分的平均偏离程度就是**标准差 $\sigma_R = \sqrt{\frac{1}{G}\sum (R_i - \bar{R})^2} \approx 0.384$**。于是第 4 条满分的标准化优势 $A_4 = (1.0 - 0.45)/0.384 \approx +1.43$（明显高于平均，大力表扬），第 1 条零分的优势 $A_1 = (0.0 - 0.45)/0.384 \approx -1.17$（明显拖后腿，大力抑制）。
    - **顺便一眼看穿“零方差陷阱”**：如果 4 条全拿满分 `[1.0, 1.0, 1.0, 1.0]` 或全拿零分 `[0.0, 0.0, 0.0, 0.0]`，平均偏离度 $\sigma_R = 0$，分子 $R_i - \bar{R} = 0$，模型分不出哪条更好，梯度直接归零，整组 GPU 采样算力白白浪费。
-2. **数学期望 $\mathbb{E}[\cdot]$**：不要被花体字母吓到，它就是“按概率加权的长期平均值”。在工程代码里，就是把这一批次采样出来的所有题目和轨迹的得分加起来求算术平均。
-3. **策略梯度（Policy Gradient）的朴素直觉**：模型生成每一步词片都有一个概率 $\pi_\theta$。训练算法要做的事非常直白——**如果整条轨迹最终拿了正优势（$A_i > 0$，比同伴强），就把这条轨迹里模型走过的每一步概率旋钮往上拧一点；如果拿了负优势（$A_i < 0$，比同伴差），就把那几步的概率旋钮往下拧一点**。
-4. **KL 散度 $D_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}})$（防止练魔怔的“安全橡皮筋”）**：它用来衡量“正在训练的新模型 $\pi_\theta$ 的概率表”与“训练前正常的参考模型 $\pi_{\text{ref}}$ 的概率表”偏离了多远（完全一样时为 `0`，漂得越远数值越大）。把它作为惩罚项减去，就像拴在风筝上的绳子：允许模型学会更好的解题策略，但不许它为了钻空子而彻底忘掉正常说人话。
+2. **数学期望 $\mathbb{E}[\cdot]$**：即“按概率加权的长期平均值”。在工程代码里，就是把这一批次采样出来的所有题目和轨迹的得分加起来求算术平均。
+3. **对数概率 `logprob`（为什么代码里存 $\ln \pi$ 而非直接存 $\pi$？）**：整条轨迹包含数百上千个词片，把几百个小于 `1` 的小数直接相乘（如 $0.1^{500}$）会在电脑浮点精度里瞬间下溢变成 `0.0`；取自然对数后，**连乘变成连加**（$\ln(a\cdot b) = \ln a + \ln b$），而且两个策略的概率比值恰好等于指数差：
+   $$\frac{\pi_\theta}{\pi_{\text{old}}} = \exp\!\bigl(\ln \pi_\theta - \ln \pi_{\text{old}}\bigr) \quad \Longleftrightarrow \quad \text{代码中的 } \texttt{math.exp(new\_logp - old\_logp)}$$
+4. **策略梯度（Policy Gradient）的朴素直觉**：模型生成每一步词片都有一个概率 $\pi_\theta$。训练算法要做的事非常直白——**如果整条轨迹最终拿了正优势（$A_i > 0$，比同伴强），就把这条轨迹里模型走过的每一步概率旋钮往上拧一点；如果拿了负优势（$A_i < 0$，比同伴差），就把那几步的概率旋钮往下拧一点**。
+5. **KL 散度 $D_{\text{KL}}(\pi_\theta \parallel \pi_{\text{ref}})$（防止练魔怔的“安全橡皮筋”）**：它用来衡量“正在训练的新模型 $\pi_\theta$ 的概率表”与“训练前正常的参考模型 $\pi_{\text{ref}}$ 的概率表”偏离了多远（完全一样时为 `0`，漂得越远数值越大）。把它作为惩罚项减去，就像拴在风筝上的绳子：允许模型学会更好的解题策略，但不许它为了钻空子而彻底忘掉正常说人话。
 :::
 
 ### 1. 将多轮智能体建模为有限步 MDP（马尔可夫决策过程）
@@ -78,6 +80,8 @@ $$A_i = \frac{R_i - \bar{R}}{\sigma_R}, \qquad \mathcal{J}_{\text{GRPO}}(\theta)
 | **DAPO**（ByteDance Seed 等, 2025, `2503.14476`） | **裁剪压制探索与零方差浪费**：对称裁剪上界易压死低概率好词；全对/全错组浪费 GPU | **Clip-Higher**（解耦上下界，适当放宽上界）、**Dynamic Sampling**（动态过滤全对/全错零方差组）、Token 级损失平均与超长输出渐进惩罚 |
 | **GSPO**（Qwen 团队, 2025, `2507.18071`） | **Token 级重要性比在 MoE 与长序列上噪声爆炸**，引发周期性策略坍塌 | **Group Sequence Policy Optimization**：将重要性采样比值、裁剪与优化粒度从单 Token 级提升至**整条序列级**，显著提升 MoE 与长程训练稳定性 |
 | **ARPO**（RUC-NLPIR, 2025, `2507.19849`） | **多轮工具调用后不确定度骤增**：统一整条 rollout 难以把算力聚焦于工具反馈后的关键分叉 | 观察到工具返回后 Token 熵显著跃升，提出**基于熵的自适应分叉采样**与**步级优势归因**，提升多轮工具智能体训练效率 |
+| **CISPO**（MiniMax 等, 2025–2026） | **PPO/GRPO 硬截断丢失低概率反思词梯度**（如 `"Wait"`、`"However"`） | 改为**直接裁剪重要性采样权重本身**（`sg(clip(r)) * A * log π`）而非丢弃整项梯度，保留稀缺高价值反思 Token 的更新信号 |
+| **SAPO**（Single-rollout Autoregressive Policy Optimization, 2026） | **GRPO 在超长程多轮任务中组内优势坍塌且缺少步级信用分配** | 利用自回归因果边界，让**单一模型骨干同时表达 Policy、V 与 Q**，在无需独立 Critic 显存开销的前提下稳定长程时间信用分配 |
 
 ### 算法核心公式差异速览（读懂论文与训练配置）
 - **原生 GRPO**：优势用 $(R_i - \bar{R})/\sigma_R$，损失逐条除以 $|o_i|$，Token 级对称裁剪 $[1-\varepsilon, 1+\varepsilon]$；
@@ -159,9 +163,11 @@ def step0_rl_sanity_check(old_logprobs: list, new_logprobs: list, loss_mask: lis
 
 ## 16.5 主流开源训练生态与离线验证
 
-- **`verl`（Volcano Engine RL）**：目前最具影响力的开源分布式 RL 框架之一，原生支持 PPO、GRPO、DAPO、GSPO 以及与 vLLM/SGLang 推理后端的灵活桥接；
+- **`verl`（Volcano Engine RL）**：目前最具影响力的开源分布式 RL 框架之一，原生支持 PPO、GRPO、DAPO、GSPO、CISPO 以及与 vLLM/SGLang 推理后端的高吞吐桥接；
+- **`SkyRL`（UC Berkeley）**：2025–2026 年面向**多轮长程交互式智能体**设计的专用 RL 训练库，原生抽象异构沙箱环境与异步轨迹采样；
 - **`Search-R1`（`arXiv:2503.09516`）**：基于 GRPO 与观测 Token 掩码训练多轮搜索引擎调用的经典复现；
-- **`RAGEN`（`arXiv:2504.20073`）**：面向多轮智能体自演化的 RL 诊断平台，提出 StarPO 轨迹级优化并系统研究了多轮训练中的策略坍塌现象。
+- **`RAGEN`（`arXiv:2504.20073`）**：面向多轮智能体自演化的 RL 诊断平台，提出 StarPO 轨迹级优化并系统研究了多轮训练中的策略坍塌现象；
+- **`OpenClaw-RL`（2026）**：代表 2026 年新兴的**在线对话/次态反馈异步强化学习**方向，探索将真实工具与用户交互反馈持续转化为策略改进信号。
 
 此外，在 [labs/12_eval_and_mzi_agent.py](../labs/12_eval_and_mzi_agent.py) 中，你可以直接运行 `grpo_advantages()` 函数验证混合奖励组与全对零方差组的精确数值行为。
 
