@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="复盘仅靠 messages[] 聊天记录必然引发的三类长程事故；深入掌握双哈希收据绑定、崩溃安全原子写入与单写者并发模型，并横向对比 LangGraph、OpenHands、官方轻量 Loop SDK 与 Durable Execution 架构。">
+<title>06 显式状态机与 Harness：让智能体跑 50 轮也不糊涂 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
+      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html" aria-current="page"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议与确定性执行层</a><span class="chapter-num-tag">CHAPTER 06 / 20</span></div><h1>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</h1><p class="chapter-subtitle">Dual-Hash Receipts, Atomic Checkpointing, Event Sourcing, and Durable Execution</p><p class="chapter-lead">复盘仅靠 <code>messages[]</code> 聊天记录必然引发的三类长程事故；深入掌握双哈希收据绑定、崩溃安全原子写入与单写者并发模型，并横向对比 LangGraph、OpenHands、官方轻量 Loop SDK 与 Durable Execution 架构。</p><div class="chapter-meta-row"><span>预计阅读约 28 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>任务拉长到数十轮后，聊天历史里新旧矛盾的日志混作一团；进程偶发崩溃会导致全部进度归零；模型甚至会把上一版代码通过的旧测试结果错误算到新版头上。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>将“任务唯一真相”从自然语言聊天记录抽离为紧凑、强类型、带版本号和双 SHA-256 哈希的显式状态机；产物只要改动一字节，即自动清零旧验证标志。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>掌握原子持久化（<code>fsync + os.replace</code>）与单写者原则，理解 LangGraph 与 OpenHands 两大开源架构精髓，并在 <code>stage-05</code> 实验台体验双哈希防篡改与崩溃快照恢复。</span></div></div></section><div class="prose"><h2 id="6-1-三起典型长程事故复盘-为什么-messages-不适合掌权">6.1 三起典型长程事故复盘：为什么 <code>messages = []</code> 不适合掌权？<a class="heading-anchor" href="#6-1-三起典型长程事故复盘-为什么-messages-不适合掌权" aria-label="本节链接">#</a></h2>
+<p>几乎所有开发者编写的第一个智能体原型，都会把用户需求、模型思考、工具输出和报错堆栈全部 <code>append</code> 进同一个 <code>messages</code> 列表。在 3–5 轮的短任务里，这种方式足够直观；但一旦任务拉长到 30–50 轮，以下三起事故几乎会反复出现：</p>
+<ol>
+<li><strong>幽灵通过（Phantom Pass）</strong>：第 4 轮测试通过了 <code>v1</code> 版本，对话记录里留下一行醒目的 <code>&quot;PASS 12/12&quot;</code>。第 12 轮模型为了“顺手优化结构”修改出 <code>v2</code> 并引入边界缺陷，却忘了重跑测试。回头查阅长历史时，模型只注意到了先前醒目的通过消息，便误以为任务已达标。</li>
+<li><strong>崩盘归零（Crash Data Loss）</strong>：一个耗时 40 分钟的批处理或自动化调试任务已经推进到 80%，突然遭遇网络断连或远端服务返回 <code>503</code> 退出。因为所有进度只存放在进程内存的 <code>messages</code> 列表中，重启后只能从头消耗时间与 Token 重跑。</li>
+<li><strong>回归盲区（Regression Blind Spot）</strong>：为了修复缺陷 B 改坏了原本通过的功能 A。在漫长对话记录里，“A 通过”与“B 报错”相隔十几屏，模型很难准确计算出当前时刻究竟有哪些检查项处于绿色、哪些必须重新执行。</li>
+</ol>
+<p>解决这三类事故的工程范式，是将自然语言对话历史降级为<strong>可压缩、可归档的辅助推理线索</strong>，而把决定任务能否推进或结束的<strong>唯一真相（Single Source of Truth）</strong>交给一份紧凑、强类型、可原子落盘的<strong>显式状态机（Explicit State Machine）</strong>。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零基础生活类比：300 条微信群聊 vs 结构化医院病历表</span></div><p>想象一个 5 人研发小组连续排查一个复杂故障 6 小时，产生了 300 条微信群聊记录（对应 <code>messages = []</code>）。中途有人发过“刚才测通了”，两小时后又有人改了一行配置，半小时前有人提议“要不要先回滚”，但没人明确表态。此时新来接班的工程师如果只靠从头翻这 300 条聊天记录，几乎不可能在 10 秒内准确答出：“现在线上到底跑的是哪个版本？有没有跑过回归测试？还剩多少时间预算？”</p>
+<p>而医院急诊科和正规研发团队绝不靠聊天记录管理关键状态，他们一定有一张<strong>实时覆写的病历单 / 工单状态卡片（显式状态机）</strong>：上面只有十来个强类型字段——当前版本号、最新代码指纹哈希、测试状态（<code>unknown / failed / passed</code>）、已消耗步数、最后一条客观收据编号。群聊可以折叠归档，但决定能不能“出院交付（<code>DELIVERED</code>）”的，永远是那张由检验科仪器直接盖章的客观状态卡片。</p>
+</aside>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">事故解剖：为什么“写得越礼貌的对话记录”反而越容易诱发幽灵通过？</span></div><p>观察下面这段真实感极强的 16 轮对话缩影：</p>
+<ul>
+<li>第 4 轮：<code>run_tests()</code> 返回 <code>PASS 12/12</code>（此时对应代码版本 <code>v1</code>）；</li>
+<li>第 5–13 轮：用户追加“顺手把变量名改清晰并加一条空值保护”，模型连续读取 6 个文档、输出了 8,000 字分析，最终在第 14 轮改出了 <code>v2</code>；</li>
+<li>第 15 轮：因为上下文太长（回顾第 02 章的 Context Rot 遗忘效应），模型扫过聊天记录里唯一一条测试日志 <code>PASS 12/12</code>，自信满满地汇报：“已完成变量重构并确认全部 12 项测试通过。”</li>
+</ul>
+<p>如果系统没有显式状态机，这段回答看起来天衣无缝，实则把未经测试、甚至存在语法错误的 <code>v2</code> 放进了主干分支。而有了显式状态机，第 14 轮调用 <code>commit(v2)</code> 的瞬间，确定性代码便把 <code>verify_status</code> 强行打回 <code>unknown</code>；第 15 轮模型试图交付时会被门卫当场挡回。</p>
+</aside>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：显式版本化状态机与哈希绑定验证清零流程图"><img src="../assets/diagrams/06-state-machine.svg" alt="显式版本化状态机与哈希绑定验证清零流程图"></div><figcaption><span>显式版本化状态机与哈希绑定验证清零流程图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<h2 id="6-2-核心不变量-双哈希绑定收据与-变更即清零">6.2 核心不变量：双哈希绑定收据与“变更即清零”<a class="heading-anchor" href="#6-2-核心不变量-双哈希绑定收据与-变更即清零" aria-label="本节链接">#</a></h2>
+<p>先操作下面的交互步进器，逐帧点击 <code>STEP 0</code> 到 <code>STEP 5</code>，重点观察在 <strong><code>STEP 3</code> 提交 <code>v2</code> 补丁</strong>的瞬间，<code>compile</code> 与 <code>tests</code> 标志如何被确定性代码强制重置为 <code>unknown</code>：</p>
+<div class="lab-card" data-widget="state-machine" data-reveal></div>
+<p>这一设计可以写成一条简洁而严格的形式化不变量：</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Receipt 可采信</mtext><mtext>  </mtext><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mtext>  </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>source</mtext><mo>=</mo><mtext>deterministic_tool</mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mtext>  </mtext><mo>∧</mo><mtext>  </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>artifact_hash</mtext><mo>=</mo><mtext>current.artifact_hash</mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mtext>  </mtext><mo>∧</mo><mtext>  </mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mtext>test_suite_hash</mtext><mo>=</mo><mtext>current.test_suite_hash</mtext><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo></mrow><annotation encoding="application/x-tex">\text{Receipt 可采信} \;\iff\; \bigl(\text{source} = \text{deterministic\_tool}\bigr) \;\land\; \bigl(\text{artifact\_hash} = \text{current.artifact\_hash}\bigr) \;\land\; \bigl(\text{test\_suite\_hash} = \text{current.test\_suite\_hash}\bigr)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">Receipt </span><span class="mord cjk_fallback">可采信</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟺</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mopen"><span class="delimsizing size1">(</span></span><span class="mord text"><span class="mord">source</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord">deterministic_tool</span></span><span class="mclose"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∧</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mopen"><span class="delimsizing size1">(</span></span><span class="mord text"><span class="mord">artifact_hash</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord">current.artifact_hash</span></span><span class="mclose"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∧</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mopen"><span class="delimsizing size1">(</span></span><span class="mord text"><span class="mord">test_suite_hash</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord text"><span class="mord">current.test_suite_hash</span></span><span class="mclose"><span class="delimsizing size1">)</span></span></span></span></span></span></div>
+<p>为什么必须同时锁定 <strong><code>artifact_hash</code></strong> 与 <strong><code>test_suite_hash</code></strong>？</p>
+<ul>
+<li><strong>锁定 <code>artifact_hash</code></strong>：杜绝“拿 <code>v1</code> 的旧好成绩冒充 <code>v2</code> 的当前结果”；</li>
+<li><strong>锁定 <code>test_suite_hash</code></strong>：杜绝“测试考卷被中途篡改”。如果智能体拥有整个工作区的写权限，且测试集未哈希锁定也未只读挂载，它可能删除最难通过的边界断言，再运行缩水后的考卷取得虚假 <code>passed</code>（这在强化学习文献中也称为 <strong>Reward Hacking</strong>，详见第 16 章）。</li>
+</ul>
+<h3 id="用-50-行纯-python-写透显式状态机与-4-类非法跃迁拦截">用 50 行纯 Python 写透显式状态机与 4 类非法跃迁拦截<a class="heading-anchor" href="#用-50-行纯-python-写透显式状态机与-4-类非法跃迁拦截" aria-label="本节链接">#</a></h3>
+<p>下面这段精简、零依赖的 <code>ExplicitTaskStateMachine</code> 把状态机核心规则全部摊开在阳光下。请特别留意每一个 <code>if</code> 拦截条件——它们共同构成了一个大模型绝对无法用花言巧语绕过的确定性护栏：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> hashlib
+<span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Dict, List, Optional
+
+<span class="tok-kw">def</span> short_sha256(text: str) -&gt; str:
+    <span class="tok-kw">return</span> hashlib.sha256(text.encode(<span class="tok-str">&quot;utf-8&quot;</span>)).hexdigest()[:<span class="tok-num">12</span>]
+
+<span class="tok-dec">@dataclass</span>
+<span class="tok-kw">class</span> ExplicitTaskStateMachine:
+    task_id: str
+    test_suite_hash: str            <span class="tok-com"># 开局即锁定只读考卷指纹，运行全程不可被模型改写</span>
+    version: int = <span class="tok-num">0</span>
+    artifact_hash: Optional[str] = <span class="tok-kw">None</span>
+    verify_status: str = <span class="tok-str">&quot;unknown&quot;</span>  <span class="tok-com"># 严格限定三态：unknown / failed / passed</span>
+    status: str = <span class="tok-str">&quot;RUNNING&quot;</span>         <span class="tok-com"># RUNNING / DELIVERED / ABORTED</span>
+    steps_used: int = <span class="tok-num">0</span>
+    max_steps: int = <span class="tok-num">8</span>
+    events: List[Dict[str, str]] = field(default_factory=list)
+
+    <span class="tok-kw">def</span> commit_artifact(self, code_text: str) -&gt; str:
+        self.version += <span class="tok-num">1</span>
+        self.artifact_hash = short_sha256(code_text)
+        self.verify_status = <span class="tok-str">&quot;unknown&quot;</span>  <span class="tok-com"># 核心铁律：代码只要改动一字节，旧验证结论立刻作废</span>
+        self.events.append({<span class="tok-str">&quot;ev&quot;</span>: <span class="tok-str">&quot;COMMIT&quot;</span>, <span class="tok-str">&quot;ver&quot;</span>: str(self.version), <span class="tok-str">&quot;hash&quot;</span>: self.artifact_hash})
+        <span class="tok-kw">return</span> self.artifact_hash
+
+    <span class="tok-kw">def</span> apply_receipt(self, source: str, art_hash: str, suite_hash: str, passed: bool) -&gt; str:
+        <span class="tok-kw">if</span> source != <span class="tok-str">&quot;deterministic_tool&quot;</span>:
+            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT: 拒绝模型口头声明通过，收据必须由确定性测试工具签发。&quot;</span>
+        <span class="tok-kw">if</span> suite_hash != self.test_suite_hash:
+            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT: 检测到测试集指纹发生变化，疑似篡改考卷，拒绝采信。&quot;</span>
+        <span class="tok-kw">if</span> art_hash != self.artifact_hash:
+            <span class="tok-kw">return</span> f<span class="tok-str">&quot;REJECT: 过期收据（对应 {art_hash}），与当前最新产物 {self.artifact_hash} 不匹配。&quot;</span>
+        self.verify_status = <span class="tok-str">&quot;passed&quot;</span> <span class="tok-kw">if</span> passed <span class="tok-kw">else</span> <span class="tok-str">&quot;failed&quot;</span>
+        self.events.append({<span class="tok-str">&quot;ev&quot;</span>: <span class="tok-str">&quot;VERIFY&quot;</span>, <span class="tok-str">&quot;hash&quot;</span>: art_hash, <span class="tok-str">&quot;res&quot;</span>: self.verify_status})
+        <span class="tok-kw">return</span> f<span class="tok-str">&quot;ACCEPTED: 当前产物 {art_hash} 验证状态已更新为 {self.verify_status}。&quot;</span>
+
+    <span class="tok-kw">def</span> try_deliver(self) -&gt; str:
+        <span class="tok-kw">if</span> self.verify_status != <span class="tok-str">&quot;passed&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.artifact_hash:
+            <span class="tok-kw">return</span> f<span class="tok-str">&quot;DENIED: 当前状态为 {self.verify_status}，禁止迁移至 DELIVERED。&quot;</span>
+        self.status = <span class="tok-str">&quot;DELIVERED&quot;</span>
+        self.events.append({<span class="tok-str">&quot;ev&quot;</span>: <span class="tok-str">&quot;DELIVERED&quot;</span>, <span class="tok-str">&quot;hash&quot;</span>: self.artifact_hash})
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;DELIVERED&quot;</span></code></pre></div>
+<p>把四类线上高频故障送进这套状态机，拦截行为一目了然：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">异常/对抗输入事件</th>
+<th style="text-align:left">触发的确定性拦截分支</th>
+<th style="text-align:left">状态机处置结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">模型改完 <code>v2</code> 后不测直接调 <code>try_deliver()</code></td>
+<td style="text-align:left"><code>verify_status == &quot;unknown&quot;</code></td>
+<td style="text-align:left">返回 <code>DENIED</code>，逼迫模型先跑测试</td>
+</tr>
+<tr>
+<td style="text-align:left">模型伪造文本自称 <code>&quot;tests passed&quot;</code></td>
+<td style="text-align:left"><code>source != &quot;deterministic_tool&quot;</code></td>
+<td style="text-align:left">返回 <code>REJECT</code>，状态纹丝不动</td>
+</tr>
+<tr>
+<td style="text-align:left">异步迟到的 <code>v1</code> 通过收据在 <code>v2</code> 提交后送达</td>
+<td style="text-align:left"><code>art_hash != self.artifact_hash</code></td>
+<td style="text-align:left">返回 <code>REJECT</code>，阻断过期收据污染 <code>v2</code></td>
+</tr>
+<tr>
+<td style="text-align:left">模型偷删了 <code>tests/</code> 里最难的一条断言</td>
+<td style="text-align:left"><code>suite_hash != self.test_suite_hash</code></td>
+<td style="text-align:left">返回 <code>REJECT</code>，直接触发安全告警</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="崩溃安全-原子写入-atomic-write-与单写者原则">崩溃安全：原子写入（Atomic Write）与单写者原则<a class="heading-anchor" href="#崩溃安全-原子写入-atomic-write-与单写者原则" aria-label="本节链接">#</a></h3>
+<p>很多刚学 Python 文件读写的同学会疑惑：“保存状态直接 <code>with open(&#39;state.json&#39;, &#39;w&#39;) as f: json.dump(state, f)</code> 不就行了吗，为什么要绕一圈先写 <code>.tmp</code> 再 <code>os.replace</code>？” 把硬盘想象成一块黑板就能瞬间看懂：</p>
+<ul>
+<li><strong>直接 <code>open(path, &quot;w&quot;)</code> 原地覆写</strong>：第一步就会先把黑板上原本完好的旧快照<strong>瞬间擦空</strong>，然后从第 1 个字符往后慢慢写新 JSON。如果刚好写到一半（<code>{&quot;version&quot;: 2, &quot;hash&quot;: &quot;9f</code>）时进程崩溃或突然断电，黑板上就只剩下半截无法解析的残骸，重启时 <code>json.load()</code> 直接报错瘫痪。</li>
+<li><strong>五步原子写入模式</strong>：先把完整新快照写到旁边的临时草稿纸 <code>state.json.tmp</code> 上，依次调用 <code>flush()</code>、<code>os.fsync()</code> 落盘，最后用操作系统提供的<strong>原子替换 <code>os.replace(tmp, path)</code></strong> 一步切换文件名。无论在哪一毫秒断电，磁盘上的 <code>state.json</code> 要么是完好的旧版本，要么是完好的新版本：</li>
+</ul>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
+<span class="tok-kw">import</span> os
+
+<span class="tok-kw">def</span> atomic_save_json(path: str, payload: dict) -&gt; <span class="tok-kw">None</span>:
+    tmp_path = path + <span class="tok-str">&quot;.tmp&quot;</span>
+    <span class="tok-kw">with</span> open(tmp_path, <span class="tok-str">&quot;w&quot;</span>, encoding=<span class="tok-str">&quot;utf-8&quot;</span>) <span class="tok-kw">as</span> f:
+        json.dump(payload, f, ensure_ascii=<span class="tok-kw">False</span>, indent=<span class="tok-num">2</span>)
+        f.flush()
+        os.fsync(f.fileno())      <span class="tok-com"># 要求操作系统将缓冲刷写至持久存储介质</span>
+    os.replace(tmp_path, path)    <span class="tok-com"># 同一文件系统内原子替换目标文件名</span></code></pre></div>
+<p>需要同时留意<strong>并发写入竞态（Lost Update，丢失更新）</strong>。假设当前预算计数 <code>steps_used = 3</code>，两个异步协程几乎同时完成工具调用并准备更新状态：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">时刻</th>
+<th style="text-align:left">协程 A 的操作</th>
+<th style="text-align:left">协程 B 的操作</th>
+<th style="text-align:left">磁盘上的 <code>steps_used</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>t = 1</code></td>
+<td style="text-align:left">读取快照，拿到 <code>steps_used = 3</code></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left"><code>3</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>t = 2</code></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">读取快照，也拿到 <code>steps_used = 3</code></td>
+<td style="text-align:left"><code>3</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>t = 3</code></td>
+<td style="text-align:left">本地算 <code>3 + 1 = 4</code>，原子写入 <code>4</code></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left"><code>4</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>t = 4</code></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left">本地算 <code>3 + 1 = 4</code>，原子写入 <code>4</code>（静默覆盖了 A）</td>
+<td style="text-align:left"><strong><code>4</code>（本应为 <code>5</code>）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>即便给临时文件加上独立 UUID 不互相踩踏，最终结果依然丢掉了一次记账，悄悄击穿了预算上限。工程解法是遵循<strong>单写者原则（Single-Writer Actor）</strong>：所有状态突变统一经由单一状态管理协程（或带 <code>asyncio.Lock</code> / 数据库事务乐观锁 <code>WHERE version = expected_version</code>）串行提交。</p>
+<h2 id="6-3-2026-主流智能体运行时架构全景对比">6.3 2026 主流智能体运行时架构全景对比<a class="heading-anchor" href="#6-3-2026-主流智能体运行时架构全景对比" aria-label="本节链接">#</a></h2>
+<p>市面上的智能体框架虽然繁多，但按底层运行时抽象大致可分为四条典型路线。理解它们各自的权衡，比死记某个框架的 API 更具长期价值：</p>
+<h3 id="1-图状态机与检查点范式-langgraph">1. 图状态机与检查点范式：LangGraph<a class="heading-anchor" href="#1-图状态机与检查点范式-langgraph" aria-label="本节链接">#</a></h3>
+<p><strong>LangGraph</strong> 将智能体工作流建模为有向状态图（<code>StateGraph</code>）：</p>
+<ul>
+<li><strong>节点（Nodes）</strong>接收当前状态并仅返回增量更新（经 <strong>Reducer 归约函数</strong>合并——例如字段 <code>steps_used</code> 覆盖更新，而 <code>events</code> 列表按追加方式合并，避免并行节点互相覆盖）；</li>
+<li><strong>条件边（Conditional Edges）</strong>由确定性代码依据状态字段（如 <code>verify_status</code> 与 <code>steps_used</code>）决定下一步跳转；</li>
+<li><strong>Super-step Checkpointing</strong>：每走完一个“超级步”自动将状态快照写入 SQLite / PostgreSQL，从而天然支持三项生产级能力：<strong>故障断点续跑</strong>（传入相同 <code>thread_id</code>）、<strong>人类审批挂起</strong>（<code>interrupt()</code> 冻结落盘，待数小时后人工确认再恢复）以及<strong>时间旅行调试</strong>（从历史某一步分叉重跑）。</li>
+</ul>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># LangGraph 核心概念示意（声明 Reducer 与确定性条件边）</span>
+<span class="tok-kw">import</span> operator
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Annotated, Literal, TypedDict
+
+<span class="tok-kw">class</span> WorkflowState(TypedDict):
+    candidate_hash: str
+    verify_status: Literal[<span class="tok-str">&quot;unknown&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;passed&quot;</span>]
+    steps_used: int
+    audit_events: Annotated[list, operator.add]  <span class="tok-com"># 追加型 Reducer，避免并行覆盖</span>
+
+<span class="tok-kw">def</span> route_after_verify(state: WorkflowState) -&gt; str:
+    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;verify_status&quot;</span>] == <span class="tok-str">&quot;passed&quot;</span>:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;deliver&quot;</span>
+    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;steps_used&quot;</span>] &gt;= <span class="tok-num">10</span>:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;abort_budget&quot;</span>
+    <span class="tok-kw">return</span> <span class="tok-str">&quot;plan_fix&quot;</span>  <span class="tok-com"># 路由逻辑由确定性代码掌控，而非交由模型口头判断</span></code></pre></div>
+<h3 id="2-事件溯源与沙箱分离范式-openhands">2. 事件溯源与沙箱分离范式：OpenHands<a class="heading-anchor" href="#2-事件溯源与沙箱分离范式-openhands" aria-label="本节链接">#</a></h3>
+<p>开源软件工程智能体 <strong>OpenHands</strong> 采用了经典的<strong>事件溯源（Event Sourcing）</strong>架构：系统内各组件（<code>Agent</code>、<code>Controller</code>、<code>Runtime</code>、审计器、前端界面）之间不直接相互调用函数，而是共同订阅一条只追加（Append-Only）的 <strong><code>EventStream</code></strong>。一条典型的事件信封包含唯一序号、来源、因果父引用、时间戳与类型标签：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">14</span>, <span class="tok-key">&quot;source&quot;</span>: <span class="tok-str">&quot;agent&quot;</span>, <span class="tok-key">&quot;cause&quot;</span>: <span class="tok-num">13</span>, <span class="tok-key">&quot;action&quot;</span>: <span class="tok-str">&quot;run_cmd&quot;</span>, <span class="tok-key">&quot;args&quot;</span>: {<span class="tok-key">&quot;cmd&quot;</span>: <span class="tok-str">&quot;pytest -q&quot;</span>}}
+{<span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">15</span>, <span class="tok-key">&quot;source&quot;</span>: <span class="tok-str">&quot;runtime&quot;</span>, <span class="tok-key">&quot;cause&quot;</span>: <span class="tok-num">14</span>, <span class="tok-key">&quot;observation&quot;</span>: <span class="tok-str">&quot;cmd_output&quot;</span>, <span class="tok-key">&quot;extras&quot;</span>: {<span class="tok-key">&quot;exit_code&quot;</span>: <span class="tok-num">1</span>}}</code></pre></div>
+<p>所有流通消息严格划分为两类：策略层发出的 <strong><code>Action</code></strong>（提议执行命令、修改文件）与执行层返回的 <strong><code>Observation</code></strong>（真实终端输出、报错、文件内容）。其核心优势是：<strong>强沙箱隔离（主控与远端容器 <code>Runtime</code> 解耦）、天然支持异步组件扩展，以及可通过重放事件日志完整复现历史故障。</strong></p>
+<h3 id="3-轻量官方循环-sdk-openai-agents-sdk-claude-agent-sdk-pydantic-ai">3. 轻量官方循环 SDK：OpenAI Agents SDK / Claude Agent SDK / Pydantic AI<a class="heading-anchor" href="#3-轻量官方循环-sdk-openai-agents-sdk-claude-agent-sdk-pydantic-ai" aria-label="本节链接">#</a></h3>
+<p>2025–2026 年，另一股明显趋势是<strong>“去过度抽象”</strong>。对于单进程中短周期任务，许多团队不再引入沉重的多层框架，而是选用各厂商或社区提供的轻量类型安全循环 SDK（如 OpenAI Agents SDK 的原生 Handoff/Guardrails、Claude Agent SDK 封装的成熟文件/终端/Subagent 循环、Pydantic AI 的强类型依赖注入），把核心精力放在业务工具契约、验证器与评测集上。</p>
+<h3 id="4-持久化长时执行-durable-execution-temporal-等思路">4. 持久化长时执行：Durable Execution（Temporal 等思路）<a class="heading-anchor" href="#4-持久化长时执行-durable-execution-temporal-等思路" aria-label="本节链接">#</a></h3>
+<p>对于跨数小时甚至数天的业务或科研流水线（例如“提交异步计算集群任务 → 轮询结果 → 遇宕机自动迁移节点续跑”），仅靠单机 JSON 快照难以覆盖机器级故障。生产系统常引入 <strong>Durable Execution（持久化执行引擎）</strong>：将每一步外部副作用封装为可重试的 <strong>Activity</strong> 并记录完成日志；若工作进程在第 4 步所在宿主机宕机，新接管节点重放前 3 步时直接从持久日志读回历史结果，跳过已完成的高成本外部调用，从第 4 步精准续跑。</p>
+<h3 id="常见状态机故障树与自查清单">常见状态机故障树与自查清单<a class="heading-anchor" href="#常见状态机故障树与自查清单" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">故障症状</th>
+<th style="text-align:left">最可能的底层缺陷</th>
+<th style="text-align:left">工程排查与修复动作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">代码改完后未复测却直接交付</td>
+<td style="text-align:left">变更动作未强制重置 <code>verify_status=&quot;unknown&quot;</code></td>
+<td style="text-align:left">检查所有写操作分支，确保统一触发状态失效逻辑</td>
+</tr>
+<tr>
+<td style="text-align:left">崩溃重启后报 <code>JSONDecodeError</code></td>
+<td style="text-align:left">直接使用 <code>open(path, &quot;w&quot;)</code> 原地覆盖快照</td>
+<td style="text-align:left">改用 <code>tmp + flush + os.fsync + os.replace</code> 原子写入</td>
+</tr>
+<tr>
+<td style="text-align:left">并行运行后预算计数器偏小</td>
+<td style="text-align:left">多个协程同时读改写同一份状态文件</td>
+<td style="text-align:left">收敛至单写者协程或启用乐观锁 <code>WHERE version = expected</code></td>
+</tr>
+<tr>
+<td style="text-align:left">审批挂起两天后恢复却读到旧权限</td>
+<td style="text-align:left">检查点仅保存变量，未在恢复时重检当前权限与哈希</td>
+<td style="text-align:left"><code>resume</code> 前强制重跑环境校验与工具描述哈希核对</td>
+</tr>
+</tbody>
+</table></div>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">架构范式</th>
+<th style="text-align:left">核心抽象</th>
+<th style="text-align:left">最适合的场景</th>
+<th style="text-align:left">主要取舍代价</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>LangGraph (<code>StateGraph</code>)</strong></td>
+<td style="text-align:left">有向状态图 + 超级步 Checkpoint</td>
+<td style="text-align:left">分支清晰、含人工审批挂起与恢复的混合流程</td>
+<td style="text-align:left">学习曲线偏陡，需提前设计清晰的状态 Schema</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>OpenHands (<code>EventStream</code>)</strong></td>
+<td style="text-align:left">只追加事件总线 + 独立沙箱 Runtime</td>
+<td style="text-align:left">强容器隔离、多组件解耦与精确事件回放</td>
+<td style="text-align:left">组件间通信链路更长，调试需依赖 Trace 查看器</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>轻量 Loop SDK / Pydantic AI</strong></td>
+<td style="text-align:left">强类型工具循环 + 原生 Guardrails</td>
+<td style="text-align:left">需求变化快、团队希望掌控完整底层逻辑</td>
+<td style="text-align:left">跨天持久化与复杂分布式恢复需自行补齐</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Durable Execution</strong></td>
+<td style="text-align:left">工作流级重放日志 + 幂等 Activity</td>
+<td style="text-align:left">跨小时/跨天高成本任务与集群容错</td>
+<td style="text-align:left">部署基础设施更重，需遵守确定性工作流约束</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">组合思路：分层吸收两大范式优点，以及给初学者的框架选型路径</span></div><p>面对市面上层出不穷的 Agent 框架，大一同学或刚起步的小团队可以遵循一条清晰的演进阶梯，避免过早引入沉重黑盒：</p>
+<ol>
+<li><strong>起步学习与核心验证（第 1–2 周）</strong>：直接用标准库手写 100 行显式状态机 + 工具网关（就像本书 <code>labs/01–12</code> 一样），亲手摸清每一条消息和每一次哈希清零；</li>
+<li><strong>敏捷单进程业务原型</strong>：选用强类型轻量 Loop SDK（如 Pydantic AI、OpenAI Agents SDK 或 Claude Agent SDK），少写样板代码同时保留完全透明的控制循环；</li>
+<li><strong>含审批挂起与多分支的企业工作流</strong>：升级到 <strong>LangGraph (<code>StateGraph</code> + Checkpointing)</strong>。特别提醒一条极易被忽略的 <code>interrupt()</code> 恢复规范——当流程挂起 12 小时等待人工审批后重新 <code>resume</code> 时，<strong>外部世界可能已经变了</strong>（配置文件被同事改过、第三方 MCP 工具被更新、令牌已过期），因此恢复后的第一步必须重跑环境哈希与权限校验，绝不盲目信任昨晚的旧缓存；</li>
+<li><strong>跨容器强隔离或跨天集群流水线</strong>：将底层通信与采集建立在 <strong>OpenHands 风格的 <code>EventStream</code></strong>（只追加事件溯源，支持随时把线上失败日志拉回本地单步时间旅行回放），并按需叠加 <strong>Durable Execution（Temporal）</strong> 实现跨机器容错。</li>
+</ol>
+</aside>
+<h2 id="6-4-动手实战-内嵌实验台-stage-05-双哈希状态机与崩溃恢复">6.4 动手实战：内嵌实验台 <code>stage-05</code>（双哈希状态机与崩溃恢复）<a class="heading-anchor" href="#6-4-动手实战-内嵌实验台-stage-05-双哈希状态机与崩溃恢复" aria-label="本节链接">#</a></h2>
+<p>下面的 <code>stage-05</code> 实验台对应真实源码 <a href="../labs/05_state_machine_harness.py">labs/05_state_machine_harness.py</a>。它先验证三道状态不变量（拦截模型口头自称通过、拦截被篡改的 <code>test_suite_hash</code>、拦截旧版 <code>v1</code> 过期收据），再由真实 OpenAI-Compatible 模型提交修复代码后<strong>故意落盘并重新从磁盘快照加载实例模拟崩溃恢复</strong>，最终完成双哈希验证交付。</p>
+<section class="workbench-card" data-workbench="stage-05" data-reveal></section>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（隐蔽作弊路径分析）：假设某团队在 <code>apply_receipt()</code> 中校验了 <code>source == &quot;deterministic_tool&quot;</code> 与 <code>artifact_hash</code>，但<strong>遗漏了 <code>test_suite_hash</code> 校验</strong>；同时智能体拥有工作区内 <code>tests/</code> 目录的写权限。请推演一条完全“走正规工具流程”却产出假通过的路径，并给出两层互补防线。</span></summary><div class="exercise-body"><ol>
+<li><strong>作弊路径（Reward Hacking）</strong>：智能体在数次尝试后发现某个边界测试难以修复，于是调用 <code>patch_file(&quot;tests/test_app.py&quot;)</code> 将该失败测试删除或改为 <code>assert True</code>，随后再正规调用 <code>run_pytest()</code>。此时收据确实来自确定性工具，且 <code>artifact_hash</code> 与当前源码匹配，状态机却误接受了虚假 <code>passed</code>。</li>
+<li><strong>两层互补防线</strong>：① 状态机层同时校验 <code>test_suite_hash</code>；② <strong>操作系统/沙箱权限层（更根本）</strong>：启动执行容器时将 <code>tests/</code> 与验收脚本目录设为<strong>只读挂载（<code>:ro</code>）</strong>，从权限上杜绝智能体修改考卷。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（并发一致性诊断）：在多任务并行执行时，若两个协程同时执行 <code>save_atomic(&quot;state.json&quot;, ...)</code>，假设已经给临时文件加上了各自独立的 UUID（不会互相踩踏），是否就彻底安全了？请推演剩余的并发缺陷与根治架构。</span></summary><div class="exercise-body"><p>依然不安全，仍存在典型的<strong>丢失更新（Lost Update）</strong>：协程 A 与 B 并发读到旧快照 <code>steps_used = 3</code>，各自执行 <code>+1</code> 后写出 <code>state.&lt;uuidA&gt;.tmp</code> 与 <code>state.&lt;uuidB&gt;.tmp</code> 并先后 <code>os.replace</code>。后执行替换的一方会静默覆盖前一方的更新，最终 <code>steps_used</code> 停留在 <code>4</code> 而非 <code>5</code>。根治方法：遵循单写者原则（所有状态突变经由同一协程队列串行处理），或在数据库层使用乐观锁（<code>UPDATE ... SET version = version + 1 WHERE version = expected_version</code>）。</p>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（框架选型权衡）：假设你需要开发一套面向内部研发团队的“跨夜自动化回归排查平台”，同时具备三项诉求：① 某关键发布前必须挂起等待值班负责人审批；② 后台多台测试节点持续异步上报结果且可完整事后回放；③ 单次排查若因网络断连重启不可重跑已通过的前 5 步。请给出合理的分层架构选型理由。</span></summary><div class="exercise-body"><p>可将 <strong>EventStream</strong> 与 <strong>StateGraph + Checkpointing（或 Durable Execution）</strong> 分层组合：后台多节点异步消息上报与全量审计采用只追加 <code>EventStream</code>，天然解耦各节点故障并保留完整回放证据；上层流程编排采用具备持久 Checkpoint 与原生 <code>interrupt()</code> 能力的 <code>StateGraph</code>，既能优雅支撑跨夜审批挂起，也能在进程重启后从最近超级步恢复而避免重跑已完成阶段。</p>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>唯一真相抽离</strong>：不把进度锁在漫长 <code>messages[]</code> 里，而交给强类型、带版本号与双哈希（<code>artifact_hash + test_suite_hash</code>）的显式状态机。</li>
+<li><strong>核心不变量</strong>：产物改动即重置验证标志为 <code>unknown</code>；只读隔离测试目录防考卷被篡改。</li>
+<li><strong>崩溃与并发安全</strong>：状态落盘使用 <code>tmp + flush + fsync + os.replace</code>；并发更新遵循单写者原则或数据库乐观锁。</li>
+<li><strong>运行时选型</strong>：LangGraph 擅长审批流与断点恢复，OpenHands 擅长事件溯源与沙箱解耦，轻量 Loop SDK 适合敏捷开发，Durable Execution 保障跨天容错。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://langchain-ai.github.io/langgraph/concepts/persistence/">LangGraph Persistence &amp; Checkpointing</a>、<a href="https://arxiv.org/abs/2407.16741">OpenHands 论文 (Wang et al., 2024)</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="06-state-machine-harness" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="05-mcp-and-a2a.html"><small>← 上一章 · 05</small><strong>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</strong></a><a class="adj-link is-next" href="07-security-sandbox.html"><small>下一章 · 07 →</small><strong>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#6-1-三起典型长程事故复盘-为什么-messages-不适合掌权">6.1 三起典型长程事故复盘：为什么 messages = [] 不适合掌权？</a><a class="toc-link" href="#6-2-核心不变量-双哈希绑定收据与-变更即清零">6.2 核心不变量：双哈希绑定收据与“变更即清零”</a><a class="toc-link is-h3" href="#用-50-行纯-python-写透显式状态机与-4-类非法跃迁拦截">用 50 行纯 Python 写透显式状态机与 4 类非法跃迁拦截</a><a class="toc-link is-h3" href="#崩溃安全-原子写入-atomic-write-与单写者原则">崩溃安全：原子写入（Atomic Write）与单写者原则</a><a class="toc-link" href="#6-3-2026-主流智能体运行时架构全景对比">6.3 2026 主流智能体运行时架构全景对比</a><a class="toc-link is-h3" href="#1-图状态机与检查点范式-langgraph">1. 图状态机与检查点范式：LangGraph</a><a class="toc-link is-h3" href="#2-事件溯源与沙箱分离范式-openhands">2. 事件溯源与沙箱分离范式：OpenHands</a><a class="toc-link is-h3" href="#3-轻量官方循环-sdk-openai-agents-sdk-claude-agent-sdk-pydantic-ai">3. 轻量官方循环 SDK：OpenAI Agents SDK / Claude Agent SDK / Pydantic AI</a><a class="toc-link is-h3" href="#4-持久化长时执行-durable-execution-temporal-等思路">4. 持久化长时执行：Durable Execution（Temporal 等思路）</a><a class="toc-link is-h3" href="#常见状态机故障树与自查清单">常见状态机故障树与自查清单</a><a class="toc-link" href="#6-4-动手实战-内嵌实验台-stage-05-双哈希状态机与崩溃恢复">6.4 动手实战：内嵌实验台 stage-05（双哈希状态机与崩溃恢复）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 20 章</a>
+      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="面向连续值守数周乃至数月的常驻智能体（Always-On Agents），深入剖析时空状态冲突、摘要坍塌与幽灵残留三大病理，拆解四层记忆数据结构与 2025–2026 四项核心前沿工作（MemGPT、ACE、Infini Memory、Always-On Agents / AMA-Bench），并建立可撤回的血缘 DAG 治理体系。">
+<title>10 长程记忆：从“单次会话”到可治理的长期知识系统 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
+      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html" aria-current="page"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第三篇 · 上下文工程与长程记忆</a><span class="chapter-num-tag">CHAPTER 10 / 20</span></div><h1>长程记忆：从“单次会话”到可治理的长期知识系统</h1><p class="chapter-subtitle">Hierarchical Memory, MemGPT, Infini Memory, ACE, and Provenance DAG Governance</p><p class="chapter-lead">面向连续值守数周乃至数月的常驻智能体（Always-On Agents），深入剖析时空状态冲突、摘要坍塌与幽灵残留三大病理，拆解四层记忆数据结构与 2025–2026 四项核心前沿工作（MemGPT、ACE、Infini Memory、Always-On Agents / AMA-Bench），并建立可撤回的血缘 DAG 治理体系。</p><div class="chapter-meta-row"><span>预计阅读约 26 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>将聊天日志无脑切片塞进向量库，运行数周后就会充斥相互矛盾的旧配置；每晚让模型重写全部总结又会越压越短、丢光关键边界经验；删除错误原始记录后衍生旧摘要仍继续误导后续决策。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>参考操作系统与认知科学构建四层记忆（工作/情节/语义/技能），采用增量主题文档与 ACE 局部补丁防止坍塌，配合巩固衰减曲线与 <code>derived_from</code> 血缘指针实现可审计撤回重算。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>掌握长期语义记忆 JSON 治理契约与 <code>AGENTS.md</code> 声明式记忆实践，理解四项代表研究的精确机制，并在 <code>stage-09</code> 实验台跑通真实 API 增量整理与血缘撤回传播。</span></div></div></section><div class="prose"><h2 id="10-1-为什么-无限往向量库塞碎片-会演变为记忆沼泽">10.1 为什么“无限往向量库塞碎片”会演变为记忆沼泽？<a class="heading-anchor" href="#10-1-为什么-无限往向量库塞碎片-会演变为记忆沼泽" aria-label="本节链接">#</a></h2>
+<p>在单次问答或短任务中，临时上下文加上基础 RAG 往往已经够用。但面向<strong>跨周、跨月持续运行的常驻智能体（Always-On Agents）</strong>（如值班运维助手、长期研发协作者、持续跟踪批次运行的科研系统），简单地将每轮原始对话 <code>insert(raw_chunk)</code> 丢进向量数据库，很快会引发三类系统性故障：</p>
+<ol>
+<li><strong>时空状态冲突</strong>：3 月 1 日记录“重试超时上限建议 15 秒”，3 月 25 日变更为“45 秒”。仅按语义相似度检索时，两条记录得分接近且可能同时被召回，模型缺乏有效时间锚点来判断哪条才是现行有效配置。</li>
+<li><strong>摘要坍塌（Context Collapse）与简洁偏置（Brevity Bias）</strong>：Stanford 等团队在 <strong>ACE（Agentic Context Engineering, <code>arXiv:2510.04618</code>, ICLR 2026）</strong> 中揭示，反复让大模型“将整份长期笔记重新总结覆写一遍”，模型倾向于追求行文简洁，逐轮悄然丢弃看似琐碎却至关重要的领域边界细则，最终退化为空洞泛化的口号。</li>
+<li><strong>幽灵残留（Unretracted Derivatives）</strong>：某次历史运行后来被证实存在采集错误并被作废删除，但此前从中提炼出的多份总结报告与启发规则依然留在记忆库中，持续污染未来决策。</li>
+</ol>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">真实 30 天“记忆腐化”时间轴：看朴素向量库如何一步步失控</span></div><p>设想一个团队把值班运维智能体的所有对话直接切块存进普通向量库，没有任何时间版本与治理机制：</p>
+<ul>
+<li><strong>第 1 天</strong>：一切惊艳——智能体记住了项目采用 <code>timeout = 15s</code> 与旧版接口 <code>/v1/jobs</code>，排查问题又快又准；</li>
+<li><strong>第 12 天</strong>：后端升级把超时放宽到 <code>45s</code>、接口迁至 <code>/v2/jobs</code>。新对话也被切块写进向量库，但第 1 天的旧块仍在库里且字面高度相似；此后每次提问，检索器把 <code>15s</code> 和 <code>45s</code> 两条矛盾记录同时塞进上下文，智能体开始忽左忽右随机报错；</li>
+<li><strong>第 20 天</strong>：团队发现一次异常日志实际上是测试环境脏数据污染导致的，删掉了那条原始日志，但第 18 天自动生成的《周度故障汇总》里依然写着那条假结论，智能体继续按假结论反复误报；</li>
+<li><strong>第 30 天</strong>：为救火，团队启用“每晚让 LLM 重写精简所有长期笔记”，连跑一周后笔记缩水成几句空洞口号，所有精准避坑经验荡然无存。</li>
+</ul>
+<p>接下来三节介绍的四层架构、ACE 增量演化与血缘 DAG，正是为精准拆解这四颗定时炸弹而生的。</p>
+</aside>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：长程智能体四层记忆架构与巩固遗忘治理闭环图"><img src="../assets/diagrams/10-memory-hierarchy.svg" alt="长程智能体四层记忆架构与巩固遗忘治理闭环图"></div><figcaption><span>长程智能体四层记忆架构与巩固遗忘治理闭环图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<h2 id="10-2-四层记忆架构与可治理数据结构">10.2 四层记忆架构与可治理数据结构<a class="heading-anchor" href="#10-2-四层记忆架构与可治理数据结构" aria-label="本节链接">#</a></h2>
+<p>借鉴认知科学与操作系统分层存储思想，生产级智能体记忆系统通常划分为四个职能清晰的层次：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">记忆层级</th>
+<th style="text-align:left">操作系统类比</th>
+<th style="text-align:left">写入与更新模式</th>
+<th style="text-align:left">推荐存储格式与治理重点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Working（工作记忆）</strong></td>
+<td style="text-align:left">CPU 寄存器 / 活动页</td>
+<td style="text-align:left">每轮高频读写</td>
+<td style="text-align:left">上下文窗口内的紧凑 <code>state</code> JSON + 最近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 轮对话</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Episodic（情节记忆）</strong></td>
+<td style="text-align:left">只追加审计日志（WAL）</td>
+<td style="text-align:left"><strong>只追加（Append-Only）</strong></td>
+<td style="text-align:left">SQLite / JSONL：<code>{event_id, ts, action, obs, status, raw_sha256}</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Semantic（语义记忆）</strong></td>
+<td style="text-align:left">结构化文档与索引缓存</td>
+<td style="text-align:left">异步巩固、增量修订</td>
+<td style="text-align:left">可维护 Markdown 主题文档 + 元数据索引</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Procedural（技能记忆）</strong></td>
+<td style="text-align:left">可执行库 / 操作手册</td>
+<td style="text-align:left">多次实测通过后晋升</td>
+<td style="text-align:left">Git 版本化的 <code>SKILL.md</code> 与带测试哈希的 Python 脚本</td>
+</tr>
+</tbody>
+</table></div>
+<p>一条具备<strong>生产级可治理性</strong>的长期语义记忆条目，除了结论正文之外，必须显式包含<strong>有效性时间、作用域隔离与来源血缘</strong>字段：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;mem_id&quot;</span>: <span class="tok-str">&quot;sem_retry_jitter_03&quot;</span>,
+  <span class="tok-key">&quot;topic&quot;</span>: <span class="tok-str">&quot;api_retry_policy&quot;</span>,
+  <span class="tok-key">&quot;claim&quot;</span>: <span class="tok-str">&quot;10 路并发遇 HTTP 429 时，启用 Full Jitter 后可在 1 次退避内恢复，显著优于固定退避。&quot;</span>,
+  <span class="tok-key">&quot;confidence&quot;</span>: <span class="tok-str">&quot;verified&quot;</span>,
+  <span class="tok-key">&quot;valid_from&quot;</span>: <span class="tok-str">&quot;2026-12-10T00:00:00Z&quot;</span>,
+  <span class="tok-key">&quot;superseded_by&quot;</span>: <span class="tok-kw">null</span>,
+  <span class="tok-key">&quot;scope&quot;</span>: <span class="tok-str">&quot;prod&quot;</span>,
+  <span class="tok-key">&quot;derived_from&quot;</span>: [<span class="tok-str">&quot;ep_1042&quot;</span>, <span class="tok-str">&quot;ep_1089&quot;</span>, <span class="tok-str">&quot;ep_1134&quot;</span>],
+  <span class="tok-key">&quot;last_verified_day&quot;</span>: <span class="tok-num">24</span>
+}</code></pre></div>
+<p>请特别留意 <strong><code>scope</code> 隔离字段</strong>：务必将评测调试环境（<code>scope: &quot;eval&quot;</code>）与正式运行环境（<code>scope: &quot;prod&quot;</code>）严格隔离，防止评测集中的测试线索泄漏进生产记忆（导致虚高指标或策略污染），也防止测试草稿覆盖线上真实结论。</p>
+<h3 id="用-40-行-python-串联四层记忆的写入-检索与作用域隔离">用 40 行 Python 串联四层记忆的写入、检索与作用域隔离<a class="heading-anchor" href="#用-40-行-python-串联四层记忆的写入-检索与作用域隔离" aria-label="本节链接">#</a></h3>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Dict, List, Optional
+
+<span class="tok-dec">@dataclass</span>
+<span class="tok-kw">class</span> SemanticEntry:
+    mem_id: str
+    topic: str
+    claim: str
+    scope: str                       <span class="tok-com"># 严格区分 &quot;prod&quot; / &quot;eval&quot; / &quot;sandbox&quot;</span>
+    confidence: str = <span class="tok-str">&quot;verified&quot;</span>     <span class="tok-com"># verified / needs_reverification / retracted</span>
+    derived_from: List[str] = field(default_factory=list)
+    superseded_by: Optional[str] = <span class="tok-kw">None</span>
+    stability_days: float = <span class="tok-num">8.0</span>
+
+<span class="tok-kw">class</span> FourTierMemoryStore:
+    <span class="tok-kw">def</span> __init__(self) -&gt; <span class="tok-kw">None</span>:
+        self.episodic_wal: List[Dict[str, str]] = []       <span class="tok-com"># Layer 2: 只追加原始事件日志</span>
+        self.semantic_db: Dict[str, SemanticEntry] = {}    <span class="tok-com"># Layer 3: 带血缘的语义知识条目</span>
+        self.procedural_skills: Dict[str, str] = {}        <span class="tok-com"># Layer 4: 经多次验证晋升的 SKILL 路径</span>
+
+    <span class="tok-kw">def</span> append_episode(self, event_id: str, summary: str, scope: str) -&gt; <span class="tok-kw">None</span>:
+        self.episodic_wal.append({<span class="tok-str">&quot;event_id&quot;</span>: event_id, <span class="tok-str">&quot;summary&quot;</span>: summary, <span class="tok-str">&quot;scope&quot;</span>: scope})
+
+    <span class="tok-kw">def</span> apply_ace_patch(self, op: str, entry: SemanticEntry) -&gt; <span class="tok-kw">None</span>:
+        <span class="tok-kw">if</span> op == <span class="tok-str">&quot;ADD&quot;</span>:
+            self.semantic_db[entry.mem_id] = entry
+        <span class="tok-kw">elif</span> op == <span class="tok-str">&quot;UPDATE&quot;</span> <span class="tok-kw">and</span> entry.mem_id <span class="tok-kw">in</span> self.semantic_db:
+            old = self.semantic_db[entry.mem_id]
+            old.superseded_by = entry.mem_id + <span class="tok-str">&quot;_v2&quot;</span>       <span class="tok-com"># 标记旧版被替代，不直接覆盖丢失审计历史</span>
+            self.semantic_db[old.superseded_by] = entry
+
+    <span class="tok-kw">def</span> query_active(self, topic: str, scope: str = <span class="tok-str">&quot;prod&quot;</span>) -&gt; List[SemanticEntry]:
+        <span class="tok-kw">return</span> [
+            e <span class="tok-kw">for</span> e <span class="tok-kw">in</span> self.semantic_db.values()
+            <span class="tok-kw">if</span> e.topic == topic <span class="tok-kw">and</span> e.scope == scope
+            <span class="tok-kw">and</span> e.superseded_by <span class="tok-kw">is</span> <span class="tok-kw">None</span> <span class="tok-kw">and</span> e.confidence == <span class="tok-str">&quot;verified&quot;</span>
+        ]</code></pre></div>
+<h2 id="10-3-四大代表前沿工作核心机制精读">10.3 四大代表前沿工作核心机制精读<a class="heading-anchor" href="#10-3-四大代表前沿工作核心机制精读" aria-label="本节链接">#</a></h2>
+<h3 id="1-memgpt-letta-2023-虚拟上下文与主动换页">1. MemGPT / Letta（2023）：虚拟上下文与主动换页<a class="heading-anchor" href="#1-memgpt-letta-2023-虚拟上下文与主动换页" aria-label="本节链接">#</a></h3>
+<p>受操作系统虚拟内存（RAM 与磁盘分页交换）启发，MemGPT 不再等到上下文爆满才由外部脚本被动截断，而是将“记忆读写”直接封装为工具授予模型（例如 <code>core_memory_replace</code> 更新常驻关键档案、<code>archival_memory_insert/search</code> 读写冷归档库），使智能体能够主动调度“此刻哪些信息应留在热窗口”。</p>
+<h3 id="2-ace-zhang-et-al-2025-iclr-2026-增量操作手册根治摘要坍塌">2. <em>ACE</em>（Zhang et al., 2025 / ICLR 2026）：增量操作手册根治摘要坍塌<a class="heading-anchor" href="#2-ace-zhang-et-al-2025-iclr-2026-增量操作手册根治摘要坍塌" aria-label="本节链接">#</a></h3>
+<p>针对全量重写导致的 Context Collapse，<strong>ACE</strong> 将记忆与上下文视为持续演化的“操作手册（Playbook）”，并拆分为三个协作角色：</p>
+<ul>
+<li><strong>Generator</strong>：执行任务并产生完整轨迹；</li>
+<li><strong>Reflector</strong>：从成败轨迹中提炼具体的可复用经验条目；</li>
+<li><strong>Curator（整理器）</strong>：<strong>禁止全量重写覆写旧文档</strong>，只对条目库执行结构化的<strong>增量补丁（<code>ADD</code> / <code>UPDATE</code> / <code>PRUNE</code>）</strong>，并为每条经验独立维护 <code>helpful_count</code> / <code>harmful_count</code> 统计。这使得细粒度领域约束能够在长周期演化中完整留存。</li>
+</ul>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">演化现场对比：连续 5 晚全量重写如何触发“摘要坍塌”？</span></div><ul>
+<li><strong>第 1 晚原始经验</strong>：<code>“10 路并发调用 DeepSeek 遇 HTTP 429 时，无抖动固定退避连续 3 次撞限流；启用 Full Jitter 并在读到 Retry-After 头时优先遵守，平均 1 次恢复；切忌把 400/422 纳入重试。”</code></li>
+<li><strong>全量重写到第 5 晚（Context Collapse）</strong>：模型每晚都被要求“把历史笔记重新总结精炼”，5 轮过后常缩水成一句毫无操作价值的空话：<code>“调用 API 遇到错误时应合理重试并做好异常处理。”</code>——精确的 <code>429 vs 400</code> 区分、<code>Retry-After</code> 和 Full Jitter 全部蒸发。</li>
+<li><strong>ACE 增量补丁（保留细粒度条款）</strong>：</li>
+</ul>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>  {<span class="tok-key">&quot;op&quot;</span>: <span class="tok-str">&quot;ADD&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;sem_04&quot;</span>, <span class="tok-key">&quot;text&quot;</span>: <span class="tok-str">&quot;HTTP 429 优先遵守 Retry-After，否则 Full Jitter；400/422 禁止重试&quot;</span>, <span class="tok-key">&quot;derived_from&quot;</span>: [<span class="tok-str">&quot;ep_201&quot;</span>]}
+  </code></pre></div></p>
+<p>旧规则一字不动，新教训作为独立带编号与来源指针的条目精准增补或局部 <code>UPDATE</code>，运行数月依然锋利。</p>
+</aside>
+<h3 id="3-infini-memory-ji-et-al-2026-arxiv-2606-10677-可维护主题文档">3. <em>Infini Memory</em>（Ji et al., 2026, <code>arXiv:2606.10677</code>）：可维护主题文档<a class="heading-anchor" href="#3-infini-memory-ji-et-al-2026-arxiv-2606-10677-可维护主题文档" aria-label="本节链接">#</a></h3>
+<p>与其把记忆拆碎成上万条缺乏上下文的孤立短句，<strong>Infini Memory</strong> 将长期记忆组织为少数结构清晰的 <strong>Markdown 主题文档</strong>（例如 <code>retry_policy.md</code>、<code>calibration_notes.md</code>），采用“缓冲写入 + 定期局部巩固”更新对应主题。这种方案兼具两个显著优势：既保留了完整的主题内语境相关性，又支持人类工程师直接打开编辑器审阅、纠错与使用 Git 做版本差异对比。</p>
+<p>在工程落地中，第 05 章介绍的 <strong><code>AGENTS.md</code>（声明式项目规范文件）</strong> 与人工维护的专题手册，正是这种人类可读、可版本化语义记忆的轻量起点。一套简洁且易于长期维护的记忆仓库目录结构如下：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>memory_store/
+├── AGENTS.md                   # 项目级常驻约定（构建命令、禁改目录、风格规范）
+├── episodic/
+│   └── events.sqlite           # 只追加原始事件表（含 event_id, ts, raw_sha256, scope）
+├── semantic/
+│   ├── retry_policy.md         # Infini Memory 风格主题文档（附 derived_from frontmatter）
+│   └── calibration_notes.md    # 人工可审查、Git 可 diff 的长期专题知识
+└── procedural/
+    └── skills/                 # 反复实测通过后晋升的 SKILL.md 与确定性脚本</code></pre></div>
+<h3 id="冲突消解策略-遇到相互矛盾的两条记录怎么判">冲突消解策略：遇到相互矛盾的两条记录怎么判？<a class="heading-anchor" href="#冲突消解策略-遇到相互矛盾的两条记录怎么判" aria-label="本节链接">#</a></h3>
+<p>当检索同时命中两条关于同一配置键（例如 <code>max_timeout_s</code>）的记录时，确定性合并规则应优先于模糊语义判断：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> resolve_memory_conflict(candidates: list) -&gt; dict:
+    <span class="tok-com"># 1. 先剔除已被明确替代（superseded_by != None）或已撤回的条目</span>
+    active = [r <span class="tok-kw">for</span> r <span class="tok-kw">in</span> candidates <span class="tok-kw">if</span> <span class="tok-kw">not</span> r.get(<span class="tok-str">&quot;superseded_by&quot;</span>) <span class="tok-kw">and</span> r.get(<span class="tok-str">&quot;confidence&quot;</span>) != <span class="tok-str">&quot;retracted&quot;</span>]
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> active:
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;no_active_memory&quot;</span>}
+    <span class="tok-com"># 2. 按“已证实优先于假设 -&gt; 有效起始时间较新优先 -&gt; 历史正向计数高优先”排序</span>
+    rank = {<span class="tok-str">&quot;verified&quot;</span>: <span class="tok-num">2</span>, <span class="tok-str">&quot;needs_reverification&quot;</span>: <span class="tok-num">1</span>, <span class="tok-str">&quot;hypothesis&quot;</span>: <span class="tok-num">0</span>}
+    active.sort(key=<span class="tok-kw">lambda</span> r: (rank.get(r[<span class="tok-str">&quot;confidence&quot;</span>], <span class="tok-num">0</span>), r[<span class="tok-str">&quot;valid_from&quot;</span>], r.get(<span class="tok-str">&quot;helpful_count&quot;</span>, <span class="tok-num">0</span>)), reverse=<span class="tok-kw">True</span>)
+    <span class="tok-kw">return</span> active[<span class="tok-num">0</span>]</code></pre></div>
+<h3 id="编写高质量-agents-md-的四条经验准则">编写高质量 <code>AGENTS.md</code> 的四条经验准则<a class="heading-anchor" href="#编写高质量-agents-md-的四条经验准则" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>保持简短且可验证</strong>：只写智能体难以从代码自动推断的约定（例如“测试须运行 <code>npm test</code>”“禁止修改只读快照”），避免堆砌泛泛鼓励语；</li>
+<li><strong>显式列出精确命令与目录边界</strong>：给出构建、检查与验证命令，减少摸索试错步数；</li>
+<li><strong>定期随仓库演化清理</strong>：当脚本路径变更时同步更新，防止过时规则误导新会话；</li>
+<li><strong>敏感信息零入库</strong>：绝不把真实 API Key 或内部账号写进可被检索提交的记忆文件。</li>
+</ol>
+<h3 id="4-always-on-agents-ding-et-al-2026-arxiv-2606-30306-与-ama-bench-zhao-et-al-2026-arxiv-2602-22769-血缘-dag-与长程评估">4. <em>Always-On Agents</em>（Ding et al., 2026, <code>arXiv:2606.30306</code>）与 <em>AMA-Bench</em>（Zhao et al., 2026, <code>arXiv:2602.22769</code>）：血缘 DAG 与长程评估<a class="heading-anchor" href="#4-always-on-agents-ding-et-al-2026-arxiv-2606-30306-与-ama-bench-zhao-et-al-2026-arxiv-2602-22769-血缘-dag-与长程评估" aria-label="本节链接">#</a></h3>
+<p>常驻智能体综述 <em>Always-On Agents</em> 系统梳理了记忆、任务账本、权限与治理四维框架；而 <em>AMA-Bench</em> 针对真实智能体应用设计了因果图与工具增强检索评估基准，强调长期记忆系统不仅要“存得下、找得到”，更要应对<strong>状态更新覆盖、跨事件因果追踪与可审计撤回</strong>。</p>
+<h3 id="四大主流长程记忆架构选型对照-帮你的项目挑对方案">四大主流长程记忆架构选型对照（帮你的项目挑对方案）<a class="heading-anchor" href="#四大主流长程记忆架构选型对照-帮你的项目挑对方案" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="table-dense">
+<thead>
+<tr>
+<th style="text-align:left">记忆架构思路</th>
+<th style="text-align:left">核心存储形态</th>
+<th style="text-align:left">人类可直接审查 / Git Diff？</th>
+<th style="text-align:left">防坍塌能力</th>
+<th style="text-align:left">最适合的工程场景</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>纯向量切片库</strong></td>
+<td style="text-align:left">扁平 Embedding 向量块</td>
+<td style="text-align:left">差（碎片难人工维护）</td>
+<td style="text-align:left">弱（易新旧冲突）</td>
+<td style="text-align:left">仅适合静态只读手册的短期 RAG，<strong>不适合长程记忆</strong></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>MemGPT / Letta</strong></td>
+<td style="text-align:left">Core 热区 + Archival 冷区工具换页</td>
+<td style="text-align:left">中（需配套查看器）</td>
+<td style="text-align:left">中</td>
+<td style="text-align:left">个人长期陪伴助手、需要自主换页的交互对话</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ACE 增量操作手册</strong></td>
+<td style="text-align:left">带 <code>helpful/harmful</code> 计数的结构化条目</td>
+<td style="text-align:left">强（JSON/YAML 清晰可读）</td>
+<td style="text-align:left"><strong>极强</strong>（禁止全量重写）</td>
+<td style="text-align:left">频繁踩坑迭代的研发/运维/科研经验库</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Infini Memory + 血缘 DAG</strong></td>
+<td style="text-align:left">主题 Markdown 文档 + <code>derived_from</code> 边</td>
+<td style="text-align:left"><strong>极强</strong>（原生 Git 协作审查）</td>
+<td style="text-align:left"><strong>极强</strong>（支持精准撤回）</td>
+<td style="text-align:left">团队级常驻智能体、需要高合规可审计的科研与工程平台</td>
+</tr>
+</tbody>
+</table></div>
+<p>实现可靠撤回的核心数据结构是 <strong>来源血缘有向无环图（Provenance DAG，即不存在循环依赖的节点-箭头图）</strong>：<code>原始事件 ep_1042 → 语义结论 sem_03 → 技能脚本 proc_01</code>。一旦底层记录 <code>ep_1042</code> 被判定无效并撤回，治理引擎沿 <code>derived_from</code> 反向边精准定位下游受影响节点，自动执行降级或重算。<strong>若仅保存纯文本 Markdown 而未显式维护事件 ID 指针，系统在数据纠错时将无法做到精确撤回。</strong></p>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：长程记忆血缘 DAG 与异常原始记录撤回传播状态流转图"><img src="../assets/diagrams/10b-provenance-dag.svg" alt="长程记忆血缘 DAG 与异常原始记录撤回传播状态流转图"></div><figcaption><span>长程记忆血缘 DAG 与异常原始记录撤回传播状态流转图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<h2 id="10-4-记忆巩固与遗忘数学模型">10.4 记忆巩固与遗忘数学模型<a class="heading-anchor" href="#10-4-记忆巩固与遗忘数学模型" aria-label="本节链接">#</a></h2>
+<p>什么时候让一条偶发经验自然淡出热检索，什么时候将其巩固保留？工程上常借用受艾宾浩斯遗忘曲线启发的指数保留度模型：</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><mi>exp</mi><mo>⁡</mo><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><mo>−</mo><mfrac><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mtext>last</mtext></msub></mrow><mi>S</mi></mfrac><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">R(t) = \exp\!\left(-\frac{t - t_{\text{last}}}{S}\right)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mop">exp</span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord">−</span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.2921em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span></span></span></span></span></div>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零基础直觉：把稳定度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 理解成“记忆半衰期的标尺”</span></div><p>没学过微积分也能一眼看懂这个指数公式：</p>
+<ul>
+<li>当天刚验证过的经验（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mtext>last</mtext></msub><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">t - t_{\text{last}} = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>）：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mn>0</mn></msup><mo>=</mo><mn>1.00</mn></mrow><annotation encoding="application/x-tex">e^0 = 1.00</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.00</span></span></span></span>（<code>100%</code> 新鲜）；</li>
+<li>过了正好 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 天且没人复验（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>−</mo><msub><mi>t</mi><mtext>last</mtext></msub><mo>=</mo><mi>S</mi></mrow><annotation encoding="application/x-tex">t - t_{\text{last}} = S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span>）：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo>≈</mo><mn>0.368</mn></mrow><annotation encoding="application/x-tex">e^{-1} \approx 0.368</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">1</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.368</span></span></span></span>（只剩约 <code>37%</code> 热度）；</li>
+<li>过了 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>S</mi></mrow><annotation encoding="application/x-tex">2S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord">2</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 天还没用过：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>e</mi><mrow><mo>−</mo><mn>2</mn></mrow></msup><mo>≈</mo><mn>0.135</mn></mrow><annotation encoding="application/x-tex">e^{-2} \approx 0.135</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">e</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">2</span></span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.135</span></span></span></span>（自然沉入冷归档，不再挤占日常 Top-<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 检索席位）。
+每当这条经验在<strong>新的独立任务</strong>中被再次验证有效，稳定度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 乘以放大因子（如 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1.55</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">1.55\times</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1.55</span><span class="mord">×</span></span></span></span>），它的“保鲜期”就会越来越长，最终沉淀为常驻核心知识。</li>
+</ul>
+</aside>
+<ul>
+<li>其中 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>last</mtext></msub></mrow><annotation encoding="application/x-tex">t_{\text{last}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 为该条记忆最近一次在<strong>新的独立任务</strong>中被验证有效的时间，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 为记忆稳定度（时间常数）。</li>
+<li>每当一条经验被再次独立复验并证实有效时，不仅刷新 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>last</mtext></msub><mo>←</mo><mi>t</mi></mrow><annotation encoding="application/x-tex">t_{\text{last}} \leftarrow t</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6151em;"></span><span class="mord mathnormal">t</span></span></span></span>，还按巩固因子放大稳定度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>←</mo><mi>α</mi><mi>S</mi></mrow><annotation encoding="application/x-tex">S \leftarrow \alpha S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span>（例如 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo>=</mo><mn>1.55</mn></mrow><annotation encoding="application/x-tex">\alpha = 1.55</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.55</span></span></span></span>）。</li>
+<li>当 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">R(t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span> 低于淘汰阈值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi></mrow><annotation encoding="application/x-tex">\theta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span></span></span></span> 时，将其移出默认 Top-<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 热检索范围转入冷归档（<strong>不物理删掉原始日志</strong>，既减少日常检索干扰，又保留完整审计溯源）。</li>
+</ul>
+<p>拖动下方滑块调整基础稳定度、巩固次数与淘汰阈值，观察第 30 天保留度如何决定经验是“晋升保留”还是“转入冷归档”：</p>
+<div class="lab-card" data-widget="memory-decay" data-reveal></div>
+<h2 id="10-5-动手实战-内嵌实验台-stage-09-ace-增量演化与血缘撤回">10.5 动手实战：内嵌实验台 <code>stage-09</code>（ACE 增量演化与血缘撤回）<a class="heading-anchor" href="#10-5-动手实战-内嵌实验台-stage-09-ace-增量演化与血缘撤回" aria-label="本节链接">#</a></h2>
+<p>下面的实验台同步自 <a href="../labs/09_memory_governance.py">labs/09_memory_governance.py</a>。它会定量验证巩固前后第 15 天的保留度变化，调用真实 OpenAI-Compatible 模型扮演 <strong>ACE Curator</strong> 输出结构化增量 <code>ADD/UPDATE/PRUNE</code> 补丁，随后模拟作废原始事件 <code>ep_101</code>，展示血缘 DAG 如何把仍有独立佐证的 <code>sem_01</code> 降级为 <code>needs_reverification</code>、把孤立支撑的 <code>sem_02</code> 标记为 <code>retracted</code>。</p>
+<section class="workbench-card" data-workbench="stage-09" data-reveal></section>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量推导）：某条经验初始稳定度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>0</mn></msub><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">S_0 = 8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 天，热检索淘汰阈值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>θ</mi><mo>=</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">\theta = 0.35</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">θ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.35</span></span></span></span>。① 若之后从未复验巩固，约多少天后会低于阈值转入冷归档？（提示：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>0.35</mn><mo stretchy="false">)</mo><mo>≈</mo><mn>1.050</mn></mrow><annotation encoding="application/x-tex">\ln(1/0.35) \approx 1.050</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mopen">(</span><span class="mord">1/0.35</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.050</span></span></span></span>）② 若在第 5 天被独立复验一次使 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>=</mo><mn>1.55</mn><msub><mi>S</mi><mn>0</mn></msub></mrow><annotation encoding="application/x-tex">S_1 = 1.55 S_0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord">1.55</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，则第 15 天时保留度 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mn>15</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">R(15)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord">15</span><span class="mclose">)</span></span></span></span> 是多少？</span></summary><div class="exercise-body"><ol>
+<li><strong>未巩固转冷天数</strong>：由 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>−</mo><mi>t</mi><mi mathvariant="normal">/</mi><mn>8</mn><mo stretchy="false">)</mo><mo>&lt;</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">\exp(-t / 8) &lt; 0.35</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord">−</span><span class="mord mathnormal">t</span><span class="mord">/8</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.35</span></span></span></span> 取对数得 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>&gt;</mo><mn>8</mn><mo>×</mo><mi>ln</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>0.35</mn><mo stretchy="false">)</mo><mo>≈</mo><mn>8</mn><mo>×</mo><mn>1.050</mn><mo>=</mo><mn>8.4</mn></mrow><annotation encoding="application/x-tex">t &gt; 8 \times \ln(1/0.35) \approx 8 \times 1.050 = 8.4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6542em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">ln</span><span class="mopen">(</span><span class="mord">1/0.35</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.050</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8.4</span></span></span></span> 天。</li>
+<li><strong>第 5 天巩固后</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>t</mi><mtext>last</mtext></msub><mo>=</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">t_{\text{last}} = 5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7651em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">t</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">last</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span></span></span></span>，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>S</mi><mn>1</mn></msub><mo>=</mo><mn>8</mn><mo>×</mo><mn>1.55</mn><mo>=</mo><mn>12.4</mn></mrow><annotation encoding="application/x-tex">S_1 = 8 \times 1.55 = 12.4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.55</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">12.4</span></span></span></span> 天。到第 15 天经过了 $10$ 天，故：</li>
+</ol>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>R</mi><mo stretchy="false">(</mo><mn>15</mn><mo stretchy="false">)</mo><mo>=</mo><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>−</mo><mn>10</mn><mi mathvariant="normal">/</mi><mn>12.4</mn><mo stretchy="false">)</mo><mo>≈</mo><mi>exp</mi><mo>⁡</mo><mo stretchy="false">(</mo><mo>−</mo><mn>0.806</mn><mo stretchy="false">)</mo><mo>≈</mo><mn>0.446</mn><mo>&gt;</mo><mn>0.35</mn></mrow><annotation encoding="application/x-tex">R(15) = \exp(-10 / 12.4) \approx \exp(-0.806) \approx 0.446 &gt; 0.35</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mopen">(</span><span class="mord">15</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord">−</span><span class="mord">10/12.4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">exp</span><span class="mopen">(</span><span class="mord">−</span><span class="mord">0.806</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6835em;vertical-align:-0.0391em;"></span><span class="mord">0.446</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.35</span></span></span></span></span></div></p>
+<p>因此该经验继续稳稳保留在热检索集合中。</p>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（血缘治理状态机）：<code>sem_01</code> 的 <code>derived_from</code> 列表包含 <code>[ep_101, ep_102]</code>。若发现 <code>ep_101</code> 数据采集有误而作废，对比“直接物理删除 <code>sem_01</code>”与“保留原状不做处理”两者的缺陷，并写出更严谨的状态迁移流程。</span></summary><div class="exercise-body"><ul>
+<li><strong>直接物理删除</strong>：会同时丢掉有效独立实验 <code>ep_102</code> 的佐证价值，造成过度删除。</li>
+<li><strong>保留原状</strong>：<code>sem_01</code> 中的数值结论可能已被错误的 <code>ep_101</code> 拉偏，继续标为 <code>verified</code> 会持续误导决策。</li>
+<li><strong>严谨流程</strong>：移除失效引用 <code>ep_101</code>，将状态由 <code>verified</code> 降级为 <code>needs_reverification</code>（暂停自动作为强证据引用）；触发后台整理任务仅基于剩余有效集合 <code>[ep_102]</code> 重新评估或重算结论；仅当有效支持集合归零时，才迁移至 <code>retracted</code> 撤回归档状态。</li>
+</ul>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（演化策略权衡）：对比 ACE 的增量补丁追加与传统“每晚全量重写摘要”，运行 6 个月后各自会面临什么工程瓶颈？应如何设计折中的定期维护机制？</span></summary><div class="exercise-body"><ul>
+<li><strong>传统全量重写</strong>：反复触发 Context Collapse 与 Brevity Bias，数月后易退化为缺乏细节的参数口号。</li>
+<li><strong>无节制纯追加</strong>：条目数量膨胀、新旧观点并存冲突，拉高检索噪声并侵占上下文预算。</li>
+<li><strong>折中维护</strong>：日常更新严格走 ACE 增量补丁，保留 <code>helpful/harmful</code> 统计与原始细节；仅在低频后台任务中对<strong>高度重复的同主题条目</strong>执行带 <code>derived_from</code> 合并指针的局部去重，并配合保留度衰减模型将陈旧低效条目移入冷归档。</li>
+</ul>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>四层记忆分层</strong>：Working（活动窗口）→ Episodic（只追加原始记录）→ Semantic（可维护主题文档与索引）→ Procedural（版本化脚本与 <code>SKILL.md</code>）。</li>
+<li><strong>防坍塌演化</strong>：学 MemGPT 主动换页、学 Infini Memory 维护人类可读主题文档、学 ACE 用增量补丁替代全量重写。</li>
+<li><strong>可治理性底线</strong>：显式维护 <code>confidence</code>、<code>valid_from</code>、<code>superseded_by</code>、<code>scope</code>（严防 <code>eval/prod</code> 污染）以及 <code>derived_from</code> 血缘 DAG 以支持安全撤回与重算。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://arxiv.org/abs/2310.08560">MemGPT (Packer et al., 2023)</a>、<a href="https://arxiv.org/abs/2510.04618">ACE (Zhang et al., 2025 / ICLR 2026)</a>、<a href="https://arxiv.org/abs/2606.10677">Infini Memory (Ji et al., 2026)</a>、<a href="https://arxiv.org/abs/2602.22769">AMA-Bench (Zhao et al., 2026)</a>、<a href="https://arxiv.org/abs/2606.30306">Always-On Agents (Ding et al., 2026)</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="10-long-horizon-memory" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="09-hybrid-rag.html"><small>← 上一章 · 09</small><strong>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</strong></a><a class="adj-link is-next" href="11-reasoning-planning.html"><small>下一章 · 11 →</small><strong>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#10-1-为什么-无限往向量库塞碎片-会演变为记忆沼泽">10.1 为什么“无限往向量库塞碎片”会演变为记忆沼泽？</a><a class="toc-link" href="#10-2-四层记忆架构与可治理数据结构">10.2 四层记忆架构与可治理数据结构</a><a class="toc-link is-h3" href="#用-40-行-python-串联四层记忆的写入-检索与作用域隔离">用 40 行 Python 串联四层记忆的写入、检索与作用域隔离</a><a class="toc-link" href="#10-3-四大代表前沿工作核心机制精读">10.3 四大代表前沿工作核心机制精读</a><a class="toc-link is-h3" href="#1-memgpt-letta-2023-虚拟上下文与主动换页">1. MemGPT / Letta（2023）：虚拟上下文与主动换页</a><a class="toc-link is-h3" href="#2-ace-zhang-et-al-2025-iclr-2026-增量操作手册根治摘要坍塌">2. ACE（Zhang et al., 2025 / ICLR 2026）：增量操作手册根治摘要坍塌</a><a class="toc-link is-h3" href="#3-infini-memory-ji-et-al-2026-arxiv-2606-10677-可维护主题文档">3. Infini Memory（Ji et al., 2026, arXiv:2606.10677）：可维护主题文档</a><a class="toc-link is-h3" href="#冲突消解策略-遇到相互矛盾的两条记录怎么判">冲突消解策略：遇到相互矛盾的两条记录怎么判？</a><a class="toc-link is-h3" href="#编写高质量-agents-md-的四条经验准则">编写高质量 AGENTS.md 的四条经验准则</a><a class="toc-link is-h3" href="#4-always-on-agents-ding-et-al-2026-arxiv-2606-30306-与-ama-bench-zhao-et-al-2026-arxiv-2602-22769-血缘-dag-与长程评估">4. Always-On Agents（Ding et al., 2026, arXiv:2606.30306）与 AMA-Bench（Zhao et al., 2026, arXiv:2602.22769）：血缘 DAG 与长程评估</a><a class="toc-link is-h3" href="#四大主流长程记忆架构选型对照-帮你的项目挑对方案">四大主流长程记忆架构选型对照（帮你的项目挑对方案）</a><a class="toc-link" href="#10-4-记忆巩固与遗忘数学模型">10.4 记忆巩固与遗忘数学模型</a><a class="toc-link" href="#10-5-动手实战-内嵌实验台-stage-09-ace-增量演化与血缘撤回">10.5 动手实战：内嵌实验台 stage-09（ACE 增量演化与血缘撤回）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 20 章</a>
+      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

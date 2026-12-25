@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 440" width="900" height="440" role="img" aria-label="多实验装置异步并发调度、快慢双回路与迟到报告拦截架构图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="440" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="440" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="438.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">多装置异步并行调度与快慢双回路低延迟架构</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 13 · Async-RBench / EventStream</text>
+  <text x="146.0" y="72.0" font-size="10.5" fill="#425779" text-anchor="start" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">t = 0s</text>
+  <text x="864.0" y="72.0" font-size="10.5" fill="#425779" text-anchor="end" font-weight="500">时间 →</text>
+  <line x1="146" y1="78" x2="864" y2="78" stroke="#C3D3E8" stroke-width="1"/>
+  <text x="34.0" y="114.0" font-size="12.8" fill="#101F38" text-anchor="start" font-weight="700">1. 同步串行</text>
+  <text x="34.0" y="130.0" font-size="10.2" fill="#425779" text-anchor="start" font-weight="500">逐台等待耗时叠加</text>
+  <rect x="146" y="98" width="220" height="28" rx="6" fill="#1B53CD"/>
+  <text x="256.0" y="116.0" font-size="10.8" fill="#FFFFFF" text-anchor="middle" font-weight="700">装置 A 扫参 (6s)</text>
+  <rect x="378" y="98" width="102" height="28" rx="6" fill="#0B8FB8"/>
+  <text x="429.0" y="116.0" font-size="10.8" fill="#FFFFFF" text-anchor="middle" font-weight="700">B (2s)</text>
+  <rect x="492" y="98" width="166" height="28" rx="6" fill="#0D6956"/>
+  <text x="575.0" y="116.0" font-size="10.8" fill="#FFFFFF" text-anchor="middle" font-weight="700">C (4s)</text>
+  <rect x="711.6" y="101.0" width="60.8" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="742.0" y="115.7" font-size="10.2" fill="#A32E22" text-anchor="middle" font-weight="700">响应最慢</text>
+  <text x="34.0" y="180.0" font-size="12.8" fill="#101F38" text-anchor="start" font-weight="700">2. 整批并行</text>
+  <text x="34.0" y="196.0" font-size="10.2" fill="#425779" text-anchor="start" font-weight="500">齐发齐等最慢者</text>
+  <rect x="176" y="160" width="234" height="14" rx="4" fill="#1B53CD"/>
+  <rect x="176" y="178" width="88" height="14" rx="4" fill="#0B8FB8"/>
+  <rect x="176" y="196" width="164" height="14" rx="4" fill="#0D6956"/>
+  <line x1="410" y1="156" x2="410" y2="214" stroke="#8F4F0C" stroke-width="2" stroke-dasharray="4 3"/>
+  <rect x="451.5" y="174.0" width="101.0" height="22.0" rx="11.0" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.1"/><text x="502.0" y="188.7" font-size="10.2" fill="#8F4F0C" text-anchor="middle" font-weight="700">全等齐 A 才汇总</text>
+  <text x="34.0" y="248.0" font-size="12.8" fill="#101F38" text-anchor="start" font-weight="700">3. EventStream</text>
+  <text x="34.0" y="264.0" font-size="10.2" fill="#425779" text-anchor="start" font-weight="500">多装置异步 + 抢占</text>
+  <rect x="160" y="228" width="250" height="14" rx="4" fill="#A32E22"/>
+  <rect x="188" y="246" width="84" height="14" rx="4" fill="#0B8FB8"/>
+  <rect x="216" y="264" width="150" height="14" rx="4" fill="#0D6956"/>
+  <rect x="336.6" y="244.0" width="98.8" height="20.0" rx="10.0" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="386.0" y="257.5" font-size="9.8" fill="#0D6956" text-anchor="middle" font-weight="700">B 先到→推进 v2</text>
+  <path d="M 410 235 L 526 235" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="563.1" y="224.0" width="165.7" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="646.0" y="238.6" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">A 迟到(旧标 v1) → 拒绝覆盖</text>
+  <rect x="28.0" y="294.0" width="844.0" height="88.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="44.0" y="316.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">多实验装置低延迟关键：快慢双回路（Fast-Slow Dual-Rate）+ 优先级抢占队列</text>
+  <rect x="48.0" y="326.0" width="250.0" height="46.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="62.0" y1="328.0" x2="284.0" y2="328.0" stroke="#A32E22" stroke-width="3.6" stroke-linecap="round"/><text x="173.0" y="343.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">快回路 &lt; 10 ms（确定性本地）</text><text x="173.0" y="363.6" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="500">PID 锁相 · 光闸急停 · 绝不等 LLM</text>
+  <path class="flow-dash" d="M 298.0 349.0 L 326.0 349.0" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="329.0" y="326.0" width="240.0" height="46.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="343.0" y1="328.0" x2="555.0" y2="328.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="449.0" y="343.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">异步事件总线 + 共享锁</text><text x="449.0" y="363.6" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="500">装置报警高优先级抢占常规扫描</text>
+  <path class="flow-dash" d="M 569.0 349.0 L 597.0 349.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="600.0" y="326.0" width="252.0" height="46.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="614.0" y1="328.0" x2="838.0" y2="328.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="726.0" y="343.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">慢回路 0.5–5 s（LLM 策略）</text><text x="726.0" y="363.6" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="500">Prefix Cache · 小模型路由 · 重规划</text>
+  <rect x="28" y="398" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="416.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">多装置铁律：高实时保护放本地快回路；并发调度靠异步事件流与 epoch 版本防护，杜绝迟到旧数据污染新状态</text>
+</svg>

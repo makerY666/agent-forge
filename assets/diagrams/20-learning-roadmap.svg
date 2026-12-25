@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 380" width="900" height="380" role="img" aria-label="自主智能体从零到精通 8 周研发能力进阶路线图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="380" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="380" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="378.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">自主智能体从零到精通 · 8 周研发进阶路线图</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 20 · 从零基础到科研实战</text>
+  <rect x="36.0" y="96.0" width="186.0" height="162.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="50.0" y1="98.0" x2="208.0" y2="98.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="129.0" y="141.2" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">WEEK 1–2</text><text x="129.0" y="165.7" font-size="15" fill="#101F38" text-anchor="middle" font-weight="700">打通底座</text><text x="129.0" y="187.9" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">读第 01–04 章</text><text x="129.0" y="204.1" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">stage-01 至 stage-03</text><text x="129.0" y="220.4" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">闭环 + 异步 + 五道网关</text>
+  <path class="flow-dash" d="M 222.0 177.0 L 248.0 177.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="250.0" y="96.0" width="186.0" height="162.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="264.0" y1="98.0" x2="422.0" y2="98.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="343.0" y="141.2" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">WEEK 3–4</text><text x="343.0" y="165.7" font-size="15" fill="#101F38" text-anchor="middle" font-weight="700">骨架与记忆</text><text x="343.0" y="187.9" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">读第 05–10 章</text><text x="343.0" y="204.1" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">stage-04 至 stage-09</text><text x="343.0" y="220.4" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">协议 + 状态机 + 混合检索</text>
+  <path class="flow-dash" d="M 436.0 177.0 L 462.0 177.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="464.0" y="96.0" width="186.0" height="162.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="478.0" y1="98.0" x2="636.0" y2="98.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="557.0" y="141.2" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">WEEK 5–6</text><text x="557.0" y="165.7" font-size="15" fill="#101F38" text-anchor="middle" font-weight="700">探索与评测</text><text x="557.0" y="187.9" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">读第 11–16 章</text><text x="557.0" y="204.1" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">stage-10 与 stage-11</text><text x="557.0" y="220.4" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">熔断 + 异步总线 + 盲测</text>
+  <path class="flow-dash" d="M 650.0 177.0 L 676.0 177.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="678.0" y="96.0" width="186.0" height="162.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="692.0" y1="98.0" x2="850.0" y2="98.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="771.0" y="141.2" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">WEEK 7–8</text><text x="771.0" y="165.7" font-size="15" fill="#101F38" text-anchor="middle" font-weight="700">光学仿真闭环</text><text x="771.0" y="187.9" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">读第 17–19 章</text><text x="771.0" y="204.1" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">stage-12 压轴闭环</text><text x="771.0" y="220.4" font-size="11.0" fill="#425779" text-anchor="middle" font-weight="500">5 场景数字孪生零违规</text>
+  <rect x="66.2" y="282.0" width="125.5" height="24.0" rx="12.0" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.1"/><text x="129.0" y="297.8" font-size="10.5" fill="#1B53CD" text-anchor="middle" font-weight="700">里程碑 M1：会调工具</text>
+  <rect x="280.2" y="282.0" width="125.5" height="24.0" rx="12.0" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.1"/><text x="343.0" y="297.8" font-size="10.5" fill="#08688C" text-anchor="middle" font-weight="700">里程碑 M2：会搭闭环</text>
+  <rect x="494.2" y="282.0" width="125.5" height="24.0" rx="12.0" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="557.0" y="297.8" font-size="10.5" fill="#0D6956" text-anchor="middle" font-weight="700">里程碑 M3：会做评测</text>
+  <rect x="708.2" y="282.0" width="125.5" height="24.0" rx="12.0" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.1"/><text x="771.0" y="297.8" font-size="10.5" fill="#8F4F0C" text-anchor="middle" font-weight="700">里程碑 M4：上台准直</text>
+  <rect x="28" y="338" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="356.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">每周节奏建议：阅读 2–3 章 + 拖动网页交互模拟器 + 亲手修改一次 labs/ 里的 Python 实验并看结果变化</text>
+</svg>

@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="专为刚接触 Python 工程的本科生与初学者设计：先集中补齐阅读和编写全部 12 阶实战代码所需的 6 项核心 Python 语法，再循序渐进拆解无状态 HTTP 请求、JSON Schema 与 Pydantic v2 契约、指数退避与 Full Jitter、TCP 字节流与 SSE 增量分帧、asyncio 餐厅服务员模型，以及 JSON-RPC 2.0 通信规范。">
+<title>03 零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
+      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html" aria-current="page"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第一篇 · 零基础起跑：认识大模型与智能体</a><span class="chapter-num-tag">CHAPTER 03 / 20</span></div><h1>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</h1><p class="chapter-subtitle">Python Essentials, Stateless APIs, JSON Schema, SSE Framing, and Asyncio Concurrency</p><p class="chapter-lead">专为刚接触 Python 工程的本科生与初学者设计：先集中补齐阅读和编写全部 12 阶实战代码所需的 6 项核心 Python 语法，再循序渐进拆解无状态 HTTP 请求、JSON Schema 与 Pydantic v2 契约、指数退避与 Full Jitter、TCP 字节流与 SSE 增量分帧、asyncio 餐厅服务员模型，以及 JSON-RPC 2.0 通信规范。</p><div class="chapter-meta-row"><span>预计阅读约 32 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>刚学完基础 Python 语法的同学在阅读开源 Agent 源码时，常被 <code>@dataclass</code>、类型注解、JSON Schema 关键字、HTTP 429 限流重试、流式 SSE 中文断字报错以及 <code>asyncio.Semaphore</code> 并发控制拦在门外。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>现代智能体的外围通信层并不复杂，本质上围绕同一条清晰流水线运转：“用强类型 Python 打包 JSON → 通过异步限流发往无状态服务端 → 按状态码区分报错或抖动重试 → 按完整帧增量还原流式响应”。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>彻底读懂并熟练运用本书 12 阶源码中的 Python 核心惯用法，亲手掌握无依赖 OpenAI-Compatible 客户端的设计逻辑，并在 <code>stage-02</code> 实验台实测前缀缓存命中与 SSE 流式还原。</span></div></div></section><div class="prose"><p>读完前两章后，你已经建立了两个重要认识：第 01 章讲清了为什么智能体必须把“大模型提议”和“确定性代码验收”分开；第 02 章掀开了大模型的引擎盖，看懂了概率采样、推理模型、受限解码和前缀缓存。</p>
+<p>从这一章开始，我们正式动手写代码。不过在此之前，很多刚上大一、刚学完 Python 基础语法（变量、<code>if</code>、<code>for</code>、函数）的同学，一打开真实的开源 Agent 仓库，往往会被各种陌生的语法符号和网络术语吓住。因此，本章的第一节专门为你准备了一份<strong>“Agent 工程必备 Python 语法速查卡”</strong>，然后再把 HTTP 接口、JSON Schema、重试退避、SSE 流式解析与 <code>asyncio</code> 异步并发一步步讲透。</p>
+<hr>
+<h2 id="3-1-python-初学者工程速查-读懂全书-12-阶源码只需这-6-招">3.1 Python 初学者工程速查：读懂全书 12 阶源码只需这 6 招<a class="heading-anchor" href="#3-1-python-初学者工程速查-读懂全书-12-阶源码只需这-6-招" aria-label="本节链接">#</a></h2>
+<p>本书配套的 <code>labs/</code> 目录下有 12 个真实可运行的 Python 智能体程序，而且<strong>全部只用 Python 标准库编写，不依赖任何隐藏黑盒框架</strong>。只要先掌握下面这 6 项最常用的现代 Python 工程写法，你就能无障碍读懂全书每一行源码：</p>
+<ol>
+<li><strong>字典安全取值 <code>.get()</code> 与集合运算</strong>：
+大语言模型返回的 JSON 参数在 Python 里都是字典（<code>dict</code>）。如果你直接写 <code>args[&quot;angle&quot;]</code>，万一模型漏传了这个字段，程序会当场抛出 <code>KeyError</code> 崩溃。工程代码一律优先使用 <code>args.get(&quot;angle&quot;, None)</code>（找不到就返回默认值 <code>None</code>）；需要检查模型是否擅自编造了多余字段时，用集合减法 <code>set(args.keys()) - allowed_keys</code> 一行即可揪出。</li>
+<li><strong>类型注解（Type Hints）</strong>：
+你会在函数参数上看到类似 <code>def run(prompt: str, max_steps: int = 5) -&gt; Dict[str, Any]:</code> 的写法。冒号后面的 <code>str</code>、<code>int</code> 以及箭头后面的 <code>Dict[str, Any]</code>（键为字符串、值可为任意类型的字典）不会拖慢运行速度，而是给人类和编辑器看的<strong>接口说明书</strong>——一眼就能知道“这个函数吃进去什么、吐出来什么”。</li>
+<li><strong><code>@dataclass</code>（结构化数据类）</strong>：
+如果我们用普通字典存智能体状态（例如 <code>state[&quot;verfiy_status&quot;]</code>），不小心拼错一个字母 Python 根本不会提醒。加上 <code>@dataclass</code> 装饰器定义一个类，Python 会自动帮你生成初始化函数 <code>__init__</code>，字段名清晰固定。特别注意一个小陷阱：<strong>数据类里的列表或字典默认值不能直接写 <code>events: list = []</code></strong>（否则所有实例会共用同一个列表导致串数据），必须写成 <code>events: List[str] = field(default_factory=list)</code>。</li>
+<li><strong>异常捕获 <code>try / except / finally</code></strong>：
+智能体面对的是充满不确定性的外部世界（网络断连、JSON 缺括号、工具报错）。用 <code>try:</code> 包住可能出错的操作，用 <code>except ValueError as exc:</code> 接住特定错误并转成模型能看懂的文字提示，才能保证单次失误不会让整个智能体进程崩溃退出。</li>
+<li><strong>上下文管理器 <code>with open(...) as f:</code></strong>：
+读写文件或获取并发锁时，使用 <code>with</code> 语句可以确保无论中间是否抛出异常，代码块结束时 Python 都会自动帮你关闭文件句柄或释放锁，彻底杜绝资源泄漏。</li>
+<li><strong>字符串 <code>str</code> 与原始字节串 <code>bytes</code> 的区别</strong>：
+我们在屏幕上看的是字符（<code>str</code>，如 <code>&quot;智能体&quot;</code>），但网卡和光纤里传输的只能是 <code>0–255</code> 的字节（<code>bytes</code>，例如 UTF-8 编码下每个汉字占 3 个字节）。<code>text.encode(&quot;utf-8&quot;)</code> 把字符变成字节发往网络，<code>raw.decode(&quot;utf-8&quot;)</code> 把收到的字节还原回字符。后面的 3.5 节会展示为什么不懂这一点会在流式输出中频频踩坑。</li>
+</ol>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict, List
+
+<span class="tok-dec">@dataclass</span>
+<span class="tok-kw">class</span> AgentState:
+    task_id: str
+    steps_used: int = <span class="tok-num">0</span>
+    max_steps: int = <span class="tok-num">6</span>
+    verify_status: str = <span class="tok-str">&quot;unknown&quot;</span>
+    events: List[Dict[str, Any]] = field(default_factory=list)  <span class="tok-com"># 每个实例独立拥有空列表</span>
+
+<span class="tok-kw">def</span> safe_extract_angle(args: Dict[str, Any]) -&gt; float:
+    raw = args.get(<span class="tok-str">&quot;angle_deg&quot;</span>)
+    <span class="tok-kw">if</span> isinstance(raw, bool) <span class="tok-kw">or</span> <span class="tok-kw">not</span> isinstance(raw, (int, float)):
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;angle_deg 必须是纯数字，不能是布尔值或带单位字符串&quot;</span>)
+    <span class="tok-kw">return</span> float(raw)</code></pre></div>
+<hr>
+<h2 id="3-2-无状态-http-本质-大模型-sdk-背后究竟在发什么">3.2 无状态 HTTP 本质：大模型 SDK 背后究竟在发什么？<a class="heading-anchor" href="#3-2-无状态-http-本质-大模型-sdk-背后究竟在发什么" aria-label="本节链接">#</a></h2>
+<p>无论你调用的是 DeepSeek、OpenAI、Claude 还是本地部署的 Ollama / vLLM，当你在 Python 里写下 <code>client.chat.completions.create(...)</code> 时，底层并没有什么神秘魔法——它只是通过互联网向对方服务器发送了一次普通的 <strong>HTTP POST 请求</strong>，请求体是一段 <strong>JSON 文本</strong>。</p>
+<p>这里有一条贯穿全书的核心事实：<strong>主流大模型推理 API 在协议上是完全无状态的（Stateless）</strong>。服务端就像一位记忆清零的接线员，它<strong>不会</strong>在服务器端为你永久记住三分钟前聊过的内容。之所以你在聊天界面里感觉它记得上下文，全靠你的客户端程序在每一轮发请求时，把 <code>[system, user1, assistant1, tool1, user2]</code> 整串历史消息<strong>从头到尾打包再发一遍</strong>。</p>
+<p>下面是一次真实的 OpenAI-Compatible HTTP 请求报文（去掉了次要请求头）：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>POST /v1/chat/completions HTTP/1.1
+Host: api.deepseek.com
+Authorization: Bearer &lt;YOUR_API_KEY&gt;
+Content-Type: application/json
+
+{
+  &quot;model&quot;: &quot;deepseek-chat&quot;,
+  &quot;temperature&quot;: 0.1,
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一位严谨的 Python 工程助手。&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;请返回 JSON 格式的健康检查状态。&quot;}
+  ]
+}</code></pre></div>
+<p>服务端算完后，同样返回一段标准 JSON，包含：</p>
+<ul>
+<li><code>choices[0].message</code>：模型本轮给出的回复文本 <code>content</code>，以及它申请调用的工具列表 <code>tool_calls</code>；</li>
+<li><code>usage</code>：本轮精确消耗的 <code>prompt_tokens</code>（输入）、<code>completion_tokens</code>（输出）以及 <code>prompt_cache_hit_tokens</code>（前缀缓存命中数）。</li>
+</ul>
+<p>看懂“无状态 HTTP”这个本质，你立刻就能想通两件事：</p>
+<ol>
+<li><strong>为什么长任务账单会滚雪球增长？</strong> 如果第 1 轮发 <code>2,000</code> Token、第 2 轮发 <code>3,000</code> Token、第 10 轮发 <code>11,000</code> Token，10 轮累计上传的总输入 Token 会呈平方级膨胀（第 08 章会详细计算并治理它），同时也解释了第 02 章里 KV Prefix Caching 为什么如此值钱。</li>
+<li><strong>为什么我们能轻松做出高级架构？</strong> 正因为远端不保留隐式状态，宿主程序完全掌控 <code>messages</code> 列表——想做<strong>历史压缩、错误分支回退、或者给子智能体开一个干净的新窗口</strong>，本质上都只是在 Python 里拼接或切片一个列表。</li>
+</ol>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图"><img src="../assets/diagrams/03-api-json-rpc.svg" alt="Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图"></div><figcaption><span>Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<hr>
+<h2 id="3-3-结构化契约-json-schema-与-pydantic-v2">3.3 结构化契约：JSON Schema 与 Pydantic v2<a class="heading-anchor" href="#3-3-结构化契约-json-schema-与-pydantic-v2" aria-label="本节链接">#</a></h2>
+<p>如果说人类读的说明书是自然语言文档，那么写给大模型和程序校验器共同阅读的“接口说明书”就是 <strong>JSON Schema</strong>（一种用 JSON 格式去规定另一份 JSON 长什么样的国际标准）。后面第 04 章的工具参数、第 05 章的 MCP 协议、第 06 章的状态机快照，全部建立在这套规范之上。</p>
+<p>只需熟练掌握下面这 <strong>6 个高频关键字</strong>，就能看懂并编写绝大多数工业级工具契约：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
+  <span class="tok-key">&quot;additionalProperties&quot;</span>: <span class="tok-kw">false</span>,
+  <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>],
+  <span class="tok-key">&quot;properties&quot;</span>: {
+    <span class="tok-key">&quot;device&quot;</span>: {
+      <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>,
+      <span class="tok-key">&quot;enum&quot;</span>: [<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>],
+      <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;受控执行器的唯一编号（应先调用 list_devices 查询）&quot;</span>
+    },
+    <span class="tok-key">&quot;target_deg&quot;</span>: {
+      <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>,
+      <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">0.0</span>,
+      <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">360.0</span>,
+      <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;目标绝对角度（纯数字，不含 ° 符号），合法区间 [0, 360]&quot;</span>
+    }
+  }
+}</code></pre></div>
+<p>逐条拆解它们的工程作用：</p>
+<ul>
+<li><strong><code>type</code></strong>：声明数据类型（<code>object</code> 对应 Python <code>dict</code>，<code>array</code> 对应 <code>list</code>，<code>string</code> 对应 <code>str</code>，<code>number</code> 对应 <code>float/int</code>，<code>integer</code> 仅限整数，<code>boolean</code> 对应 <code>bool</code>）。</li>
+<li><strong><code>additionalProperties: false</code></strong>：强约束开关——禁止模型自作聪明添加契约里没有声明的多余字段（比如偷偷加一个 <code>&quot;force&quot;: true</code> 试图绕过检查）。</li>
+<li><strong><code>required</code></strong>：必填字段列表，缺任何一个都直接判定结构非法。</li>
+<li><strong><code>enum</code></strong>：白名单枚举。当合法取值只有有限几个固定名称时，务必用 <code>enum</code> 列出，能极大降低模型拼写幻觉（例如把 <code>stage_a</code> 错拼成 <code>Stage-A</code>）。</li>
+<li><strong><code>minimum</code> / <code>maximum</code></strong>：把数值上下限直接写进说明书，既能配合第 02 章的受限解码，又能作为网关校验基准。</li>
+<li><strong><code>description</code></strong>：这部分文字<strong>不是给人类程序员看的注释，而是直接拼接到 Prompt 里给大模型读的操作指南</strong>。写清楚单位、示例和边界，比在 System Prompt 里空喊“请务必小心”有效得多。</li>
+</ul>
+<p>在实际工程项目（如 FastAPI、Pydantic AI、OpenAI Agents SDK）中，开发者通常借助 <strong>Pydantic v2</strong>，先用带类型注解的 Python 类声明数据结构，再自动导出标准 JSON Schema 并兼顾运行期数据校验：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 安装 pydantic&gt;=2 后使用（本书 labs/ 为保持零依赖采用等价手写 Schema）</span>
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Literal
+<span class="tok-kw">from</span> pydantic <span class="tok-kw">import</span> BaseModel, ConfigDict, Field
+
+<span class="tok-kw">class</span> MoveStageArgs(BaseModel):
+    model_config = ConfigDict(extra=<span class="tok-str">&quot;forbid&quot;</span>)  <span class="tok-com"># 等价于 additionalProperties: false</span>
+    device: Literal[<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>] = Field(description=<span class="tok-str">&quot;执行器编号&quot;</span>)
+    target_deg: float = Field(ge=<span class="tok-num">0.0</span>, le=<span class="tok-num">360.0</span>, description=<span class="tok-str">&quot;绝对目标角度（纯数字）&quot;</span>)
+
+<span class="tok-com"># 调用 MoveStageArgs.model_json_schema() 即可自动生成上方完全等价的 JSON Schema</span></code></pre></div>
+<hr>
+<h2 id="3-4-http-状态码分类-指数退避与-full-jitter">3.4 HTTP 状态码分类、指数退避与 Full Jitter<a class="heading-anchor" href="#3-4-http-状态码分类-指数退避与-full-jitter" aria-label="本节链接">#</a></h2>
+<p>在宿舍写作业脚本时，API 通常一调就通；但在真实生产环境里，智能体一次任务可能连续发起几十次请求，难免撞上限流、网关超时或瞬时网络抖动。如果遇到任何报错都无脑 <code>while True</code> 死循环重试，不仅会烧光配额，还可能把本就脆弱的服务端彻底打垮。</p>
+<p>一个成熟的客户端必须像急诊分诊一样，先看 <strong>HTTP 状态码</strong>再决定处置策略：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">HTTP 状态码</th>
+<th style="text-align:left">含义</th>
+<th style="text-align:left">客户端标准处置</th>
+<th style="text-align:left">为什么这样处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>200 OK</code></strong></td>
+<td style="text-align:left">请求成功</td>
+<td style="text-align:left">校验响应 JSON 与 <code>choices</code> 完整性</td>
+<td style="text-align:left">正常进入下一步解析</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>400 / 422</code></strong></td>
+<td style="text-align:left">请求格式或参数非法</td>
+<td style="text-align:left"><strong>立即停止，不要重试</strong></td>
+<td style="text-align:left">你寄出的信封写错了地址，重寄 100 遍依然是错的</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>401 / 403</code></strong></td>
+<td style="text-align:left">API Key 失效或无权限</td>
+<td style="text-align:left"><strong>立即终止并告警</strong></td>
+<td style="text-align:left">需人工检查环境变量或令牌余额，重试毫无意义</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>429 Too Many Requests</code></strong></td>
+<td style="text-align:left">触发速率/并发限流</td>
+<td style="text-align:left">优先遵守响应头 <code>Retry-After</code>，否则执行 <strong>Full Jitter 指数退避</strong></td>
+<td style="text-align:left">对方明确告诉你“太快了，缓一缓再来”</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>500 / 502 / 503 / 504</code></strong></td>
+<td style="text-align:left">服务端临时故障或网关超时</td>
+<td style="text-align:left">设上限（如 3 次）做 <strong>Full Jitter 指数退避</strong></td>
+<td style="text-align:left">云端偶发抖动通常在几秒内自愈</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="为什么要加-全抖动-full-jitter-用操场集合打个比方">为什么要加“全抖动（Full Jitter）”？用操场集合打个比方<a class="heading-anchor" href="#为什么要加-全抖动-full-jitter-用操场集合打个比方" aria-label="本节链接">#</a></h3>
+<p>假设有 10 个并发智能体在同一秒钟撞上限流（收到 <code>429</code>）。如果程序员写的是<strong>固定退避</strong>（第 1 次等 <code>0.5s</code>，第 2 次等 <code>1.0s</code>，第 3 次等 <code>2.0s</code>），那这 10 个客户端就会像军训喊口号一样，在 <code>0.5s</code> 整齐划一地再次同时撞向服务器，全部再次吃 <code>429</code>，接着在 <code>1.5s</code>、<code>3.5s</code> 反复同频共振——这种现象在分布式系统里称为<strong>惊群效应（Thundering Herd）</strong>。</p>
+<p>AWS 架构团队在经典工程文章中推广的 <strong>Full Jitter（全抖动指数退避）</strong> 用一行极其简洁的代码就化解了共振：第 <code>attempt</code> 次重试时，先算出指数退避上限 <code>cap = min(max_delay, base * 2**attempt)</code>，然后在 <code>[0, cap]</code> 区间内<strong>均匀随机挑一个等待时间</strong>。这样 10 个客户端的波峰会被瞬间打散成平缓的细流：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> random
+<span class="tok-kw">import</span> time
+
+<span class="tok-kw">def</span> retry_with_full_jitter(fn, max_retries: int = <span class="tok-num">3</span>, base_delay_s: float = <span class="tok-num">0.6</span>, max_delay_s: float = <span class="tok-num">8.0</span>):
+    <span class="tok-kw">for</span> attempt <span class="tok-kw">in</span> range(max_retries):
+        <span class="tok-kw">try</span>:
+            <span class="tok-kw">return</span> fn()
+        <span class="tok-kw">except</span> NonRetryableAPIError:
+            <span class="tok-kw">raise</span>  <span class="tok-com"># 400/401/403/422 绝不重试，立刻暴露真实代码缺陷</span>
+        <span class="tok-kw">except</span> (TimeoutError, ConnectionError, OSError):
+            <span class="tok-kw">if</span> attempt == max_retries - <span class="tok-num">1</span>:
+                <span class="tok-kw">raise</span>
+            cap = min(max_delay_s, base_delay_s * (<span class="tok-num">2</span> ** attempt))
+            sleep_s = random.uniform(<span class="tok-num">0.0</span>, cap)  <span class="tok-com"># Full Jitter 打散并发波峰</span>
+            time.sleep(sleep_s)</code></pre></div>
+<hr>
+<h2 id="3-5-tcp-字节流与-sse-增量分帧-为什么中文流式输出会偶发乱码">3.5 TCP 字节流与 SSE 增量分帧：为什么中文流式输出会偶发乱码？<a class="heading-anchor" href="#3-5-tcp-字节流与-sse-增量分帧-为什么中文流式输出会偶发乱码" aria-label="本节链接">#</a></h2>
+<p>当你把请求体里的 <code>&quot;stream&quot;: true</code> 打开后，服务端不会等整段回答全部算完才发给你，而是通过 <strong>SSE（Server-Sent Events，服务端推送事件）</strong> 边生成边往回推。每一帧长这样，帧与帧之间用<strong>一个空行 <code>\n\n</code></strong> 分隔：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>data: {&quot;id&quot;:&quot;req-1&quot;,&quot;choices&quot;:[{&quot;delta&quot;:{&quot;content&quot;:&quot;智能&quot;}}]}
+
+data: {&quot;id&quot;:&quot;req-1&quot;,&quot;choices&quot;:[{&quot;delta&quot;:{&quot;content&quot;:&quot;体&quot;}}]}
+
+data: [DONE]</code></pre></div>
+<p>许多初学者写流式客户端时，会写下看似理所当然的两行代码：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">for</span> chunk <span class="tok-kw">in</span> response.iter_content(chunk_size=<span class="tok-num">1024</span>):
+    text = chunk.decode(<span class="tok-str">&quot;utf-8&quot;</span>)   <span class="tok-com"># 危险：可能把一个汉字拦腰截断</span>
+    data = json.loads(text[<span class="tok-num">6</span>:])    <span class="tok-com"># 危险：一个 JSON 可能跨两个 chunk</span></code></pre></div>
+<p>这段代码在本地测英文短句时往往一路绿灯，一旦上线输出长中文回复，就会隔三差五随机抛出 <code>UnicodeDecodeError</code> 或 <code>JSONDecodeError</code>。</p>
+<p>原因在于网络底层的 <strong>TCP 协议是“水管式字节流”，而不是“快递盒式消息包”</strong>。服务器往水管里倒进去 300 字节，路由器可能在任意第 73 个字节处把水流切开分两批送达你电脑。而一个汉字在 UTF-8 编码下占 <strong>3 个字节</strong>（例如汉字“能”的十六进制字节是 <code>E8 83 BD</code>）：</p>
+<ul>
+<li>如果第 1 个 <code>chunk</code> 末尾刚好停在 <code>E8</code>（缺了后面两个字节），立刻调用 <code>chunk.decode(&quot;utf-8&quot;)</code> 必然报解码异常；</li>
+<li>如果一条 <code>data: {...}\n\n</code> JSON 刚传到一半，立刻调用 <code>json.loads()</code> 必然报语法截断异常。</li>
+</ul>
+<p>正确做法需要两层<strong>增量缓冲</strong>（已完整写在 <code>labs/agent_builder/llm_client.py</code> 中，并在本节末尾的 <code>stage-02</code> 实验台里做了跨汉字切分实测）：</p>
+<ol>
+<li><strong>UTF-8 增量解码器</strong>：使用 Python 标准库 <code>codecs.getincrementaldecoder(&quot;utf-8&quot;)()</code>。当它读到残缺的 <code>E8</code> 时，不会报错，而是默默把 <code>E8</code> 留在内部缓存里，等下一块带着 <code>83 BD</code> 到达时无缝拼出完整的 <code>&quot;能&quot;</code>。</li>
+<li><strong>帧边界缓冲区</strong>：把解码出的文本先追加进字符串 <code>buffer</code>，规范化 <code>\r\n</code> 为 <code>\n</code>，<strong>只有当 <code>buffer</code> 里出现完整的分隔符 <code>\n\n</code> 时</strong>，才把前面完整的一帧切出来解析 <code>data: </code> 后的 JSON，末尾尚未闭合的半截文本继续留在 <code>buffer</code> 里等下一块拼齐。</li>
+</ol>
+<hr>
+<h2 id="3-6-asyncio-事件循环机理-用-餐厅服务员-彻底看懂异步并发">3.6 <code>asyncio</code> 事件循环机理：用“餐厅服务员”彻底看懂异步并发<a class="heading-anchor" href="#3-6-asyncio-事件循环机理-用-餐厅服务员-彻底看懂异步并发" aria-label="本节链接">#</a></h2>
+<p>随着智能体能力升级，它经常需要同时做几件事：一边并发检索 3 个知识库、一边轮询 2 台后台计算任务的状态、还要随时响应用户的中止指令。如果用传统的同步代码一行行顺序等，总耗时就是所有等待时间的累加。</p>
+<p>我们先用一分钟区分 Python 里的三种并发工具，避免以后选错场景：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">并发模型</th>
+<th style="text-align:left">核心机理</th>
+<th style="text-align:left">最擅长场景</th>
+<th style="text-align:left">需要注意的边界</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>多进程 (<code>multiprocessing</code>)</strong></td>
+<td style="text-align:left">启动多个独立 Python 进程，各自拥有独立内存</td>
+<td style="text-align:left">纯 <strong>CPU 密集型</strong> 重计算（大规模曲线拟合、图像处理）</td>
+<td style="text-align:left">启动与跨进程传数据开销较大</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>多线程 (<code>threading</code>)</strong></td>
+<td style="text-align:left">同一进程内开多条线程共享内存</td>
+<td style="text-align:left">包装传统的同步阻塞库（如旧版硬件驱动 SDK）</td>
+<td style="text-align:left">受 Python 全局解释器锁（GIL）限制，纯 Python 计算无法并行提速</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>异步协程 (<code>asyncio</code>)</strong></td>
+<td style="text-align:left"><strong>单线程事件循环（Event Loop）</strong>，靠 <code>await</code> 主动让出等待时间</td>
+<td style="text-align:left"><strong>I/O 密集型</strong> 高并发（同时调用多个 LLM API、MCP 工具、网络轮询）</td>
+<td style="text-align:left">切忌在协程里做阻塞计算或 <code>time.sleep()</code></td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">餐厅服务员类比：为什么单线程 <code>asyncio</code> 能同时伺候十桌客人？</span></div><p>把 <code>asyncio</code> 的单线程<strong>事件循环（Event Loop）</strong>想象成餐厅里一位动作利落的金牌服务员：</p>
+<ul>
+<li><strong>同步写法（傻等模式）</strong>：服务员给 1 号桌点完菜、递进后厨，然后站在出菜口一动不动干等 5 分钟，直到 1 号桌菜炒好端上去，才去理 2 号桌。三桌客人一共耗时 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>5</mn><mo>+</mo><mn>5</mn><mo>+</mo><mn>5</mn><mo>=</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">5 + 5 + 5 = 15</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">15</span></span></span></span> 分钟。</li>
+<li><strong>异步写法（<code>async / await</code> 协作模式）</strong>：服务员给 1 号桌点完菜递进后厨，遇到“等后厨炒菜”这种漫长的 I/O 等待时，喊一声 <code>await</code>，立刻转身去给 2 号桌、3 号桌下单。哪桌后厨先摇铃（网络响应到达），服务员立刻去端哪桌的菜。三桌并发总共只需大约 <strong>5 分钟</strong>。</li>
+<li><strong>绝对忌讳（为什么不能在协程里写 <code>time.sleep(5)</code>？）</strong>：<code>await asyncio.sleep(5)</code> 是告诉服务员“你先去忙别的，5 秒后闹钟叫我”；而同步的 <code>time.sleep(5)</code> 相当于服务员原地闭眼站桩 5 秒谁也不理，整个餐厅（整条事件循环）都会瞬间卡死。如果协程里确实要调用耗时的同步函数（例如大型 NumPy 拟合或老式同步 SDK），必须把它卸载到后台线程池：<code>await asyncio.to_thread(fn, ...)</code>（Python 3.9+）或 <code>await loop.run_in_executor(None, fn, ...)</code>（兼容 Python 3.8）。</li>
+</ul>
+</aside>
+<p>点击下方交互时间轴模拟器，切换三种 Python 写法，直观对比总耗时以及 <code>time.sleep</code> 冻结整条事件循环的后果：</p>
+<div class="lab-card" data-widget="async-loop-sim" data-reveal></div>
+<p>在工程实战中，请记住<strong>异步并发四件套</strong>，它们通常成套配合使用：</p>
+<ol>
+<li><strong><code>asyncio.create_task(coro)</code></strong>：立刻把一个协程放进事件循环后台启动（类似于立刻把订单递进后厨），而不是等到下一行才开始执行。</li>
+<li><strong><code>asyncio.Semaphore(N)</code></strong>：并发限流闸门（比如 <code>Semaphore(4)</code> 表示同时最多允许 4 个网络请求在途），防止突发几百个协程把 API 配额打爆。</li>
+<li><strong><code>asyncio.wait_for(coro, timeout=5.0)</code></strong>：给每一个外部调用套上硬超时闹钟。如果没有超时保护，哪怕只有 2 个失联节点卡死，也会永远占住 <code>Semaphore(2)</code> 的全部名额，造成整条队列<strong>队头阻塞</strong>。</li>
+<li><strong><code>asyncio.gather(*tasks, return_exceptions=True)</code></strong>（或在每个子任务内部做 <code>try/except</code> 隔离）：确保单个任务抛异常时，不会把其他已经正常跑完的结果一并掀翻丢弃。</li>
+</ol>
+<hr>
+<h2 id="3-7-json-rpc-2-0-报文与工程安全卫生清单">3.7 JSON-RPC 2.0 报文与工程安全卫生清单<a class="heading-anchor" href="#3-7-json-rpc-2-0-报文与工程安全卫生清单" aria-label="本节链接">#</a></h2>
+<p>铺垫好 HTTP 与异步并发，我们还差最后一块小拼图就能无缝衔接第 05 章的 MCP 与 A2A 开放协议——那就是它们共同采用的轻量级远程调用格式 <strong>JSON-RPC 2.0</strong>。</p>
+<p>它的设计极其干净：每个请求就是一个包含 <code>jsonrpc</code>、<code>id</code>、<code>method</code>、<code>params</code> 四个字段的 JSON 对象。其中唯一编号 <strong><code>id</code></strong> 的作用至关重要——在异步管道里，你可能连续发出了 <code>id=41, 42, 43</code> 三个请求，哪怕 <code>43</code> 比 <code>41</code> 先算完返回，客户端照着响应里的 <code>id</code> 字段也能严丝合缝地把结果送回对应的等待协程：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com">// 客户端发出调用请求</span>
+{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">42</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;tools/call&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {<span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;read_channel&quot;</span>, <span class="tok-key">&quot;arguments&quot;</span>: {<span class="tok-key">&quot;channel&quot;</span>: <span class="tok-num">1</span>}}}
+
+<span class="tok-com">// 服务端返回配对结果</span>
+{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">42</span>, <span class="tok-key">&quot;result&quot;</span>: {<span class="tok-key">&quot;reading&quot;</span>: <span class="tok-num">0.982</span>}}</code></pre></div>
+<p>在正式动手写你的第一个工程仓库之前，还有四条看似琐碎却能救命的<strong>项目卫生习惯</strong>：</p>
+<ol>
+<li><strong>隔离依赖环境</strong>：每个项目使用独立虚拟环境（<code>python -m venv .venv</code>），避免不同项目的库版本互相打架。</li>
+<li><strong>密钥永不入代码</strong>：API Key 一律放在操作系统环境变量（如 <code>DEEPSEEK_API_KEY</code>）或本地 <code>.env</code> 文件中，通过 <code>os.environ.get(...)</code> 读取；绝不硬编码进 <code>.py</code> 文件，也绝不在日志或报错堆栈里打印完整密钥。</li>
+<li><strong>第一时间写好 <code>.gitignore</code></strong>：把 <code>.env</code>、<code>*.key</code>、<code>__pycache__/</code> 以及动辄几百 MB 的原始实验日志目录排除在 Git 追踪之外。</li>
+<li><strong>日志与产物结构化</strong>：每轮 LLM 调用尽量记录 <code>model</code>、延迟 <code>latency_ms</code>、<code>prompt_tokens</code>、<code>cache_hit_tokens</code> 与错误码，这是第 15 章可观测性与成本排查的原始依据。</li>
+</ol>
+<hr>
+<h2 id="3-8-动手实战-内嵌实验台-stage-02-异步客户端-sse-分帧与前缀缓存">3.8 动手实战：内嵌实验台 <code>stage-02</code>（异步客户端、SSE 分帧与前缀缓存）<a class="heading-anchor" href="#3-8-动手实战-内嵌实验台-stage-02-异步客户端-sse-分帧与前缀缓存" aria-label="本节链接">#</a></h2>
+<p>下面的 <code>stage-02</code> 实验台对应真实源码 <a href="../labs/02_async_resilient_client.py">labs/02_async_resilient_client.py</a> 与共享客户端 <a href="../labs/agent_builder/llm_client.py">labs/agent_builder/llm_client.py</a>。请依次点击步骤卡片，对照下方的 <strong>Python 语法导读</strong> 与 <strong>系统架构视角</strong> 逐段吃透源码，再切换到「真实 API 运行台」实测三件事：</p>
+<ol>
+<li>故意从 UTF-8 汉字 3 字节正中间拦腰切开的 SSE 分帧能否零报错完整还原；</li>
+<li><code>Semaphore(2) + wait_for(0.25s)</code> 能否隔离超时节点而不影响健康任务；</li>
+<li>连续两次共享长静态前缀的真实 DeepSeek API 请求中，第二次的 <code>cache_hit_tokens</code> 是否显著跃升。</li>
+</ol>
+<section class="workbench-card" data-workbench="stage-02" data-reveal></section>
+<hr>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（隐蔽并发缺陷）：如果某异步轮询函数移除了每个子任务内部的异常捕获，且 <code>asyncio.gather(*tasks)</code> 未设置 <code>return_exceptions=True</code>，当第 2 个请求抛出 <code>ConnectionResetError</code> 时，另外 3 个已正常完成的请求结果会怎样？此外，单独增加 <code>asyncio.Semaphore(2)</code> 能否防止“慢节点拖死整个队列”？</span></summary><div class="exercise-body"><ol>
+<li><strong>异常传染导致结果丢失</strong>：去掉内部异常隔离且未开 <code>return_exceptions=True</code> 时，<code>asyncio.gather()</code> 一旦碰到首个未捕获异常就会立即向上抛出异常，调用方根本拿不到另外 3 个已经正常完成的结果。正确做法是始终配合 <code>return_exceptions=True</code>，或在每个子协程内部用 <code>try / except</code> 把异常转换成结构化状态字典（例如 <code>{&quot;ok&quot;: False, &quot;error&quot;: str(exc)}</code>）。</li>
+<li><strong><code>Semaphore</code> 防不住队头阻塞</strong>：<code>Semaphore(2)</code> 只负责限制“同时在途的并发数不超过 2”。如果这 2 个名额恰好被两台失联卡死的慢设备占满，而代码又没有加 <code>asyncio.wait_for(..., timeout=...)</code>，那么后面排队的所有健康任务都会永久饿死。因此 <code>Semaphore</code>、<code>wait_for</code> 超时与异常隔离必须成套联用。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（定量估算）：假设 10 个并发客户端在同一毫秒收到 HTTP <code>429</code>。对比无抖动纯指数退避 <code>delay = 0.5 * 2**attempt</code> 与 Full Jitter <code>uniform(0, 0.5 * 2**attempt)</code> 在第 1、2、3 轮重试时的流量形态差异。</span></summary><div class="exercise-body"><ul>
+<li><strong>无抖动纯指数退避</strong>：10 个客户端会在 <code>t = 0.5s</code>（第 1 轮）、<code>t = 0.5 + 1.0 = 1.5s</code>（第 2 轮）、<code>t = 1.5 + 2.0 = 3.5s</code>（第 3 轮）分秒不差地<strong>同时再次涌向服务端</strong>，每次都是 10 路瞬时尖峰撞击限流阈值，极易连环失败（惊群效应）。</li>
+<li><strong>Full Jitter 全抖动退避</strong>：第 1 轮 10 个请求被随机铺开在 <code>[0, 0.5]s</code> 内，第 2 轮铺开在 <code>[0, 1.0]s</code> 内，第 3 轮铺开在 <code>[0, 2.0]s</code> 内。瞬时并发波峰被显著削平，大多数请求在第 1–2 轮就能错峰成功，整体恢复速度反而比死等更短。</li>
+</ul>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（协议分帧排错）：在解析 SSE 响应流时，若代码直接对每个收到的网络字节块调用 <code>chunk.decode(&quot;utf-8&quot;)</code> 并按行 <code>json.loads()</code>，本地短英文测试往往全部通过，上线长中文回答却偶发报错。请解释根本原因并简述正确缓冲设计。</span></summary><div class="exercise-body"><ol>
+<li><strong>根本原因</strong>：英文 ASCII 字符每个只占 1 字节，且本地环回测试时短报文常常刚好落在单个 TCP 分片内，掩盖了隐患；但在公网长中文流式输出中，每个汉字占 3 字节，TCP 作为纯字节流随时可能把一个汉字的 3 字节或一条完整 JSON 切分到相邻两个 <code>chunk</code> 中，直接按块解码或解析必然偶发 <code>UnicodeDecodeError</code> 与 <code>JSONDecodeError</code>。</li>
+<li><strong>正确两层缓冲设计</strong>：① 用 <code>codecs.getincrementaldecoder(&quot;utf-8&quot;)()</code> 跨块维持未完结的多字节字符状态；② 用文本缓冲区持续累加，仅在出现完整事件分隔符 <code>\n\n</code> 时才切分并解析 <code>data: </code> 后的 JSON 载荷，末尾半截数据留待下一块拼接。</li>
+</ol>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>Python 工程 6 招</strong>：熟练运用 <code>.get()</code> 与集合运算、类型注解、<code>@dataclass(field(default_factory=...))</code>、<code>try/except</code> 容错、<code>with</code> 上下文管理器以及 <code>str</code>/<code>bytes</code> 编解码，即可通读全书 12 阶实战源码。</li>
+<li><strong>无状态通信与契约</strong>：LLM API 无状态，宿主全权管理 <code>messages</code> 列表；使用带 <code>additionalProperties: false</code>、<code>enum</code> 和清晰单位描述的 JSON Schema / Pydantic v2 约束工具接口。</li>
+<li><strong>稳健网络层</strong>：按 HTTP 状态码精准分诊（不重试 <code>400/401/403/422</code>，对 <code>429/5xx</code> 使用 Full Jitter 指数退避）；使用增量 UTF-8 解码与 <code>\n\n</code> 帧缓冲解析 SSE。</li>
+<li><strong><code>asyncio</code> 并发纪律</strong>：记住“餐厅服务员”单线程协作模型，成套使用 <code>create_task</code>、<code>Semaphore</code>、<code>wait_for</code> 与异常隔离，阻塞计算一律卸载至线程池/进程池；严格用环境变量与 <code>.gitignore</code> 保护密钥。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://docs.python.org/3/library/asyncio.html">Python 官方 asyncio 文档</a>、<a href="https://json-schema.org/learn/getting-started-step-by-step">JSON Schema 规范指南</a>、<a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0 规范</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="03-python-engineering-prep" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="02-llm-engine-for-agent.html"><small>← 上一章 · 02</small><strong>大模型引擎速通：从 Token 采样、推理模型到上下文预算</strong></a><a class="adj-link is-next" href="04-tool-calling-aci.html"><small>下一章 · 04 →</small><strong>Tool Calling 与 ACI：给智能体装上可靠“手脚”</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#3-1-python-初学者工程速查-读懂全书-12-阶源码只需这-6-招">3.1 Python 初学者工程速查：读懂全书 12 阶源码只需这 6 招</a><a class="toc-link" href="#3-2-无状态-http-本质-大模型-sdk-背后究竟在发什么">3.2 无状态 HTTP 本质：大模型 SDK 背后究竟在发什么？</a><a class="toc-link" href="#3-3-结构化契约-json-schema-与-pydantic-v2">3.3 结构化契约：JSON Schema 与 Pydantic v2</a><a class="toc-link" href="#3-4-http-状态码分类-指数退避与-full-jitter">3.4 HTTP 状态码分类、指数退避与 Full Jitter</a><a class="toc-link is-h3" href="#为什么要加-全抖动-full-jitter-用操场集合打个比方">为什么要加“全抖动（Full Jitter）”？用操场集合打个比方</a><a class="toc-link" href="#3-5-tcp-字节流与-sse-增量分帧-为什么中文流式输出会偶发乱码">3.5 TCP 字节流与 SSE 增量分帧：为什么中文流式输出会偶发乱码？</a><a class="toc-link" href="#3-6-asyncio-事件循环机理-用-餐厅服务员-彻底看懂异步并发">3.6 asyncio 事件循环机理：用“餐厅服务员”彻底看懂异步并发</a><a class="toc-link" href="#3-7-json-rpc-2-0-报文与工程安全卫生清单">3.7 JSON-RPC 2.0 报文与工程安全卫生清单</a><a class="toc-link" href="#3-8-动手实战-内嵌实验台-stage-02-异步客户端-sse-分帧与前缀缓存">3.8 动手实战：内嵌实验台 stage-02（异步客户端、SSE 分帧与前缀缓存）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 20 章</a>
+      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

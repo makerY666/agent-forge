@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 446" width="900" height="446" role="img" aria-label="Transformer 内部计算、KV Cache、MoE 与 Chat Template 扁平化全链路图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="446" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="446" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="444.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">Transformer 推理全链路、KV Cache 与 Chat Template 扁平化</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 02b · 看懂大模型内部引擎</text>
+  <rect x="28.0" y="66.0" width="844.0" height="86.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="44.0" y="88.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">A. Chat Template：系统规则、用户输入与工具返回全被特殊标记拼进同一条一维 Token 序列</text>
+  <rect x="46" y="100" width="182" height="34" rx="8" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/>
+  <text x="137.0" y="121.0" font-size="11.5" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|system|&gt; 规则</text>
+  <path d="M 228.0 117.0 L 244.0 117.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="246" y="100" width="182" height="34" rx="8" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/>
+  <text x="337.0" y="121.0" font-size="11.5" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|user|&gt; 提问</text>
+  <path d="M 428.0 117.0 L 444.0 117.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="446" y="100" width="182" height="34" rx="8" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.3"/>
+  <text x="537.0" y="121.0" font-size="11.5" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|tool|&gt; 外部网页</text>
+  <path d="M 628.0 117.0 L 644.0 117.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="646" y="100" width="206" height="34" rx="8" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/>
+  <text x="749.0" y="121.0" font-size="11.5" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|assistant|&gt; 思考/调工具</text>
+  <rect x="28.0" y="168.0" width="844.0" height="218.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="44.0" y="190.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">B. 单个词片穿过 L 层 Transformer 产生下一个词的完整计算链</text>
+  <rect x="48.0" y="206.0" width="134.0" height="90.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="62.0" y1="208.0" x2="168.0" y2="208.0" stroke="#304B68" stroke-width="3.6" stroke-linecap="round"/><text x="115.0" y="219.7" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STEP 1</text><text x="115.0" y="241.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">BPE + Embedding</text><text x="115.0" y="261.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">文字切为整数 ID</text><text x="115.0" y="276.1" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">查表得词向量</text><text x="115.0" y="290.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">+ RoPE 旋转位置</text>
+  <path class="flow-dash" d="M 182.0 251.0 L 212.0 251.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="215.0" y="206.0" width="174.0" height="90.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="229.0" y1="208.0" x2="375.0" y2="208.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="302.0" y="219.7" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STEP 2 · O(L²)</text><text x="302.0" y="241.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">Causal Self-Attention</text><text x="302.0" y="261.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">Q 与历史 K 点积打分</text><text x="302.0" y="276.1" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">因果掩码屏蔽未来词</text><text x="302.0" y="290.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">读取/追加 KV Cache</text>
+  <path class="flow-dash" d="M 389.0 251.0 L 419.0 251.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <rect x="422.0" y="206.0" width="174.0" height="90.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="436.0" y1="208.0" x2="582.0" y2="208.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="509.0" y="219.7" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STEP 3 · COMPUTE</text><text x="509.0" y="241.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">FFN / MoE 专家层</text><text x="509.0" y="261.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">残差连接 + RMSNorm</text><text x="509.0" y="276.1" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">MoE 每次仅激活少数专家</text><text x="509.0" y="290.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">提速降费且存海量知识</text>
+  <path class="flow-dash" d="M 596.0 251.0 L 626.0 251.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="629.0" y="206.0" width="222.0" height="90.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="643.0" y1="208.0" x2="837.0" y2="208.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="740.0" y="219.7" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STEP 4 · OUTPUT</text><text x="740.0" y="241.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">Logits → Softmax 采样</text><text x="740.0" y="261.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">受限解码把非法词设 -∞</text><text x="740.0" y="276.1" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">温度 T / Top-p 抽取下一词</text><text x="740.0" y="290.6" font-size="9.8" fill="#425779" text-anchor="middle" font-weight="500">拼回末尾进入下一轮 Decode</text>
+  <rect x="215" y="314" width="381" height="54" rx="10" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.3"/>
+  <rect x="234.1" y="330.0" width="95.7" height="22.0" rx="11.0" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.1"/><text x="282.0" y="344.7" font-size="10.2" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">KV Cache 显存</text>
+  <text x="348.0" y="336.0" font-size="10.8" fill="#101F38" text-anchor="start" font-weight="600">缓存所有已算过历史词的 K、V 向量，避免重复算</text>
+  <text x="348.0" y="355.0" font-size="10.2" fill="#425779" text-anchor="start" font-weight="500">GQA / MLA 大幅压缩体积 · 前缀字节一致直接复用</text>
+  <path d="M 302.0 314.0 L 302.0 298.0" stroke="#08688C" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <rect x="629" y="314" width="222" height="54" rx="10" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.3"/>
+  <text x="740.0" y="336.0" font-size="11.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">量化（BF16 → FP8 / INT4）</text>
+  <text x="740.0" y="355.0" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="500">减小权重搬运体积，显著加速 Decode</text>
+  <rect x="28" y="404" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="422.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">关键桥梁：Chat Template 解释了为何提示注入能跨角色混入；KV Cache 与 MoE 决定了智能体的速度与账单</text>
+</svg>

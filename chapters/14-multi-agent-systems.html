@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="阐明拆分多智能体的真正工程理由；系统剖析 UC Berkeley 的 MAST 多智能体失败分类学（14 种模式）、2026 主流协作编排模式、孔多塞陪审团定理与相关性误差数学、同预算 A/B/C/D 消融实验，并在 stage-11 实现异步抢占总线与盲测双智能体。">
+<title>14 多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
+      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html" aria-current="page"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">CHAPTER 14 / 20</span></div><h1>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</h1><p class="chapter-subtitle">Topologies, MAST Failure Taxonomy, Correlated Errors, and Fair Ablations</p><p class="chapter-lead">阐明拆分多智能体的真正工程理由；系统剖析 UC Berkeley 的 MAST 多智能体失败分类学（14 种模式）、2026 主流协作编排模式、孔多塞陪审团定理与相关性误差数学、同预算 A/B/C/D 消融实验，并在 <code>stage-11</code> 实现异步抢占总线与盲测双智能体。</p><div class="chapter-meta-row"><span>预计阅读约 27 分钟</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>盲目将简单任务拆成多个同源角色共享全部聊天记录，不仅使通信开销骤增、诱发“传话游戏失真”，还经常因为共享盲区而“错得整整齐齐”。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>多智能体的核心价值在于<strong>上下文隔离、最小权限边界与异构误差去相关</strong>（如盲测验证），而非角色扮演；当存在可执行验证器时，优先做客观实测而非拉模型多数投票。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>掌握 5 种拓扑通信复杂度与 MAST 三大类 14 种失效模式，能手推独立 vs 强相关投票收益差距，并完成 <code>stage-11</code> 域隔离总线与盲测验证实验。</span></div></div></section><div class="prose"><h2 id="14-1-拆分之前先问一个问题-合回单体真的会输吗">14.1 拆分之前先问一个问题：合回单体真的会输吗？<a class="heading-anchor" href="#14-1-拆分之前先问一个问题-合回单体真的会输吗" aria-label="本节链接">#</a></h2>
+<p>2024–2026 年的多智能体实践给出了一个颇为清醒的工程教训：<strong>不要为了“架构图看起来像一家公司”而拆分角色</strong>。在决定引入多个智能体之前，必须先回答：“如果把它们全部合并回单个智能体，并给予<strong>完全相同的总 Token 与总时间预算</strong>，单体究竟会输在哪里？”</p>
+<p>真正正当的拆分理由通常只有四条：</p>
+<ol>
+<li><strong>上下文隔离</strong>：把海量探索草稿锁在临时子智能体窗口内，保护主控不发生 Context Rot；</li>
+<li><strong>最小权限边界</strong>：如第 07 章的双模型隔离（零权限读手 vs 特权规划师），从架构上阻断注入外传；</li>
+<li><strong>消除确认偏置（盲测独立性）</strong>：让写测试的一方完全看不到实现源码与作者注释，避免“自己出题自己改卷”；</li>
+<li><strong>异构专长互补</strong>：组合不同家族的模型或专精工具服务（例如一个擅长符号规划的模块协同一个专职数值校验的模块）。</li>
+</ol>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：多智能体协作拓扑与独立误差、强相关误差投票收益对比图"><img src="../assets/diagrams/14-multi-agent-patterns.svg" alt="多智能体协作拓扑与独立误差、强相关误差投票收益对比图"></div><figcaption><span>多智能体协作拓扑与独立误差、强相关误差投票收益对比图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">协作拓扑</th>
+<th style="text-align:left">通信边复杂度</th>
+<th style="text-align:left">核心优势</th>
+<th style="text-align:left">主要隐患</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 路由分发（Router）</strong></td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">工具集精简、首跳延迟最低</td>
+<td style="text-align:left">前置分类错误会让请求走错专精分支</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 流水线（Pipeline）</strong></td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">阶段清晰，环节间易插确定性检查门</td>
+<td style="text-align:left">易出现<strong>传话失真（Telephone Game）</strong>：上游漏传细节导致下游整体偏差</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 主从编排（Supervisor / Orchestrator-Workers）</strong></td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">按需动态拆解未知数量子任务，天然空间隔离</td>
+<td style="text-align:left">主管节点易成为吞吐瓶颈与上下文汇总负担</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>4. 盲测对抗（Generator–Blind Verifier）</strong></td>
+<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left">有效打破自我确认偏置，提升缺陷检出率</td>
+<td style="text-align:left">成本约为单体的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo></mrow><annotation encoding="application/x-tex">2\times</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mord">×</span></span></span></span>，须严防侧信道泄漏源码</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>5. 全互联辩论（Mesh / Debate）</strong></td>
+<td style="text-align:left"><strong><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></strong></td>
+<td style="text-align:left">偶尔在开放假说发散中提供多元视角</td>
+<td style="text-align:left">Token 消耗极快，强模型有时反被自信但错误的弱模型带偏（迎合偏置）</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">算一笔直观的通信成本账：当成员数从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">N=2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 涨到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">N=8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span>（每人每轮发言 <code>500</code> Tokens）</span></div><div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">智能体数量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></th>
+<th style="text-align:left">路由 / 盲测 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 单轮读取</th>
+<th style="text-align:left">流水线 / 主从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span> 单轮读取</th>
+<th style="text-align:left">全互联辩论 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 单轮读取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N-1)\times 500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>N = 2</code></strong></td>
+<td style="text-align:left"><code>500</code> tok</td>
+<td style="text-align:left"><code>1,000</code> tok</td>
+<td style="text-align:left"><code>1,000</code> tok</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>N = 4</code></strong></td>
+<td style="text-align:left"><code>500</code> tok</td>
+<td style="text-align:left"><code>2,000</code> tok</td>
+<td style="text-align:left"><code>6,000</code> tok（已是主从的 3 倍）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>N = 8</code></strong></td>
+<td style="text-align:left"><code>500</code> tok</td>
+<td style="text-align:left"><code>4,000</code> tok</td>
+<td style="text-align:left"><strong><code>28,000</code> tok（已是主从的 7 倍）</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>全互联辩论每多跑 1 轮，全体成员都要把其他所有人的长篇发言全部重读一遍，不仅账单爆炸，还迅速诱发 Context Rot 与“随大流迎合偏置”。工程上除非处于极少数的开放创意发散环节且 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>≤</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">N \le 3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8193em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>，否则应坚定选用 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span> 或 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span> 结构。</p>
+</aside>
+<h2 id="14-2-实证警示-uc-berkeley-的-mast-失败分类学">14.2 实证警示：UC Berkeley 的 MAST 失败分类学<a class="heading-anchor" href="#14-2-实证警示-uc-berkeley-的-mast-失败分类学" aria-label="本节链接">#</a></h2>
+<p>在极具影响力的论文 <em>Why Do Multi-Agent LLM Systems Fail?</em>（Cemri et al., UC Berkeley, <code>arXiv:2503.13657</code>）中，研究团队系统分析了 7 个主流多智能体框架上的 <strong>1,600 余条真实执行轨迹</strong>，发现许多多智能体系统相对于精心优化的单智能体<strong>性能增益十分有限</strong>。他们归纳出著名的 <strong>MAST（Multi-Agent System Failure Taxonomy）</strong>，包含三大类共 <strong>14 种典型失效模式</strong>：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">失效大类</th>
+<th style="text-align:left">代表性失效模式</th>
+<th style="text-align:left">对应的工程根治手段</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>1. 系统设计与规范缺陷</strong></td>
+<td style="text-align:left">角色职责边界模糊、重复工作、违反预设约束、步骤遗漏、无法有效管理上下文历史</td>
+<td style="text-align:left">编写清晰无重叠的契约 Schema；采用第 08 章显式状态与精简交接模板</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>2. 智能体间对齐失效</strong></td>
+<td style="text-align:left">忽略同行建议、对话陷入礼貌确认死循环、推理与行动不一致、未澄清歧义即各自假设、信息截断未传递</td>
+<td style="text-align:left">设定轮次硬上限；用结构化 JSON 交付物替代冗长自由寒暄</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>3. 任务验证与终止失效</strong></td>
+<td style="text-align:left">过早宣布完成（Premature Termination）、缺少或执行无效校验、错误验证导致循环放行</td>
+<td style="text-align:left">引入第 06 章双哈希客观验收门与本章 Blind Verifier 盲测机制</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="mast-三大类高频失效模式工程速查-写多智能体前逐条对照">MAST 三大类高频失效模式工程速查（写多智能体前逐条对照）<a class="heading-anchor" href="#mast-三大类高频失效模式工程速查-写多智能体前逐条对照" aria-label="本节链接">#</a></h3>
+<p>为方便在真实项目复盘时精准归因，下表进一步拆解了 MAST 论文中最容易被初学者忽视的 6 个细粒度失效信号：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">细粒度失效模式</th>
+<th style="text-align:left">一眼识别的日志特征</th>
+<th style="text-align:left">为什么单靠“改好听一点的 Prompt”治不好？</th>
+<th style="text-align:left">确定性工程根治方案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>角色越界 / 重复劳动</strong></td>
+<td style="text-align:left">规划师顺手写完代码，执行员又从头重写一遍</td>
+<td style="text-align:left">角色描述含糊，未在工具权限层做互斥隔离</td>
+<td style="text-align:left">按角色下发<strong>互斥工具子集</strong>（规划师无写文件权限）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>丢失对话上下文</strong></td>
+<td style="text-align:left">下游智能体反复询问上游 5 轮前已确认的参数</td>
+<td style="text-align:left">交接时只传了最后一句自然语言回复</td>
+<td style="text-align:left">强制传递紧凑 JSON <code>TaskCard</code> 与显式状态快照</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>礼貌确认死循环</strong></td>
+<td style="text-align:left">两智能体连续互回“好的，收到，请审核”超 4 轮</td>
+<td style="text-align:left">缺少明确状态终结枚举与步数上限</td>
+<td style="text-align:left">限制单边最大交互轮数 + 禁止无工具纯寒暄消息</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>忽略同行纠正</strong></td>
+<td style="text-align:left">评审员指出了边界 Bug，编码员回复“已修正”却未改代码</td>
+<td style="text-align:left">对话中缺少产物哈希比对，口头敷衍直接过关</td>
+<td style="text-align:left">绑定 <code>artifact_hash</code> 强制检测文件是否真有实质变更</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>伪验证放行</strong></td>
+<td style="text-align:left">验证员只看了代码“肉眼觉得没问题”便签发通过</td>
+<td style="text-align:left">把 LLM 主观阅读当成了客观测试</td>
+<td style="text-align:left">要求收据必须由真实解释器 / <code>pytest</code> 进程输出</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>不透明静默失败</strong></td>
+<td style="text-align:left">某个子工人超时返回空字符串，主管按“无异常”继续</td>
+<td style="text-align:left">主管代码未校验子任务返回结构的 <code>ok</code> 布尔位</td>
+<td style="text-align:left">所有子任务统一返回带 <code>ok / error_code</code> 的强类型信封</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">三个真实高频 MAST 翻车微现场（看清“不是模型笨，而是协议烂”）</span></div><ol>
+<li><strong>礼貌确认死循环（对齐失效）</strong>：Coder 说“我改好了，请 Reviewer 查收”，Reviewer 回复“感谢提交，请确认边界条件”，Coder 再回复“已确认无误，请审核”……两个智能体互发 12 轮客套话烧光全部预算，一行测试都没跑。<strong>根治</strong>：取消自由闲聊通道，强制交接结构化 JSON 工单并设最大交接轮数。</li>
+<li><strong>传话游戏失真（设计规范缺陷）</strong>：规划师在指令中写了“保留负数输入抛 <code>ValueError</code>”，转交执行员时摘要被写成“做好边界校验”，执行员擅自把负数改成了返回 <code>0.0</code>，导致验收失败。<strong>根治</strong>：核心验收不变量直接绑定进只读测试脚本哈希，不靠自然语言口口相传。</li>
+<li><strong>自说自话提前收工（终止失效）</strong>：测试智能体跑完发现有 1 个用例失败，仅在聊天末尾写了句“基本完成，仅剩小问题可忽略”，主管看到“基本完成”便直接向用户汇报成功。<strong>根治</strong>：终止门只认确定性代码返回的 <code>exit_code == 0</code> 收据。</li>
+</ol>
+</aside>
+<p>MAST 的核心启发在于：<strong>多智能体系统的多数失败并非源于“单个模型不够聪明”，而是源于糟糕的通信协议、模糊的角色契约与缺失的客观终止验证</strong>。</p>
+<h2 id="14-3-2026-主流协作编排模式-subagent-handoff-与-supervisor">14.3 2026 主流协作编排模式：Subagent、Handoff 与 Supervisor<a class="heading-anchor" href="#14-3-2026-主流协作编排模式-subagent-handoff-与-supervisor" aria-label="本节链接">#</a></h2>
+<p>在工程实现层面（OpenAI Agents SDK、Claude Agent SDK、LangGraph、CrewAI、Microsoft Agent Framework 等），多智能体协作已收敛为三种清晰可组合的原语：</p>
+<ul>
+<li><strong>Subagent（工具化子智能体）</strong>：主智能体把子智能体当成一个普通工具调用，子智能体独立执行完毕后仅把结构化摘要返回主控，<strong>控制权始终留在主智能体手中</strong>。非常适合“派人查 20 篇文档”这类局部信息收集。</li>
+<li><strong>Handoff（控制权移交）</strong>：前序智能体判断任务属于另一领域（例如从“通用分诊”转入“账单申诉”或“故障修复”），直接将后续用户对话的控制权正式移交目标专精智能体。</li>
+<li><strong>Supervisor-Workers（主管-工人模式）</strong>：中心主管基于显式状态板分发并监控多个并行工人任务，回收 <code>Artifact</code> 后统一验收；当配合第 05 章的 A2A 协议时，工人甚至可以跨团队、跨进程分布部署。</li>
+</ul>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">对比维度</th>
+<th style="text-align:left">Subagent（工具化委派）</th>
+<th style="text-align:left">Handoff（控制权移交）</th>
+<th style="text-align:left">Supervisor-Workers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>控制权归属</strong></td>
+<td style="text-align:left">始终留在主控智能体</td>
+<td style="text-align:left">转移给目标专精智能体</td>
+<td style="text-align:left">由中心主管协调多工人</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>上下文共享度</strong></td>
+<td style="text-align:left">隔离（仅回传精炼契约）</td>
+<td style="text-align:left">传递必要会话历史</td>
+<td style="text-align:left">隔离（各工人领任务卡干活）</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>最易出现的 MAST 风险</strong></td>
+<td style="text-align:left">回传信息过度有损</td>
+<td style="text-align:left">移交链过长引发循环互踢</td>
+<td style="text-align:left">主管窗口成为单点汇总瓶颈</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>推荐终止机制</strong></td>
+<td style="text-align:left">单次结果返回即销毁</td>
+<td style="text-align:left">目标智能体达成终态</td>
+<td style="text-align:left">主管核对所有 <code>Artifact</code> 哈希收据</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">一张代码结构对比：看清 <code>Subagent</code> 与 <code>Handoff</code> 到底怎么写？</span></div><p>很多新手分不清“调用子智能体（Subagent）”和“控制权移交（Handoff）”在代码层面有什么区别。看下面两段 6 行对照就彻底明白：</p>
+<ul>
+<li><strong>Subagent（工具化委派——主控一直握着方向盘）</strong>：</li>
+</ul>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>  <span class="tok-com"># 主智能体把“文献调研子智能体”当成一个普通工具调用；子窗口跑完即销毁，仅交回精简 JSON</span>
+  report = run_subagent_tool(role=<span class="tok-str">&quot;researcher&quot;</span>, query=<span class="tok-str">&quot;查 ERR-429 退避规范&quot;</span>, max_steps=<span class="tok-num">4</span>)
+  main_messages.append({<span class="tok-str">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>, <span class="tok-str">&quot;content&quot;</span>: report[<span class="tok-str">&quot;summary_json&quot;</span>]})  <span class="tok-com"># 控制权仍在 main 手中</span>
+  </code></pre></div></p>
+<ul>
+<li><strong>Handoff（控制权移交——把方向盘正式交给下一位司机）</strong>：</li>
+</ul>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>  <span class="tok-com"># 分诊智能体识别出属于“安全事故响应”，返回 Handoff 指令，外层路由器切换当前活跃智能体</span>
+  <span class="tok-kw">if</span> resp.handoff_to == <span class="tok-str">&quot;security_specialist&quot;</span>:
+      active_agent = AGENTS[<span class="tok-str">&quot;security_specialist&quot;</span>]  <span class="tok-com"># 后续所有用户对话直接由安全专家接管处理</span>
+  </code></pre></div></p>
+</aside>
+<h3 id="mast-上线前-6-项快速排查清单">MAST 上线前 6 项快速排查清单<a class="heading-anchor" href="#mast-上线前-6-项快速排查清单" aria-label="本节链接">#</a></h3>
+<ol>
+<li>每两个智能体的职责说明是否互斥且无模糊重叠区？</li>
+<li>任意智能体之间的对话或协作轮次是否设置了硬上限（防止礼貌互答循环）？</li>
+<li>交接消息是否采用强类型 JSON 契约，而非大段未结构化自由文本？</li>
+<li>若某角色输出为空或报错，下游是否能显式捕获而非自行脑补默认值继续跑？</li>
+<li>是否存在独立于生成者的客观验证器（单元测试/Schema 校验/盲测）？</li>
+<li>终止条件是否要求匹配客观收据，而非允许任一角色口头宣布结束？</li>
+</ol>
+<h2 id="14-4-零概率基础看懂-独立-vs-相关-孔多塞陪审团定理与投票陷阱">14.4 零概率基础看懂“独立 vs 相关”：孔多塞陪审团定理与投票陷阱<a class="heading-anchor" href="#14-4-零概率基础看懂-独立-vs-相关-孔多塞陪审团定理与投票陷阱" aria-label="本节链接">#</a></h2>
+<p>一个广为流传的直觉误区是：“如果单模型正确率 <code>p = 0.70</code>，那开 3 个模型少数服从多数，总正确率肯定直奔九成。” 在推导这个结论之前，先用两分钟补齐一个高中常识就能听懂的核心概率概念——<strong>统计独立（Independent）与强相关（Correlated）</strong>。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零基础补习站：三个同学做同一道选择题，什么时候“少数服从多数”管用？</span></div><ol>
+<li><strong>统计独立（相关系数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>）</strong>：想象三位来自不同学校、互不见面、用不同解题思路的同学各自独立做题，每人做对的概率都是 <code>0.70</code>、做错概率都是 <code>0.30</code>。因为彼此互不影响，“三人同时做对”的概率可以直接相乘：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.7</mn><mo>×</mo><mn>0.7</mn><mo>×</mo><mn>0.7</mn><mo>=</mo><mn>0.343</mn></mrow><annotation encoding="application/x-tex">0.7 \times 0.7 \times 0.7 = 0.343</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.343</span></span></span></span>；“恰有两人做对、一人做错”有 3 种组合（错的是甲、乙或丙），概率为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mo stretchy="false">(</mo><mn>0.7</mn><mo>×</mo><mn>0.7</mn><mo>×</mo><mn>0.3</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.441</mn></mrow><annotation encoding="application/x-tex">3 \times (0.7 \times 0.7 \times 0.3) = 0.441</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0.3</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.441</span></span></span></span>。加在一起，至少两人答对的概率跃升至 <strong><code>78.4%</code></strong>。这就是<strong>孔多塞陪审团定理（Condorcet Jury Theorem）</strong>的数学实质：只要每人胜率超过 50% <strong>且彼此独立犯错</strong>，人越多、投票越准。</li>
+<li><strong>强正相关（相关系数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>→</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\rho \to 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>）</strong>：现在换个场景——这三位同学其实是<strong>同一个人（同一个大模型权重）</strong>，读着<strong>同一份带有误导上下文的聊天记录</strong>，仅仅把随机温度 <code>temperature</code> 稍微调高跑了 3 遍。这就像三位同学照抄同一份错题模板：只要遇到模型的知识盲区或上下文陷阱，三个人就会<strong>错得整整齐齐</strong>。此时“三票一致”不再带来任何新信息，花掉 3 倍账单，正确率依然死死钉在 <code>70.0%</code>。</li>
+</ol>
+</aside>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">定量拆穿多数投票：相关性 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span></span></span></span> 如何吞噬收益</span></div><p>设单个智能体正确率 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.70</mn></mrow><annotation encoding="application/x-tex">p = 0.70</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.70</span></span></span></span>，观察 3 个智能体多数投票的表现：</p>
+<ul>
+<li><strong>理想完全独立（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，例如异构模型家族 + 独立工具路径）</strong>：至少 2 个答对的概率为</li>
+</ul>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mn>3</mn></msub><mo stretchy="false">(</mo><mi>ρ</mi><mo>=</mo><mn>0</mn><mo stretchy="false">)</mo><mo>=</mo><msup><mi>p</mi><mn>3</mn></msup><mo>+</mo><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo><mo>=</mo><mn>0.343</mn><mo>+</mo><mn>0.441</mn><mo>=</mo><mn>78.4</mn><mi mathvariant="normal">%</mi><mspace width="1em"/><mo stretchy="false">(</mo><mtext>净升 </mtext><mo>+</mo><mn>8.4</mn><mtext> pp</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_3(\rho = 0) = p^3 + 3p^2(1 - p) = 0.343 + 0.441 = 78.4\% \quad (\text{净升 } +8.4\text{ pp})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">0</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0585em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.343</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.441</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">78.4%</span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">(</span><span class="mord text"><span class="mord cjk_fallback">净升</span><span class="mord"> </span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">8.4</span><span class="mord text"><span class="mord"> pp</span></span><span class="mclose">)</span></span></span></span></span></div></p>
+<ul>
+<li><strong>同源模型 + 同提示 + 共享同一上下文（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>→</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\rho \to 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>）</strong>：面对相同知识盲区或误导前提时，3 个模型会同步对、同步错，投票退化为</li>
+</ul>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>P</mi><mn>3</mn></msub><mo stretchy="false">(</mo><mi>ρ</mi><mo>=</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mi>p</mi><mo>=</mo><mn>70.0</mn><mi mathvariant="normal">%</mi><mspace width="1em"/><mo stretchy="false">(</mo><mtext>消耗 </mtext><mn>3</mn><mo>×</mo><mtext> 预算，净收益 </mtext><mn>0</mn><mtext> pp</mtext><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">P_3(\rho = 1) = p = 70.0\% \quad (\text{消耗 } 3\times \text{ 预算，净收益 } 0\text{ pp})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">70.0%</span><span class="mspace" style="margin-right:1em;"></span><span class="mopen">(</span><span class="mord text"><span class="mord cjk_fallback">消耗</span><span class="mord"> </span></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">预算，净收益</span><span class="mord"> </span></span><span class="mord">0</span><span class="mord text"><span class="mord"> pp</span></span><span class="mclose">)</span></span></span></span></span></div></p>
+<ul>
+<li><strong>常见现实情形（同家族仅调高 temperature，经验上常见中等至高相关 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>≈</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">\rho \approx 0.6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6776em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.6</span></span></span></span>）</strong>：净增益被大幅压缩至约 2–3 个百分点。在存在可执行验证器（如单元测试、类型检查或仿真评估）的任务里，把同样 3 倍预算投入到“单智能体多轮执行验证并修正”通常显著优于闭门多数投票。</li>
+</ul>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">3 人投票方案（个体 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.70</mn></mrow><annotation encoding="application/x-tex">p = 0.70</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.70</span></span></span></span>，均为 3 倍成本）</th>
+<th style="text-align:left">错误相关性 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span></span></span></span></th>
+<th style="text-align:left">综合准确率估算</th>
+<th style="text-align:left">工程性价比结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">同模型 + 同 Prompt 仅换随机种子</td>
+<td style="text-align:left">高（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>0.6</mn><mtext>–</mtext><mn>0.9</mn></mrow><annotation encoding="application/x-tex">\approx 0.6\text{–}0.9</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.6</span><span class="mord text"><span class="mord">–</span></span><span class="mord">0.9</span></span></span></span>）</td>
+<td style="text-align:left"><code>70% – 73%</code></td>
+<td style="text-align:left"><strong>最不划算</strong>：花 3 倍钱几乎原地踏步</td>
+</tr>
+<tr>
+<td style="text-align:left">异构模型家族 + 不同检索/工具视角</td>
+<td style="text-align:left">低（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≈</mo><mn>0.0</mn><mtext>–</mtext><mn>0.2</mn></mrow><annotation encoding="application/x-tex">\approx 0.0\text{–}0.2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4831em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.0</span><span class="mord text"><span class="mord">–</span></span><span class="mord">0.2</span></span></span></span>）</td>
+<td style="text-align:left"><code>76% – 78.4%</code></td>
+<td style="text-align:left">无客观验证器时的可行折中方案</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>单模型 3 轮试错 + 确定性验证器（选过测解）</strong></td>
+<td style="text-align:left">—</td>
+<td style="text-align:left"><strong><code>1 - 0.3^3 = 97.3%</code>（理想独立复试上限）</strong></td>
+<td style="text-align:left"><strong>黄金首选</strong>：有客观验证器时，闭环自纠远胜闭门投票</td>
+</tr>
+</tbody>
+</table></div>
+</aside>
+<h2 id="14-5-同预算-a-b-c-d-消融账本与经典科研案例辨析">14.5 同预算 A/B/C/D 消融账本与经典科研案例辨析<a class="heading-anchor" href="#14-5-同预算-a-b-c-d-消融账本与经典科研案例辨析" aria-label="本节链接">#</a></h2>
+<p>评估多智能体架构时，常见的不公平比较是不对齐总预算：用 5 个 Agent 各消耗 20K Token（合计 100K）去对比单 Agent 20K Token 的表现。同时还要核算<strong>物理并发上限</strong>——如果底层仅有一个独占资源或 2 个软件许可，拓扑图上画出 8 个并行工人实际上仍需排队。</p>
+<p>严谨的消融实验应严格固定同一笔总 Token、总调用数与墙钟上限，执行 <strong>A / B / C / D 阶梯消融</strong>：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">实验组</th>
+<th style="text-align:left">架构配置（严格等预算）</th>
+<th style="text-align:left">检验的核心假设</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>A（单体基线）</strong></td>
+<td style="text-align:left">单个 Agent 多轮闭环（用满全额预算）</td>
+<td style="text-align:left">不拆分时究竟能达到什么水平？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>B（纯角色扮演）</strong></td>
+<td style="text-align:left">同模型三角色，<strong>共享</strong>完整对话历史</td>
+<td style="text-align:left">单靠角色设定提示是否真的带来统计显著提升？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>C（信息隔离）</strong></td>
+<td style="text-align:left">三角色 + <strong>盲测侧屏蔽实现源码与注释</strong></td>
+<td style="text-align:left">信息屏障本身贡献了多少独立通过率增益？</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>D（显式 Harness）</strong></td>
+<td style="text-align:left">C + 版本冻结 + 双哈希绑定收据</td>
+<td style="text-align:left">显式状态机降低了多少回归破坏率？</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">实测账本推演：同预算 100K Token 下，怎么一眼识破“假多智能体提升”？</span></div><p>假设某团队在一套 50 题私有代码修复基准上严格固定<strong>每题最多消耗 20K Token</strong>，测出如下 A/B/C/D 消融结果：</p>
+<ul>
+<li><strong>A（单体闭环）</strong>：通过率 <code>68%</code>，回归破坏率 <code>8%</code>；</li>
+<li><strong>B（三角色共享全部聊天）</strong>：通过率 <code>66%</code>（反而略降，因为角色寒暄吃掉了宝贵预算）；</li>
+<li><strong>C（盲测隔离：Tester 看不到源码）</strong>：通过率跃升至 <strong><code>78%</code></strong>（隔离确认偏置带来 <code>+10 pp</code> 真实净收益）；</li>
+<li><strong>D（C + 双哈希状态机）</strong>：通过率 <code>80%</code>，回归破坏率从 <code>8%</code> 压降至 <strong><code>0%</code></strong>。</li>
+</ul>
+<p>这份账本说明了一个极其务实的工程结论：<strong>真正值钱的不是“多加几个角色名字”，而是信息隔离屏障（B→C）与显式验收不变量（C→D）。</strong></p>
+</aside>
+<h3 id="用-25-行纯-python-看懂-盲测验证器-blind-verifier-与-放水自测-的本质区别">用 25 行纯 Python 看懂“盲测验证器（Blind Verifier）”与“放水自测”的本质区别<a class="heading-anchor" href="#用-25-行纯-python-看懂-盲测验证器-blind-verifier-与-放水自测-的本质区别" aria-label="本节链接">#</a></h3>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> run_blind_verification(spec_text: str, llm_client) -&gt; dict:
+    <span class="tok-com"># 1. 生成器（Coder）根据需求规格书编写函数实现</span>
+    impl_code = llm_client.generate(
+        system=<span class="tok-str">&quot;你是严格遵循契约的 Python 工程师，仅输出目标函数代码。&quot;</span>,
+        user=spec_text,
+    )
+    <span class="tok-com"># 2. 盲测验证器（Blind Verifier）绝不接收 impl_code，仅根据原始规格书写黑盒断言</span>
+    test_code = llm_client.generate(
+        system=<span class="tok-str">&quot;你是黑盒测试工程师，仅根据规格书编写覆盖正常与极端边界的 assert 用例。&quot;</span>,
+        user=spec_text,  <span class="tok-com"># 关键信息屏障：参数里压根没有传入 impl_code 或作者注释</span>
+    )
+    <span class="tok-com"># 3. 确定性 Python 解释器在干净命名空间内作为冷面裁判联合执行</span>
+    sandbox_ns = {}
+    exec(impl_code, sandbox_ns)
+    exec(test_code, sandbox_ns)
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;passed&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;impl_lines&quot;</span>: len(impl_code.splitlines()), <span class="tok-str">&quot;test_lines&quot;</span>: len(test_code.splitlines())}</code></pre></div>
+<p>在 AI for Science 文献中，有两项名称相近但定位截然不同的经典系统常被混淆，值得清晰区分：</p>
+<ul>
+<li><strong>Coscientist</strong>（CMU, <em>Nature</em> 2023）：侧重<strong>真实湿化学实验自动化闭环</strong>，规划器搜索文档、编写计算代码并实际驱动液体处理机器人执行反应与读数；</li>
+<li><strong>AI co-scientist</strong>（Google, 2025, <code>arXiv:2502.18864</code>）：侧重<strong>生物医学开放式科研假说生成与演化</strong>，通过多专精角色（生成、反思、排序、演化、元评审）以锦标赛成对比较筛选候选假说，再交由合作实验室验证。</li>
+</ul>
+<h2 id="14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体">14.6 动手实战：内嵌实验台 <code>stage-11</code>（域隔离异步总线与盲测双智能体）<a class="heading-anchor" href="#14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体" aria-label="本节链接">#</a></h2>
+<p>下面的实验台对应真实源码 <a href="../labs/11_async_multi_agent.py">labs/11_async_multi_agent.py</a>。它把第 13 章与第 14 章的两大核心机制整合运行：① 检验 3 工位并发加速、<code>P0</code> 故障抢占以及按独立资源域划分的 <code>epoch</code> 护栏（拦下 <code>dom_a</code> 过期报告且不误杀无关的 <code>dom_b</code>）；② 启动真实的 <strong>Generator 与 Blind-Verifier 双智能体</strong>——验证器仅看到黑盒需求规范而看不到实现源码，独立编写 <code>assert</code> 断言验收生成函数。</p>
+<section class="workbench-card" data-workbench="stage-11" data-reveal></section>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量反推）：若某无验证器任务只能依赖相互独立（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>）的多个判定智能体多数投票，而单个智能体对该难题的正确率仅为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.40</mn></mrow><annotation encoding="application/x-tex">p = 0.40</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.40</span></span></span></span>（低于 50%）。分别计算 3 人投票与 5 人投票后的正确率，并说明工程推论。</span></summary><div class="exercise-body"><ul>
+<li><strong>3 人投票</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>3</mn></msub><mo>=</mo><msup><mn>0.4</mn><mn>3</mn></msup><mo>+</mo><mn>3</mn><mo stretchy="false">(</mo><mn>0.4</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.064</mn><mo>+</mo><mn>0.288</mn><mo>=</mo><mn>0.352</mn></mrow><annotation encoding="application/x-tex">P_3 = 0.4^3 + 3(0.4)^2(0.6) = 0.064 + 0.288 = 0.352</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mopen">(</span><span class="mord">0.4</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.064</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.288</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.352</span></span></span></span>（低于单体 0.40）；</li>
+<li><strong>5 人投票</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>5</mn></msub><mo>=</mo><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>5</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><msup><mn>0.4</mn><mn>3</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>5</mn><mn>4</mn></mfrac><mo fence="true">)</mo></mrow><msup><mn>0.4</mn><mn>4</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><mo stretchy="false">)</mo><mo>+</mo><msup><mn>0.4</mn><mn>5</mn></msup><mo>=</mo><mn>0.2304</mn><mo>+</mo><mn>0.0768</mn><mo>+</mo><mn>0.01024</mn><mo>≈</mo><mn>0.3174</mn></mrow><annotation encoding="application/x-tex">P_5 = \binom{5}{3}0.4^3(0.6)^2 + \binom{5}{4}0.4^4(0.6) + 0.4^5 = 0.2304 + 0.0768 + 0.01024 \approx 0.3174</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2451em;vertical-align:-0.35em;"></span><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2451em;vertical-align:-0.35em;"></span><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.2304</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.0768</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.01024</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.3174</span></span></span></span>（进一步下降）。</li>
+</ul>
+<p>推论：当个体存在系统性误区导致 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0.50</mn></mrow><annotation encoding="application/x-tex">p &lt; 0.50</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.50</span></span></span></span> 时，<strong>增加独立投票者数量反而会加速收敛到错误答案</strong>。此时必须先通过检索工具、规则校验或更强模型把个体基准抬升过 50%。</p>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（通信开销计算）：某全互联辩论拓扑（Mesh）从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">N = 3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> 扩充到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N = 6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span> 个智能体。若每位成员每轮输出 500 Tokens，且每轮均需阅读其他所有成员的发言，计算全网单轮新读取的总 Token 量放大了多少倍。</span></summary><div class="exercise-body"><p>单轮全网新读取总量为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N - 1) \times 500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span>：</p>
+<ul>
+<li><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">N = 3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>500</mn><mo>=</mo><mn>3,000</mn></mrow><annotation encoding="application/x-tex">3 \times 2 \times 500 = 3{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens；</li>
+<li><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N = 6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>×</mo><mn>5</mn><mo>×</mo><mn>500</mn><mo>=</mo><mn>15,000</mn></mrow><annotation encoding="application/x-tex">6 \times 5 \times 500 = 15{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">15</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens（放大为原来的 $5$ 倍）。</li>
+</ul>
+<p>若叠加多轮历史累积，成本按 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>T</mi><mn>2</mn></msup><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(T^2 N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 快速攀升，因此生产系统普遍偏爱 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span> 的主从或带结构化摘要流水线。</p>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（盲测泄漏排查）：某团队为 Coder 与 Tester 配置了各自独立的对话列表 <code>messages_coder</code> 和 <code>messages_tester</code>，却让 Tester 在写测试前读取 Coder 刚提交的源码以及注释 <code># 简化处理：此处跳过了空列表异常</code>。请指出失效所在与正确契约。</span></summary><div class="exercise-body"><p>失效根源在于<strong>侧信道上下文泄漏</strong>：尽管对话列表彼此独立，但共享实现源码与作者意图注释会让 Tester 产生锚定与确认偏置，进而写出绕开空列表边界的“放水测试”。正确契约要求 Tester 仅基于<strong>原始需求规范、公共函数签名与不变量</strong>独立编写黑盒边界与对抗断言，冻结 <code>test_suite_hash</code> 后再执行 Coder 实现。</p>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>理性拆分</strong>：仅在需要上下文隔离、权限隔离、盲测去偏或异构互补时拆分多智能体。</li>
+<li><strong>MAST 警示</strong>：1,600+ 轨迹实证显示，绝大多数失败源自模糊角色规范、对齐失真与缺失客观终止验证。</li>
+<li><strong>投票数学边界</strong>：高相关性 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>→</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">\rho \to 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 会吞噬投票收益；个体 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>&lt;</mo><mn>0.5</mn></mrow><annotation encoding="application/x-tex">p &lt; 0.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.5</span></span></span></span> 时投票反而恶化准确率。</li>
+<li><strong>公平消融</strong>：使用同预算 A/B/C/D 阶梯消融区分“角色扮演”与“信息屏障/状态机”的真实贡献。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://arxiv.org/abs/2503.13657">MAST: Why Do Multi-Agent LLM Systems Fail? (Cemri et al., 2025)</a>、<a href="https://arxiv.org/abs/2308.08155">AutoGen (Wu et al., 2023)</a>、<a href="https://www.nature.com/articles/s41586-023-06792-0">CMU Coscientist (Nature, 2023)</a>、<a href="https://arxiv.org/abs/2502.18864">Google AI co-scientist (2025)</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="14-multi-agent-systems" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="13-async-execution.html"><small>← 上一章 · 13</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a><a class="adj-link is-next" href="15-evaluation-observability.html"><small>下一章 · 15 →</small><strong>智能体 Benchmark 全景、科学评测与可观测性</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#14-1-拆分之前先问一个问题-合回单体真的会输吗">14.1 拆分之前先问一个问题：合回单体真的会输吗？</a><a class="toc-link" href="#14-2-实证警示-uc-berkeley-的-mast-失败分类学">14.2 实证警示：UC Berkeley 的 MAST 失败分类学</a><a class="toc-link is-h3" href="#mast-三大类高频失效模式工程速查-写多智能体前逐条对照">MAST 三大类高频失效模式工程速查（写多智能体前逐条对照）</a><a class="toc-link" href="#14-3-2026-主流协作编排模式-subagent-handoff-与-supervisor">14.3 2026 主流协作编排模式：Subagent、Handoff 与 Supervisor</a><a class="toc-link is-h3" href="#mast-上线前-6-项快速排查清单">MAST 上线前 6 项快速排查清单</a><a class="toc-link" href="#14-4-零概率基础看懂-独立-vs-相关-孔多塞陪审团定理与投票陷阱">14.4 零概率基础看懂“独立 vs 相关”：孔多塞陪审团定理与投票陷阱</a><a class="toc-link" href="#14-5-同预算-a-b-c-d-消融账本与经典科研案例辨析">14.5 同预算 A/B/C/D 消融账本与经典科研案例辨析</a><a class="toc-link is-h3" href="#用-25-行纯-python-看懂-盲测验证器-blind-verifier-与-放水自测-的本质区别">用 25 行纯 Python 看懂“盲测验证器（Blind Verifier）”与“放水自测”的本质区别</a><a class="toc-link" href="#14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体">14.6 动手实战：内嵌实验台 stage-11（域隔离异步总线与盲测双智能体）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 20 章</a>
+      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

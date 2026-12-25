@@ -1,0 +1,874 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const { execFileSync } = require('node:child_process');
+const MarkdownIt = require('markdown-it');
+const katex = require('katex');
+
+const ROOT = __dirname;
+const CHAPTERS_DIR = path.join(ROOT, 'chapters');
+const ASSETS_DIR = path.join(ROOT, 'assets');
+const LABS_DIR = path.join(ROOT, 'labs');
+
+const esc = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+
+const LANG_LABELS = {
+  py: 'Python', python: 'Python',
+  json: 'JSON', json5: 'JSON',
+  bash: 'Bash', sh: 'Shell', shell: 'Shell',
+  js: 'JavaScript', javascript: 'JavaScript',
+  yaml: 'YAML', yml: 'YAML',
+  text: 'Text', txt: 'Text',
+};
+
+function highlightCode(code, langRaw) {
+  const lang = (langRaw || '').toLowerCase().trim();
+  const supported = ['python', 'py', 'json', 'json5', 'bash', 'sh', 'shell', 'js', 'javascript', 'yaml', 'yml'];
+  if (!lang || !supported.includes(lang)) return esc(code);
+
+  let pattern;
+  if (lang === 'python' || lang === 'py') {
+    pattern = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@[A-Za-z_]\w*)|\b(def|class|return|for|in|if|elif|else|while|import|from|as|with|try|except|finally|raise|pass|break|continue|and|or|not|is|None|True|False|lambda|yield|assert|async|await)\b|\b(\d+(?:\.\d+)?(?:e[+-]?\d+)?)\b/g;
+  } else if (lang === 'json' || lang === 'json5') {
+    pattern = /(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"\s*(?=:))|("(?:\\.|[^"\\\n])*")|\b(true|false|null)\b|(-?\b\d+(?:\.\d+)?(?:[eE][+-]?\d+)?\b)/g;
+  } else if (lang === 'bash' || lang === 'sh' || lang === 'shell') {
+    pattern = /(#[^\n]*)|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|\b(python|python3|pip|git|npm|npx|node|cd|ls|cat|curl|export|set|py)\b|(--?[A-Za-z0-9_-]+)/g;
+  } else if (lang === 'yaml' || lang === 'yml') {
+    pattern = /(#[^\n]*)|([A-Za-z_][\w-]*(?=\s*:))|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|\b(true|false|null)\b|\b(\d+(?:\.\d+)?)\b/g;
+  } else {
+    pattern = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[\s\S]*?`)|\b(const|let|var|function|return|if|else|for|while|async|await|new|class|import|from|export|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b/g;
+  }
+
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = pattern.exec(code)) !== null) {
+    if (m.index > last) out += esc(code.slice(last, m.index));
+    const full = m[0];
+    if (lang === 'json' || lang === 'json5') {
+      if (m[1]) out += `<span class="tok-com">${esc(full)}</span>`;
+      else if (m[2]) out += `<span class="tok-key">${esc(full)}</span>`;
+      else if (m[3]) out += `<span class="tok-str">${esc(full)}</span>`;
+      else if (m[4]) out += `<span class="tok-kw">${esc(full)}</span>`;
+      else if (m[5]) out += `<span class="tok-num">${esc(full)}</span>`;
+      else out += esc(full);
+    } else if (lang === 'bash' || lang === 'sh' || lang === 'shell') {
+      if (m[1]) out += `<span class="tok-com">${esc(full)}</span>`;
+      else if (m[2]) out += `<span class="tok-str">${esc(full)}</span>`;
+      else if (m[3]) out += `<span class="tok-kw">${esc(full)}</span>`;
+      else if (m[4]) out += `<span class="tok-key">${esc(full)}</span>`;
+      else out += esc(full);
+    } else if (lang === 'yaml' || lang === 'yml') {
+      if (m[1]) out += `<span class="tok-com">${esc(full)}</span>`;
+      else if (m[2]) out += `<span class="tok-key">${esc(full)}</span>`;
+      else if (m[3]) out += `<span class="tok-str">${esc(full)}</span>`;
+      else if (m[4]) out += `<span class="tok-kw">${esc(full)}</span>`;
+      else if (m[5]) out += `<span class="tok-num">${esc(full)}</span>`;
+      else out += esc(full);
+    } else if (lang === 'python' || lang === 'py') {
+      if (m[1]) out += `<span class="tok-com">${esc(full)}</span>`;
+      else if (m[2]) out += `<span class="tok-str">${esc(full)}</span>`;
+      else if (m[3]) out += `<span class="tok-dec">${esc(full)}</span>`;
+      else if (m[4]) out += `<span class="tok-kw">${esc(full)}</span>`;
+      else if (m[5]) out += `<span class="tok-num">${esc(full)}</span>`;
+      else out += esc(full);
+    } else {
+      if (m[1]) out += `<span class="tok-com">${esc(full)}</span>`;
+      else if (m[2]) out += `<span class="tok-str">${esc(full)}</span>`;
+      else if (m[3]) out += `<span class="tok-kw">${esc(full)}</span>`;
+      else if (m[4]) out += `<span class="tok-num">${esc(full)}</span>`;
+      else out += esc(full);
+    }
+    last = m.index + full.length;
+  }
+  if (last < code.length) out += esc(code.slice(last));
+  return out;
+}
+
+const CALLOUT_LABELS = {
+  intuition: '💡 直觉模型',
+  example: '🧮 定量推演',
+  tip: '🛠 工程实践',
+  warning: '⚠️ 风险与边界',
+  summary: '📌 本章核心回顾',
+};
+
+const md = new MarkdownIt({ html: true, linkify: false, typographer: false });
+
+/**
+ * Fix CommonMark CJK punctuation edge case where **“引用”** or **词（注）**
+ * fails to parse as <strong> because flanking rules dislike CJK punctuation.
+ * Expects code blocks, inline code, and math expressions to be stashed first.
+ */
+function fixCjkEmphasis(src) {
+  return src
+    .split('\n')
+    .map((line) => {
+      // Never rewrite HTML tags' attributes or placeholder tokens
+      let out = line.replace(/\*\*([^\n*](?:[^\n*]*?[^\n*])?)\*\*/g, (full, inner) => {
+        if (!inner.trim()) return full;
+        return `<strong>${inner}</strong>`;
+      });
+      // Handle single-asterisk italics cautiously (skip unordered list bullets at start of line)
+      out = out.replace(/(^|[^*\w])\*([^\s*](?:[^*\n]*?[^\s*])?)\*(?![*\w])/g, (full, pre, inner) => {
+        if (/^\s*$/.test(inner)) return full;
+        // Skip cases like "a * b * c"
+        if (inner.startsWith(' ') || inner.endsWith(' ')) return full;
+        return `${pre}<em>${inner}</em>`;
+      });
+      return out;
+    })
+    .join('\n');
+}
+
+function renderInlineRich(text) {
+  if (!text) return '';
+  const store = new Map();
+  let seq = 0;
+  const stash = (prefix, html) => {
+    const key = `AFINL${prefix}${seq++}END`;
+    store.set(key, html);
+    return key;
+  };
+  let s = String(text);
+  s = s.replace(/`([^`\n]+)`/g, (_, code) => stash('C', `<code>${esc(code)}</code>`));
+  s = s.replace(/\\\((.+?)\\\)/g, (_, expr) =>
+    stash('M', katex.renderToString(expr.trim(), { displayMode: false, throwOnError: true, strict: 'ignore' }))
+  );
+  s = s.replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (full, prefix, expr) => {
+    if (/^\d[\d.,]*$/.test(expr.trim())) return full;
+    return prefix + stash('M', katex.renderToString(expr.trim(), { displayMode: false, throwOnError: true, strict: 'ignore' }));
+  });
+  s = esc(s);
+  s = fixCjkEmphasis(s);
+  // Allow simple markdown links [text](url) inside summaries/frontmatter
+  s = s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2">$1</a>');
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    s = s.replace(/AFINL[A-Z]+\d+END/g, (k) => {
+      if (store.has(k)) {
+        changed = true;
+        return store.get(k);
+      }
+      return k;
+    });
+    if (!changed) break;
+  }
+  return s;
+}
+
+function stripInlineSyntax(text) {
+  return String(text || '')
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/\$([^$]+)\$/g, '$1')
+    .replace(/\\\((.+?)\\\)/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .trim();
+}
+
+function renderCodeCard(infoRaw, content) {
+  const info = (infoRaw || '').trim().split(/\s+/)[0] || '';
+  const label = LANG_LABELS[info.toLowerCase()] || (info ? info.toUpperCase() : 'CODE');
+  const highlighted = highlightCode(content.replace(/\n$/, ''), info);
+  return (
+    `<div class="code-wrap" data-reveal>` +
+    `<div class="code-head">` +
+    `<div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">${esc(label)}</span></div>` +
+    `<button type="button" class="copy-btn">复制</button>` +
+    `</div>` +
+    `<pre tabindex="0"><code>${highlighted}</code></pre>` +
+    `</div>`
+  );
+}
+
+function parseFrontmatter(raw) {
+  const m = raw.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/);
+  if (!m) return { meta: {}, body: raw };
+  const meta = {};
+  for (const line of m[1].split(/\r?\n/)) {
+    const idx = line.indexOf(':');
+    if (idx === -1) continue;
+    const key = line.slice(0, idx).trim();
+    const val = line.slice(idx + 1).trim();
+    meta[key] = val;
+  }
+  return { meta, body: m[2] };
+}
+
+function assertCleanHtml(html, label) {
+  const stripped = html
+    .replace(/<script[\s\S]*?<\/script>/g, '')
+    .replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<pre[\s\S]*?<\/pre>/g, '')
+    .replace(/<code[\s\S]*?<\/code>/g, '')
+    .replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, '')
+    .replace(/<svg[\s\S]*?<\/svg>/g, '')
+    .replace(/<[^>]+>/g, ' ');
+  if (/AF[A-Z]+\d+(?:ENDTOKEN|END)/.test(stripped)) throw new Error(`${label}: Unresolved placeholder token`);
+  if (/^\s*:::/m.test(stripped)) throw new Error(`${label}: Unrendered ::: callout block`);
+  if (/\[\[widget:/.test(stripped)) throw new Error(`${label}: Unrendered [[widget:...]] tag`);
+  if (/\[\[workbench:/.test(stripped)) throw new Error(`${label}: Unrendered [[workbench:...]] tag`);
+  if (/\*\*/.test(stripped)) throw new Error(`${label}: Raw ** bold marker found in rendered text`);
+  if (/`/.test(stripped)) throw new Error(`${label}: Raw backtick found in rendered text`);
+  if (/(^|[^\\$])\$(?!\s)([^$\n]{1,60}?)(?<!\s)\$(?!\d)/.test(stripped.replace(/\$\d[\d.,]*/g, ''))) {
+    throw new Error(`${label}: Unrendered $...$ math marker found in rendered text`);
+  }
+  if (/\b(TODO|FIXME)\b/.test(stripped)) throw new Error(`${label}: Found TODO/FIXME placeholder`);
+}
+
+function compileMarkdown(rawBody, stats, fileLabel) {
+  const store = new Map();
+  let seq = 0;
+  const stash = (prefix, html) => {
+    const key = `AF${prefix}${seq++}ENDTOKEN`;
+    store.set(key, html);
+    return key;
+  };
+
+  let src = rawBody.replace(/\r\n/g, '\n');
+
+  // 1. Protect fenced code blocks FIRST
+  src = src.replace(/```([^\n]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    return `\n\n${stash('CODEBLK', renderCodeCard(lang, code))}\n\n`;
+  });
+
+  // 2. Protect inline code spans
+  src = src.replace(/`([^`\n]+)`/g, (_, code) => {
+    return stash('INLCODE', `<code>${esc(code)}</code>`);
+  });
+
+  // 3. Compile display math $$...$$
+  src = src.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+    const html = katex.renderToString(expr.trim(), {
+      displayMode: true,
+      throwOnError: true,
+      strict: 'ignore',
+    });
+    stats.math++;
+    return `\n\n${stash('MATHBLK', `<div class="math-block" tabindex="0">${html}</div>`)}\n\n`;
+  });
+
+  // 4. Compile inline math \(...\) and safe $...$
+  src = src.replace(/\\\((.+?)\\\)/g, (_, expr) => {
+    const html = katex.renderToString(expr.trim(), {
+      displayMode: false,
+      throwOnError: true,
+      strict: 'ignore',
+    });
+    stats.math++;
+    return stash('MATHINL', html);
+  });
+
+  src = src.replace(/(^|[^\\$])\$(?!\s)([^$\n]+?)(?<!\s)\$(?!\d)/g, (full, prefix, expr) => {
+    if (/^\d[\d.,]*$/.test(expr.trim())) return full;
+    const html = katex.renderToString(expr.trim(), {
+      displayMode: false,
+      throwOnError: true,
+      strict: 'ignore',
+    });
+    stats.math++;
+    return `${prefix}${stash('MATHINL', html)}`;
+  });
+
+  // 5. Widget blocks [[widget:name]]
+  src = src.replace(/^\[\[widget:([a-z0-9-]+)\]\]\s*$/gm, (_, name) => {
+    stats.widgets++;
+    return `\n\n${stash('WIDGET', `<div class="lab-card" data-widget="${esc(name)}" data-reveal></div>`)}\n\n`;
+  });
+
+  // 6. Workbench blocks [[workbench:stage-XX]]
+  src = src.replace(/^\[\[workbench:([a-z0-9-]+)\]\]\s*$/gm, (_, name) => {
+    stats.workbenches++;
+    return `\n\n${stash('WORKBENCH', `<section class="workbench-card" data-workbench="${esc(name)}" data-reveal></section>`)}\n\n`;
+  });
+
+  // 7. Callout blocks :::type Title ... :::
+  src = src.replace(/^:::(intuition|example|tip|warning|summary)[ \t]*(.*)\n([\s\S]*?)^:::\s*$/gm, (_, type, title, inner) => {
+    stats.callouts++;
+    const rendered = md.render(fixCjkEmphasis(inner.trim()));
+    const defaultLabel = CALLOUT_LABELS[type];
+    const spaceIdx = defaultLabel.indexOf(' ');
+    const ico = spaceIdx > 0 ? defaultLabel.slice(0, spaceIdx) : '';
+    const fallbackText = spaceIdx > 0 ? defaultLabel.slice(spaceIdx + 1) : defaultLabel;
+    const textHtml = title.trim() ? renderInlineRich(title.trim()) : esc(fallbackText);
+    return `\n\n${stash('CALLOUT', `<aside class="callout callout-${type}" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">${ico}</span><span class="callout-text">${textHtml}</span></div>${rendered}</aside>`)}\n\n`;
+  });
+
+  // 8. Collapsible exercises <details><summary>...</summary>...</details>
+  src = src.replace(/<details(?:\s+class="[^"]*")?>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g, (_, sum, body) => {
+    stats.exercises++;
+    const sumHtml = md.renderInline(fixCjkEmphasis(sum.trim()));
+    const bodyHtml = md.render(fixCjkEmphasis(body.trim()));
+    return `\n\n${stash('DETAIL', `<details class="exercise" data-reveal><summary><span class="exercise-q">${sumHtml}</span></summary><div class="exercise-body">${bodyHtml}</div></details>`)}\n\n`;
+  });
+
+  // 9. Fix CJK emphasis in remaining outer markdown before rendering
+  src = fixCjkEmphasis(src);
+
+  // 10. Render outer markdown
+  let html = md.render(src);
+
+  // 11. Restore placeholders (multi-pass for nested callouts/details containing math/code)
+  for (let pass = 0; pass < 5; pass++) {
+    let changed = false;
+    html = html.replace(/<p>\s*(AF(?:CODEBLK|MATHBLK|WIDGET|WORKBENCH|CALLOUT|DETAIL)\d+ENDTOKEN)\s*<\/p>/g, (_, k) => {
+      changed = true;
+      return store.get(k);
+    });
+    html = html.replace(/AF[A-Z]+\d+ENDTOKEN/g, (k) => {
+      if (store.has(k)) {
+        changed = true;
+        return store.get(k);
+      }
+      return k;
+    });
+    if (!changed) break;
+  }
+
+  // 12. Wrap tables for responsive horizontal scrolling (with density classes for 4+ cols)
+  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (_, inner) => {
+    const headMatch = inner.match(/<thead>([\s\S]*?)<\/thead>/);
+    const colCount = headMatch ? (headMatch[1].match(/<th\b/g) || []).length : 0;
+    const cls = colCount >= 5 ? ' class="table-dense"' : (colCount === 4 ? ' class="table-wide"' : '');
+    return `<div class="table-wrap" tabindex="0"><table${cls}>${inner}</table></div>`;
+  });
+
+  // 13. Wrap diagram images into publication cards with zoom lightbox
+  html = html.replace(/<p><img src="([^"]+)" alt="([^"]*)"[^>]*><\/p>/g, (_, srcUrl, altText) => {
+    stats.diagrams++;
+    return (
+      `<figure class="diagram-card" data-reveal>` +
+      `<div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：${esc(altText)}">` +
+      `<img src="${srcUrl}" alt="${altText}">` +
+      `</div>` +
+      `<figcaption><span>${altText}</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption>` +
+      `</figure>`
+    );
+  });
+
+  // 14. Inject IDs & anchor links for h2/h3 and extract TOC
+  const toc = [];
+  const usedIds = new Set();
+  const slugify = (s) => {
+    const clean = s.replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+    let id = clean.toLowerCase().replace(/[^\u4e00-\u9fffa-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (!id) id = `sec-${toc.length + 1}`;
+    let unique = id;
+    let n = 2;
+    while (usedIds.has(unique)) unique = `${id}-${n++}`;
+    usedIds.add(unique);
+    return unique;
+  };
+
+  html = html.replace(/<(h[23])>([\s\S]*?)<\/\1>/g, (_, tag, inner) => {
+    const id = slugify(inner);
+    const plain = inner.replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
+    toc.push({ level: tag, id, text: plain });
+    return `<${tag} id="${id}">${inner}<a class="heading-anchor" href="#${id}" aria-label="本节链接">#</a></${tag}>`;
+  });
+
+  assertCleanHtml(html, fileLabel);
+  return { html, toc };
+}
+
+function stripForSearch(html) {
+  return html
+    .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+    .replace(/<style[\s\S]*?<\/style>/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&[a-z#0-9]+;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function buildWorkbenchBundle() {
+  const metaPath = path.join(LABS_DIR, 'workbench_meta.json');
+  const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+
+  // Capture real offline replay outputs once so static file:// readers can inspect complete step traces
+  let offlineSamples = {};
+  try {
+    const pyScript = [
+      'import importlib.util, json, pathlib, sys',
+      'here = pathlib.Path("labs")',
+      'sys.path.insert(0, str(here))',
+      'out = {}',
+      'for st in json.loads((here / "workbench_meta.json").read_text("utf-8"))["stages"]:',
+      '    fp = here / st["file"]',
+      '    spec = importlib.util.spec_from_file_location(st["id"].replace("-", "_"), str(fp))',
+      '    mod = importlib.util.module_from_spec(spec)',
+      '    spec.loader.exec_module(mod)',
+      '    out[st["id"]] = mod.run_demo(live=False).to_dict()',
+      'print("AF_JSON_START" + json.dumps(out, ensure_ascii=False))',
+    ].join('\n');
+    const raw = execFileSync('python', ['-c', pyScript], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    const marker = raw.indexOf('AF_JSON_START');
+    if (marker !== -1) offlineSamples = JSON.parse(raw.slice(marker + 'AF_JSON_START'.length).trim());
+  } catch (err) {
+    console.warn('Warning: could not pre-capture offline lab traces:', err.message);
+  }
+
+  const enrichedStages = meta.stages.map((st) => {
+    const srcPath = path.join(LABS_DIR, st.file);
+    const code = fs.readFileSync(srcPath, 'utf8');
+    return Object.assign({}, st, {
+      code,
+      offline_sample: offlineSamples[st.id] || null,
+    });
+  });
+
+  const payload = { stages: enrichedStages };
+  fs.writeFileSync(
+    path.join(ASSETS_DIR, 'workbench-data.js'),
+    `window.WORKBENCH_DATA=${JSON.stringify(payload)};\n`,
+    'utf8'
+  );
+  return enrichedStages.length;
+}
+
+const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>`;
+
+const ICON_SEARCH = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
+const ICON_MENU = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
+const ICON_UP = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
+const ICON_CLOSE = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`;
+const ICON_ARROW = `<svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
+
+function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extraScripts = '' }) {
+  const isHome = activeNav === 'home';
+  return `<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="${esc(description)}">
+<title>${esc(title)} · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="${assetPrefix}assets/katex/katex.min.css">
+<link rel="stylesheet" href="${assetPrefix}assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="${assetPrefix}index.html">
+      ${BRAND_SVG}
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="${assetPrefix}index.html"${isHome ? ' aria-current="page"' : ''}>首页导读</a>
+      <a class="seg-btn" href="${assetPrefix}index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/17-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>量子光学专篇</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/20-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)">${ICON_SEARCH}</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      ${isHome ? '' : `<button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar">${ICON_MENU}</button>`}
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+${bodyHtml}
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="${assetPrefix}index.html#curriculum">全部 20 章</a>
+      <a href="${assetPrefix}chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="${assetPrefix}chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部">${ICON_UP}</button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置">${ICON_CLOSE}</button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    ${ICON_SEARCH}
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索">${ICON_CLOSE}</button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览">${ICON_CLOSE}</button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="${assetPrefix}assets/search-index.js"></script>
+<script src="${assetPrefix}assets/app.js"></script>
+<script src="${assetPrefix}assets/workbench-data.js"></script>
+<script src="${assetPrefix}assets/agent-studio.js"></script>
+${extraScripts}
+</body>
+</html>`;
+}
+
+function build() {
+  // 1. Sync KaTeX static resources for 100% offline use
+  const katexDist = path.join(ROOT, 'node_modules', 'katex', 'dist');
+  const katexOut = path.join(ASSETS_DIR, 'katex');
+  fs.mkdirSync(katexOut, { recursive: true });
+  fs.copyFileSync(path.join(katexDist, 'katex.min.css'), path.join(katexOut, 'katex.min.css'));
+  fs.copyFileSync(path.join(ROOT, 'node_modules', 'katex', 'LICENSE'), path.join(katexOut, 'LICENSE'));
+  fs.cpSync(path.join(katexDist, 'fonts'), path.join(katexOut, 'fonts'), { recursive: true });
+
+  // 2. Build synced Python workbench data bundle
+  const workbenchCount = buildWorkbenchBundle();
+
+  // 3. Read & compile all chapters/*.md
+  const mdFiles = fs.readdirSync(CHAPTERS_DIR).filter((f) => /^\d{2}-.*\.md$/.test(f)).sort();
+  if (!mdFiles.length) throw new Error('No chapter markdown files found.');
+
+  const stats = { math: 0, widgets: 0, workbenches: 0, callouts: 0, exercises: 0, diagrams: 0 };
+  const chapters = mdFiles.map((file) => {
+    const id = file.replace(/\.md$/, '');
+    const number = id.slice(0, 2);
+    const raw = fs.readFileSync(path.join(CHAPTERS_DIR, file), 'utf8');
+    const { meta, body } = parseFrontmatter(raw);
+    const { html, toc } = compileMarkdown(body, stats, file);
+    const minutes = parseInt(meta.minutes || '0', 10) || Math.max(10, Math.round(stripForSearch(html).length / 400));
+    return {
+      id,
+      number,
+      title: meta.title || id,
+      subtitle: meta.subtitle || '',
+      part: meta.part || '附录',
+      introRaw: meta.intro || '',
+      introPlain: stripInlineSyntax(meta.intro || ''),
+      introHtml: renderInlineRich(meta.intro || ''),
+      tldrPainHtml: renderInlineRich(meta.tldr_pain || ''),
+      tldrIdeaHtml: renderInlineRich(meta.tldr_idea || ''),
+      tldrGainHtml: renderInlineRich(meta.tldr_gain || ''),
+      hasLab: meta.lab === 'true',
+      hasWorkbench: meta.workbench === 'true' || /\[\[workbench:/.test(body),
+      minutes,
+      html,
+      toc,
+    };
+  });
+
+  const partOrder = [];
+  const partMap = new Map();
+  for (const ch of chapters) {
+    if (!partMap.has(ch.part)) {
+      partOrder.push(ch.part);
+      partMap.set(ch.part, []);
+    }
+    partMap.get(ch.part).push(ch);
+  }
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+
+  const renderSidebar = (activeId) => {
+    const groups = partOrder.map((part) => {
+      const items = partMap.get(part).map((ch) => {
+        const cur = ch.id === activeId ? ' aria-current="page"' : '';
+        return `<a class="sidebar-link" data-chapter="${ch.id}" href="${ch.id}.html"${cur}>` +
+          `<span class="s-no">${ch.number}</span>` +
+          `<span>${esc(ch.title)}</span>` +
+          `<span class="s-dot" aria-hidden="true"></span>` +
+          `</a>`;
+      }).join('');
+      return `<div class="sidebar-group"><div class="sidebar-group-title">${esc(part)}</div>${items}</div>`;
+    }).join('');
+
+    return `<div class="sidebar-backdrop" id="sidebar-backdrop"></div>` +
+      `<aside class="sidebar" id="sidebar" aria-label="章节目录">` +
+      `<div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/${chapters.length}</span></div>` +
+      `${groups}</aside>`;
+  };
+
+  // 4. Emit each chapter HTML page
+  chapters.forEach((ch, idx) => {
+    const prev = idx > 0 ? chapters[idx - 1] : null;
+    const next = idx < chapters.length - 1 ? chapters[idx + 1] : null;
+
+    const tldrHtml = (ch.tldrPainHtml || ch.tldrIdeaHtml || ch.tldrGainHtml)
+      ? `<section class="tldr-card" aria-label="本章核心速览">` +
+        `<div class="tldr-head">⚡ 本章核心速览</div>` +
+        `<div class="tldr-rows">` +
+        (ch.tldrPainHtml ? `<div class="tldr-row"><span class="tldr-label">核心问题</span><span>${ch.tldrPainHtml}</span></div>` : '') +
+        (ch.tldrIdeaHtml ? `<div class="tldr-row"><span class="tldr-label">设计思想</span><span>${ch.tldrIdeaHtml}</span></div>` : '') +
+        (ch.tldrGainHtml ? `<div class="tldr-row"><span class="tldr-label">掌握目标</span><span>${ch.tldrGainHtml}</span></div>` : '') +
+        `</div></section>`
+      : '';
+
+    const tocHtml = ch.toc.length
+      ? `<aside class="toc" aria-label="本章小节">` +
+        `<div class="toc-title">本节目录</div>` +
+        `<nav class="toc-list">` +
+        ch.toc.map((t) => `<a class="toc-link${t.level === 'h3' ? ' is-h3' : ''}" href="#${t.id}">${esc(t.text)}</a>`).join('') +
+        `</nav></aside>`
+      : `<aside class="toc"></aside>`;
+
+    const adjHtml = `<nav class="adj-nav" aria-label="上下章导航">` +
+      (prev ? `<a class="adj-link" href="${prev.id}.html"><small>← 上一章 · ${prev.number}</small><strong>${esc(prev.title)}</strong></a>` : `<a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a>`) +
+      (next ? `<a class="adj-link is-next" href="${next.id}.html"><small>下一章 · ${next.number} →</small><strong>${esc(next.title)}</strong></a>` : `<a class="adj-link is-next" href="../index.html#curriculum"><small>已读完全书</small><strong>回到课程总览 →</strong></a>`) +
+      `</nav>`;
+
+    const badges = [
+      ch.hasLab ? '<span class="row-badge badge-lab">含交互模拟器</span>' : '',
+      ch.hasWorkbench ? '<span class="row-badge badge-wb">含真实 API 实验台</span>' : '',
+    ].filter(Boolean).join('');
+
+    const bodyHtml = `<div class="reader-layout">` +
+      renderSidebar(ch.id) +
+      `<article class="article-col">` +
+      `<header class="chapter-mast">` +
+      `<div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · ${esc(ch.part)}</a><span class="chapter-num-tag">CHAPTER ${ch.number} / ${chapters.length}</span></div>` +
+      `<h1>${esc(ch.title)}</h1>` +
+      (ch.subtitle ? `<p class="chapter-subtitle">${esc(ch.subtitle)}</p>` : '') +
+      `<p class="chapter-lead">${ch.introHtml}</p>` +
+      `<div class="chapter-meta-row"><span>预计阅读约 ${ch.minutes} 分钟</span>${badges}</div>` +
+      `</header>` +
+      tldrHtml +
+      `<div class="prose">${ch.html}</div>` +
+      `<div class="finish-card">` +
+      `<div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div>` +
+      `<button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标记本章已完成</button>` +
+      `</div>` +
+      adjHtml +
+      `</article>` +
+      tocHtml +
+      `</div>`;
+
+    const activeNav = Number(ch.number) >= 17 && Number(ch.number) <= 19 ? 'optics' : (Number(ch.number) === 20 ? 'glossary' : '');
+    const pageHtml = pageShell({
+      title: `${ch.number} ${ch.title}`,
+      description: ch.introPlain,
+      assetPrefix: '../',
+      activeNav,
+      bodyHtml,
+      extraScripts: `<script src="../assets/labs.js"></script>`,
+    });
+
+    assertCleanHtml(pageHtml, `${ch.id}.html`);
+    fs.writeFileSync(path.join(CHAPTERS_DIR, `${ch.id}.html`), pageHtml, 'utf8');
+  });
+
+  // 5. Emit offline search index
+  const searchData = chapters.map((ch) => ({
+    id: ch.id,
+    number: ch.number,
+    title: ch.title,
+    part: ch.part,
+    intro: ch.introPlain,
+    text: stripForSearch(ch.html),
+  }));
+  fs.writeFileSync(
+    path.join(ASSETS_DIR, 'search-index.js'),
+    `window.BOOK_INDEX=${JSON.stringify(searchData)};\n`,
+    'utf8'
+  );
+
+  // 6. Emit index.html
+  const partFilterButtons = [`<button type="button" class="seg-btn" data-part="all" aria-pressed="true">全部<sup>${chapters.length}</sup></button>`]
+    .concat(partOrder.map((part, i) => {
+      const short = part.replace(/^第[一二三四五六]篇\s*·\s*/, '').split('：')[0];
+      return `<button type="button" class="seg-btn" data-part="p${i + 1}" aria-pressed="false">${esc(short)}<sup>${partMap.get(part).length}</sup></button>`;
+    }))
+    .join('');
+
+  const stageCards = [
+    { no: 'STAGE 01', name: '工程起跑', sub: '闭环思维 · 大模型与推理 · Python 异步', href: 'chapters/01-what-is-agent.html' },
+    { no: 'STAGE 02', name: '智能体骨架', sub: '工具网关 · MCP/A2A/Skills · 状态机 · 安全', href: 'chapters/04-tool-calling-aci.html' },
+    { no: 'STAGE 03', name: '上下文与记忆', sub: '预算编排 · 混合/Agentic RAG · 长程记忆', href: 'chapters/08-context-engineering.html' },
+    { no: 'STAGE 04', name: '探索与协作', sub: '规划搜索 · 异步总线 · 多智能体与 MAST', href: 'chapters/11-reasoning-planning.html' },
+    { no: 'STAGE 05', name: '评测与强化', sub: '12 大基准 · pass^k · DAPO/GSPO/ARPO', href: 'chapters/15-evaluation-observability.html' },
+    { no: 'STAGE 06', name: '量子光学应用', sub: 'SDL 抽象 · 数字孪生 · MZI 闭环实战', href: 'chapters/17-sdl-quantum-optics-landscape.html' },
+  ].map((s) =>
+    `<a class="stage-card" href="${s.href}"><small>${s.no}</small><strong>${s.name}</strong><span>${s.sub}</span></a>`
+  ).join('');
+
+  const curriculumSections = partOrder.map((part, i) => {
+    const items = partMap.get(part);
+    const rows = items.map((ch) =>
+      `<li><a class="chapter-row" data-chapter="${ch.id}" href="chapters/${ch.id}.html">` +
+      `<span class="row-num">${ch.number}</span>` +
+      `<div class="row-body">` +
+      `<div class="row-title-line"><span class="row-title">${esc(ch.title)}</span>${ch.hasWorkbench ? '<span class="row-badge badge-wb">真实 API 实验台</span>' : ''}${ch.hasLab ? '<span class="row-badge badge-lab">交互模拟器</span>' : ''}<span class="row-badge">图解</span></div>` +
+      `<p class="row-intro">${ch.introHtml}</p>` +
+      `</div>` +
+      `<span class="row-end"><span class="done-dot" title="完成状态"></span><span>${ch.minutes} 分钟</span>${ICON_ARROW}</span>` +
+      `</a></li>`
+    ).join('');
+
+    return `<section class="part-block" data-part="p${i + 1}" data-reveal>` +
+      `<div class="part-header"><div class="part-header-left"><span class="part-roman">${ROMAN[i] || i + 1}</span><h3>${esc(part)}</h3></div><span class="part-meta">${items.length} 章</span></div>` +
+      `<ul class="chapter-list">${rows}</ul>` +
+      `</section>`;
+  }).join('');
+
+  const svgCount = fs.existsSync(path.join(ASSETS_DIR, 'diagrams'))
+    ? fs.readdirSync(path.join(ASSETS_DIR, 'diagrams')).filter((f) => f.endsWith('.svg')).length
+    : stats.diagrams;
+
+  const homeBody = `
+<section class="hero-section" aria-labelledby="hero-title">
+  <div id="hero-canvas-stage"></div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow" style="--i:0">自主智能体从零到精通 · 2026 权威工程教材与实战平台</div>
+      <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体</h1>
+      <p class="hero-deck" lang="en" style="--i:2">From Zero to Autonomous Agents</p>
+      <p class="hero-intro" style="--i:3">面向软件与智能体研发工程师，系统拆解工具协议、显式状态机、上下文工程、长程记忆、异步协作、科学评测与后训练，并配套 12 阶可连接真实 OpenAI-Compatible API 的渐进式 Python 实战工程。</p>
+      <div class="hero-actions" style="--i:4">
+        <a class="glass-primary" href="chapters/01-what-is-agent.html">开始第 01 章 →</a>
+        <a class="glass-btn" href="#curriculum">浏览全部 ${chapters.length} 章</a>
+      </div>
+      <div class="hero-note" style="--i:5">
+        <span>支持离线阅读与本地工作台 · 右上角「API」可填入 DeepSeek / OpenAI-Compatible Key · 按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>/</kbd> 全书搜索</span>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="glass-btn hero-motion-btn" id="hero-motion-toggle" aria-label="暂停背景动效" aria-pressed="false"></button>
+</section>
+
+<div class="home-wrap">
+  <div class="stats-strip" data-reveal>
+    <div class="stat-card"><strong>${chapters.length}</strong><span>系统精讲章节（含 4 章科研应用专篇）</span></div>
+    <div class="stat-card"><strong>${svgCount}</strong><span>矢量原理图（自动零重叠审计）</span></div>
+    <div class="stat-card"><strong>${stats.workbenches}</strong><span>内嵌真实 API 代码实验台</span></div>
+    <div class="stat-card"><strong>${stats.exercises}</strong><span>定量推导、排错与架构练习</span></div>
+  </div>
+
+  <div class="progress-banner" data-reveal>
+    <div class="progress-info">
+      <span class="progress-label">我的学习进度</span>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+      <span class="progress-count">0 / ${chapters.length} 章 (0%)</span>
+    </div>
+    <a class="glass-btn" href="chapters/19-closed-loop-quantum-agent.html">直达 MZI 闭环实战 →</a>
+  </div>
+
+  <section class="home-section" data-reveal>
+    <div class="section-heading">
+      <div class="section-heading-left">
+        <h2>六阶研发路线</h2>
+        <span class="italic-tag">Roadmap</span>
+      </div>
+    </div>
+    <div class="stage-grid">${stageCards}</div>
+  </section>
+
+  <section class="home-section" id="curriculum">
+    <div class="curriculum-head" data-reveal>
+      <div class="section-heading-left">
+        <h2 style="margin:0;font-size:clamp(26px,2.4vw,36px);letter-spacing:-0.028em">完整课程目录</h2>
+        <span class="italic-tag" style="font-family:var(--font-serif);font-style:italic;font-size:22px;color:var(--blue)">Curriculum</span>
+      </div>
+      <div class="seg-control" id="part-filters" role="group" aria-label="按篇目筛选">${partFilterButtons}</div>
+    </div>
+    ${curriculumSections}
+  </section>
+
+  <section class="labs-banner" data-reveal>
+    <div>
+      <div class="eyebrow">PROGRESSIVE REAL-API AGENT LABS</div>
+      <h3>12 阶纯 Python 渐进式真实智能体工程</h3>
+      <p>无需安装任何第三方 Python 包，共享同一套 <code>labs/agent_builder/</code> 核心内核。启动本地 <code>server.py</code> 后，即可在各章正文中逐行解剖 Python 源码，并直接调用真实 <strong>OpenAI-Compatible API（预设 DeepSeek）</strong> 驱动工具网关、MCP/A2A、双哈希状态机、双模型防注入、Agentic RAG、ACE 记忆治理与 MZI 数字孪生闭环；无 Key 时也可运行 <code>--offline</code> 回放验证。</p>
+      <a class="glass-primary" href="chapters/20-glossary-roadmap.html">查看 8 周实战计划 →</a>
+    </div>
+    <div class="labs-cmd" aria-label="运行渐进式实验命令">
+      <span class="c-dim"># 启动本地交互工作台（静态书 + API 代理 + 执行真实 Python）</span><br>
+      <span class="c-hi">python server.py</span><br><br>
+      <span class="c-dim"># 命令行一键运行 12 阶离线回归 / 真实 API 端到端测试</span><br>
+      <span class="c-hi">python labs/run_all.py --offline</span><br>
+      <span class="c-hi">python labs/run_all.py --live</span><br><br>
+      <span class="c-dim"># 重新编译网页并执行全站自动化审计</span><br>
+      <span class="c-hi">npm run build</span><br>
+      <span class="c-hi">npm test</span>
+    </div>
+  </section>
+</div>`;
+
+  const indexHtml = pageShell({
+    title: '自主智能体从零到精通',
+    description: '自主智能体从零到精通 2026 权威工程教材，含 20 章精讲、20 张矢量图解、12 个概念模拟器、12 阶真实 OpenAI-Compatible API 渐进式实验台与 60 道思考练习。',
+    assetPrefix: '',
+    activeNav: 'home',
+    bodyHtml: homeBody,
+    extraScripts: `<script src="assets/hero-optics.js"></script>`,
+  });
+  assertCleanHtml(indexHtml, 'index.html');
+  fs.writeFileSync(path.join(ROOT, 'index.html'), indexHtml, 'utf8');
+
+  console.log(
+    `Built ${chapters.length} chapters | ${stats.math} KaTeX formulas | ${stats.diagrams} diagrams | ${stats.widgets} widgets | ${stats.workbenches}/${workbenchCount} workbenches | ${stats.callouts} callouts | ${stats.exercises} exercises`
+  );
+}
+
+build();

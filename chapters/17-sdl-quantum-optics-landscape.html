@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="本篇专面向零量子光学基础、负责自主智能体架构与构建的研发工程师。从软件抽象视角建立实验台心智模型并界定物理学家与智能体工程师的分工边界，随后拆解 SDL 四层技术栈、PyTheus 与 AI-Mandel（arXiv:2511.11752）以及国家实验室开源生态 Bluesky / Ophyd / Tiled。">
+<title>17 自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex/katex.min.css">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="../index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="../index.html">首页导读</a>
+      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="../chapters/17-sdl-quantum-optics-landscape.html" aria-current="page">量子光学专篇</a>
+      <a class="seg-btn" href="../chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/20</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零基础起跑：认识大模型与智能体</div><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-engine-for-agent" href="02-llm-engine-for-agent.html"><span class="s-no">02</span><span>大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-python-engineering-prep" href="03-python-engineering-prep.html"><span class="s-no">03</span><span>零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议与确定性执行层</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测与智能体强化学习</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="17-sdl-quantum-optics-landscape" href="17-sdl-quantum-optics-landscape.html" aria-current="page"><span class="s-no">17</span><span>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="18-hardware-control-safety" href="18-hardware-control-safety.html"><span class="s-no">18</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-closed-loop-quantum-agent" href="19-closed-loop-quantum-agent.html"><span class="s-no">19</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-glossary-roadmap" href="20-glossary-roadmap.html"><span class="s-no">20</span><span>全书术语速查、核验论文索引与 8 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 科研实战：量子光学实验自主智能体</a><span class="chapter-num-tag">CHAPTER 17 / 20</span></div><h1>自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</h1><p class="chapter-subtitle">Software Abstractions, Division of Labor, PyTheus / AI-Mandel, and Bluesky Ecosystem</p><p class="chapter-lead">本篇专面向零量子光学基础、负责自主智能体架构与构建的研发工程师。从软件抽象视角建立实验台心智模型并界定物理学家与智能体工程师的分工边界，随后拆解 SDL 四层技术栈、PyTheus 与 AI-Mandel（<code>arXiv:2511.11752</code>）以及国家实验室开源生态 Bluesky / Ophyd / Tiled。</p><div class="chapter-meta-row"><span>预计阅读约 24 分钟</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>没有物理背景的智能体工程师面对专业光学名词容易无所适从，也容易陷入“让大模型直接生成硬件电压脉冲”或从零重复造轮子的架构误区。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>在智能体工程师眼中，实验台是一组“输入受限执行器 + 黑盒物理映射 + 带噪有限量程传感器 + 独立硬件急停开关”。通过四层分工栈与 Bluesky/Ophyd/Tiled 标准基础设施，可无缝复用前 16 章全部通用工程能力。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>零基础看懂实验台软硬件职责边界，理解为何将 PyTheus 封装为外部求解器工具（以及 AI-Mandel 如何联动它），掌握 Bluesky 四文档事件流与本书状态机/总线的一一映射。</span></div></div></section><div class="prose"><h2 id="17-1-写给智能体工程师的零基础心智模型">17.1 写给智能体工程师的零基础心智模型<a class="heading-anchor" href="#17-1-写给智能体工程师的零基础心智模型" aria-label="本节链接">#</a></h2>
+<p>进入第六篇之前，请先卸下心理负担：<strong>阅读本篇以及承担实验室智能体构建工作，并不要求你能够亲手搭建光路或推演量子场论</strong>。在真实的跨学科科研团队中，软件/智能体工程师与实验物理学家各司其职，靠清晰的<strong>接口契约与安全边界</strong>协同工作。</p>
+<p>作为智能体工程师，你只需要把一座看似神秘的量子光学实验台抽象成五类熟悉的软件工程组件：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">实验台硬件名称（物理侧视角）</th>
+<th style="text-align:left">软件与智能体侧抽象</th>
+<th style="text-align:left">典型接口与数据形态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>激光器 / 光子对源（SPDC）</strong></td>
+<td style="text-align:left"><strong>数据源 / 激励输入</strong></td>
+<td style="text-align:left">提供输入功率与波长；状态只读监控或经严格审批调节</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>电动反射镜架 / 波片（HWP、QWP）/ 压电移相器（PZT）</strong></td>
+<td style="text-align:left"><strong>带行程与步长限制的参数执行器</strong></td>
+<td style="text-align:left">类似 <code>set_actuator(axis, target)</code>：接收受限浮点数，存在机械延迟与回差死区</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>分束镜（BS）/ 干涉仪 / 非线性晶体</strong></td>
+<td style="text-align:left"><strong>黑盒物理映射函数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span></strong></td>
+<td style="text-align:left">输入调节参数向量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，经物理叠加与环境漂移后输出光场分布</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>光电功率计 / 单光子探测器（SNSPD / APD）/ CCD</strong></td>
+<td style="text-align:left"><strong>带噪声、有量程上限的传感器</strong></td>
+<td style="text-align:left">返回计数、功率或二维灰度帧；存在泊松涨落、暗噪声与强光饱和风险</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>机械光闸（Shutter）/ 硬件 PLC 互锁</strong></td>
+<td style="text-align:left"><strong>硬实时独立安全熔断开关</strong></td>
+<td style="text-align:left"><code>&lt;10 ms</code> 响应的底层急停，保护贵重探测器免遭强光致盲，LLM 无权绕过</td>
+</tr>
+</tbody>
+</table></div>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零光学名词翻译手册：物理学家嘴里的专业词 → 你代码里该写的逻辑</span></div><p>开组会听到陌生光学名词不必慌张，把下面这张“需求翻译表”放在手边，立刻就能转化为熟悉的软件契约：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">物理学家口中的需求描述</th>
+<th style="text-align:left">智能体工程师对应的软件实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">“这个半波片每转 1 度，偏振角会转 2 度”</td>
+<td style="text-align:left">在 MCP 工具 <code>description</code> 明确注明 <code>2x</code> 比例关系，防止模型少转或转过头</td>
+</tr>
+<tr>
+<td style="text-align:left">“探测器每 100 毫秒数一次单光子脉冲”</td>
+<td style="text-align:left">返回非负整数计数 <code>counts: int</code>，并把积分时长 <code>integration_ms</code> 暴露为可调参数</td>
+</tr>
+<tr>
+<td style="text-align:left">“干涉条纹对比度（Visibility）要调到 0.97 以上”</td>
+<td style="text-align:left">客观标量目标函数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>−</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>+</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">V = (I_{\max}-I_{\min})/(I_{\max}+I_{\min}) \in [0, 1]</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">/</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span>，写成确定性验证器</td>
+</tr>
+<tr>
+<td style="text-align:left">“屋里空调一开，相位就会慢慢飘（温漂）”</td>
+<td style="text-align:left">后台异步心跳监测指标变化，跌破门槛自动触发慢回路重锁任务</td>
+</tr>
+<tr>
+<td style="text-align:left">“关掉激光时探测器也还有几十个暗计数”</td>
+<td style="text-align:left">启动先采底噪基线并扣除，同时在终止条件里避免硬编码物理不可达的 <code>1.000</code></td>
+</tr>
+<tr>
+<td style="text-align:left">“强光直射会损坏单光子探测器”</td>
+<td style="text-align:left"><code>&lt;10 ms</code> 本地快回路硬件光闸互锁 + <code>saturated: true</code> 标志，严禁串联到 LLM 决策链</td>
+</tr>
+</tbody>
+</table></div>
+</aside>
+<h3 id="跨学科协作边界-物理学家-vs-智能体构建工程师">跨学科协作边界：物理学家 vs 智能体构建工程师<a class="heading-anchor" href="#跨学科协作边界-物理学家-vs-智能体构建工程师" aria-label="本节链接">#</a></h3>
+<p>明确分工是项目不返工、不出安全事故的前提：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">职责维度</th>
+<th style="text-align:left">实验物理学家（领域专家）负责</th>
+<th style="text-align:left">智能体构建工程师（你）负责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>光路与物理真值</strong></td>
+<td style="text-align:left">搭建与标定真实光路、确认物理守恒律与目标指标（如对比度、保真度）</td>
+<td style="text-align:left">将指标封装为客观验证器收据，严格区分 <code>sim_predicted</code> 与 <code>hardware_verified</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>安全边界定义</strong></td>
+<td style="text-align:left">规定允许行程、最大单步幅、探测器饱和阈值与强光急停规程</td>
+<td style="text-align:left">将规则编码为不可绕过的执行网关、本地互锁守护进程与 L0/L1/L2 审批门</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>工具与基础设施</strong></td>
+<td style="text-align:left">提供底层设备驱动 SDK（如串口/EPICS 接口）与典型 SOP 故障案例</td>
+<td style="text-align:left">封装 MCP 工具/资源、双后端 HAL 抽象、异步事件总线、混合 RAG 与记忆治理</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>仿真与评测迭代</strong></td>
+<td style="text-align:left">校验数字孪生模型的物理合理性与关键噪声参数区间</td>
+<td style="text-align:left">搭建域随机化压力套件、<code>pass^k</code> 回归基准、计算卸载分析管线与全链路 Trace</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：自驱量子光学实验室四层技术栈架构图"><img src="../assets/diagrams/17-quantum-optics-sdl-stack.svg" alt="自驱量子光学实验室四层技术栈架构图"></div><figcaption><span>自驱量子光学实验室四层技术栈架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
+<h2 id="17-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎">17.2 自驱实验室（SDL）四层技术栈：各层用最擅长的引擎<a class="heading-anchor" href="#17-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎" aria-label="本节链接">#</a></h2>
+<p>在理解抽象模型后，<strong>自驱实验室（Self-Driving Lab, SDL）</strong>的架构就显得格外清晰——它本质上是前 16 章“职责分离”第一原则在物理世界中的分层映射：</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">层级</th>
+<th style="text-align:left">核心问题属性</th>
+<th style="text-align:left">最优执行引擎</th>
+<th style="text-align:left">严禁踩踏的反模式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>Layer 4 · 战略规划与诊断</strong></td>
+<td style="text-align:left">读文献、提假设、查手册、排故障计划、汇总报告</td>
+<td style="text-align:left"><strong>LLM 自主智能体</strong>（RAG + 长程记忆）</td>
+<td style="text-align:left">让 LLM 直接生成毫秒级硬件电压脉冲</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Layer 3 · 离散构型发现</strong></td>
+<td style="text-align:left">怎么排列组合元件与连接拓扑造出目标输出</td>
+<td style="text-align:left"><strong>专用符号/图优化求解器（如 PyTheus）</strong>、遗传算法、RL 搜索</td>
+<td style="text-align:left">让大模型凭纯文本脑补光路图并直接当作可行方案</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Layer 2 · 连续参数精调</strong></td>
+<td style="text-align:left">在少量采样下连续寻优几个浮点角度或相位</td>
+<td style="text-align:left"><strong>贝叶斯优化（BO）</strong>、局部梯度/坐标搜索、本地 PID</td>
+<td style="text-align:left">让 LLM 逐轮文字猜 100 次微调浮点角</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Layer 1 · 硬件抽象与安全</strong></td>
+<td style="text-align:left">统一虚实驱动、高速采集、硬实时保护</td>
+<td style="text-align:left"><strong>HAL（Ophyd / MCP）+ 独立 PLC 互锁</strong></td>
+<td style="text-align:left">将强光急停串联进云端 LLM API 调用链路</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="17-3-把专用科学求解器包成工具-pytheus-与-ai-mandel">17.3 把专用科学求解器包成工具：<em>PyTheus</em> 与 <em>AI-Mandel</em><a class="heading-anchor" href="#17-3-把专用科学求解器包成工具-pytheus-与-ai-mandel" aria-label="本节链接">#</a></h2>
+<p>对智能体工程师而言，一个极为重要的范式示范来自量子光学设计领域——<strong>不要让大模型自己“心算物理”，而是让它编排领域专精求解器</strong>。</p>
+<h3 id="1-pytheus-ruiz-gonzalez-et-al-prx-2023-arxiv-2210-09980-图论映射求解器">1. <em>PyTheus</em>（Ruiz-Gonzalez et al., <em>PRX</em> 2023, <code>arXiv:2210.09980</code>）：图论映射求解器<a class="heading-anchor" href="#1-pytheus-ruiz-gonzalez-et-al-prx-2023-arxiv-2210-09980-图论映射求解器" aria-label="本节链接">#</a></h3>
+<p>你不需要记忆其中的复杂量子符号，只需要理解其工程抽象为何如此优雅：Mario Krenn 团队将复杂的光学实验构型映射为一张<strong>彩色加权图（Graph）</strong>：</p>
+<ul>
+<li>图的<strong>顶点</strong>代表输出端探测器路径；</li>
+<li>图的<strong>边</strong>代表成对产生的关联光子来源，<strong>边颜色</strong>代表模式类别（如不同偏振标签），<strong>复数边权重</strong>代表振幅与相位；</li>
+<li>覆盖每个顶点恰好一次的边集称为<strong>完美匹配（Perfect Matching）</strong>，其代数叠加恰好对应实验后选择得到的目标量子态。</li>
+</ul>
+<p>举一个直观的最小例子（无需先修物理）：假设只有 2 个顶点 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>A</mi><mo separator="true">,</mo><mi>B</mi></mrow><annotation encoding="application/x-tex">A, B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">A</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>，它们之间画一条<strong>蓝色边</strong>（标签 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mi>H</mi><mi>H</mi><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">|HH\rangle</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mclose">⟩</span></span></span></span>，权重 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1572em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span></span>）和一条<strong>红色边</strong>（标签 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mi>V</mi><mi>V</mi><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">|VV\rangle</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mclose">⟩</span></span></span></span>，权重 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mi mathvariant="normal">/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">1/\sqrt{2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1572em;vertical-align:-0.25em;"></span><span class="mord">1/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span></span>）。这张图只有两种完美匹配（选蓝边或选红边），对应最大纠缠 Bell 态：</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">∣</mi><msup><mi mathvariant="normal">Φ</mi><mo>+</mo></msup><mo stretchy="false">⟩</mo><mo>=</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac><mi mathvariant="normal">∣</mi><mi>H</mi><mi>H</mi><mo stretchy="false">⟩</mo><mo>+</mo><mfrac><mn>1</mn><msqrt><mn>2</mn></msqrt></mfrac><mi mathvariant="normal">∣</mi><mi>V</mi><mi>V</mi><mo stretchy="false">⟩</mo></mrow><annotation encoding="application/x-tex">|\Phi^+\rangle = \frac{1}{\sqrt{2}}|HH\rangle + \frac{1}{\sqrt{2}}|VV\rangle</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0713em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord">Φ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8213em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span></span></span></span></span><span class="mclose">⟩</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2514em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mord mathnormal" style="margin-right:0.0813em;">H</span><span class="mclose">⟩</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.2514em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
+c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
+c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
+s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
+c69,-144,104.5,-217.7,106.5,-221
+l0 -0
+c5.3,-9.3,12,-14,20,-14
+H400000v40H845.2724
+s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
+c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mclose">⟩</span></span></span></span></span></div>
+<p>PyTheus 把“人工靠灵感设计新实验”转化为了“<strong>在给定目标态下执行可微梯度优化并剪除冗余边，输出人类可理解、可实际搭建的稀疏光路图</strong>”。若将 PyTheus 暴露给智能体作为工具，接口契约通常只需抽象为清晰的输入目标与预算约束：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;run_pytheus_design&quot;</span>,
+  <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;调用外部 PyTheus 求解器搜索可实现目标量子态的稀疏光学方案。&quot;</span>,
+  <span class="tok-key">&quot;parameters&quot;</span>: {
+    <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
+    <span class="tok-key">&quot;additionalProperties&quot;</span>: <span class="tok-kw">false</span>,
+    <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;target_state_spec&quot;</span>, <span class="tok-str">&quot;max_edges&quot;</span>, <span class="tok-str">&quot;timeout_s&quot;</span>],
+    <span class="tok-key">&quot;properties&quot;</span>: {
+      <span class="tok-key">&quot;target_state_spec&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>, <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;规范化目标态定义，如 Bell_Phi_Plus&quot;</span>},
+      <span class="tok-key">&quot;max_edges&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;integer&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">2</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">24</span>},
+      <span class="tok-key">&quot;timeout_s&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">10.0</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">1800.0</span>}
+    }
+  }
+}</code></pre></div>
+<h3 id="2-ai-mandel-arlt-gu-amp-krenn-2025-arxiv-2511-11752-多智能体编排专用工具">2. <em>AI-Mandel</em>（Arlt, Gu &amp; Krenn, 2025, <code>arXiv:2511.11752</code>）：多智能体编排专用工具<a class="heading-anchor" href="#2-ai-mandel-arlt-gu-amp-krenn-2025-arxiv-2511-11752-多智能体编排专用工具" aria-label="本节链接">#</a></h3>
+<p><strong>AI-Mandel</strong> 正是在 PyTheus 之上搭建的一套<strong>多智能体科研系统</strong>——其架构与本书第 04、14 章如出一辙：由多个职责分离的 LLM 角色（研究者、新颖性审查员、裁判、协调者）阅读文献摘要并提出新假设，再由程序翻译为可执行配置调用 <strong>PyTheus</strong> 求解出具体可检验的光学布局方案。</p>
+<p>从软件架构师视角拆解，它的一轮完整科研探索闭环完全复用你在前 16 章学过的通用积木：</p>
+<ol>
+<li><strong>文献检索与创意提出（RAG + 推理模型）</strong>：研究者角色阅读近期文献池，提出“尝试寻找一种 4 光子高维纠缠态的极简光路构型”；</li>
+<li><strong>新颖性与可行性审查（盲测评审角色）</strong>：审查员检查该构型是否已在已有图库里重复出现，过滤掉无意义的旧方案；</li>
+<li><strong>求解器工具调用（JSON 契约 → 确定性外部求解器）</strong>：把自然语言目标翻译成标准配置，调用 <code>run_pytheus_design(...)</code> 跑梯度优化与剪枝，输出带客观保真度与边数指标的稀疏图收据；</li>
+<li><strong>结构化归档（长期记忆 + 血缘追踪）</strong>：只有通过保真度门槛的方案才入库并保留完整配置文件与随机种子。</li>
+</ol>
+<p>这恰恰体现了“<strong>LLM 负责提出创意与编排工具，专业求解器负责严格物理约束与数学优化</strong>”的协作力量。</p>
+<h2 id="17-4-顶刊科研智能体系统横向对比">17.4 顶刊科研智能体系统横向对比<a class="heading-anchor" href="#17-4-顶刊科研智能体系统横向对比" aria-label="本节链接">#</a></h2>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">系统名称（发表）</th>
+<th style="text-align:left">领域定位</th>
+<th style="text-align:left">工具/外部世界连接方式</th>
+<th style="text-align:left">对智能体工程师的核心启发</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong>PyTheus</strong>（<em>PRX</em> 2023）</td>
+<td style="text-align:left">量子光学构型设计</td>
+<td style="text-align:left">彩色图数学映射 + 可微优化器</td>
+<td style="text-align:left">尽量将硬核约束求解器封装为 MCP/CLI 工具供 LLM 调用</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI-Mandel</strong>（<code>2511.11752</code>, 2025）</td>
+<td style="text-align:left">量子物理科研探索</td>
+<td style="text-align:left">多角色 LLM 文献评审 + 调用 PyTheus</td>
+<td style="text-align:left">领域假说发散与物理可执行性验证分离</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>Coscientist</strong>（CMU, <em>Nature</em> 2023）</td>
+<td style="text-align:left">化学自动化实验</td>
+<td style="text-align:left">搜索 + 代码执行 + 真实液体工作站 API</td>
+<td style="text-align:left">完整打通“规划 → 真实执行 → 读数 → 重规划”闭环</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>ChemCrow</strong>（<em>Nat. Mach. Intell.</em> 2024）</td>
+<td style="text-align:left">化学合成规划</td>
+<td style="text-align:left">18 个专业计算化学工具 + 安全检查</td>
+<td style="text-align:left">专精工具集显著压低领域参数与危险试剂幻觉</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>AI co-scientist</strong>（Google, 2025）</td>
+<td style="text-align:left">生物医学假说演化</td>
+<td style="text-align:left">多角色辩论与锦标赛排序（非直接控硬件）</td>
+<td style="text-align:left">适合开放式假说筛选，随后仍须实验验证</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="17-5-站在成熟基础设施肩上-bluesky-生态与本书架构映射">17.5 站在成熟基础设施肩上：Bluesky 生态与本书架构映射<a class="heading-anchor" href="#17-5-站在成熟基础设施肩上-bluesky-生态与本书架构映射" aria-label="本节链接">#</a></h2>
+<p>切忌从零用脆弱的串口轮询与手写 <code>result.csv</code> 拼接自动化实验系统。布鲁克海文国家实验室（BNL）等机构主导的开源生态 <strong>Bluesky Project</strong> 是经过真实大科学装置长期检验的工程标准，而且其核心组件与本书前 16 章的设计思想几乎一一对应：</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">Bluesky 生态组件</th>
+<th style="text-align:left">对应本书通用智能体架构</th>
+<th style="text-align:left">核心软件工程价值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><strong><code>Ophyd</code></strong></td>
+<td style="text-align:left"><strong>第 18 章双后端 HAL / MCP 工具封装</strong></td>
+<td style="text-align:left">将异构设备统一为 <code>read()</code> / <code>set()</code> / <code>trigger()</code> 标准对象，仿真与真机（EPICS 等）无缝切换</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>Bluesky RunEngine</code> + <code>Plans</code></strong></td>
+<td style="text-align:left"><strong>第 06 章状态机 + 第 13 章事件流</strong></td>
+<td style="text-align:left">流程写成可暂停/恢复（<code>pause/resume</code>）的声明式计划，天然支持中断清理与安全回退</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong>四文档事件流（Document Model）</strong></td>
+<td style="text-align:left"><strong>第 06/10 章不可变审计与情节记忆</strong></td>
+<td style="text-align:left">每次运行严格发射 <code>start</code>（元数据）、<code>descriptor</code>（Schema 与单位）、<code>event</code>（测量点流）、<code>stop</code>（退出状态与总结）四类结构化文档</td>
+</tr>
+<tr>
+<td style="text-align:left"><strong><code>Tiled</code> / <code>Databroker</code></strong></td>
+<td style="text-align:left"><strong>第 08/19 章 Pointer-over-Payload 数据网关</strong></td>
+<td style="text-align:left">统一 HTTP API 代理底层 HDF5/Zarr/Parquet，支持按切片远程极速读取，极适合封装为只读 MCP 资源服务</td>
+</tr>
+</tbody>
+</table></div>
+<p>下面是一段简化后的 Bluesky 四文档事件流 JSON 样本，智能体工程师只需按此契约消费数据流，无需理解底层仪表的硬件驱动细节：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;start&quot;</span>,      <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;plan&quot;</span>: <span class="tok-str">&quot;phase_scan&quot;</span>, <span class="tok-key">&quot;operator&quot;</span>: <span class="tok-str">&quot;agent_v2&quot;</span>, <span class="tok-key">&quot;ts&quot;</span>: <span class="tok-num">1735130400.0</span>}
+{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;descriptor&quot;</span>, <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;fields&quot;</span>: {<span class="tok-key">&quot;phi&quot;</span>: <span class="tok-str">&quot;rad&quot;</span>, <span class="tok-key">&quot;I1&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>, <span class="tok-key">&quot;I2&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>}}
+{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;event&quot;</span>,      <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;seq&quot;</span>: <span class="tok-num">1</span>, <span class="tok-key">&quot;data&quot;</span>: {<span class="tok-key">&quot;phi&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-key">&quot;I1&quot;</span>: <span class="tok-num">3982</span>, <span class="tok-key">&quot;I2&quot;</span>: <span class="tok-num">21</span>}}
+{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;stop&quot;</span>,       <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;exit_status&quot;</span>: <span class="tok-str">&quot;success&quot;</span>, <span class="tok-key">&quot;num_events&quot;</span>: <span class="tok-num">8</span>}</code></pre></div>
+<h3 id="用-25-行-python-消费并校验四文档流的完整性-拒绝半截坏数据">用 25 行 Python 消费并校验四文档流的完整性（拒绝半截坏数据）<a class="heading-anchor" href="#用-25-行-python-消费并校验四文档流的完整性-拒绝半截坏数据" aria-label="本节链接">#</a></h3>
+<p>在科研自动化流水线里，实验跑到一半被急停或断电是常态。下面这段确定性校验器会自动拦截缺少 <code>stop</code> 文档或 <code>exit_status != &quot;success&quot;</code> 的残缺运行，避免把半截废数据送进下游拟合与长期记忆：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Dict, List
+
+<span class="tok-kw">def</span> validate_bluesky_run(docs: List[Dict]) -&gt; dict:
+    has_start, has_desc, stop_doc = <span class="tok-kw">False</span>, <span class="tok-kw">False</span>, <span class="tok-kw">None</span>
+    events = []
+    <span class="tok-kw">for</span> d <span class="tok-kw">in</span> docs:
+        kind = d.get(<span class="tok-str">&quot;doc&quot;</span>)
+        <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;start&quot;</span>:
+            has_start = <span class="tok-kw">True</span>
+        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;descriptor&quot;</span>:
+            has_desc = <span class="tok-kw">True</span>
+        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;event&quot;</span>:
+            events.append(d[<span class="tok-str">&quot;data&quot;</span>])
+        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;stop&quot;</span>:
+            stop_doc = d
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> (has_start <span class="tok-kw">and</span> has_desc <span class="tok-kw">and</span> stop_doc):
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;数据流残缺（缺少 start/descriptor/stop 任一边界文档），拒绝入库。&quot;</span>}
+    <span class="tok-kw">if</span> stop_doc.get(<span class="tok-str">&quot;exit_status&quot;</span>) != <span class="tok-str">&quot;success&quot;</span>:
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: f<span class="tok-str">&quot;实验异常终止：exit_status={stop_doc.get(&#39;exit_status&#39;)}&quot;</span>}
+    <span class="tok-kw">if</span> len(events) != stop_doc.get(<span class="tok-str">&quot;num_events&quot;</span>):
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;实际事件点数与 stop 汇总数不一致，疑似丢包截断。&quot;</span>}
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;points&quot;</span>: len(events), <span class="tok-str">&quot;events&quot;</span>: events}</code></pre></div>
+<h3 id="与物理学家开展接口评审时的-4-项关键确认单">与物理学家开展接口评审时的 4 项关键确认单<a class="heading-anchor" href="#与物理学家开展接口评审时的-4-项关键确认单" aria-label="本节链接">#</a></h3>
+<ol>
+<li><strong>量纲与比例约定</strong>：每个受控参数是度还是弧度？是否存在 <code>2x</code> 或反向映射？</li>
+<li><strong>安全硬边界</strong>：允许行程 <code>[min, max]</code>、最大单步变化与探测器饱和报警阈值分别是多少？</li>
+<li><strong>有效性与误差棒</strong>：当前传感器暗噪声基线大概多少？目标指标物理可达上限是多少？</li>
+<li><strong>中断与安全态</strong>：遇到超时、程序异常或网络断连时，设备应保持原位还是自动回到何种安全状态（如闭合光闸）？</li>
+</ol>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">零光学背景工程师的真实“第一周”协作实录</span></div><p>刚加入科研团队时，物理学家交给你一项任务：“帮我给这套干涉光路做一个自动稳态准直智能体。” 哪怕你从未亲手调过一块镜片，只需按下面四步就能稳步交付专业系统：</p>
+<ol>
+<li><strong>第 1 天（接口翻译）</strong>：对照上方 4 项确认单与物理学家对齐契约——把“微调反射镜 M1 倾角”翻译成 <code>move_mirror(axis: Literal[&quot;x&quot;,&quot;y&quot;], delta_mrad: float)</code>，写死单步上限 <code>0.25 mrad</code> 与软件行程 <code>[-2.0, +2.0] mrad</code>；</li>
+<li><strong>第 2 天（借力封装）</strong>：复用物理团队已有的驱动 SDK，包成统一的 <code>OpticalBackend</code>（第 18 章）和标准 MCP 只读资源 + 工具服务（第 05 章），测量流全部走 Bluesky 四文档事件流落盘；</li>
+<li><strong>第 3–4 天（搭建仿真与闭环）</strong>：在软件数字孪生里注入物理学家给出的噪声与漂移范围，接上第 19 章的计算卸载脚本与连续优化工具，跑通 100 组域随机化压力测试做到 <code>0</code> 违规；</li>
+<li><strong>第 5 天（影子试跑联调）</strong>：断开真机写权限，仅读取真实传感器数据流做 Dry-Run 影子试跑，由物理学家人工核验智能体提议的每一步动作方向与幅值全部合理后，再逐步开放受控实台测试。</li>
+</ol>
+</aside>
+<p>此外，在需要离线数值模拟时，领域内常配合使用 <strong><code>QuTiP</code></strong>（量子光学数值模拟库）与 <strong><code>QCoDeS</code></strong>（测量框架）——智能体工程师只需理解它们的输入/输出契约与耗时特性，即可将其作为工具接入第 05 章的 MCP 网关或第 19 章的计算卸载管线。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">把科学模拟库封装成可靠工具的三道物理守恒自检（无需懂深奥推导）</span></div><p>当物理学家把一段基于 <code>QuTiP</code> 或 <code>SciPy</code> 的数值模拟函数交给你封装成 Agent 工具时，不要把它当成“绝不会算错的黑盒”。你可以在确定性工具包装层自动附带三项通用的数值合理性自检（Sanity Checks）：</p>
+<ol>
+<li><strong>概率/能量归一化守恒</strong>：两路互补输出光强之和是否满足 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><mo stretchy="false">(</mo><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub><mo stretchy="false">)</mo><mo>−</mo><msub><mi>I</mi><mtext>in</mtext></msub><mi mathvariant="normal">∣</mi><mi mathvariant="normal">/</mi><msub><mi>I</mi><mtext>in</mtext></msub><mo>&lt;</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup></mrow><annotation encoding="application/x-tex">|(I_1 + I_2) - I_{\text{in}}| / I_{\text{in}} &lt; 10^{-3}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">in</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">in</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span></span>（或在考虑损耗时严格 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>≤</mo><msub><mi>I</mi><mtext>in</mtext></msub></mrow><annotation encoding="application/x-tex">\le I_{\text{in}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7719em;vertical-align:-0.136em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">in</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>）；</li>
+<li><strong>数值合法与非负性</strong>：所有计数与光强必须有限（非 <code>NaN</code> / <code>Inf</code>）且严格非负；</li>
+<li><strong>显式来源标识</strong>：在返回收据中写死 <code>&quot;source&quot;: &quot;sim_predicted&quot;</code> 与随机种子 <code>seed</code>，从数据结构上防止它与真实实验台的 <code>&quot;hardware_verified&quot;</code> 收据混淆。</li>
+</ol>
+</aside>
+<h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（工具化抽象）：在没有物理背景的前提下，如果物理学家给你一台“自动波片旋转台”并说明“转动 1 度会带来 2 倍偏振角变化，行程 <code>[0, 360]</code> 度，单次最大步幅 <code>15</code> 度”，你会如何在 MCP 工具的 Schema 与 <code>description</code> 中设计契约以防止大模型传错参数？</span></summary><div class="exercise-body"><ol>
+<li>Schema 中使用 <code>&quot;additionalProperties&quot;: false</code>、<code>&quot;type&quot;: &quot;number&quot;</code>、<code>&quot;minimum&quot;: 0.0</code>、<code>&quot;maximum&quot;: 360.0</code> 与 <code>&quot;enum&quot;</code> 枚举合法设备名；</li>
+<li><code>description</code> 明确注明：<code>绝对目标角度（纯数字，不含 ° 符号）。注意物理比例：偏振旋转角 = 2 * hwp_angle_deg；受安全门保护，单次位移须 &lt;= 15 度</code>；</li>
+<li>同时将单步限幅逻辑写进确定性网关（读取当前位置后核查 <code>|target - current| &lt;= 15.0</code>），绝不依赖模型记忆口头约束。</li>
+</ol>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（数据流架构对比）：对比“脚本直接往单个 <code>results.csv</code> 追加数值”与 Bluesky 的 <code>start / descriptor / event / stop</code> 四文档事件流。当实验运行到 60% 突然断电崩溃时，二者对后续自动化数据分析智能体有何影响？</span></summary><div class="exercise-body"><ul>
+<li><strong>裸 <code>results.csv</code></strong>：断电可能导致表头缺失或末行截断，单位与初始配置散落在人工笔记里，分析智能体无法判断该文件是否完整可用，也无法复现上下文。</li>
+<li><strong>四文档流</strong>：<code>start</code> 在开局即固化环境与操作元数据，<code>descriptor</code> 锁定列名与物理单位，<code>event</code> 逐点可靠落盘，而<strong>缺失 <code>stop</code> 文档（或 <code>exit_status != &quot;success&quot;</code>）</strong>能让自动化管线一眼识别并剔除残缺运行，保障下游分析数据干净可审计。</li>
+</ul>
+</div></details>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（职责边界与真值区分）：假如有人提议“既然 <code>QuTiP</code> 模拟器很快，不如直接让智能体把模拟算出的高分结果当成最终实验结论发布，省去上真机的时间”。这违背了本书哪两条核心原则？应如何建模？</span></summary><div class="exercise-body"><p>违背了① <strong>客观证据来源隔离</strong>（仿真假设可能遗漏现实损耗或误差，模拟预测不等于物理实测）；② <strong>双态/多态状态机约束</strong>。工程上应在状态机与记忆血缘中严格区分 <code>sim_predicted</code>（仿真预测）与 <code>hardware_verified</code>（实台实测），同时为任何模拟工具配置守恒律/边界单元测试（如概率和为 1、数值非负、能量守恒），仅将仿真作为提出候选与安全预演的前置阶段。</p>
+</div></details>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
+<li><strong>零光学门槛的软件抽象</strong>：将实验台抽象为光源输入、受限参数执行器、黑盒物理函数、带噪有限量程传感器与硬实时急停开关五类对象，并与物理学家明确分工。</li>
+<li><strong>SDL 四层栈</strong>：LLM（战略规划与诊断）→ PyTheus 等求解器（离散构型）→ BO/PID（连续精调与实时锁稳）→ HAL/MCP + PLC 互锁（接口与安全）。</li>
+<li><strong>借力成熟科研栈</strong>：理解 PyTheus 与 AI-Mandel（<code>arXiv:2511.11752</code>）的工具编排哲学，复用 Bluesky 四文档事件流、Ophyd 抽象与 Tiled 切片数据服务。</li>
+</ul>
+</aside>
+<p>延伸阅读：<a href="https://arxiv.org/abs/2210.09980">PyTheus (Ruiz-Gonzalez et al., PRX 2023)</a>、<a href="https://arxiv.org/abs/2511.11752">AI-Mandel (Arlt, Gu &amp; Krenn, 2025)</a>、<a href="https://blueskyproject.io/">Bluesky / Ophyd / Tiled 官方文档</a>、<a href="https://www.nature.com/articles/s42256-024-00832-8">ChemCrow (Nature Machine Intelligence, 2024)</a>、<a href="https://qutip.org/">QuTiP</a>。</p>
+</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="17-sdl-quantum-optics-landscape" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="16-agentic-rl-posttraining.html"><small>← 上一章 · 16</small><strong>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</strong></a><a class="adj-link is-next" href="18-hardware-control-safety.html"><small>下一章 · 18 →</small><strong>硬件抽象层、数字孪生仿真与物理安全互锁</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#17-1-写给智能体工程师的零基础心智模型">17.1 写给智能体工程师的零基础心智模型</a><a class="toc-link is-h3" href="#跨学科协作边界-物理学家-vs-智能体构建工程师">跨学科协作边界：物理学家 vs 智能体构建工程师</a><a class="toc-link" href="#17-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎">17.2 自驱实验室（SDL）四层技术栈：各层用最擅长的引擎</a><a class="toc-link" href="#17-3-把专用科学求解器包成工具-pytheus-与-ai-mandel">17.3 把专用科学求解器包成工具：PyTheus 与 AI-Mandel</a><a class="toc-link is-h3" href="#1-pytheus-ruiz-gonzalez-et-al-prx-2023-arxiv-2210-09980-图论映射求解器">1. PyTheus（Ruiz-Gonzalez et al., PRX 2023, arXiv:2210.09980）：图论映射求解器</a><a class="toc-link is-h3" href="#2-ai-mandel-arlt-gu-amp-krenn-2025-arxiv-2511-11752-多智能体编排专用工具">2. AI-Mandel（Arlt, Gu &amp;amp; Krenn, 2025, arXiv:2511.11752）：多智能体编排专用工具</a><a class="toc-link" href="#17-4-顶刊科研智能体系统横向对比">17.4 顶刊科研智能体系统横向对比</a><a class="toc-link" href="#17-5-站在成熟基础设施肩上-bluesky-生态与本书架构映射">17.5 站在成熟基础设施肩上：Bluesky 生态与本书架构映射</a><a class="toc-link is-h3" href="#用-25-行-python-消费并校验四文档流的完整性-拒绝半截坏数据">用 25 行 Python 消费并校验四文档流的完整性（拒绝半截坏数据）</a><a class="toc-link is-h3" href="#与物理学家开展接口评审时的-4-项关键确认单">与物理学家开展接口评审时的 4 项关键确认单</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="../index.html#curriculum">全部 20 章</a>
+      <a href="../chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="../chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="../assets/search-index.js"></script>
+<script src="../assets/app.js"></script>
+<script src="../assets/workbench-data.js"></script>
+<script src="../assets/agent-studio.js"></script>
+<script src="../assets/labs.js"></script>
+</body>
+</html>

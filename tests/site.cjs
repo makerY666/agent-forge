@@ -1,0 +1,493 @@
+'use strict';
+
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const path = require('node:path');
+
+const ROOT = process.cwd();
+const SHOT_DIR = path.join(ROOT, 'tests', 'screenshots');
+fs.mkdirSync(SHOT_DIR, { recursive: true });
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.woff2': 'font/woff2',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
+  '.json': 'application/json; charset=utf-8',
+};
+
+function findBrowser() {
+  const candidates = [
+    process.env.CHROMIUM_PATH,
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/chromium',
+    '/usr/bin/google-chrome',
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return undefined;
+}
+
+function startServer() {
+  return new Promise((resolve, reject) => {
+    const server = http.createServer((req, res) => {
+      const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+      if (urlPath === '/api/status') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, static_test: true }));
+        return;
+      }
+      const rel = urlPath === '/' ? 'index.html' : urlPath.replace(/^\/+/, '');
+      const fullPath = path.join(ROOT, rel);
+      if (!fullPath.startsWith(ROOT) || !fs.existsSync(fullPath) || fs.statSync(fullPath).isDirectory()) {
+        res.writeHead(404);
+        res.end('Not found');
+        return;
+      }
+      const ext = path.extname(fullPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+      fs.createReadStream(fullPath).pipe(res);
+    });
+    server.on('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address();
+      resolve({ server, base: `http://127.0.0.1:${port}/` });
+    });
+  });
+}
+
+async function auditAllSvgs(page) {
+  const diagDir = path.join(ROOT, 'assets', 'diagrams');
+  const svgs = fs.readdirSync(diagDir).filter((f) => f.endsWith('.svg')).sort();
+  assert.equal(svgs.length, 28, `Expected 28 SVGs, got ${svgs.length}`);
+
+  const report = [];
+  for (const file of svgs) {
+    const raw = fs.readFileSync(path.join(diagDir, file), 'utf8');
+    await page.setContent(`<!doctype html><html><body style="margin:0;background:#fff">${raw}</body></html>`);
+    await page.waitForTimeout(30);
+
+    const issues = await page.evaluate(() => {
+      const svg = document.querySelector('svg');
+      const sr = svg.getBoundingClientRect();
+      const texts = Array.from(svg.querySelectorAll('text')).filter((t) => (t.textContent || '').trim().length > 0);
+      const rects = Array.from(svg.querySelectorAll('rect')).map((el) => ({
+        el,
+        rx: parseFloat(el.getAttribute('rx') || '0'),
+        r: el.getBoundingClientRect(),
+        w: parseFloat(el.getAttribute('width') || '0'),
+        h: parseFloat(el.getAttribute('height') || '0'),
+      }));
+
+      const probs = [];
+      const boxes = texts.map((el) => ({ text: el.textContent.trim(), r: el.getBoundingClientRect() }));
+
+      // 1. Root SVG edge clipping check
+      for (const b of boxes) {
+        if (b.r.left < sr.left + 2 || b.r.right > sr.right - 2 || b.r.top < sr.top + 2 || b.r.bottom > sr.bottom - 2) {
+          probs.push({ kind: 'EDGE_CLIP', text: b.text, box: [Math.round(b.r.left), Math.round(b.r.top), Math.round(b.r.right), Math.round(b.r.bottom)], svg: [Math.round(sr.right), Math.round(sr.bottom)] });
+        }
+      }
+
+      // 2. Pairwise text bounding-box overlap check
+      const tol = 0.5;
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i].r;
+          const b = boxes[j].r;
+          const overlapX = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const overlapY = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (overlapX > tol && overlapY > tol) {
+            probs.push({
+              kind: 'TEXT_OVERLAP',
+              a: boxes[i].text,
+              b: boxes[j].text,
+              ox: Math.round(overlapX * 10) / 10,
+              oy: Math.round(overlapY * 10) / 10,
+            });
+          }
+        }
+      }
+
+      // 3. Text overflowing its immediate enclosing card/pill rect
+      for (const b of boxes) {
+        const cx = (b.r.left + b.r.right) / 2;
+        const cy = (b.r.top + b.r.bottom) / 2;
+        // Find smallest non-root rect containing the text center
+        let best = null;
+        for (const rc of rects) {
+          if (rc.w >= sr.width - 5 && rc.h >= sr.height - 5) continue;
+          if (cx >= rc.r.left && cx <= rc.r.right && cy >= rc.r.top && cy <= rc.r.bottom) {
+            const area = rc.r.width * rc.r.height;
+            if (!best || area < best.area) best = { area, rc };
+          }
+        }
+        if (best) {
+          const rr = best.rc.r;
+          // Ignore tiny color-bar rects shorter than text
+          if (best.rc.h >= b.r.height * 0.9 && best.rc.w >= 40) {
+            if (b.r.left < rr.left - 1.5 || b.r.right > rr.right + 1.5) {
+              probs.push({
+                kind: 'BOX_OVERFLOW_X',
+                text: b.text,
+                textW: Math.round(b.r.width),
+                boxW: Math.round(rr.width),
+                leftDiff: Math.round(b.r.left - rr.left),
+                rightDiff: Math.round(rr.right - b.r.right),
+              });
+            }
+          }
+        }
+      }
+      return probs;
+    });
+
+    if (issues.length) report.push({ file, issues });
+  }
+  return { total: svgs.length, report };
+}
+
+(async () => {
+  const { server, base } = await startServer();
+  let browser;
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      executablePath: findBrowser(),
+      args: ['--no-sandbox'],
+    });
+
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    const errors = [];
+    page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push('CONSOLE: ' + m.text()); });
+    page.on('response', (r) => {
+      if (r.status() >= 400 && r.url().startsWith(base)) errors.push(`HTTP ${r.status()} ${r.url()}`);
+    });
+
+    // 1. SVG Zero-Overlap & Zero-Clipping Audit across ALL 20 diagrams
+    const svgAudit = await auditAllSvgs(page);
+    if (svgAudit.report.length > 0) {
+      console.log('SVG_ISSUES_JSON=' + JSON.stringify(svgAudit.report, null, 2));
+      throw new Error(`SVG overlap/clipping detected in ${svgAudit.report.length}/${svgAudit.total} diagrams!`);
+    }
+    console.log(`PASS SVG AUDIT: ${svgAudit.total}/${svgAudit.total} diagrams have 0 overlaps, 0 edge clips, 0 box overflows.`);
+
+    // 2. Homepage Light/Dark, Hero Pause, Part Filters & Search
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(base, { waitUntil: 'networkidle' });
+    // Force light mode explicitly first
+    const curTheme = await page.locator('html').getAttribute('data-theme');
+    if (curTheme === 'dark') await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(450);
+    assert.equal(await page.locator('.chapter-row').count(), 20);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'home-light.png') });
+
+    // Part filter
+    await page.locator('#part-filters button[data-part="p6"]').click();
+    assert.equal(await page.locator('.part-block:not([hidden])').count(), 1);
+    await page.locator('#part-filters button[data-part="all"]').click();
+    assert.equal(await page.locator('.part-block:not([hidden])').count(), 6);
+
+    // Hero motion pause button
+    await page.locator('#hero-motion-toggle').click();
+    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'true');
+    await page.locator('#hero-motion-toggle').click();
+    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'false');
+
+    // Search modal
+    await page.locator('#search-open').click();
+    await page.locator('#search-input').fill('GRPO');
+    assert.ok((await page.locator('#search-results a').count()) >= 1);
+    await page.locator('#search-input').fill('zzznosuchterm999');
+    assert.match(await page.locator('#search-results').textContent(), /没有找到/);
+    await page.keyboard.press('Escape');
+
+    // Dark mode homepage screenshot
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.screenshot({ path: path.join(SHOT_DIR, 'home-dark.png') });
+    // Switch back to light for chapter checks
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(200);
+
+    // 3. Crawl all 20 chapters on Desktop
+    const chapterFiles = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d{2}-.*\.html$/.test(f)).sort();
+    assert.equal(chapterFiles.length, 20);
+    let totalMath = 0, totalWidgets = 0, totalWorkbenches = 0, totalDiagrams = 0, totalExercises = 0;
+
+    for (const f of chapterFiles) {
+      await page.goto(base + 'chapters/' + f, { waitUntil: 'networkidle' });
+      assert.equal(await page.locator('h1').count(), 1, `h1 count in ${f}`);
+      assert.equal(await page.locator('.katex-error').count(), 0, `katex error in ${f}`);
+      const cleanText = await page.evaluate(() => {
+        const c = document.body.cloneNode(true);
+        c.querySelectorAll('pre, code, script, style, textarea, .katex-mathml, .wb-code-table').forEach((n) => n.remove());
+        return c.textContent || '';
+      });
+      assert.ok(!/^\s*:::/m.test(cleanText), `unrendered ::: in ${f}`);
+      assert.ok(!/\[\[widget:/.test(cleanText), `unrendered widget in ${f}`);
+      assert.ok(!/\[\[workbench:/.test(cleanText), `unrendered workbench in ${f}`);
+      assert.ok(!/AF[A-Z]+\d+(?:ENDTOKEN|END)/.test(cleanText), `unresolved token in ${f}`);
+      assert.ok(!/\*\*/.test(cleanText), `raw ** markdown found in ${f}`);
+      assert.ok(!/`/.test(cleanText), `raw backtick found in ${f}`);
+
+      // Verify all internal relative links resolve on disk
+      const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href') || ''));
+      for (const h of hrefs) {
+        if (/^(https?:|mailto:|#|javascript:)/.test(h)) continue;
+        const relPath = h.split('#')[0];
+        if (!relPath) continue;
+        const targetFile = path.resolve(ROOT, 'chapters', relPath);
+        assert.ok(fs.existsSync(targetFile), `Broken internal link in ${f}: ${h}`);
+      }
+
+      const imgsOk = await page.locator('.diagram-stage img').evaluateAll((imgs) =>
+        imgs.every((img) => img.complete && img.naturalWidth > 0)
+      );
+      assert.ok(imgsOk, `broken image in ${f}`);
+
+      // Layout geometry regression check: exercises & callouts must NOT split inline nodes into skinny flex columns
+      const layoutIssues = await page.evaluate(() => {
+        const probs = [];
+        document.querySelectorAll('details.exercise summary').forEach((sum, idx) => {
+          const q = sum.querySelector('.exercise-q');
+          if (!q) {
+            probs.push(`summary[${idx}] missing .exercise-q wrapper`);
+            return;
+          }
+          const sr = sum.getBoundingClientRect();
+          const qr = q.getBoundingClientRect();
+          if (sr.width > 300 && qr.width < sr.width * 0.55) {
+            probs.push(`summary[${idx}] .exercise-q squished (${Math.round(qr.width)}/${Math.round(sr.width)})`);
+          }
+        });
+        document.querySelectorAll('.callout-title').forEach((ct, idx) => {
+          const txt = ct.querySelector('.callout-text');
+          if (!txt) {
+            probs.push(`callout-title[${idx}] missing .callout-text wrapper`);
+            return;
+          }
+          const cr = ct.getBoundingClientRect();
+          const tr = txt.getBoundingClientRect();
+          if (cr.width > 240 && tr.width < cr.width * 0.6) {
+            probs.push(`callout-title[${idx}] .callout-text squished (${Math.round(tr.width)}/${Math.round(cr.width)})`);
+          }
+        });
+        return probs;
+      });
+      assert.deepEqual(layoutIssues, [], `Layout geometry regression in ${f}: ${layoutIssues.join('; ')}`);
+
+      totalMath += await page.locator('.katex').count();
+      totalWidgets += await page.locator('[data-widget]').count();
+      totalWorkbenches += await page.locator('[data-workbench]').count();
+      totalDiagrams += await page.locator('.diagram-card').count();
+      totalExercises += await page.locator('details.exercise').count();
+    }
+    assert.equal(totalWidgets, 16);
+    assert.equal(totalWorkbenches, 12);
+    assert.equal(totalDiagrams, 28);
+    assert.equal(totalExercises, 60);
+    console.log(`PASS 20 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams, ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
+
+    // 4a. Test API config dialog & embedded 12-stage workbench interactions
+    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
+    await page.locator('#api-config-open').click();
+    assert.ok(await page.locator('#api-config-dialog').evaluate((d) => d.open));
+    await page.locator('#api-config-close').click();
+    const wb1 = page.locator('.workbench-card[data-workbench="stage-01"]');
+    assert.ok((await wb1.locator('.wb-code-line.is-hl').count()) > 0, 'Expected highlighted code lines in stage-01');
+    assert.ok((await wb1.locator('.wb-py-list li').count()) >= 2, 'Expected Python beginner guide items in stage-01');
+    await wb1.locator('[data-walk="2"]').click();
+    await wb1.locator('[data-act="toggle-full"]').click();
+    assert.ok((await wb1.locator('.wb-code-line').count()) > 100, 'Expected full-file view after toggle');
+    await wb1.locator('[data-act="toggle-full"]').click();
+    await wb1.locator('[data-tab="run"]').click();
+    await wb1.locator('[data-act="run-offline"]').click();
+    assert.match(await wb1.locator('[data-out="trace"]').textContent(), /断言通过/);
+    await wb1.locator('[data-tab="arch"]').click();
+    assert.equal(await wb1.locator('.wb-arch-node').count(), 12);
+    await wb1.locator('[data-tab="code"]').click();
+    await wb1.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch01-workbench.png') });
+
+    // 4. Exercise key interactive widgets & capture visual screenshots
+    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
+    await page.locator('[data-mode="closed"]').click();
+    await page.locator('[data-act="run"]').click();
+    await page.waitForTimeout(2200);
+    assert.match(await page.locator('[data-out="summary"]').textContent(), /5\/5/);
+
+    await page.goto(base + 'chapters/02-llm-engine-for-agent.html', { waitUntil: 'networkidle' });
+    await page.locator('#ts-draw').click();
+    assert.match(await page.locator('#ts-result').textContent(), /抽样结果/);
+    await page.locator('[data-att-sc="small"]').click();
+    assert.match(await page.locator('#att-msg').textContent(), /防尘箱/);
+    await page.locator('[data-kv-mode="bad"]').click();
+    assert.match(await page.locator('#kv-rate').textContent(), /0\.0%/);
+    await page.locator('[data-kv-mode="good"]').click();
+    await page.locator('[data-widget="attention-inspector"]').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-attention-lab.png') });
+    await page.locator('details.exercise').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-exercises.png') });
+
+    await page.goto(base + 'chapters/03-python-engineering-prep.html', { waitUntil: 'networkidle' });
+    await page.locator('[data-al-m="block"]').click();
+    assert.match(await page.locator('#al-msg').textContent(), /事件循环/);
+
+    await page.goto(base + 'chapters/04-tool-calling-aci.html', { waitUntil: 'networkidle' });
+    await page.locator('[data-preset="ok"]').click();
+    await page.locator('[data-preset="replay"]').click();
+    assert.match(await page.locator('#tv-msg').textContent(), /幂等命中/);
+    await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch04-diagram.png') });
+
+    // Lightbox open & close check
+    await page.locator('.diagram-stage').first().click();
+    assert.ok(await page.locator('#image-dialog').evaluate((d) => d.open));
+    await page.locator('#lightbox-close').click();
+
+    await page.goto(base + 'chapters/06-state-machine-harness.html', { waitUntil: 'networkidle' });
+    for (let i = 0; i < 5; i++) await page.locator('#sm-next').click();
+    assert.match(await page.locator('#sm-json').textContent(), /DELIVERED/);
+
+    await page.goto(base + 'chapters/08-context-engineering.html', { waitUntil: 'networkidle' });
+    await page.locator('#cb-opt').click();
+    assert.match(await page.locator('#cb-msg').textContent(), /健康状态/);
+
+    await page.goto(base + 'chapters/09-hybrid-rag.html', { waitUntil: 'networkidle' });
+    assert.match(await page.locator('#rrf-out').textContent(), /文档 A/);
+    await page.locator('[data-vq="1"]').click();
+    assert.match(await page.locator('#vq-msg').textContent(), /BM25/);
+
+    await page.goto(base + 'chapters/10-long-horizon-memory.html', { waitUntil: 'networkidle' });
+    assert.match(await page.locator('#md-msg').textContent(), /保留度/);
+
+    await page.goto(base + 'chapters/11-reasoning-planning.html', { waitUntil: 'networkidle' });
+    await page.locator('#uct-step').click();
+    assert.match(await page.locator('#uct-list').textContent(), /N=13/);
+
+    await page.goto(base + 'chapters/13-async-execution.html', { waitUntil: 'networkidle' });
+    await page.locator('#as-stale').check();
+    assert.match(await page.locator('#as-msg').textContent(), /迟到报告拦截/);
+    await page.locator('.diagram-card').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch13-diagram.png') });
+
+    await page.goto(base + 'chapters/15-evaluation-observability.html', { waitUntil: 'networkidle' });
+    assert.match(await page.locator('#pk-pow').textContent(), /32\.8%/);
+    await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch15-diagram.png') });
+
+    await page.goto(base + 'chapters/16-agentic-rl-posttraining.html', { waitUntil: 'networkidle' });
+    await page.locator('#gp-all1').click();
+    assert.match(await page.locator('#gp-msg').textContent(), /零方差陷阱/);
+
+    // Capstone MZI alignment lab test + screenshot
+    await page.goto(base + 'chapters/19-closed-loop-quantum-agent.html', { waitUntil: 'networkidle' });
+    await page.locator('.diagram-card').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-diagram.png') });
+    await page.locator('#mz-spike').click();
+    assert.match(await page.locator('#mz-log').textContent(), /REJECT/);
+    await page.locator('#mz-auto').click();
+    await page.waitForFunction(() => document.getElementById('mz-safe').textContent.includes('LOCKED'), null, { timeout: 9000 });
+    const vLocked = parseFloat(await page.locator('#mz-v').textContent());
+    assert.ok(vLocked > 0.97, `Expected V > 0.97, got ${vLocked}`);
+    await page.locator('.lab-card').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-mzi-lab.png') });
+
+    // Diagram 18 & 19 screenshot check
+    await page.goto(base + 'chapters/18-hardware-control-safety.html', { waitUntil: 'networkidle' });
+    await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch18-diagram.png') });
+
+    // Bookmark persistence check
+    await page.locator('#mark-done-btn').click();
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await page.locator('#mark-done-btn').getAttribute('aria-pressed'), 'true');
+    console.log('PASS ALL 12 INTERACTIVE WIDGETS, LIGHTBOX & PERSISTENCE.');
+
+    // 5. Responsive Overflow Check across 4 viewports on ALL 21 pages
+    const allPaths = ['index.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
+    for (const vp of [
+      { width: 1440, height: 900 },
+      { width: 768, height: 900 },
+      { width: 390, height: 844 },
+      { width: 320, height: 850 },
+    ]) {
+      await page.setViewportSize(vp);
+      for (const rel of allPaths) {
+        await page.goto(base + rel, { waitUntil: 'networkidle' });
+        const overflow = await page.evaluate(() => ({
+          sw: document.documentElement.scrollWidth,
+          iw: window.innerWidth,
+        }));
+        assert.ok(
+          overflow.sw <= overflow.iw + 1,
+          `Horizontal overflow at ${vp.width}px in ${rel}: scrollWidth=${overflow.sw} > innerWidth=${overflow.iw}`
+        );
+      }
+      if (vp.width === 390) {
+        await page.goto(base, { waitUntil: 'networkidle' });
+        await page.waitForTimeout(350);
+        await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-390.png') });
+      }
+    }
+    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 21 pages.');
+
+    // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const auditPages = [
+      'index.html',
+      'chapters/01-what-is-agent.html',
+      'chapters/09-hybrid-rag.html',
+      'chapters/15-evaluation-observability.html',
+      'chapters/19-closed-loop-quantum-agent.html',
+      'chapters/20-glossary-roadmap.html',
+    ];
+    for (const theme of ['light', 'dark']) {
+      await page.goto(base, { waitUntil: 'networkidle' });
+      const nowDark = (await page.locator('html').getAttribute('data-theme')) === 'dark';
+      if ((theme === 'dark') !== nowDark) await page.locator('#theme-toggle').click();
+      await page.waitForTimeout(200);
+      for (const rel of auditPages) {
+        await page.goto(base + rel, { waitUntil: 'networkidle' });
+        await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
+        const res = await page.evaluate(() =>
+          axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
+        );
+        if (res.violations.length > 0) {
+          console.log('AXE_VIOLATIONS', theme, rel, JSON.stringify(res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target) })), null, 2));
+        }
+        assert.equal(res.violations.length, 0, `WCAG violation in ${rel} (${theme})`);
+      }
+    }
+    console.log('PASS WCAG 2.0/2.1 AA AUDIT in both Light and Dark modes (0 violations).');
+
+    assert.deepEqual(errors, [], 'Unexpected console/page/HTTP errors');
+    console.log('\nALL AGENT FORGE CHECKS PASSED WITH ZERO ISSUES!');
+  } finally {
+    await browser?.close();
+    server.close();
+  }
+})().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

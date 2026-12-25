@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 388" width="900" height="388" role="img" aria-label="长程记忆血缘 DAG 与异常原始记录撤回传播状态流转图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="388" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="388" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="386.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">长程记忆血缘 DAG：原始事件作废后的精准降级与撤回传播</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 10b · 可审计治理核心</text>
+  <rect x="28.0" y="68.0" width="224.0" height="256.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="44.0" y="90.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">1. 情节层（Episodic WAL）</text>
+  <rect x="46.0" y="108.0" width="188.0" height="84.0" rx="12" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.4" filter="url(#cs)"/><line x1="60.0" y1="110.0" x2="220.0" y2="110.0" stroke="#A32E22" stroke-width="3.6" stroke-linecap="round"/><text x="140.0" y="124.9" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">INVALIDATED</text><text x="140.0" y="147.4" font-size="12.8" fill="#101F38" text-anchor="middle" font-weight="700">ep_101（已作废）</text><text x="140.0" y="168.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">采集脚本存在单位错误</text><text x="140.0" y="183.2" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">触发血缘撤回指令</text>
+  <rect x="46.0" y="214.0" width="188.0" height="84.0" rx="12" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.4" filter="url(#cs)"/><line x1="60.0" y1="216.0" x2="220.0" y2="216.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="140.0" y="230.9" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">VALID</text><text x="140.0" y="253.4" font-size="12.8" fill="#101F38" text-anchor="middle" font-weight="700">ep_102（仍有效）</text><text x="140.0" y="274.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">独立复现实验记录</text><text x="140.0" y="289.2" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">保留完整 SHA-256</text>
+  <rect x="296.0" y="68.0" width="286.0" height="256.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="312.0" y="90.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">2. 语义层（Semantic derived_from）</text>
+  <rect x="316.0" y="108.0" width="246.0" height="84.0" rx="12" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.4" filter="url(#cs)"/><line x1="330.0" y1="110.0" x2="548.0" y2="110.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="439.0" y="125.2" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">DEGRADED</text><text x="439.0" y="147.3" font-size="12.4" fill="#101F38" text-anchor="middle" font-weight="700">sem_01 [ep_101, ep_102]</text><text x="439.0" y="167.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">仍有 ep_102 独立佐证</text><text x="439.0" y="182.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">→ 降级为 needs_reverification</text>
+  <rect x="316.0" y="214.0" width="246.0" height="84.0" rx="12" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.4" filter="url(#cs)"/><line x1="330.0" y1="216.0" x2="548.0" y2="216.0" stroke="#A32E22" stroke-width="3.6" stroke-linecap="round"/><text x="439.0" y="231.2" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">RETRACTED</text><text x="439.0" y="253.3" font-size="12.4" fill="#101F38" text-anchor="middle" font-weight="700">sem_02 [ep_101]</text><text x="439.0" y="273.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">唯一孤证失效，有效支撑归零</text><text x="439.0" y="288.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">→ 直接标为 retracted 退出热检索</text>
+  <path class="flow-dash" d="M 234 142 L 313 142" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <path class="flow-dash" d="M 234 166 L 313 246" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <path d="M 234 256 L 313 166" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="626.0" y="68.0" width="246.0" height="256.0" rx="14" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/><text x="642.0" y="90.0" font-size="11.5" fill="#08688C" text-anchor="start" font-weight="700">3. 技能层（Procedural）</text>
+  <rect x="646.0" y="118.0" width="206.0" height="82.0" rx="12" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.4" filter="url(#cs)"/><line x1="660.0" y1="120.0" x2="838.0" y2="120.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="749.0" y="134.2" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">PAUSED</text><text x="749.0" y="156.3" font-size="12.4" fill="#101F38" text-anchor="middle" font-weight="700">proc_01（暂停自动引用）</text><text x="749.0" y="176.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">因上游 sem_01 待复核</text><text x="749.0" y="191.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">重算验证后再恢复 active</text>
+  <rect x="646.0" y="220.0" width="206.0" height="74.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="660.0" y1="222.0" x2="838.0" y2="222.0" stroke="#304B68" stroke-width="3.6" stroke-linecap="round"/><text x="749.0" y="243.8" font-size="12.4" fill="#101F38" text-anchor="middle" font-weight="700">冷归档审计库</text><text x="749.0" y="264.3" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">保留历史撤回轨迹</text><text x="749.0" y="279.4" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">不物理抹除，方便追责</text>
+  <path class="flow-dash" d="M 562.0 152.0 L 643.0 152.0" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
+  <path d="M 562.0 256.0 L 643.0 256.0" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="28" y="346" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="364.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">血缘治理铁律：既不保留被污染的衍生摘要（防幽灵残留），也不误杀仍有独立有效证据支撑的结论</text>
+</svg>

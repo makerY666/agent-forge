@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 360" width="900" height="360" role="img" aria-label="大语言模型从预训练到 SFT、偏好对齐与 Agentic RL 的四阶段演进图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="360" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="360" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="358.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">大模型进化四部曲：从续写文本到具备工具规划能力的智能体大脑</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 02c · 连接第 02 章与第 16 章</text>
+  <rect x="34.0" y="86.0" width="190.0" height="184.0" rx="12" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.4" filter="url(#cs)"/><line x1="48.0" y1="88.0" x2="210.0" y2="88.0" stroke="#304B68" stroke-width="3.6" stroke-linecap="round"/><text x="129.0" y="144.0" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 1</text><text x="129.0" y="167.2" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">预训练 Pretraining</text><text x="129.0" y="188.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">海量互联网与代码语料</text><text x="129.0" y="204.1" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">学会世界知识与语言规律</text><text x="129.0" y="219.8" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">只会续写，尚不懂听指令</text>
+  <path class="flow-dash" d="M 224.0 178.0 L 246.0 178.0" stroke="#304B68" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="248.0" y="86.0" width="190.0" height="184.0" rx="12" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.4" filter="url(#cs)"/><line x1="262.0" y1="88.0" x2="424.0" y2="88.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="343.0" y="144.0" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 2</text><text x="343.0" y="167.2" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">指令微调 SFT / LoRA</text><text x="343.0" y="188.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">示范对话与工具调用轨迹</text><text x="343.0" y="204.1" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">学会遵循 Chat Template</text><text x="343.0" y="219.8" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">输出规范 JSON 与工具格式</text>
+  <path class="flow-dash" d="M 438.0 178.0 L 460.0 178.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="462.0" y="86.0" width="190.0" height="184.0" rx="12" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.4" filter="url(#cs)"/><line x1="476.0" y1="88.0" x2="638.0" y2="88.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="557.0" y="144.0" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 3</text><text x="557.0" y="167.2" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">偏好对齐 DPO / RLHF</text><text x="557.0" y="188.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">成对优选与拒答样本</text><text x="557.0" y="204.1" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">减少有害/啰嗦/迎合回复</text><text x="557.0" y="219.8" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">校准输出风格与安全底线</text>
+  <path class="flow-dash" d="M 652.0 178.0 L 674.0 178.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="676.0" y="86.0" width="190.0" height="184.0" rx="12" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.4" filter="url(#cs)"/><line x1="690.0" y1="88.0" x2="852.0" y2="88.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="771.0" y="144.0" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 4</text><text x="771.0" y="167.2" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">可验证强化学习 RLVR</text><text x="771.0" y="188.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">在单测/代码沙箱真实试错</text><text x="771.0" y="204.1" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">学会 Thinking Tokens 反思</text><text x="771.0" y="219.8" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">内化长程纠错与工具规划</text>
+  <rect x="28" y="318" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="336.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">理解四阶段演进后便清楚：第 04–15 章重点调优外部执行框架（Harness），第 16 章进入第 4 阶段优化模型权重</text>
+</svg>

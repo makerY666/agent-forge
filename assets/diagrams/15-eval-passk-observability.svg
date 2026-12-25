@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 446" width="900" height="446" role="img" aria-label="智能体 Benchmark 四大分类全景、Trace 瀑布图与双轨评测体系图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="446" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="446" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="444.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">智能体 Benchmark 全景、Trace 追踪与双轨评测</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 15 · 没测量就无法可靠迭代</text>
+  <rect x="30.0" y="68.0" width="840.0" height="88.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="46.0" y="90.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">主流 Agent Benchmark 四大家族（各测一种核心能力，切忌拿单榜当万能尺）</text>
+  <rect x="48.0" y="100.0" width="192.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="62.0" y1="102.0" x2="226.0" y2="102.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="144.0" y="111.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">软件与桌面</text><text x="144.0" y="131.4" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">SWE-bench · OSWorld</text><text x="144.0" y="145.7" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">WebArena · 补丁/GUI</text>
+  <rect x="252.0" y="100.0" width="192.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="266.0" y1="102.0" x2="430.0" y2="102.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="348.0" y="111.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">工具与合规</text><text x="348.0" y="131.4" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">BFCL · τ-bench 系列</text><text x="348.0" y="145.7" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">pass^k 测一致性</text>
+  <rect x="456.0" y="100.0" width="192.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="470.0" y1="102.0" x2="634.0" y2="102.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="552.0" y="111.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">动态异步记忆</text><text x="552.0" y="131.4" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">GAIA · Gaia2 · AMA</text><text x="552.0" y="145.7" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">Async-RBench</text>
+  <rect x="660.0" y="100.0" width="192.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="674.0" y1="102.0" x2="838.0" y2="102.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="756.0" y="111.4" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">科研与实验</text><text x="756.0" y="131.4" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">ScienceAgentBench</text><text x="756.0" y="145.7" font-size="9.7" fill="#425779" text-anchor="middle" font-weight="500">LAB-Bench · 自定义台</text>
+  <rect x="30.0" y="174.0" width="412.0" height="210.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="46.0" y="196.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">单次任务 Trace 瀑布图（按 Span 拆解）</text>
+  <text x="48.0" y="214.0" font-size="11" fill="#101F38" text-anchor="start" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">Root Trace</text>
+  <rect x="148" y="201" width="270" height="17" rx="4" fill="#1B53CD"/>
+  <text x="48.0" y="244.0" font-size="11" fill="#304B68" text-anchor="start" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">LLM Plan</text>
+  <rect x="148" y="231" width="76" height="17" rx="4" fill="#0B8FB8"/>
+  <text x="48.0" y="274.0" font-size="11" fill="#304B68" text-anchor="start" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">Tool: RAG</text>
+  <rect x="228" y="261" width="60" height="17" rx="4" fill="#0D6956"/>
+  <text x="48.0" y="304.0" font-size="11" fill="#304B68" text-anchor="start" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">Tool: Sim</text>
+  <rect x="292" y="291" width="84" height="17" rx="4" fill="#8F4F0C"/>
+  <text x="48.0" y="334.0" font-size="11" fill="#304B68" text-anchor="start" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">Verify</text>
+  <rect x="380" y="321" width="38" height="17" rx="4" fill="#1B53CD"/>
+  <text x="48.0" y="366.0" font-size="10.4" fill="#425779" text-anchor="start" font-weight="500">必记字段：参数 / 收据 / 耗时 / Token / hash / 异常</text>
+  <rect x="470.0" y="174.0" width="400.0" height="210.0" rx="14" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/><text x="486.0" y="196.0" font-size="11.5" fill="#0D6956" text-anchor="start" font-weight="700">终态 + 过程双轨科学评测</text>
+  <rect x="492.0" y="208.0" width="356.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="506.0" y1="210.0" x2="834.0" y2="210.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="670.0" y="226.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">终态结果判定（执行器 &gt; 裁判模型）</text><text x="670.0" y="246.6" font-size="9.9" fill="#425779" text-anchor="middle" font-weight="500">比对真实 DB / 文件 / 物理指标，防 Judge 偏置</text>
+  <rect x="492.0" y="266.0" width="356.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="506.0" y1="268.0" x2="834.0" y2="268.0" stroke="#A32E22" stroke-width="3.6" stroke-linecap="round"/><text x="670.0" y="284.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">稳定性指标（pass@k vs pass^k）</text><text x="670.0" y="304.6" font-size="9.9" fill="#425779" text-anchor="middle" font-weight="500">探索上限看 pass@k，上线可靠度必须看 pass^k</text>
+  <rect x="492.0" y="324.0" width="356.0" height="48.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="506.0" y1="326.0" x2="834.0" y2="326.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="670.0" y="342.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">过程与安全指标（同预算公平）</text><text x="670.0" y="362.6" font-size="9.9" fill="#425779" text-anchor="middle" font-weight="500">0 安全违规红线 · 工具错误率 · Bootstrap 95% CI</text>
+  <rect x="28" y="404" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="422.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">科学评测三要素：防数据污染（隐藏留出集）· 对齐总成本预算 · 汇报随机波动置信区间（95% CI）</text>
+</svg>

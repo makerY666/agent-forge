@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 390" width="900" height="390" role="img" aria-label="长程智能体四层记忆架构与巩固遗忘治理闭环图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="390" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="390" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="388.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17" fill="#101F38" text-anchor="start" font-weight="700">长程智能体分层记忆与巩固治理闭环</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 10 · 记住该记的，忘掉过时的</text>
+  <rect x="36.0" y="86.0" width="186.0" height="108.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="50.0" y1="88.0" x2="208.0" y2="88.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="129.0" y="112.4" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">WORKING</text><text x="129.0" y="136.4" font-size="14.5" fill="#101F38" text-anchor="middle" font-weight="700">工作记忆</text><text x="129.0" y="158.6" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">当前上下文窗口</text><text x="129.0" y="175.1" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">毫秒级 · 容量极小</text>
+  <path class="flow-dash" d="M 222.0 140.0 L 248.0 140.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="250.0" y="86.0" width="186.0" height="108.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="264.0" y1="88.0" x2="422.0" y2="88.0" stroke="#08688C" stroke-width="3.6" stroke-linecap="round"/><text x="343.0" y="112.4" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">EPISODIC</text><text x="343.0" y="136.4" font-size="14.5" fill="#101F38" text-anchor="middle" font-weight="700">情节记忆</text><text x="343.0" y="158.6" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">单次任务轨迹日志</text><text x="343.0" y="175.1" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">带时间戳与实验环境</text>
+  <path class="flow-dash" d="M 436.0 140.0 L 462.0 140.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="464.0" y="86.0" width="186.0" height="108.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="478.0" y1="88.0" x2="636.0" y2="88.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="557.0" y="112.4" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">SEMANTIC</text><text x="557.0" y="136.4" font-size="14.5" fill="#101F38" text-anchor="middle" font-weight="700">语义记忆</text><text x="557.0" y="158.6" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">抽象规律与主题文档</text><text x="557.0" y="175.1" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">跨任务复用核心知识</text>
+  <path class="flow-dash" d="M 650.0 140.0 L 676.0 140.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="678.0" y="86.0" width="186.0" height="108.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="692.0" y1="88.0" x2="850.0" y2="88.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="771.0" y="112.4" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">PROCEDURAL</text><text x="771.0" y="136.4" font-size="14.5" fill="#101F38" text-anchor="middle" font-weight="700">技能记忆</text><text x="771.0" y="158.6" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">验证过的工具模板</text><text x="771.0" y="175.1" font-size="11.2" fill="#425779" text-anchor="middle" font-weight="500">可复现操作配方</text>
+  <rect x="36.0" y="224.0" width="828.0" height="104.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="52.0" y="246.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">记忆治理引擎（防止过期摘要与“幻觉自我复制”）</text>
+  <rect x="56.0" y="258.0" width="184.0" height="56.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="70.0" y1="260.0" x2="226.0" y2="260.0" stroke="#1B53CD" stroke-width="3.6" stroke-linecap="round"/><text x="148.0" y="280.3" font-size="12.6" fill="#101F38" text-anchor="middle" font-weight="700">写入标签</text><text x="148.0" y="301.0" font-size="10.3" fill="#425779" text-anchor="middle" font-weight="500">区分 verified vs hypothesis</text>
+  <rect x="260.0" y="258.0" width="184.0" height="56.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="274.0" y1="260.0" x2="430.0" y2="260.0" stroke="#0D6956" stroke-width="3.6" stroke-linecap="round"/><text x="352.0" y="280.3" font-size="12.6" fill="#101F38" text-anchor="middle" font-weight="700">巩固与主题归并</text><text x="352.0" y="301.0" font-size="10.3" fill="#425779" text-anchor="middle" font-weight="500">重复验证经验晋升长期</text>
+  <rect x="464.0" y="258.0" width="184.0" height="56.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="478.0" y1="260.0" x2="634.0" y2="260.0" stroke="#8F4F0C" stroke-width="3.6" stroke-linecap="round"/><text x="556.0" y="280.3" font-size="12.6" fill="#101F38" text-anchor="middle" font-weight="700">衰减与冷归档</text><text x="556.0" y="301.0" font-size="10.3" fill="#425779" text-anchor="middle" font-weight="500">长期未用或低分条目淘汰</text>
+  <rect x="668.0" y="258.0" width="176.0" height="56.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="682.0" y1="260.0" x2="830.0" y2="260.0" stroke="#A32E22" stroke-width="3.6" stroke-linecap="round"/><text x="756.0" y="280.3" font-size="12.6" fill="#101F38" text-anchor="middle" font-weight="700">血缘删除传播</text><text x="756.0" y="301.0" font-size="10.3" fill="#425779" text-anchor="middle" font-weight="500">删原记录时同步清衍生摘要</text>
+  <rect x="28" y="348" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="366.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">核心教训：如果摘要把“猜想可能漏光”压缩成“已证实漏光”，虚假事实会在未来每一轮不断自我强化</text>
+</svg>

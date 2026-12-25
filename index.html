@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="自主智能体从零到精通 2026 权威工程教材，含 20 章精讲、20 张矢量图解、12 个概念模拟器、12 阶真实 OpenAI-Compatible API 渐进式实验台与 60 道思考练习。">
+<title>自主智能体从零到精通 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="index.html" aria-current="page">首页导读</a>
+      <a class="seg-btn" href="index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="chapters/17-sdl-quantum-optics-landscape.html">量子光学专篇</a>
+      <a class="seg-btn" href="chapters/20-glossary-roadmap.html">术语与路线</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+
+<section class="hero-section" aria-labelledby="hero-title">
+  <div id="hero-canvas-stage"></div>
+  <div class="hero-inner">
+    <div class="hero-copy">
+      <div class="eyebrow" style="--i:0">自主智能体从零到精通 · 2026 权威工程教材与实战平台</div>
+      <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体</h1>
+      <p class="hero-deck" lang="en" style="--i:2">From Zero to Autonomous Agents</p>
+      <p class="hero-intro" style="--i:3">面向软件与智能体研发工程师，系统拆解工具协议、显式状态机、上下文工程、长程记忆、异步协作、科学评测与后训练，并配套 12 阶可连接真实 OpenAI-Compatible API 的渐进式 Python 实战工程。</p>
+      <div class="hero-actions" style="--i:4">
+        <a class="glass-primary" href="chapters/01-what-is-agent.html">开始第 01 章 →</a>
+        <a class="glass-btn" href="#curriculum">浏览全部 20 章</a>
+      </div>
+      <div class="hero-note" style="--i:5">
+        <span>支持离线阅读与本地工作台 · 右上角「API」可填入 DeepSeek / OpenAI-Compatible Key · 按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>/</kbd> 全书搜索</span>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="glass-btn hero-motion-btn" id="hero-motion-toggle" aria-label="暂停背景动效" aria-pressed="false"></button>
+</section>
+
+<div class="home-wrap">
+  <div class="stats-strip" data-reveal>
+    <div class="stat-card"><strong>20</strong><span>系统精讲章节（含 4 章科研应用专篇）</span></div>
+    <div class="stat-card"><strong>28</strong><span>矢量原理图（自动零重叠审计）</span></div>
+    <div class="stat-card"><strong>12</strong><span>内嵌真实 API 代码实验台</span></div>
+    <div class="stat-card"><strong>60</strong><span>定量推导、排错与架构练习</span></div>
+  </div>
+
+  <div class="progress-banner" data-reveal>
+    <div class="progress-info">
+      <span class="progress-label">我的学习进度</span>
+      <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+      <span class="progress-count">0 / 20 章 (0%)</span>
+    </div>
+    <a class="glass-btn" href="chapters/19-closed-loop-quantum-agent.html">直达 MZI 闭环实战 →</a>
+  </div>
+
+  <section class="home-section" data-reveal>
+    <div class="section-heading">
+      <div class="section-heading-left">
+        <h2>六阶研发路线</h2>
+        <span class="italic-tag">Roadmap</span>
+      </div>
+    </div>
+    <div class="stage-grid"><a class="stage-card" href="chapters/01-what-is-agent.html"><small>STAGE 01</small><strong>工程起跑</strong><span>闭环思维 · 大模型与推理 · Python 异步</span></a><a class="stage-card" href="chapters/04-tool-calling-aci.html"><small>STAGE 02</small><strong>智能体骨架</strong><span>工具网关 · MCP/A2A/Skills · 状态机 · 安全</span></a><a class="stage-card" href="chapters/08-context-engineering.html"><small>STAGE 03</small><strong>上下文与记忆</strong><span>预算编排 · 混合/Agentic RAG · 长程记忆</span></a><a class="stage-card" href="chapters/11-reasoning-planning.html"><small>STAGE 04</small><strong>探索与协作</strong><span>规划搜索 · 异步总线 · 多智能体与 MAST</span></a><a class="stage-card" href="chapters/15-evaluation-observability.html"><small>STAGE 05</small><strong>评测与强化</strong><span>12 大基准 · pass^k · DAPO/GSPO/ARPO</span></a><a class="stage-card" href="chapters/17-sdl-quantum-optics-landscape.html"><small>STAGE 06</small><strong>量子光学应用</strong><span>SDL 抽象 · 数字孪生 · MZI 闭环实战</span></a></div>
+  </section>
+
+  <section class="home-section" id="curriculum">
+    <div class="curriculum-head" data-reveal>
+      <div class="section-heading-left">
+        <h2 style="margin:0;font-size:clamp(26px,2.4vw,36px);letter-spacing:-0.028em">完整课程目录</h2>
+        <span class="italic-tag" style="font-family:var(--font-serif);font-style:italic;font-size:22px;color:var(--blue)">Curriculum</span>
+      </div>
+      <div class="seg-control" id="part-filters" role="group" aria-label="按篇目筛选"><button type="button" class="seg-btn" data-part="all" aria-pressed="true">全部<sup>20</sup></button><button type="button" class="seg-btn" data-part="p1" aria-pressed="false">零基础起跑<sup>3</sup></button><button type="button" class="seg-btn" data-part="p2" aria-pressed="false">智能体骨架<sup>4</sup></button><button type="button" class="seg-btn" data-part="p3" aria-pressed="false">上下文工程与长程记忆<sup>3</sup></button><button type="button" class="seg-btn" data-part="p4" aria-pressed="false">规划、自主探索与异步多智能体<sup>4</sup></button><button type="button" class="seg-btn" data-part="p5" aria-pressed="false">科学评测与智能体强化学习<sup>2</sup></button><button type="button" class="seg-btn" data-part="p6" aria-pressed="false">科研实战<sup>4</sup></button></div>
+    </div>
+    <section class="part-block" data-part="p1" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">I</span><h3>第一篇 · 零基础起跑：认识大模型与智能体</h3></div><span class="part-meta">3 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="01-what-is-agent" href="chapters/01-what-is-agent.html"><span class="row-num">01</span><div class="row-body"><div class="row-title-line"><span class="row-title">从聊天机器人到自主智能体：什么是 Agent？</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">从零门槛的数值函数边界缺陷切入，阐明开环对话与闭环系统的本质差异，系统拆解职责分离第一原则、2026 年业界核心共识 Harness Engineering、五种经典工作流模式与最小可运行真实 API 智能体架构。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>27 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="02-llm-engine-for-agent" href="chapters/02-llm-engine-for-agent.html"><span class="row-num">02</span><div class="row-body"><div class="row-title-line"><span class="row-title">大模型引擎速通：从 Token 采样、推理模型到上下文预算</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">面向尚未修读概率论与深度学习课程的本科生与初学者，从高中数学与日常直觉出发，循序渐进拆解大语言模型的底层运作机理：概率分布、条件概率、Logits 与 Softmax、温度采样与香农熵、2026 推理模型、受限解码、BPE 分词、Transformer 自注意力与 KV Cache 显存账本，为后续构建可靠智能体打下扎实直觉。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>70 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="03-python-engineering-prep" href="chapters/03-python-engineering-prep.html"><span class="row-num">03</span><div class="row-body"><div class="row-title-line"><span class="row-title">零基础工程底座：Python 语法速查、HTTP、Schema 与异步抗抖动客户端</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">专为刚接触 Python 工程的本科生与初学者设计：先集中补齐阅读和编写全部 12 阶实战代码所需的 6 项核心 Python 语法，再循序渐进拆解无状态 HTTP 请求、JSON Schema 与 Pydantic v2 契约、指数退避与 Full Jitter、TCP 字节流与 SSE 增量分帧、asyncio 餐厅服务员模型，以及 JSON-RPC 2.0 通信规范。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>32 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p2" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">II</span><h3>第二篇 · 智能体骨架：工具、协议与确定性执行层</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="04-tool-calling-aci" href="chapters/04-tool-calling-aci.html"><span class="row-num">04</span><div class="row-body"><div class="row-title-line"><span class="row-title">Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">从真实线路层多轮 <code>tool_calls</code> JSON 报文出发，深入解剖五道确定性执行网关及幂等顺序证明、SWE-agent 的 ACI 设计哲学、2026 年动态工具检索（Tool Search）、CodeAgent 范式与绝对目标值幂等接口。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>26 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="05-mcp-and-a2a" href="chapters/05-mcp-and-a2a.html"><span class="row-num">05</span><div class="row-body"><div class="row-title-line"><span class="row-title">开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge">图解</span></div><p class="row-intro">深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）推动的三层开放互操作标准：MCP（JSON-RPC 2.0、Streamable HTTP 无状态演进、MCP Apps 与 Tasks）、A2A（AgentCard 与长时异步任务）以及 Agent Skills（SKILL.md 渐进式披露）与 AGENTS.md。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>31 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="06-state-machine-harness" href="chapters/06-state-machine-harness.html"><span class="row-num">06</span><div class="row-body"><div class="row-title-line"><span class="row-title">显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">复盘仅靠 <code>messages[]</code> 聊天记录必然引发的三类长程事故；深入掌握双哈希收据绑定、崩溃安全原子写入与单写者并发模型，并横向对比 LangGraph、OpenHands、官方轻量 Loop SDK 与 Durable Execution 架构。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>28 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="07-security-sandbox" href="chapters/07-security-sandbox.html"><span class="row-num">07</span><div class="row-body"><div class="row-title-line"><span class="row-title">安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge">图解</span></div><p class="row-intro">深入剖析提示注入、MCP 工具投毒（Rug-Pull）与链式提权四类真实威胁，阐明注意力机制为何缺乏天然指令/数据边界，系统拆解“致命三要素”、双模型隔离（CaMeL）与生产级容器/微虚拟机沙箱硬化参数。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>26 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p3" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">III</span><h3>第三篇 · 上下文工程与长程记忆</h3></div><span class="part-meta">3 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="08-context-engineering" href="chapters/08-context-engineering.html"><span class="row-num">08</span><div class="row-body"><div class="row-title-line"><span class="row-title">上下文工程：把每一枚 Token 都花在刀刃上</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">推导多轮不裁剪历史的平方级 Token 账单公式，系统拆解四层缓存友好型上下文排版、2026 核心范式 Filesystem-as-Context 与渐进式披露、带滞后水位线的四槽位诚实压缩算法，以及子智能体空间隔离契约。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>27 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="09-hybrid-rag" href="chapters/09-hybrid-rag.html"><span class="row-num">09</span><div class="row-body"><div class="row-title-line"><span class="row-title">混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">从公式级拆解现代生产级检索增强生成（RAG）全链路：结构感知分块与 Contextual Retrieval、倒排索引与 BM25、Bi-Encoder / ColBERT / Cross-Encoder 权衡、RRF 融合、2026 年主流的 Agentic RAG 与代码库导航对比，以及 Recall@k / MRR / NDCG@k 解耦定责法。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>36 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="10-long-horizon-memory" href="chapters/10-long-horizon-memory.html"><span class="row-num">10</span><div class="row-body"><div class="row-title-line"><span class="row-title">长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">面向连续值守数周乃至数月的常驻智能体（Always-On Agents），深入剖析时空状态冲突、摘要坍塌与幽灵残留三大病理，拆解四层记忆数据结构与 2025–2026 四项核心前沿工作（MemGPT、ACE、Infini Memory、Always-On Agents / AMA-Bench），并建立可撤回的血缘 DAG 治理体系。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>26 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p4" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">IV</span><h3>第四篇 · 规划、自主探索与异步多智能体</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="11-reasoning-planning" href="chapters/11-reasoning-planning.html"><span class="row-num">11</span><div class="row-body"><div class="row-title-line"><span class="row-title">推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">结合 2026 年原生推理模型与工具集成推理（TIR）的范式变迁，系统对比 ReAct、Plan-and-Execute、Reflexion 与 LATS/MCTS 四大经典规划框架，完整推演一轮 UCT 选点与反向回传，并设计兼顾延迟与智能的强弱协同升级机制。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>29 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="12-autonomous-exploration" href="chapters/12-autonomous-exploration.html"><span class="row-num">12</span><div class="row-body"><div class="row-title-line"><span class="row-title">长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge">图解</span></div><p class="row-intro">深入拆解 6 篇 2026 年长程智能体探索代表论文的核心机制——学习如何在高不确定关键分叉处集中预算、如何先无目标自由摸底生成环境笔记、如何定量区分探索不足与利用失误，并亲手在 <code>stage-10</code> 实验台落地空转熔断器与结构化反思。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>24 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="13-async-execution" href="chapters/13-async-execution.html"><span class="row-num">13</span><div class="row-body"><div class="row-title-line"><span class="row-title">异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">深入解决多异构工具与多受控工位并行时的两大系统难题——如何守住毫秒级安全响应而不被秒级 LLM 阻塞，以及如何在异步乱序迟到的回包中避免旧报告覆盖新状态？</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>27 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="14-multi-agent-systems" href="chapters/14-multi-agent-systems.html"><span class="row-num">14</span><div class="row-body"><div class="row-title-line"><span class="row-title">多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge">图解</span></div><p class="row-intro">阐明拆分多智能体的真正工程理由；系统剖析 UC Berkeley 的 MAST 多智能体失败分类学（14 种模式）、2026 主流协作编排模式、孔多塞陪审团定理与相关性误差数学、同预算 A/B/C/D 消融实验，并在 <code>stage-11</code> 实现异步抢占总线与盲测双智能体。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>27 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p5" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">V</span><h3>第五篇 · 科学评测与智能体强化学习</h3></div><span class="part-meta">2 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="15-evaluation-observability" href="chapters/15-evaluation-observability.html"><span class="row-num">15</span><div class="row-body"><div class="row-title-line"><span class="row-title">智能体 Benchmark 全景、科学评测与可观测性</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">系统梳理 2026 年四大阵营 12 个最具影响力的国际 Agent Benchmark（纳入 Terminal-Bench、SWE-bench Pro 与 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>τ</mi><mn>2</mn></msup><mi mathvariant="normal">/</mi><msup><mi>τ</mi><mn>3</mn></msup></mrow><annotation encoding="application/x-tex">\tau^2/\tau^3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord">/</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span></span></span></span>-bench），严格推导无偏 <code>pass@k</code> 与 <code>pass^k</code>，拆解裁判模型四大偏置、Cohen&#39;s <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi></mrow><annotation encoding="application/x-tex">\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span></span></span></span>、成对 Bootstrap 95% CI、评测驱动开发（EDD）闭环与 OpenTelemetry Trace 工程。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>32 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="16-agentic-rl-posttraining" href="chapters/16-agentic-rl-posttraining.html"><span class="row-num">16</span><div class="row-body"><div class="row-title-line"><span class="row-title">智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">沿着从“调优 Harness”到“训练模型权重”的理性阶梯，通透推导 MDP → REINFORCE → PPO → GRPO，并系统覆盖 2025–2026 年四大核心改进算法（Dr.GRPO、DAPO、GSPO、ARPO）、多轮观测遮盖（Loss Masking）、异步训练版本滞后防护与开源生态。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>34 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p6" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">VI</span><h3>第六篇 · 科研实战：量子光学实验自主智能体</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="17-sdl-quantum-optics-landscape" href="chapters/17-sdl-quantum-optics-landscape.html"><span class="row-num">17</span><div class="row-body"><div class="row-title-line"><span class="row-title">自驱量子光学实验室（SDL）：面向智能体工程师的抽象模型与开源栈</span><span class="row-badge">图解</span></div><p class="row-intro">本篇专面向零量子光学基础、负责自主智能体架构与构建的研发工程师。从软件抽象视角建立实验台心智模型并界定物理学家与智能体工程师的分工边界，随后拆解 SDL 四层技术栈、PyTheus 与 AI-Mandel（<code>arXiv:2511.11752</code>）以及国家实验室开源生态 Bluesky / Ophyd / Tiled。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>24 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="18-hardware-control-safety" href="chapters/18-hardware-control-safety.html"><span class="row-num">18</span><div class="row-body"><div class="row-title-line"><span class="row-title">硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="row-badge">图解</span></div><p class="row-intro">聚焦智能体构建工程师真正负责的上线安检体系：为何必须先接入高保真数字孪生，六类物理非理想现象如何直接影响智能体的终止条件、采样策略与工具设计，如何用统一 <code>OpticalBackend</code> 接口实现四阶梯上线，以及三层硬编码安全互锁 API。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>28 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="19-closed-loop-quantum-agent" href="chapters/19-closed-loop-quantum-agent.html"><span class="row-num">19</span><div class="row-body"><div class="row-title-line"><span class="row-title">量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="row-badge badge-wb">真实 API 实验台</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">全书架构集大成收官。从零基础信号视角理解马赫-曾德尔干涉仪（MZI）控制问题（附符号严格修正的波振幅参考推导），掌握将贝叶斯优化（GP+UCB）封装为智能体工具、海量实验数据计算卸载管线（含符号一致的闭式正弦拟合）以及 <code>stage-12</code> 真实 API 闭环实战。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>35 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="20-glossary-roadmap" href="chapters/20-glossary-roadmap.html"><span class="row-num">20</span><div class="row-body"><div class="row-title-line"><span class="row-title">全书术语速查、核验论文索引与 8 周实战路线</span><span class="row-badge">图解</span></div><p class="row-intro">汇总全书六大模块高频核心术语与常见误区、2025–2026 年经过核验的高影响力论文与开源项目导读、按周验收的 8 周研发成长路线图，以及 3 道贯穿全书知识体系的综合架构设计挑战（全书共 60 道思考练习）。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>20 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section>
+  </section>
+
+  <section class="labs-banner" data-reveal>
+    <div>
+      <div class="eyebrow">PROGRESSIVE REAL-API AGENT LABS</div>
+      <h3>12 阶纯 Python 渐进式真实智能体工程</h3>
+      <p>无需安装任何第三方 Python 包，共享同一套 <code>labs/agent_builder/</code> 核心内核。启动本地 <code>server.py</code> 后，即可在各章正文中逐行解剖 Python 源码，并直接调用真实 <strong>OpenAI-Compatible API（预设 DeepSeek）</strong> 驱动工具网关、MCP/A2A、双哈希状态机、双模型防注入、Agentic RAG、ACE 记忆治理与 MZI 数字孪生闭环；无 Key 时也可运行 <code>--offline</code> 回放验证。</p>
+      <a class="glass-primary" href="chapters/20-glossary-roadmap.html">查看 8 周实战计划 →</a>
+    </div>
+    <div class="labs-cmd" aria-label="运行渐进式实验命令">
+      <span class="c-dim"># 启动本地交互工作台（静态书 + API 代理 + 执行真实 Python）</span><br>
+      <span class="c-hi">python server.py</span><br><br>
+      <span class="c-dim"># 命令行一键运行 12 阶离线回归 / 真实 API 端到端测试</span><br>
+      <span class="c-hi">python labs/run_all.py --offline</span><br>
+      <span class="c-hi">python labs/run_all.py --live</span><br><br>
+      <span class="c-dim"># 重新编译网页并执行全站自动化审计</span><br>
+      <span class="c-hi">npm run build</span><br>
+      <span class="c-hi">npm test</span>
+    </div>
+  </section>
+</div>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <div class="footer-links">
+      <a href="index.html#curriculum">全部 20 章</a>
+      <a href="chapters/19-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="chapters/20-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="lightbox-stage">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+</dialog>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+<script src="assets/workbench-data.js"></script>
+<script src="assets/agent-studio.js"></script>
+<script src="assets/hero-optics.js"></script>
+</body>
+</html>
