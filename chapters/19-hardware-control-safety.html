@@ -105,9 +105,9 @@
 </tr>
 </tbody>
 </table></div>
-<p>在 <code>python practicum/run.py --task 4</code> 中可以检查这些顺序。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。</p>
+<p>先运行 <code>python practicum/run.py --task 4</code>，再用 <code>python practicum/run.py --task 4 --student</code> 看自己写的 <code>decide</code> 能否分清重发和改参。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。</p>
 <h2 id="19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对<a class="heading-anchor" href="#19-2-断线后-应该恢复-重试-还是等人来核对" aria-label="本节链接">#</a></h2>
-<p>现在本地记录停在 <code>pending</code>，表示我们打算做过这件事，但还没有最终回执。助手先调用实验团队提供的<strong>只读状态查询</strong>。请看下面三种回包，你会怎样处理？</p>
+<p>现在本地记录停在 <code>pending</code>，这说明程序记下了申请，但还不知道对方有没有受理。助手先调用实验团队提供的<strong>只读状态查询</strong>。请看下面三种回包，你会怎样处理？</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -156,7 +156,7 @@ done = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot
     print(resume(saved, reply, <span class="tok-num">7</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))
 print(resume(saved, done, <span class="tok-num">8</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))  <span class="tok-com"># 工位已切换版本</span></code></pre></div>
 <p>四行依次是 <code>RESTORE</code>、<code>RECHECK_BEFORE_RETRY</code>、<code>HOLD</code>、<code>HOLD</code>。这里假定调用者已有只读查询权限，<code>authorized</code> 表示能否再次申请执行。恢复的是“服务已经完成了一次操作”这条事实。缺了测量记录、校准版本或独立验收结果，仍不能把原任务改成“已通过”。</p>
-<p>试一试 <code>python practicum/run.py --task 5</code> 和 <code>python practicum/run.py --task 6</code>。前者把两个工位的回包打乱，后者模拟了程序重启。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。</p>
+<p>试一试 <code>python practicum/run.py --task 5</code> 和 <code>python practicum/run.py --task 6</code>。前者把两个工位的回包打乱，后者模拟程序重启。在命令末尾加上 <code>--student</code>，分别检查自己的 <code>route</code> 和 <code>recover</code>。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。</p>
 <details class="further" id="reading-1"><summary><span>选读</span>实验读数为什么会变？从计数波动到迟到回包的六个例子</summary><div class="further-body"><p>下面几类现象由实验团队负责辨认和标定。写智能体时，记住它们在接口上可能表现为“数据不足”“读数不可用”或“需要复核”，就能继续主线。想了解这些状态的来历，可以顺着图和手算例子往下看。</p>
 <figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件"><img src="../assets/diagrams/19b-noise-backlash-visual.svg" alt="六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件"></button><figcaption><span>六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先读横轴和单位，再比较曲线。随机起伏、缓慢偏移、反向空程与削顶需要不同的处理。</p></figure><section id="demo" class="explorer" data-explore="dark"></section>
 <p>图中用合成示意区分形状。看曲线时先读横轴。一条随时间缓慢移动的曲线，和一条随扫描角度变化的曲线，可能外观相似，却需要完全不同的检查。</p>
@@ -346,7 +346,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <p>在我们的团队分工里，智能体端能确认的是<strong>已经阻止哪些新请求，还有哪些请求状态未知</strong>。设备端是否收到保护请求、是否已经进入指定状态，必须分别看实验团队提供的回执和独立反馈。即使模型承诺不再调用工具，也要检查自动重试、后台队列和恢复任务有没有别的发令入口。</p>
 <figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，仿真与实台的接口边界、独立保护和状态回读"><img src="../assets/diagrams/19-hal-interlock-architecture.svg" alt="仿真与实台的接口边界、独立保护和状态回读"></button><figcaption><span>仿真与实台的接口边界、独立保护和状态回读</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>区分软件拒绝、设备收到停止请求和独立确认安全状态。三个事件各自需要可检查的证据。</p></figure>
 <p>沿图找两条通路。普通通路执行计划、查询并记录数据。独立保护通路要在上层失联时仍能工作。把一个 <code>if</code> 放在同一 Python 进程里，仍然会受到这个进程崩溃的影响。</p>
-<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">本章实验只使用软件模拟器</span></div><p>软件拒绝一次调用、设备返回已收到保护请求、独立传感器确认设备进入指定状态，是三种不同证据。探测器过载保护也不能覆盖激光对人员的危害。真实装置须由所在实验室的安全负责人依据设备手册、危害分析、适用规范和现场程序确定防护、响应时间、验证与复位条件。不存在适合所有装置的统一“10 毫秒即可保证安全”。本教程不提供真机驱动、现场操作规程或安全认证。<a href="https://www.osha.gov/otm/section-3-health-hazards/chapter-6">OSHA 激光危害与工程控制资料</a></p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">确认程序已经停下，还需要哪些证据？</span></div><p>程序停止写入后，实验团队仍需独立确认现场状态。保护探测器和保护人是两件事。即使过载报警后程序立刻停止写入，也不能据此判断现场激光是否安全。现场防护与复位条件由实验室安全负责人依据设备手册和现场规程确定。<a href="https://www.osha.gov/otm/section-3-health-hazards/chapter-6">OSHA 激光危害与工程控制资料</a></p>
 </aside>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
@@ -396,7 +396,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </ol>
 <h3 id="先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步<a class="heading-anchor" href="#先规划完整路径-再模拟每一小步" aria-label="本节链接">#</a></h3>
 <p>若指定从正向逼近目标，当前位置为 0.30 mrad，目标为 0，选取 0.12 mrad 的模拟预留距离。先到 −0.12，再沿正向走 0.12。首段为 −0.42，若每步上限是 0.25，就分为 −0.25 与 −0.17。启动前应检查整个路径，包括退点。若目标在下限附近，可能根本没有这种路径。</p>
-<p>下面两段代码可以分别运行。第一段只<strong>计算提议</strong>，不向设备发送命令。预留距离取 <code>max(3b, 0.12)</code> 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。</p>
+<p>下面两段代码可以分别运行。第一段算出每一步的目标位置，第二段检查这串动作。预留距离取 <code>max(3b, 0.12)</code> 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。</p>
 <p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
 
 <span class="tok-kw">def</span> plan_approach(current, target, last_dir=<span class="tok-num">0</span>, backlash=<span class="tok-num">0.04</span>, max_step=<span class="tok-num">0.25</span>, limit=<span class="tok-num">2.5</span>):
@@ -666,9 +666,9 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>申请超时先查账。报警后先让所有普通操作停在执行入口，再分别核对已发请求与设备反馈。下一章我们把这些规则放进一项完整的离线任务，让助手在“直接复核、重新调整、停止”三个选项中自己做决定。</p>
 </aside>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>助手刚提交复测申请，连接就断了。重新连上以后该怎么办？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">补发一次新申请</button><button type="button" data-answer="false">用原操作号查询受理记录</button></div>
-    <p role="status" data-reason="没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="19-hardware-control-safety" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="18-sdl-quantum-optics-landscape.html"><small>← 上一章 · 18</small><strong>接入实验团队的工具：从一句需求到一份可靠的接口约定</strong></a><a class="adj-link is-next" href="20-closed-loop-quantum-agent.html"><small>下一章 · 20 →</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍</a><a class="toc-link is-h3" href="#先写清楚-这一次-指什么">先写清楚“这一次”指什么</a><a class="toc-link" href="#19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对</a><a class="toc-link is-h3" href="#1-每次计数为什么都不一样">1. 每次计数为什么都不一样</a><a class="toc-link is-h3" href="#2-扣暗底时-也要把背景测量的不确定度带上">2. 扣暗底时，也要把背景测量的不确定度带上</a><a class="toc-link is-h3" href="#3-温漂为什么不能总靠延长积分解决">3. 温漂为什么不能总靠延长积分解决</a><a class="toc-link is-h3" href="#4-为什么换个方向-走同样的步数却回不到原位">4. 为什么换个方向，走同样的步数却回不到原位</a><a class="toc-link is-h3" href="#5-读数不再上升-可能已经超出测量范围">5. 读数不再上升，可能已经超出测量范围</a><a class="toc-link is-h3" href="#6-回包晚到-动作可能早已发生">6. 回包晚到，动作可能早已发生</a><a class="toc-link" href="#19-3-已经报警-为什么还会有下一条指令">19.3 已经报警，为什么还会有下一条指令</a><a class="toc-link is-h3" href="#把-停止-翻译成可以验收的承诺">把“停止”翻译成可以验收的承诺</a><a class="toc-link is-h3" href="#先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步</a><a class="toc-link is-h3" href="#最小故障注入-怎样证明相位和镜架都被锁住">最小故障注入，怎样证明相位和镜架都被锁住</a><a class="toc-link" href="#19-4-给自己的-agent-写一次会让它犯错的测试">19.4 给自己的 Agent 写一次会让它犯错的测试</a><a class="toc-link is-h3" href="#一个可以手算的模拟器">一个可以手算的模拟器</a><a class="toc-link is-h3" href="#接口一致还要核对含义">接口一致还要核对含义</a><a class="toc-link is-h3" href="#每一级试验能排除什么问题">每一级试验能排除什么问题</a><a class="toc-link is-h3" href="#用域随机化检验测试之外的场景">用域随机化检验测试之外的场景</a><a class="toc-link is-h3" href="#到哪一层需要量子模型">到哪一层需要量子模型？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>助手刚提交复测申请，连接就断了。重新连上以后该怎么办？</h2>
+    <div class="check-actions"><button type="button" data-answer="false">补发一次新申请</button><button type="button" data-answer="true">用原操作号查询受理记录</button></div>
+    <p role="status" data-reason="没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="19-hardware-control-safety" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="18-sdl-quantum-optics-landscape.html"><small>← 上一章 · 18</small><strong>接入实验团队的工具：从一句需求到一份可靠的接口约定</strong></a><a class="adj-link is-next" href="20-closed-loop-quantum-agent.html"><small>下一章 · 20 →</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍</a><a class="toc-link is-h3" href="#先写清楚-这一次-指什么">先写清楚“这一次”指什么</a><a class="toc-link" href="#19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对</a><a class="toc-link is-h3" href="#1-每次计数为什么都不一样">1. 每次计数为什么都不一样</a><a class="toc-link is-h3" href="#2-扣暗底时-也要把背景测量的不确定度带上">2. 扣暗底时，也要把背景测量的不确定度带上</a><a class="toc-link is-h3" href="#3-温漂为什么不能总靠延长积分解决">3. 温漂为什么不能总靠延长积分解决</a><a class="toc-link is-h3" href="#4-为什么换个方向-走同样的步数却回不到原位">4. 为什么换个方向，走同样的步数却回不到原位</a><a class="toc-link is-h3" href="#5-读数不再上升-可能已经超出测量范围">5. 读数不再上升，可能已经超出测量范围</a><a class="toc-link is-h3" href="#6-回包晚到-动作可能早已发生">6. 回包晚到，动作可能早已发生</a><a class="toc-link" href="#19-3-已经报警-为什么还会有下一条指令">19.3 已经报警，为什么还会有下一条指令</a><a class="toc-link is-h3" href="#把-停止-翻译成可以验收的承诺">把“停止”翻译成可以验收的承诺</a><a class="toc-link is-h3" href="#先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步</a><a class="toc-link is-h3" href="#最小故障注入-怎样证明相位和镜架都被锁住">最小故障注入，怎样证明相位和镜架都被锁住</a><a class="toc-link" href="#19-4-给自己的-agent-写一次会让它犯错的测试">19.4 给自己的 Agent 写一次会让它犯错的测试</a><a class="toc-link is-h3" href="#一个可以手算的模拟器">一个可以手算的模拟器</a><a class="toc-link is-h3" href="#接口一致还要核对含义">接口一致还要核对含义</a><a class="toc-link is-h3" href="#每一级试验能排除什么问题">每一级试验能排除什么问题</a><a class="toc-link is-h3" href="#用域随机化检验测试之外的场景">用域随机化检验测试之外的场景</a><a class="toc-link is-h3" href="#到哪一层需要量子模型">到哪一层需要量子模型？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
@@ -691,7 +691,7 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -705,8 +705,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
       <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>

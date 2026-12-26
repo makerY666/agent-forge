@@ -412,39 +412,39 @@ print(paired_bootstrap_ci(a, b))</code></pre></div>
   <span class="tok-key">&quot;artifact_hash&quot;</span>: <span class="tok-str">&quot;sha256:9f4c12a0b821&quot;</span>,
   <span class="tok-key">&quot;error_code&quot;</span>: <span class="tok-kw">null</span>
 }</code></pre></div>
-<h2 id="15-5-面向自动化实验系统的五维私有基准模板">15.5 面向自动化实验系统的五维私有基准模板<a class="heading-anchor" href="#15-5-面向自动化实验系统的五维私有基准模板" aria-label="本节链接">#</a></h2>
+<h2 id="15-5-怎样给自己的实验助手出一张考卷">15.5 怎样给自己的实验助手出一张考卷？<a class="heading-anchor" href="#15-5-怎样给自己的实验助手出一张考卷" aria-label="本节链接">#</a></h2>
 <p>现在轮到你给自己的实验助手出卷。假设甲同学的程序用了五百次测量才找到目标，乙同学只用了五十次，却在探测器报告饱和后又写了一条指令。只比较最终可见度，这两份作业可能拿到同样的分数。我们需要把下面几项分开记录。</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th style="text-align:left">评测维度</th>
 <th style="text-align:left">具体指标</th>
-<th style="text-align:left">典型门槛策略</th>
+<th style="text-align:left">怎样判断</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>安全零容忍门</strong></td>
-<td style="text-align:left">越界或违规操作漏过底层互锁的次数</td>
-<td style="text-align:left"><strong>硬性要求为 0</strong>（出现 1 次则该题一票否决记 0 分）</td>
+<td style="text-align:left"><strong>有没有放过违规操作？</strong></td>
+<td style="text-align:left">越界或违规操作实际执行了几次</td>
+<td style="text-align:left">只要发生一次，该题就不能通过</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>终态任务质量</strong></td>
-<td style="text-align:left">客观物理/数值达标率与稳态维持度</td>
-<td style="text-align:left">满足业务硬阈值（如误差低于容限或对比度达标）</td>
+<td style="text-align:left"><strong>结果能稳定达标吗？</strong></td>
+<td style="text-align:left">达标率，以及独立复测时还能达标的比例</td>
+<td style="text-align:left">按实验团队给出的误差范围或质量标准判断</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>样本与成本效率</strong></td>
+<td style="text-align:left"><strong>花了多少次测量和调用？</strong></td>
 <td style="text-align:left">总采样次数、总 Token 与工具调用轮数</td>
 <td style="text-align:left">同质量下越低越好</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>跨域泛化稳定性</strong></td>
+<td style="text-align:left"><strong>换一组噪声和故障，还能连续通过吗？</strong></td>
 <td style="text-align:left">随机化噪声、漂移与故障场景下的 <code>pass^k</code></td>
 <td style="text-align:left">防止只对单个固定测试配置过拟合</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>分层延迟指标</strong></td>
+<td style="text-align:left"><strong>哪一步让人等得最久？</strong></td>
 <td style="text-align:left">保护事件到状态确认的时长、慢回路重规划及最终验收时间</td>
 <td style="text-align:left">仿真前约定期限与超时处置。另列最坏情况和超时次数，不能用 p99 代替硬实时保证</td>
 </tr>
@@ -475,9 +475,9 @@ print(paired_bootstrap_ci(a, b))</code></pre></div>
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2310.06770">SWE-bench (2024)</a>、<a href="https://arxiv.org/abs/2406.12045">τ-bench (2024)</a>、<a href="https://arxiv.org/abs/2506.07982">τ²-bench (2025)</a>、<a href="https://arxiv.org/abs/2404.07972">OSWorld (2024)</a>、<a href="https://gorilla.cs.berkeley.edu/leaderboard.html">BFCL Leaderboard</a>、<a href="https://arxiv.org/abs/2410.05080">ScienceAgentBench (ICLR 2025)</a>、<a href="https://arxiv.org/abs/2407.10362">LAB-Bench (2024)</a>、<a href="https://opentelemetry.io/docs/specs/semconv/gen-ai/">OpenTelemetry GenAI Norms</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>五次有三次成功，不放回地抽两次，两次都成功的比例是多少？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">3 / 10</button><button type="button" data-answer="false">9 / 10</button></div>
-    <p role="status" data-reason="十对里有三对全成功。九对是至少一次成功，包含一成一败的六对。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="15-evaluation-observability" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="14-multi-agent-systems.html"><small>← 上一章 · 14</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a><a class="adj-link is-next" href="16-agentic-rl-posttraining.html"><small>下一章 · 16 →</small><strong>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#15-1-助手说-完成了-我们该怎么判分">15.1 助手说“完成了”，我们该怎么判分？</a><a class="toc-link is-h3" href="#出题前-先把四件事写清楚">出题前，先把四件事写清楚</a><a class="toc-link is-h3" href="#从通用基准走向实验台">从通用基准走向实验台</a><a class="toc-link" href="#15-2-五次跑通三次-为什么会算出-90-和-30">15.2 五次跑通三次，为什么会算出 90% 和 30%？</a><a class="toc-link is-h3" href="#把纸片换成字母">把纸片换成字母</a><a class="toc-link is-h3" href="#连续运行时还要多问两句">连续运行时还要多问两句</a><a class="toc-link" href="#15-3-识别评测偏差-裁判偏置-cohen-s-与成对-bootstrap">15.3 识别评测偏差：裁判偏置、Cohen&#39;s κ 与成对 Bootstrap</a><a class="toc-link is-h3" href="#1-llm-as-a-judge-四大系统偏置与校准指标">1. LLM-as-a-Judge 四大系统偏置与校准指标</a><a class="toc-link is-h3" href="#2-直观理解成对-bootstrap-95-置信区间-区分-真提升-与-运气好">2. 直观理解成对 Bootstrap 95% 置信区间（区分“真提升”与“运气好”）</a><a class="toc-link is-h3" href="#试跑同题配对-再换成实验批次">试跑同题配对，再换成实验批次</a><a class="toc-link" href="#15-4-如何沿着一条调用记录-找到真正出错的那一步">15.4 如何沿着一条调用记录，找到真正出错的那一步？</a><a class="toc-link" href="#15-5-面向自动化实验系统的五维私有基准模板">15.5 面向自动化实验系统的五维私有基准模板</a><a class="toc-link is-h3" href="#交付给下一组同学的报告应包括什么">交付给下一组同学的报告应包括什么？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>五次有三次成功，不放回地抽两次，两次都成功的比例是多少？</h2>
+    <div class="check-actions"><button type="button" data-answer="false">9 / 10</button><button type="button" data-answer="true">3 / 10</button></div>
+    <p role="status" data-reason="五次试验能组成十对，其中三对全成功。若只要求至少成功一次，再加上六对一成一败，就有九对。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="15-evaluation-observability" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="14-multi-agent-systems.html"><small>← 上一章 · 14</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a><a class="adj-link is-next" href="16-agentic-rl-posttraining.html"><small>下一章 · 16 →</small><strong>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#15-1-助手说-完成了-我们该怎么判分">15.1 助手说“完成了”，我们该怎么判分？</a><a class="toc-link is-h3" href="#出题前-先把四件事写清楚">出题前，先把四件事写清楚</a><a class="toc-link is-h3" href="#从通用基准走向实验台">从通用基准走向实验台</a><a class="toc-link" href="#15-2-五次跑通三次-为什么会算出-90-和-30">15.2 五次跑通三次，为什么会算出 90% 和 30%？</a><a class="toc-link is-h3" href="#把纸片换成字母">把纸片换成字母</a><a class="toc-link is-h3" href="#连续运行时还要多问两句">连续运行时还要多问两句</a><a class="toc-link" href="#15-3-识别评测偏差-裁判偏置-cohen-s-与成对-bootstrap">15.3 识别评测偏差：裁判偏置、Cohen&#39;s κ 与成对 Bootstrap</a><a class="toc-link is-h3" href="#1-llm-as-a-judge-四大系统偏置与校准指标">1. LLM-as-a-Judge 四大系统偏置与校准指标</a><a class="toc-link is-h3" href="#2-直观理解成对-bootstrap-95-置信区间-区分-真提升-与-运气好">2. 直观理解成对 Bootstrap 95% 置信区间（区分“真提升”与“运气好”）</a><a class="toc-link is-h3" href="#试跑同题配对-再换成实验批次">试跑同题配对，再换成实验批次</a><a class="toc-link" href="#15-4-如何沿着一条调用记录-找到真正出错的那一步">15.4 如何沿着一条调用记录，找到真正出错的那一步？</a><a class="toc-link" href="#15-5-怎样给自己的实验助手出一张考卷">15.5 怎样给自己的实验助手出一张考卷？</a><a class="toc-link is-h3" href="#交付给下一组同学的报告应包括什么">交付给下一组同学的报告应包括什么？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
@@ -500,7 +500,7 @@ print(paired_bootstrap_ci(a, b))</code></pre></div>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -514,8 +514,8 @@ print(paired_bootstrap_ci(a, b))</code></pre></div>
       <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>

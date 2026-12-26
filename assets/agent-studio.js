@@ -119,6 +119,8 @@
       .then(function (d) {
         if (d && d.ok) {
           serverStatus.available = true;
+          document.querySelectorAll('[data-act="run-live"]').forEach(btn=>btn.textContent='运行本章实验');
+          document.querySelectorAll('[data-live-hint]').forEach(el=>el.hidden=true);
           serverStatus.envKeyConfigured = Boolean(d.env_key_configured);
           serverStatus.defaultBaseUrl = d.default_base_url || PRESETS.deepseek.baseUrl;
           serverStatus.defaultModel = d.default_model || PRESETS.deepseek.model;
@@ -210,7 +212,7 @@
       });
       if (msgEl) {
         msgEl.className = 'api-status-note is-ok';
-        msgEl.textContent = '配置仅在当前标签页会话内保留。联网运行时会将请求发往所选端点。';
+        msgEl.textContent = '配置已保存到当前标签页。';
       }
     });
 
@@ -305,21 +307,21 @@
       ? '<span class="wb-pill is-live">LIVE · ' + esc(result.model) + '</span>'
       : (result.mode === 'static-preview'
         ? '<span class="wb-pill is-offline">静态单轮预览 · ' + esc(result.model) + '</span>'
-        : '<span class="wb-pill is-offline">OFFLINE 回放 · ' + esc(result.model) + '</span>');
+        : '<span class="wb-pill is-offline">离线回放</span>');
     var statusTag = result.passed === null
-      ? '<span class="wb-pill is-offline">需本地 server.py 跑多轮闭环验收</span>'
+      ? '<span class="wb-pill is-offline">未运行工具</span>'
       : (result.passed
         ? '<span class="wb-pill is-pass">断言通过</span>'
         : '<span class="wb-pill is-fail">未通过</span>');
 
-    var kpis = '<div class="wb-trace-kpis">' +
-      modeTag + statusTag +
-      (result.mode === 'offline' ? '<span class="wb-kpi-chip">词片与缓存为模拟值，无 API 费用</span>' : '') +
-      '<span class="wb-kpi-chip">耗时 ' + esc(result.total_latency_ms) + ' ms</span>' +
-      '<span class="wb-kpi-chip">Prompt ' + esc(result.prompt_tokens || 0) + ' tok</span>' +
-      '<span class="wb-kpi-chip">Cache Hit ' + esc(result.cache_hit_tokens || 0) + ' tok</span>' +
-      '<span class="wb-kpi-chip">Output ' + esc(result.completion_tokens || 0) + ' tok</span>' +
-      '</div>';
+    var kpis = '<div class="wb-trace-kpis">' + modeTag + statusTag;
+    if (result.mode !== 'offline') {
+      kpis += '<span class="wb-kpi-chip">耗时 ' + esc(result.total_latency_ms) + ' ms</span>' +
+        '<span class="wb-kpi-chip">输入 ' + esc(result.prompt_tokens || 0) + ' 词元</span>' +
+        '<span class="wb-kpi-chip">缓存命中 ' + esc(result.cache_hit_tokens || 0) + ' 词元</span>' +
+        '<span class="wb-kpi-chip">输出 ' + esc(result.completion_tokens || 0) + ' 词元</span>';
+    }
+    kpis += '</div>';
 
     var rows = (result.steps || []).map(function (st, idx) {
       var cls = st.ok ? 'is-ok' : 'is-bad';
@@ -385,7 +387,7 @@
           final_answer: msg.content || '',
           summary: {
             mode: 'static_browser_chat_only',
-            note: '当前为 GitHub Pages / 纯静态页面，浏览器无法直接执行 Python 工具闭环。请在项目目录运行 python server.py 后体验完整多轮 Python Agent 闭环与确定性断言验收。'
+            note: '要看模型调用工具和运行测试，请在项目目录运行 python server.py，打开本地实验台。'
           }
         };
       });
@@ -401,10 +403,10 @@
     var hasEco = Boolean(stage.ecosystem && stage.ecosystem.code);
     var tabBar =
       '<div class="wb-tabs" role="tablist" aria-label="实验台视图切换">' +
-      '<button type="button" class="wb-tab is-active" role="tab" aria-selected="true" data-tab="code">1. 底层手写内核 (stdlib)</button>' +
-      (hasEco ? '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="eco">2. 生态实现 (SDK)</button>' : '') +
+      '<button type="button" class="wb-tab is-active" role="tab" aria-selected="true" data-tab="code">1. 用 Python 标准库写</button>' +
+      (hasEco ? '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="eco">2. 用 SDK 写</button>' : '') +
       '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="run">' + (hasEco ? '3.' : '2.') + ' 离线与联网实验</button>' +
-      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="arch">' + (hasEco ? '4.' : '3.') + ' 12 阶演进全景图</button>' +
+      '<button type="button" class="wb-tab" role="tab" aria-selected="false" data-tab="arch">' + (hasEco ? '4.' : '3.') + ' 全部实验</button>' +
       '</div>';
 
     var stepBtns = walkList.map(function (w, idx) {
@@ -417,7 +419,7 @@
 
     var codePane =
       '<div class="wb-pane" data-pane="code">' +
-      (['stage-01','stage-05'].includes(stage.id) ? '<p class="wb-run-note"><a href="../labs/agent_builder/candidates.py">查看本地候选函数和边界测试</a> · 模型只选候选编号，执行器不会运行模型发来的 Python。</p>' : '') +
+      (['stage-01','stage-05'].includes(stage.id) ? '<p class="wb-run-note"><a href="../labs/agent_builder/candidates.py">查看本地候选函数和边界测试</a></p>' : '') +
       '<div class="wb-flow-strip">' + stepBtns + '</div>' +
       '<div class="wb-io-bar">' +
       '<div class="wb-io-cell"><small>上游输入 · Input</small><span data-io="in"></span></div>' +
@@ -459,23 +461,22 @@
     var runPane =
       '<div class="wb-pane" data-pane="run" hidden>' +
       '<div class="wb-run-controls">' +
+      '<button type="button" class="lab-btn-sm is-primary" data-act="run-offline">查看离线回放</button>' +
+      '<details class="wb-live"><summary>换成自己的任务，调用模型</summary>' +
       '<div class="wb-preset-row">' + presetBtns + '</div>' +
-      '<label class="wb-prompt-label" for="wb-prompt-' + esc(stage.id) + '">联网任务（仅用于真实 API 模式）</label>' +
+      '<label class="wb-prompt-label" for="wb-prompt-' + esc(stage.id) + '">发给模型的任务</label>' +
       '<textarea id="wb-prompt-' + esc(stage.id) + '" class="wb-prompt-input" rows="3">' + esc(defaultPrompt) + '</textarea>' +
       '<div class="wb-action-row">' +
-      '<button type="button" class="lab-btn-sm is-primary" data-act="run-offline">运行离线回放验证</button>' +
-      '<button type="button" class="lab-btn-sm" data-act="run-live">调用真实 API 运行</button>' +
-      '<button type="button" class="lab-btn-sm" data-act="open-cfg">配置 API Key</button>' +
+      '<button type="button" class="lab-btn-sm" data-act="run-live">单轮提问</button>' +
+      '<button type="button" class="lab-btn-sm" data-act="open-cfg">配置 API</button>' +
       '</div>' +
-      '<p class="wb-run-note">离线回放使用固定输入，不发送上方文字，也不消耗 API 额度。通过 <code>python server.py</code> 打开本站时，「调用真实 API 运行」会直接执行本地 <code>labs/' + esc(stage.file) + '</code> 多轮 Python 代码；静态网页直连只做单轮文本推演，不执行 Python，或使用「离线回放验证」查看完整逐步 Trace。</p>' +
-      '</div>' +
-      '<div class="wb-trace-box" data-out="trace" role="status" aria-live="polite">' +
-      '<div class="wb-empty-trace">点击上方「调用真实 API 运行」或「运行离线回放验证」查看逐步执行的 Agent Trace。</div>' +
-      '</div></div>';
+      '<p class="wb-run-note" data-live-hint>想让模型调用本章的 Python 工具？运行 <code>python server.py</code>，再打开 <a href="http://127.0.0.1:3000/chapters/' + esc(stage.chapter_href) + '#' + esc(stage.id) + '">本地实验台</a>。</p>' +
+      '</details></div>' +
+      '<div class="wb-trace-box" data-out="trace" role="status" aria-live="polite"></div></div>';
 
     var archCards = allStages.map(function (st) {
       var cur = st.id === stage.id;
-      return '<a class="wb-arch-node' + (cur ? ' is-current' : '') + '" href="' + esc(st.chapter_href) + '">' +
+      return '<a class="wb-arch-node' + (cur ? ' is-current' : '') + '" href="' + esc(st.chapter_href) + '#' + esc(st.id) + '">' +
         '<span class="wb-arch-no">' + esc(st.id.replace('stage-', 'S')) + '</span>' +
         '<div><strong>' + esc(st.title) + '</strong><small>第 ' + esc(st.chapter) + ' 章 · ' + esc(st.layer) + '</small></div>' +
         '</a>';
@@ -491,7 +492,7 @@
       ecoPane =
         '<div class="wb-pane" data-pane="eco" hidden>' +
         '<div class="wb-io-bar">' +
-        '<div class="wb-io-cell"><small>2026 主流生态技术栈 · Stack</small><span>' + esc(stage.ecosystem.stack) + '</span></div>' +
+        '<div class="wb-io-cell"><small>使用的 SDK</small><span>' + esc(stage.ecosystem.stack) + '</span></div>' +
         '<div class="wb-io-cell is-mid"><small>一键本地运行 · uv</small><code>' + esc(stage.ecosystem.run_cmd) + '</code></div>' +
         '<div class="wb-io-cell"><small>文件位置 · File</small><code>labs_ecosystem/' + esc(stage.ecosystem.file) + '</code></div>' +
         '</div>' +
@@ -501,9 +502,9 @@
         '</div>' +
         '<div class="wb-source-stage">' +
         '<div class="wb-source-head">' +
-        '<div class="wb-source-meta"><code>labs_ecosystem/' + esc(stage.ecosystem.file) + '</code><span class="wb-slice-badge">完整主流生态源码（' + ecoLines.length + ' 行）</span></div>' +
+        '<div class="wb-source-meta"><code>labs_ecosystem/' + esc(stage.ecosystem.file) + '</code><span class="wb-slice-badge">SDK 源码（' + ecoLines.length + ' 行）</span></div>' +
         '<div class="wb-source-actions">' +
-        '<button type="button" class="wb-copy-btn" data-act="copy-eco">复制生态源码</button>' +
+        '<button type="button" class="wb-copy-btn" data-act="copy-eco">复制 SDK 源码</button>' +
         '</div></div>' +
         '<div class="wb-code-scroll" tabindex="0"><div class="wb-code-table">' + ecoCodeHtml + '</div></div>' +
         '</div>' +
@@ -513,7 +514,7 @@
 
     var archPane =
       '<div class="wb-pane" data-pane="arch" hidden>' +
-      '<p class="wb-arch-intro">以下 12 个实验共享同一套零第三方依赖内核 <code>labs/agent_builder/</code>，并在关键阶段配套 <code>labs_ecosystem/</code> 真实主流 2026 生态源码（OpenAI Responses/Agents SDK、Pydantic v2、httpx、MCPServer、LangGraph、OpenTelemetry + pytest）。点击任意节点可跳转对应章节。</p>' +
+      '<p class="wb-arch-intro">点选实验，直接查看它的源码和运行记录。</p>' +
       '<div class="wb-arch-grid">' + archCards + '</div>' +
       '</div>';
 
@@ -522,7 +523,7 @@
       '<div class="wb-tag">AGENT BUILDER WORKBENCH · ' + esc(stage.id.toUpperCase()) + ' · ' + esc(stage.layer) + '</div>' +
       '<h3 class="wb-title">' + esc(stage.title) + '</h3>' +
       '<p class="wb-goal">' + esc(stage.goal) + '</p>' +
-      '<span class="wb-goal-cap">本阶新增架构能力：' + esc(stage.added_capability) + '</span>' +
+      '<span class="wb-goal-cap">本次练习：' + esc(stage.added_capability) + '</span>' +
       '</div>' +
       tabBar + codePane + ecoPane + runPane + archPane;
 
@@ -623,7 +624,7 @@
 
       var notes = Array.isArray(w.python_notes) && w.python_notes.length
         ? w.python_notes
-        : ['请结合右侧架构说明，重点观察本段函数的输入参数类型、条件判断边界与返回值字典结构。'];
+        : ['挑一个输入，顺着 if 往下读。程序会在哪一行返回？把输入改一下，再走一遍。'];
       pyListEl.innerHTML = notes.map(function (n) { return '<li>' + renderMiniInline(n) + '</li>'; }).join('');
 
       prevBtn.disabled = curIdx === 0;
@@ -666,7 +667,7 @@
     var copyEcoBtn = root.querySelector('[data-act="copy-eco"]');
     if (copyEcoBtn && hasEco) {
       copyEcoBtn.addEventListener('click', function () {
-        copyTextWithFeedback(copyEcoBtn, stage.ecosystem.code || '', '复制生态源码');
+        copyTextWithFeedback(copyEcoBtn, stage.ecosystem.code || '', '复制 SDK 源码');
       });
     }
 
@@ -694,7 +695,7 @@
       var cfg = loadCfg();
       var pText = (promptEl.value || '').trim();
       if (mode === 'live' && !hasUsableKey(cfg)) {
-        traceBox.innerHTML = '<div class="wb-empty-trace is-warn">尚未配置 API Key。请点击右上角「API」按钮填入 OpenAI-Compatible Key（支持 DeepSeek），或先点击「运行离线回放验证」。</div>';
+        traceBox.innerHTML = '<div class="wb-empty-trace is-warn">请点「配置 API」选择模型并填写密钥。</div>';
         return;
       }
       if (mode === 'live' && !confirmEndpoint(cfg)) return;
@@ -740,20 +741,9 @@
             traceBox.innerHTML = '<div class="wb-empty-trace is-bad">直连失败（可能因浏览器 CORS 限制）：建议运行 <code>python server.py</code>。详情：' + esc(err.message) + '</div>';
           }).finally(function () { setBusy(false); });
       } else {
-        traceBox.innerHTML = renderTraceHtml(stage.offline_sample || {
-          stage_id: stage.id,
-          title: stage.title,
-          mode: 'offline',
-          model: 'offline-replay',
-          passed: true,
-          total_latency_ms: 8.5,
-          prompt_tokens: 0,
-          completion_tokens: 0,
-          cache_hit_tokens: 0,
-          steps: [{ step: 1, role: 'INFO', action: 'run_server_hint', ok: true, detail: '当前为纯静态打开模式。运行 python server.py 或 python labs/' + stage.file + ' --offline 可执行真实 Python 代码并获取完整逐步 Trace。' }],
-          final_answer: '静态预览完成：' + stage.added_capability,
-          summary: { stage: stage.id, file: 'labs/' + stage.file }
-        });
+        traceBox.innerHTML = stage.offline_sample
+          ? renderTraceHtml(stage.offline_sample)
+          : '<p>回放数据缺失。请在仓库根目录运行 <code>python labs/' + esc(stage.file) + ' --offline</code>。</p>';
       }
     }
 

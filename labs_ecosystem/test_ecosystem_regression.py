@@ -146,8 +146,9 @@ async def test_04_mcp_v2_server_annotations_and_tools() -> None:
     res = await mod.mcp.call_tool("read_detector_channel", {"channel": 1})
     assert "0.982" in str(res)
     assert mod.read_detector_channel(2)["normalized_power"] == 0.018
-    with pytest.raises(ValueError):
-        mod.read_detector_channel(9)  # type: ignore[arg-type]
+    for invalid in (True, 1.0, "1", 9):
+        with pytest.raises(ValueError):
+            mod.read_detector_channel(invalid)  # type: ignore[arg-type]
 
 
 def test_05_langgraph_inmemory_saver_and_interrupt_resume() -> None:

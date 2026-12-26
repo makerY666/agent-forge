@@ -79,6 +79,33 @@ def run_task(api, task, seed):
         check(actions, ["RUN", "REPLAY", "CONFLICT", "LIMIT", "DENY", "STALE", "HALT"], "申请顺序")
         return {"actions": actions, "used": len(book.ledger)}
     if task == 5:
+        sample = {"kind": "sample", "station": "A", "epoch": 1}
+        cases = [
+            ({"station": "C"}, {"A": 1}, "DROP", "缺少消息类型和版本"),
+            ({"kind": "sample", "station": "C"}, {"A": 1}, "DROP", "未知工位且缺版本"),
+            (dict(sample, station="C"), {"A": 1}, "DROP", "未知工位"),
+            ({"kind": "sample", "station": "A"}, {"A": 1}, "DROP", "缺少 epoch"),
+            ({"kind": "sample", "epoch": 1}, {"A": 1}, "DROP", "缺少 station"),
+            (dict(sample, epoch=True), {"A": 1}, "DROP", "True 不能代替 1"),
+            (sample, {"A": True}, "DROP", "宿主版本为布尔值"),
+            (dict(sample, epoch=1.0), {"A": 1}, "DROP", "版本必须是整数"),
+            (dict(sample, epoch=-1), {"A": -1}, "DROP", "负版本"),
+            (dict(sample, epoch=2), {"A": 1}, "DROP", "版本超前"),
+            (dict(sample, kind="unknown"), {"A": 1}, "DROP", "未知事件类型"),
+            (dict(sample, epoch=0), {"A": 0}, "KEEP", "初始版本为 0"),
+            (dict(sample, station="C"), {"A": 9, "C": 1}, "KEEP", "新登记的工位"),
+            (dict(sample, kind="alarm"), {"A": 2}, "HALT", "迟到的报警"),
+            ({"kind": "alarm", "station": "C"}, {"A": 1}, "HALT", "来源待核的报警"),
+        ]
+        for message, versions, expected, label in cases:
+            event, epochs = dict(message), dict(versions)
+            try:
+                result = api.route(event, epochs)
+            except (KeyError, TypeError) as exc:
+                raise ValueError("{}，请先检查字段与类型。收到 {!r}，版本表 {!r}".format(
+                    label, message, versions)) from exc
+            check(result, expected, "{}，收到 {!r}，版本表 {!r}".format(label, message, versions))
+            check((event, epochs), (message, versions), "route 只能读取事件与版本表")
         routes = asyncio.run(bench.concurrent_reads(api))
         check(routes, ["DROP", "KEEP", "HALT"], "A、B、A 报警")
         return {"routes": routes}
@@ -122,7 +149,14 @@ def run_task(api, task, seed):
             check(api.fringe(points), None, "欠定或无条纹")
         return obs
     if task == 10:
-        return compare(api, seed)
+        runs = compare(api, seed)
+        # 先保留五个场景的失败轨迹。场景都通过时，再用确定性输入检查浮点边界。
+        if all(row["ok"] for row in runs["adaptive"]):
+            for v, expected in ((0.73, "REPORT"), (0.729999, "DRIFT")):
+                history = [{"status": "OK", "v": x, "phi": 0.25} for x in (0.81, v)]
+                check(api.policy(history, 1), expected,
+                      "比较 0.81 与 {}，请用 0.08 + 1e-12 作上界".format(v))
+        return runs
     if task == 11:
         # 左边界纳入，右边界排除，同门多次点击只计一次。
         h = [100, 200, 300, 400]

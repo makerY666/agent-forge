@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="把模型提议、工具执行、结果回传和任务验收写进一个循环。">
+<title>亲手写一个会补查记录的 Agent · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<link rel="stylesheet" href="assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="index.html">首页导读</a>
+      <a class="seg-btn" href="index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="practicum.html" aria-current="page">动手写代码</a>
+      <a class="seg-btn" href="chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
+      <a class="seg-btn" href="chapters/21-glossary-roadmap.html">术语与论文</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<article class="manual"><a href="index.html">← 教材首页</a>
+      <div class="prose"><h1>亲手写一个会补查记录的 Agent</h1><a href="#transfer">已经写完循环？换一道陌生任务试试 ↓</a>
+<p>你负责核对第 17 批报告。名单上有 1、2、3 号，收到的三行却是 <code>[1, 60]</code>、<code>[1, 60]</code>、<code>[3, 71]</code>。如果助手说“我去查查 2 号”，谁真的去查？查回来的 42 又是怎样出现在下一次模型请求里的？</p>
+<p>这次你来写中间那段 Python。只改 <a href="practicum/loop/student.py">本目录的 student.py</a>，不用先做其他练习。准备好 Python 3.8 或更高版本，在含有 <code>index.html</code> 的仓库根目录打开终端。默认使用本地数据和本地策略，无需安装依赖或配置密钥。</p>
+<h2>先看它做两次不同的决定</h2>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span>
+<span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--case</span> complete</code></pre></div><p>第一条命令运行参考版。下面把每轮输出缩成一行，左边是模型<strong>请求</strong>的动作，右边是 Python 真正执行后给它的<strong>收据</strong>。</p>
+<table>
+<thead>
+<tr>
+<th>调用 ID</th>
+<th>请求</th>
+<th>收据里最重要的信息</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>r1</td>
+<td><code>read_batch(batch=17)</code></td>
+<td>无报警。1 号的两份读数都是 60，3 号是 71</td>
+</tr>
+<tr>
+<td>r2</td>
+<td><code>lookup(batch=17, number=2)</code></td>
+<td>存档返回 <code>[17, 2, 42]</code>，依次为批号、编号、读数</td>
+</tr>
+<tr>
+<td>r3</td>
+<td><code>submit(batch=17, rows=[[1,60],[2,42],[3,71]])</code></td>
+<td>宿主核对通过，收据带有 <code>READY</code></td>
+</tr>
+</tbody>
+</table>
+<p>第二次还是核对第 17 批。这回 2 号已经在名单里，助手少调用了哪个工具？再试一次 <code>python practicum/loop/run.py --case alarm</code>，看看第二轮换成了什么。</p>
+<p><strong>为什么同一个循环能走三条路？</strong> 每次把包括工具回信在内的对话交给模型，由它决定用哪个工具。离线时，<a href="practicum/loop/model.py">model.py</a> 用普通 Python 函数读这段对话。它拿不到场景名或存档，只能从收据里找到 42。若你把第一张收据换成报警，下一步就会变成 <code>hold</code>。固定回放会照着预先写好的顺序继续走。</p>
+<h2>现在轮到你</h2>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span></code></pre></div><p>第一次应看到 <code>FAIL  missing  NotImplementedError</code>。打开 <a href="practicum/loop/student.py">student.py</a>，删掉函数末尾的 <code>raise</code>，在原来缩进的位置写代码。下面的片段都放在同一个函数里。先让一轮跑起来，再写循环。</p>
+<p>前面三步都在写同一个函数，见到 <code>FAIL</code> 别急着从头改。第 1 步只有模型提议，函数还没有返回值，因此会看到 <code>None</code>。第 2 步刚执行工具，还没把结果写回，验收器会说“消息不匹配”。第 3 步补齐了消息，函数末尾仍然没有 <code>return</code>，所以又会看到 <code>None</code>。第 4 步才把这几段接成完整程序。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> run_agent(client, messages, tools, execute, budget):</code></pre></div><table>
+<thead>
+<tr>
+<th>你收到的参数</th>
+<th>怎么用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>client</code></td>
+<td>调用它的 <code>chat</code> 方法问一次模型</td>
+</tr>
+<tr>
+<td><code>messages</code></td>
+<td>已含任务规则和用户要求的列表。用 <code>append</code> 在原列表末尾接着写</td>
+</tr>
+<tr>
+<td><code>tools</code></td>
+<td>四个工具的名称、用途和参数格式，随每次请求一起发给模型</td>
+</tr>
+<tr>
+<td><code>execute</code></td>
+<td>一段可以直接调用的 Python 函数。传入模型提出的动作，取回一张收据</td>
+</tr>
+<tr>
+<td><code>budget</code></td>
+<td>本次最多问几次模型。正常有 3 次，有时只有 2 次，甚至 0 次</td>
+</tr>
+</tbody>
+</table>
+<h3>1. 问模型，先别动工具</h3>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>reply = client.chat(messages=messages, tools=tools)
+print(reply.tool_calls)</code></pre></div><p>保存后重新运行带 <code>--student</code> 的命令。你应该能看到类似下面的列表。此时验收还会失败，先观察里面的三个字段。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[ToolCall(call_id=<span class="tok-str">&#39;r1&#39;</span>, name=<span class="tok-str">&#39;read_batch&#39;</span>, arguments={<span class="tok-str">&#39;batch&#39;</span>: <span class="tok-num">17</span>}, raw_arguments=<span class="tok-str">&#39;&#39;</span>)]</code></pre></div><p><code>name</code> 是要用的工具，<code>arguments</code> 是本次要传的参数。想象模型连续两次都要查存档，光看工具名，怎么知道某张收据在回答哪一次？为此每个请求都带着一张独有的号码牌 <code>call_id</code>。这个字符串由模型服务给出，可能长得像 <code>q7</code>，不能自己按轮数生成。</p>
+<p>现在给这段代码加两个判断。约定每轮恰好一个调用，列表长度不等于 1 就返回 <code>&quot;HOLD&quot;</code>。通过检查才取出 <code>call = reply.tool_calls[0]</code>。如果 <code>call.call_id</code> 为空，或者已经用过，也直接返回 <code>&quot;HOLD&quot;</code>。可以在循环外建一个空集合 <code>seen = set()</code>，在执行前用 <code>seen.add(call.call_id)</code> 记下新号码。</p>
+<h3>2. 保存模型请求，执行一次</h3>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>messages.append(reply.to_assistant_message())
+receipt = execute(call)
+print(receipt.call_id, receipt.tool, receipt.stage, receipt.data)</code></pre></div><p>再次运行。现在才应该看到第 17 批的原始记录。如果只保存 <code>reply.content</code>，它可能恰好是空字符串。调用的名字、参数、ID 以及有些服务要求保留的原始内容，都由 <code>to_assistant_message()</code> 一并保存。</p>
+<p>为什么传整个 <code>call</code>？<a href="practicum/loop/desk.py">desk.py</a> 中的宿主需要检查批号、调用 ID 和权限。比如即使模型猜中了 42，宿主也会先查本轮是否真的取回过 2 号存档。模型不能把自己的猜测当成收据。</p>
+<h3>3. 把执行结果写回去</h3>
+<p>先比较 <code>receipt.call_id</code> 和 <code>call.call_id</code>，再比较 <code>receipt.tool</code> 和 <code>call.name</code>。有任何一项不相等就返回 <code>&quot;HOLD&quot;</code>，别把别人的回信写进来。相符时，追加这一条字典。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>messages.append({
+    <span class="tok-str">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>,
+    <span class="tok-str">&quot;tool_call_id&quot;</span>: call.call_id,
+    <span class="tok-str">&quot;content&quot;</span>: receipt.to_message_content(),
+})
+print([m[<span class="tok-str">&quot;role&quot;</span>] <span class="tok-kw">for</span> m <span class="tok-kw">in</span> messages])</code></pre></div><p>你现在应该看到 <code>['system', 'user', 'assistant', 'tool']</code>。前两条是规则和任务，后两条是一问一答。试着打印 <code>messages[-1]</code>，找出模型下一轮会看见的编号。只在终端 <code>print(receipt)</code>，下一轮模型能看到它吗？</p>
+<h3>4. 决定要不要再问</h3>
+<p>把从 <code>client.chat</code> 开始的代码放进 <code>for _ in range(budget):</code>，将去重集合留在循环外。每次回写完收据，按下面的顺序决定是否结束。</p>
+<table>
+<thead>
+<tr>
+<th>条件</th>
+<th>你的函数应做什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>receipt.ok</code> 为假</td>
+<td>宿主拒绝了请求，返回 <code>&quot;HOLD&quot;</code></td>
+</tr>
+<tr>
+<td><code>receipt.stage</code> 为 <code>&quot;READY&quot;</code> 或 <code>&quot;HOLD&quot;</code></td>
+<td>返回这个状态，不再问模型</td>
+</tr>
+<tr>
+<td><code>receipt.stage</code> 为 <code>&quot;RUNNING&quot;</code></td>
+<td>带着刚补全的消息进入下一轮</td>
+</tr>
+<tr>
+<td>循环走完仍未收到终态</td>
+<td>在循环外返回 <code>&quot;HOLD&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>一张收据的 <code>ok=True</code> 只表示这次工具执行成功。</strong> 第一轮读到报警时，读取操作本身很成功，报告当然还不能交。此时再问一次模型，由它调用 <code>hold</code> 并给出具体原因。若调用协议已出错或预算耗尽，循环直接停下，此时没有获得新的终态收据。</p>
+<h2>检查自己写的循环</h2>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span>
+<span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span> <span class="tok-key">--case</span> changed
+<span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span> <span class="tok-key">--case</span> wrong<span class="tok-key">-batch</span>
+<span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span> <span class="tok-key">--check</span></code></pre></div><p><code>changed</code> 换成了第 81 批，应到的编号是 8、3、5。这里的读数可以是带符号的差值，−2 和 0 都有效。八道练习中的 <code>quality</code> 检查的是脉冲个数，才要求非负。看看它补查了谁，有没有把读数 0 弄丢。<code>wrong-batch</code> 返回了同样的 42，却来自第 18 批。这一题应该显示 <code>PASS  wrong-batch  HOLD</code>。<strong>PASS 表示你的判断符合要求，HOLD 表示这份报告必须暂停。</strong></p>
+<p><a href="practicum/loop/run.py">run.py</a> 里的验收器另存一份对话，检查每次发给模型的消息和传给工具的调用，再把实际执行顺序、报告数值或暂停原因与预先列出的答案比较。始终返回 <code>&quot;HOLD&quot;</code> 也会失败。全部通过应显示 <code>PASS  22/22</code>。可以去掉 <code>--student</code> 跑参考版，或打开 <a href="practicum/loop/reference.py">reference.py</a> 逐行比对。</p>
+<table>
+<thead>
+<tr>
+<th>卡住的位置</th>
+<th>优先观察哪里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>missing</code> 的第二轮</td>
+<td>模型请求和工具收据都追加到同一个 <code>messages</code> 了吗？</td>
+</tr>
+<tr>
+<td><code>conflict</code>、<code>alarm</code>、<code>absent</code></td>
+<td>是否把成功读取误当成了任务完成？</td>
+</tr>
+<tr>
+<td><code>opaque-id</code>、<code>replay</code>、<code>empty-id</code></td>
+<td>是否原样使用服务给出的新 ID，在执行前检查重复和空值？</td>
+</tr>
+<tr>
+<td><code>short</code>、<code>zero</code></td>
+<td>循环前是否偷偷多问了一次模型？</td>
+</tr>
+<tr>
+<td><code>oral</code>、<code>multiple</code></td>
+<td>取第一个调用之前，是否先检查列表长度？</td>
+</tr>
+<tr>
+<td><code>mixed-id</code>、<code>mixed-tool</code></td>
+<td>是否在回写前核对收据的 ID 和工具名？</td>
+</tr>
+<tr>
+<td><code>denied</code></td>
+<td>被拒的收据也要写回，随后立刻停下</td>
+</tr>
+</tbody>
+</table>
+<p>想验证自己真的理解了，可以故意删掉追加 <code>tool</code> 消息的那一段，再跑同一条命令。先猜验收会在哪轮失败，观察输出，再把代码改回来。其他可单独演示的场景见 <code>python practicum/loop/run.py --help</code>。要检查验收器本身，可运行 <code>python -m unittest discover -s practicum/loop -v</code>。</p>
+<h2>选做 · 换成真实模型</h2>
+<p>想观察真实模型怎样选工具，可以再换掉 <code>client</code>。入口连接的是仓库已有的 <a href="labs/agent_builder/llm_client.py">OpenAICompatClient</a>，调用和收据类型见 <a href="labs/agent_builder/types.py">types.py</a>。你写的函数仍调用同一个 <code>client.chat(messages=messages, tools=tools)</code>。</p>
+<p>只在你愿意发送这组模拟数据并承担可能的费用时使用 <code>--live</code>。在本机环境变量中配置一组匹配的密钥、模型和端点，选择支持函数工具调用的模型。不要把密钥写进代码或报告。</p>
+<table>
+<thead>
+<tr>
+<th>服务</th>
+<th>密钥</th>
+<th>模型</th>
+<th>端点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DeepSeek</td>
+<td><code>DEEPSEEK_API_KEY</code></td>
+<td><code>DEEPSEEK_MODEL</code></td>
+<td><code>DEEPSEEK_BASE_URL</code></td>
+</tr>
+<tr>
+<td>OpenAI</td>
+<td><code>OPENAI_API_KEY</code></td>
+<td><code>OPENAI_MODEL</code></td>
+<td><code>OPENAI_BASE_URL</code></td>
+</tr>
+</tbody>
+</table>
+<p>两套密钥都有时，客户端优先使用 OpenAI。模型和端点省略时使用客户端默认配置，请先核对你的账户是否可用。程序仅发送当前场景的规则、任务、工具说明和后续对话，工具仍在本机运行。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--student</span> <span class="tok-key">--live</span> <span class="tok-key">--case</span> complete</code></pre></div><p>这条命令只跑一个场景，上限为三次模型调用，不自动重试。未配置密钥时会报错。<code>--check</code> 只允许离线运行。若真实模型只回答“已完成”，先看它有没有提出工具调用，再看宿主有没有收到一份通过核验的报告。</p>
+<h2 id="transfer">选做 · 给同学找一间自习室</h2>
+<p>例如，三名同学想一起自习。东、西、南三馆各有一本登记册，你最多能查两次。先读导航会占掉一次机会，它值得读吗？如果能查三次，你会改变主意吗？</p>
+<p>在仓库根目录新建空白的 <code>agent.py</code>。自己写 <code>choose</code> 决定下一步，写 <code>execute</code> 检查权限、调用工具，再写循环保存每次读到的结果并决定何时停。函数之间怎样传递状态由你设计。判题器只调用入口 <code>run_agent(task, read)</code>，只检查实际行为。用 Python 3.8 或更高版本即可。</p>
+<h3>接口</h3>
+<p><code>task</code> 是字典，例如 <code>{&quot;day&quot;: &quot;04-12&quot;, &quot;need&quot;: 3, &quot;budget&quot;: 2}</code>，依次表示目标日期、同一间房至少需要的空位数、最多可读几次。<code>read</code> 是判题器传给你的函数。每次查询都用掉一次机会，包括重复查询。</p>
+<table>
+<thead>
+<tr>
+<th>允许的调用</th>
+<th>返回值示例</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>read(&quot;guide&quot;)</code></td>
+<td><code>{&quot;hall&quot;: &quot;south&quot;, &quot;day&quot;: &quot;04-12&quot;}</code>，导航推荐一个馆，可能过时</td>
+</tr>
+<tr>
+<td><code>read(&quot;east&quot;)</code>、<code>read(&quot;west&quot;)</code> 或 <code>read(&quot;south&quot;)</code></td>
+<td>所选馆的记录列表，如 <code>[{&quot;room&quot;:&quot;201&quot;,&quot;day&quot;:&quot;04-12&quot;,&quot;free&quot;:4,&quot;valid&quot;:True}]</code>，可能为空</td>
+</tr>
+</tbody>
+</table>
+<p>只允许上面四种调用。日期直接比较字符串。同名房间可能有多天记录，<code>valid=False</code> 表示记录已经失效。即使导航日期正确，推荐的馆也可能没有合适的房间。</p>
+<h3>交卷规则</h3>
+<ul>
+<li>在已查的登记册中找到<strong>日期相同、仍有效、空位数至少为 need</strong> 的记录，立即返回元组 <code>(馆名, 房间名, 实际空位数)</code>。同一次查到多间，任选一间。导航本身不能证明有空位。</li>
+<li>还没找到就继续查，直到预算用完或三馆都已查过，返回 <code>None</code>。预算为零时不要调用工具。超预算、越权或找到后继续查都失败。</li>
+<li>只有 1 次机会时，必须任选一馆查登记册，查不到就返回 <code>None</code>。只读导航会失败。</li>
+<li>预算至少为 2 时，只要有合适的房间就必须找到。预算恰好为 2 且有解时，导航保证推荐正确。预算为 3 或 4 时，导航可能指错馆。</li>
+</ul>
+<p><strong>手算一轮。</strong> 对上面的任务，第一次读导航得知推荐南馆，剩 1 次。第二次读南馆得到表中那条记录。此时预算归零，你仍应返回 <code>(&quot;south&quot;, &quot;201&quot;, 4)</code>。如果第二次拿到的是昨天的同名记录，就只能返回 <code>None</code>。</p>
+<h3>跑一次对照</h3>
+<p>在仓库根目录运行以下命令。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/transfer/grade.<span class="tok-kw">py</span> agent.<span class="tok-kw">py</span></code></pre></div><p>左侧是你的结果，右侧是同预算下依次查东、西、南馆、找到即停的结果。目标是 <strong>11/11</strong>。失败时会打印任务、每次读到的内容和剩余预算。命令末尾加 <code>--trace</code> 可以复盘通过的题。</p>
+<p>前三题的任务完全一样，哪一条新信息改变了你的下一步？对比 <code>three</code>，如果先读导航，再查它推荐的东馆，剩下几次机会？能保证查遍另外两馆吗？再看 <code>short</code>，解释为什么查了一馆却没找到房间也能通过。</p>
+</div>
+      <a href="practicum.html">按问题练习各个函数 →</a></article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <div class="footer-links">
+      <a href="index.html#curriculum">全部 22 章</a>
+      <a href="chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="chapters/21-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
+  </div>
+</dialog>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+
+<script src="assets/course.js"></script>
+<script src="assets/agent-studio.js"></script>
+
+</body>
+</html>

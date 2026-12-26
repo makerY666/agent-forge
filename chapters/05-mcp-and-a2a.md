@@ -44,11 +44,11 @@ workbench: true
 - **Client（客户端）**像电脑里负责某个接口的控制器。它把“查一下第 1 路”按约定写成消息，并把收到的结果交回宿主。
 - **Server（服务端）**像提供某种能力的外设。它背后可以接模拟器、文件库，甚至只是一个返回固定读数的 Python 函数。
 
-这也解释了为什么一个宿主里常有多个 Client，各自负责一个 Server。打比方借的是“统一接口”这个意思。学 MCP 不需要买转接线，也不用准备两台电脑。让 Python 在本机再启动一个程序，双方通过标准输入和标准输出（`stdio`）逐行传递 JSON 就可以了。这里还有一个实际的小坑。服务端如果顺手用 `print` 输出“收到请求啦”，客户端就会把它也当成一条 JSON。调试内容请写到标准错误流。
+这也解释了为什么一个宿主里常有多个 Client，各自负责一个 Server。在同一台电脑上就能试。让 Python 再启动一个程序，双方通过标准输入和标准输出（`stdio`）逐行传递 JSON 就可以了。这里还有一个实际的小坑。服务端如果顺手用 `print` 输出“收到请求啦”，客户端就会把它也当成一条 JSON。调试内容请写到标准错误流。
 
 ### 先跑一次，再解释两种版本
 
-若按第 00 章装好了轨道 B 的依赖，在仓库根目录运行下列命令。它只使用本机模拟数据，无需模型密钥。只读网页的读者可直接按下表推演。
+在仓库根目录运行下列命令，看看第 1 路和第 9 路各自得到什么回答。用的是第 00 章轨道 B 安装好的 SDK。手边只有浏览器的话，也可以对照表格，在图下方的交互面板里试一遍。
 
 ```bash
 uv run python labs_ecosystem/04_fastmcp_server_client.py --probe
@@ -61,13 +61,15 @@ uv run python labs_ecosystem/04_fastmcp_server_client.py --probe
 | 现代发现 `server/discover` | `2026-07-28` | 成功，归一化功率 0.982 | 工具返回错误 |
 | 旧版握手 `initialize`，随后 `notifications/initialized` | `2025-11-25` | 同一结果 | 同一错误 |
 
-如果你注意到终端里打印的是 `channel=1 False`，先别急着找错。看看探针打印了哪个变量。它问的是 `is_error`，也就是“出错了吗？”所以这里的 `False` 恰恰表示第 1 路读取成功了。第 9 路根本不存在，读出 `True` 才说明预期的错误被发现了。
+如果你注意到终端里打印的是 `channel=1 (int)  isError=False`，先别急着找错。它问的是“出错了吗？”所以这里的 `False` 恰恰表示第 1 路读取成功了。第 9 路根本不存在，读出 `True` 才说明预期的错误被发现了。
+
+你还会看见 `True`、`1.0`、`'1'` 三行，它们的 `isError` 也应当为 `True`。口头说的“第一路”，在程序里只能用整数 1 表示。为什么还要拦住数值相等的 `1.0`？5.3 写服务端时，我们会追到这个检查实际发生的那一行。
 
 再看表格第一列。明明两次都走 stdio，为什么一句以 `server/discover` 开头，另一句却是 `initialize`？就像你用同一部电话，既能说中文也能说英文。**传输方式决定消息怎样送达，协议代际决定消息需要写什么。** `mcp 2.4.1` 是安装的 Python 包版本，`2026-07-28` 是报文规则的修订号。两者无需长得一样。
 
 **第一遍请先看懂通道 1 和 9 的差别。** 接着在 5.4 跟完一次补问，读 5.5 的技能示例，再做 5.6 的模拟。等你要自己写客户端或接远端服务时，再回头逐字段看下方报文和 5.3 的 HTTP 细节。
 
-若误运行 `--stdio` 后终端一直等待，这是服务端在等客户端送来消息。结束该本地进程后改用 `--probe`。通道 9 的错误是特意加入的测试，不要把它改成成功。
+若误运行 `--stdio` 后终端一直等待，这是服务端在等客户端送来消息。结束该本地进程后改用 `--probe`。两种协议各测试四个不合法的参数，所以你可能会先看到八行 `rejected arguments`。再看通道 1 和 2，它们应当成功返回读数。
 
 ![同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。](../assets/diagrams/05b-mcp-a2a-sequence.svg)
 
@@ -218,22 +220,54 @@ Mcp-Name: read_detector_channel
 `readOnlyHint` 等信息来自服务端。宿主应复核服务身份、权限、工具定义和实际动作，不能仅凭这些声明放行。
 :::
 
-### 写一个最小的 Python 服务
+### 函数名前的 @ 是谁加上去的？
 
-安装仓库锁定的 SDK 后，可将下面代码另存为 `reader.py`，运行 `uv run python reader.py`。它会等待客户端，不会自行打印读数。若只想观察完整对话，直接运行 §5.2 的探针。`@mcp.tool` 用来登记函数，`Literal[1, 2]` 把允许值写进类型信息。Python 参数使用下划线，序列化的 JSON 注解使用驼峰形式。
+你写好一个 `read_detector_channel` 函数，客户端怎么知道有它？总得有一张登记表，写清工具名称和对应的 Python 函数。我们先自己做一张，暂时只登记一个函数。
 
 ```python
-from typing import Literal
+tools = {}
+
+def register(fn):
+    tools[fn.__name__] = fn
+    return fn
+
+def read_detector_channel(channel):
+    readings = {1: 0.982, 2: 0.018}
+    return readings[channel]
+
+read_detector_channel = register(read_detector_channel)
+print(list(tools))
+print(tools["read_detector_channel"](1))
+```
+
+运行后，第一行是 `['read_detector_channel']`，第二行才是 `0.982`。`fn.__name__` 取的是函数名字，`tools` 里存的是函数本身。直到最后拿出函数、在后面加上 `(1)`，才真正读取通道。
+
+代码里的 `read_detector_channel = register(read_detector_channel)` 可以换一种写法。把这一行删掉，在 `def read_detector_channel` 正上方单独写一行 `@register`，就得到了 Python 的**装饰器**。这里装饰器做的事很简单，定义函数时顺手替它登记，再把函数还回来。
+
+接到 SDK 上时，我们把登记表交给 `MCPServer` 管理。下面的 `@mcp.tool(annotations=...)` 看起来更长，其实只是先调用 `mcp.tool(...)` 取得登记函数，再把它用在下一行定义的函数上。若把注解对象取名为 `hints`，把装饰器展开，就相当于先写 `register = mcp.tool(annotations=hints)`，再定义函数，最后写 `read_detector_channel = register(read_detector_channel)`。`@mcp.resource(...)` 的道理也一样。
+
+### 用 SDK 接收客户端请求
+
+在仓库根目录把下面代码另存为 `reader.py`，运行 `uv run python reader.py`。启动后程序在等第一条请求。要看一问一答的完整过程，用 5.2 的 `--probe` 运行配套客户端和服务端。对照前面的 JSON，留意 `read_only_hint` 怎样变成了传输时的 `readOnlyHint`。
+
+还有个看似多余的细节。通道只有 1、2，直接标成 `Literal[1, 2]` 不就行了？在 Python 里试试 `True == 1` 和 `1.0 == 1`，你会发现两次比较都成立。如果 SDK 在调用函数前已经把输入换成了整数 1，哪怕你在函数体第一行检查类型，也已经看不出原来传进来的是什么了。
+
+因此我们把要求提前写到**接收参数**的那一步。先读 `Channel` 这行，`Annotated` 允许在类型后附上额外说明。这里要求 `int`，用 Pydantic 的 `Field(strict=True)` 拒绝转换其他类型，`ge=1` 表示大于等于 1，`le=2` 表示小于等于 2。既是整数，又在这个闭区间内，就只剩下 1 和 2。
+
+```python
+from typing import Annotated
+from pydantic import Field
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
+Channel = Annotated[int, Field(strict=True, ge=1, le=2)]
 mcp = MCPServer("sim")
 
 @mcp.tool(annotations=ToolAnnotations(
     read_only_hint=True, destructive_hint=False,
     idempotent_hint=True, open_world_hint=False,
 ))
-def read_detector_channel(channel: Literal[1, 2]) -> dict:
+def read_detector_channel(channel: Channel) -> dict:
     """读取指定模拟通道的归一化功率。"""
     if type(channel) is not int or channel not in (1, 2):
         raise ValueError("通道只允许 1 或 2")
@@ -247,6 +281,8 @@ def runtime_status() -> str:
 if __name__ == "__main__":
     mcp.run(transport="stdio")
 ```
+
+把整数 `1`、`2` 和另外四种输入 `True`、`1.0`、`"1"`、`9` 依次走一遍 stdio，预期只有前两次会读到数据。前三个错误都在考类型，最后一个错误才在考范围。上面手写的 JSON 例子用 `enum` 说明可用通道，SDK 则会根据这段注解生成整数上下界。判断参数是否真的被挡住，还要把调用送到服务端，单看生成的说明书或直接在 Python 里调用函数，都测不到中间的参数转换。
 
 ## 5.4 A2A · 从“帮我读一下”到“这份分析交给你了”
 
@@ -393,13 +429,13 @@ description: 分析已脱敏的本地延迟日志，适用于超时或 504，不
 python labs/04_mcp_a2a_skills.py --offline
 ```
 
-[轨道 A](../labs/04_mcp_a2a_skills.py)在本地模拟能力发现、错误回执、技能读取和任务委托，便于逐行跟踪。它不代表已经与外部团队实现互通。轨道 B 的探针实际建立了本机 MCP 进程间通信。它验证了 stdio 路径，尚不能证明 HTTP 部署、鉴权或远端 A2A 联调成功。
+打开[轨道 A 的源码](../labs/04_mcp_a2a_skills.py)，沿着 `run_demo` 看它怎样取技能说明、读通道，再把结果交给分析任务。它把服务端写成同一个进程里的对象，便于你给请求换一个字段，立刻看见错误。想知道消息到了另一个进程会怎样，再用 5.2 的轨道 B 探针沿 stdio 跑一遍。
 
 [[workbench:stage-04]]
 
 ### 改动一个字段，分辨三种失败
 
-在仓库根目录运行下例。A 轨把工具简写成 `read_channel`，B 轨注册的名称是 `read_detector_channel`。实际编程要以当前服务返回的工具表为准。`headers` 只包含本地模拟器要核对的三项路由头，本例没有发送网络请求。
+在仓库根目录运行下例。眼尖的同学可能已经发现，A 轨把工具简写成 `read_channel`，B 轨注册的名称是 `read_detector_channel`。这也正是每接一个新服务都先查工具表的原因。这里用一个 `headers` 字典代表 5.3 的三项路由头，直接交给模拟服务做比对。
 
 ```python
 import importlib

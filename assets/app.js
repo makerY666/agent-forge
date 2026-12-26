@@ -167,7 +167,7 @@
       var isDone = done.indexOf(cid) !== -1;
       markBtn.classList.toggle('is-done', isDone);
       markBtn.setAttribute('aria-pressed', isDone ? 'true' : 'false');
-      markBtn.textContent = isDone ? '✓ 已标记完成（点击取消）' : '标记本章已完成';
+      markBtn.textContent = isDone ? '✓ 已读（点击取消）' : '标为已读';
     }
   }
   syncProgressUI();

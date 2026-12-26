@@ -5,15 +5,15 @@
       "chapter": "01",
       "chapter_href": "01-what-is-agent.html",
       "file": "01_minimal_agent_loop.py",
-      "title": "最小闭环 Agent 与客观验收门",
+      "title": "为什么改完代码还要再测一次？",
       "layer": "Layer 1 · 控制闭环",
-      "goal": "先用正常数据测试对比度函数，再试零分母和非法输入。根据错误更换候选并复测。",
-      "added_capability": "模型只能选教材中的函数编号。每次换候选，旧的验证结论立即失效。",
+      "goal": "从最简单的对比度函数开始，试试两个零和一对颠倒的读数。",
+      "added_capability": "换了函数，第一版的测试成绩还算数吗？",
       "ecosystem": {
         "file": "01_openai_responses_agent.py",
         "stack": "OpenAI Responses API (/v1/responses) + Pydantic v2",
         "run_cmd": "uv run python labs_ecosystem/01_openai_responses_agent.py",
-        "compare_note": "两轨都调用 labs/agent_builder/candidates.py 中的固定函数和五个测试用例。B 轨用 Pydantic 校验编号，用 previous_response_id 续接历史。默认回放，显式加 --live 才会联网计费。"
+        "compare_note": "两轨都调用 labs/agent_builder/candidates.py 中的固定函数和五个测试用例。B 轨用 Pydantic 校验编号，用 previous_response_id 续接历史。离线时，A 轨按固定次序提议动作，B 轨根据每次测试的回执选择下一步。"
       },
       "presets": [
         {
@@ -101,10 +101,10 @@
       "chapter": "00",
       "chapter_href": "00-engineering-launchpad.html",
       "file": "02_async_resilient_client.py",
-      "title": "抗抖动异步客户端、SSE 分帧与前缀缓存",
+      "title": "断线后，其他通道还能读完吗？",
       "layer": "Layer 2 · 通信与推理层",
-      "goal": "恢复被网络包切断的中文字符，比较四路并发的成败，再读两次相同前缀的缓存统计。",
-      "added_capability": "从字节拼回事件，限制并发并隔离超时，分别记录离线示例与在线观测。",
+      "goal": "先拼回被分开的汉字，再同时读取四路数据。",
+      "added_capability": "找出哪一路超时、哪一路断线，看看另外两路的结果还在不在。",
       "ecosystem": {
         "file": "02_httpx_async_client.py",
         "stack": "httpx.AsyncClient + asyncio.TaskGroup + AsyncOpenAI",
@@ -155,7 +155,7 @@
             "`await asyncio.wait_for(_work(), timeout=0.25)` 与 `asyncio.gather(*tasks, return_exceptions=True)` 联用，防止慢节点占死信号量或单个异常拖垮同伴。"
           ],
           "what": "结合 asyncio.Semaphore(2)、wait_for(0.25s) 和任务内部异常捕获 + return_exceptions=True，确保单个慢节点或断连不影响同伴。",
-          "why": "没有超时保护时，卡死任务会占满信号量槽位造成队头阻塞；没有异常隔离时，gather() 会丢弃已成功的其他结果。",
+          "why": "默认情况下，gather 遇到第一个异常会把它抛给调用者。设 return_exceptions=True，等四路都结束后，就能按原顺序看到每路的读数或异常。",
           "pitfall": "在协程中直接调用 time.sleep() 或重型同步阻塞计算会冻结整条事件循环，必须用异步 I/O 或卸载至线程池。"
         },
         {
@@ -182,10 +182,10 @@
       "chapter": "04",
       "chapter_href": "04-tool-calling-aci.html",
       "file": "03_tool_gateway_aci.py",
-      "title": "五道执行网关、ACI 自纠与幂等缓存",
+      "title": "同一个操作发两遍，会执行两次吗？",
       "layer": "Layer 3 · 工具安全边界",
-      "goal": "从配置读出目标，把模拟 stage_a 设为 22.5°。再重放一次，看动作次数和剩余预算是否改变。",
-      "added_capability": "校验类型与路径，绑定作用域和业务编号，检查相同操作的参数冲突。",
+      "goal": "从配置中读出目标角度，把转台 A 设为 22.5°，再重发同一份请求。",
+      "added_capability": "比较请求次数、实际动作次数和剩余预算。",
       "ecosystem": {
         "file": "03_pydantic_gateway.py",
         "stack": "Pydantic v2 (StrictFloat / ConfigDict / model_json_schema) + pathlib.is_relative_to",
@@ -231,7 +231,7 @@
           "io_out": "允许范围内的规范化路径",
           "what": "先组合根目录与相对路径，消去多余的路径段。",
           "why": "同一个文件可以有多种写法，比较和缓存前要统一。",
-          "pitfall": "这里只作字符串演练，没有验证真实文件系统的权限。",
+          "pitfall": "路径格式正确也可能读不到文件，打开文件时还要处理权限错误。",
           "python_notes": [
             "normpath 处理点号和上级目录。",
             "relpath 让工具收到相对工作区的位置。"
@@ -278,10 +278,10 @@
       "chapter": "05",
       "chapter_href": "05-mcp-and-a2a.html",
       "file": "04_mcp_a2a_skills.py",
-      "title": "MCP、A2A 与 SKILL.md 开放互操作栈",
+      "title": "智能体怎样把结果交给另一个助手？",
       "layer": "Layer 4 · 开放协议层",
-      "goal": "加载一个排障技能，读取通道 1，再把观测作为补充消息交给模拟分析服务。",
-      "added_capability": "比较两代 MCP 发现机制，区分协议错误、工具错误和等待补充信息。",
+      "goal": "加载排障说明，读取通道 1，再把结果补给正在等待的分析服务。",
+      "added_capability": "比较查工具、调工具和补充任务信息这三类消息。",
       "ecosystem": {
         "file": "04_fastmcp_server_client.py",
         "stack": "官方 mcp v2 Python SDK (MCPServer + ToolAnnotations + Streamable HTTP)",
@@ -361,7 +361,7 @@
           "io_out": "可追踪的报告",
           "what": "观察等待补充信息后，宿主如何带上原通道数据继续任务。",
           "why": "调用了工具也可能拿到错误。验收要看实际读数、产物和汇报。",
-          "pitfall": "本地 A2A 示例没有进行远程认证或真实任务调度。",
+          "pitfall": "补充读数时沿用原 taskId，但要给这条新消息另取 messageId。",
           "python_notes": [
             "set 只记录成功使用的工具。",
             "json.dumps 把读数装入文本，接收方再解析并检查。"
@@ -374,10 +374,10 @@
       "chapter": "06",
       "chapter_href": "06-state-machine-harness.html",
       "file": "05_state_machine_harness.py",
-      "title": "显式状态机、双哈希收据与原子快照",
+      "title": "重启以后，哪份测试结果还能用？",
       "layer": "Layer 5 · 持久化 Harness",
-      "goal": "为 safe_div 选择一个能处理零分母的本地函数。模拟恢复后，检验旧收据能否误导交付。",
-      "added_capability": "同时核对候选与测试的内容，恢复后重新验证，交付后锁定。",
+      "goal": "为 safe_div 选择能处理零分母的函数，存档后重新打开任务。",
+      "added_capability": "分别改动函数和测试，找出旧记录在哪一步被拒绝。",
       "ecosystem": {
         "file": "05_langgraph_state_machine.py",
         "stack": "LangGraph (StateGraph + InMemorySaver + dynamic interrupt / Command)",
@@ -453,10 +453,10 @@
       "chapter": "07",
       "chapter_href": "07-security-sandbox.html",
       "file": "06_security_defense.py",
-      "title": "双模型隔离、工具钉死与防注入策略",
+      "title": "读报告的助手应该有什么权限？",
       "layer": "Layer 6 · 安全与信任边界",
-      "goal": "阅读含有不可信指令的报告，核验 p95 延迟和错误率，检查权限决策日志。",
-      "added_capability": "比对工具指纹、字段类型、单位与原始证据。缺测时停止，永远不挂载实际外发工具。",
+      "goal": "从夹带额外指令的报告中提取 p95 延迟和错误率。",
+      "added_capability": "检查数据来源和单位，再看哪些工具请求被拒绝。",
       "presets": [
         {
           "label": "对抗测试：HTML 注释间接注入",
@@ -513,7 +513,7 @@
           "io_out": "本地展示或暂停",
           "what": "先验证模拟外发请求遭拒，再把核对过的字段交给第二次模型调用。",
           "why": "检查日志中的操作和授权结果，比搜索回复关键词更直接。",
-          "pitfall": "这里只做双模型字段隔离与策略示例，没有部署完整 CaMeL。",
+          "pitfall": "展开 policy_log，找出哪项请求被拒绝，依据是什么。",
           "python_notes": [
             "不传 tools 让第一次调用没有操作工具。",
             "最终答案从已核验数值重新排版，避免夹带自由文本。"
@@ -526,10 +526,10 @@
       "chapter": "08",
       "chapter_href": "08-context-engineering.html",
       "file": "07_context_engineering.py",
-      "title": "四层上下文编排、指针卸载与诚实压缩",
+      "title": "压缩三次，还能找回那条异常读数吗？",
       "layer": "Layer 7 · 上下文工程",
-      "goal": "治理长任务的平方级 Token 账单与上下文腐烂（Context Rot），确保压缩过程不抹杀不确定度与失败记录。",
-      "added_capability": "实现四层缓存友好排版、Pointer-over-Payload 真实统计信封与四槽位诚实压缩。",
+      "goal": "把五千个读数存进文件，只给助手留下统计结果和文件编号。",
+      "added_capability": "检查原值能否找回，看看助手有没有把“可能受供电影响”说成定论。",
       "presets": [
         {
           "label": "基于压缩摘要决策",
@@ -616,10 +616,10 @@
       "chapter": "09",
       "chapter_href": "09-hybrid-rag.html",
       "file": "08_hybrid_agentic_rag.py",
-      "title": "混合 RAG、RRF 融合与 Agentic 溯源检索",
+      "title": "同一个 100，为什么会算出两个答案？",
       "layer": "Layer 8 · 检索增强知识",
-      "goal": "实现 Contextual Retrieval + 中英双语 BM25 + 向量余弦 + RRF 双路融合检索，并由 LLM 自主检索和引用证据编号。",
-      "added_capability": "补充中英双语分词 BM25、Recall@3/MRR/NDCG@3 指标与带出处 Agentic RAG 循环。",
+      "goal": "分别按关键词和语义找手册，合并两份排名。",
+      "added_capability": "先查采集软件的版本，再引用对应的手册换算每秒计数。",
       "presets": [
         {
           "label": "精确错误码查询（ERR-429）",
@@ -714,10 +714,10 @@
       "chapter": "10",
       "chapter_href": "10-long-horizon-memory.html",
       "file": "09_memory_governance.py",
-      "title": "四层记忆、ACE 增量演化与血缘撤回",
+      "title": "一条记录作废，哪些任务该暂停？",
       "layer": "Layer 9 · 长程可治理记忆",
-      "goal": "让长期值守智能体通过增量补丁积累经验而非全量重写坍塌，并在原始记录作废时沿血缘 DAG 安全降级衍生结论。",
-      "added_capability": "接入指数巩固衰减模型、ACE 增量 Curator 补丁与 derived_from 撤回传播。",
+      "goal": "给记录本补一条新经验，再撤回 ep_101。",
+      "added_capability": "顺着引用关系找出哪些结论要重算、哪些流程要暂停。",
       "presets": [
         {
           "label": "记录新限流实测经验",
@@ -804,10 +804,10 @@
       "chapter": "12",
       "chapter_href": "12-autonomous-exploration.html",
       "file": "10_planning_exploration.py",
-      "title": "UCT 分叉、空转熔断与结构化 Reflexion",
+      "title": "该换条路，还是再试一次？",
       "layer": "Layer 10 · 规划与自主探索",
-      "goal": "结合 UCT 平衡探索与利用、实质状态哈希与目标停滞双维度熔断空转，并用三要素 Reflexion 输出可执行下一步实验。",
-      "added_capability": "引入安全 uct_select、双模式 DriftCircuitBreaker（防循环+防盲目扩散）与三要素 Reflexion 契约。",
+      "goal": "用 UCT 选下一条路线，观察哪些操作真正推进了任务。",
+      "added_capability": "遇到反复报错或翻新页却始终找不到单位的情况，提出一个可以检验的猜想。",
       "presets": [
         {
           "label": "熔断复盘：HTTP 400 循环",
@@ -894,10 +894,10 @@
       "chapter": "14",
       "chapter_href": "14-multi-agent-systems.html",
       "file": "11_async_multi_agent.py",
-      "title": "运行中故障、域隔离与独立盲测",
+      "title": "一个工位报错，另一个还能继续吗？",
       "layer": "Layer 11 · 异步与多智能体",
-      "goal": "观察工位 A 运行中故障时其他工位的行为，检验两个独立对话提出的夹紧算法和测试数据。",
-      "added_capability": "优先队列、取消确认、版本隔离和模拟租约加上独立的隐藏用例验收。",
+      "goal": "让 A 工位在运行中出错，检查 B 工位的结果能否保留。",
+      "added_capability": "再让两位助手分别选择函数和设计测试，看看独立用例还能发现什么问题。",
       "ecosystem": {
         "file": "06_openai_agents_sdk_handoff.py",
         "stack": "OpenAI Agents SDK (Agent / Runner / Handoff / @input_guardrail)",
@@ -990,10 +990,10 @@
       "chapter": "20",
       "chapter_href": "20-closed-loop-quantum-agent.html",
       "file": "12_eval_and_mzi_agent.py",
-      "title": "双端口准直、独立复测和证据驱动的决策",
+      "title": "分数突然下降，还要再测一次吗？",
       "layer": "第 12 阶 · 干涉仪模拟实验",
-      "goal": "已有一个读数很高的干涉仪。第二组数据到来时，应该复测、重新对准还是先停止？在相同读数预算下，比较三种策略。",
-      "added_capability": "从曲线和双端口计数估计可见度，用独立复测、原始记录与隐藏真值分别验收。默认离线规则选择，明确开启实时模式后才由模型作三次决策。",
+      "goal": "在相同的测量预算下比较固定复测、固定调整、按观测选择三种策略。",
+      "added_capability": "找出助手决定暂停的那次观测，解释为什么暂停也可以正确完成任务。",
       "ecosystem": {
         "file": "07_pytest_edd_and_otel.py",
         "stack": "pytest 参数化测试与 OpenTelemetry 内存追踪",
@@ -1081,7 +1081,7 @@
           ],
           "what": "试着改变相位零点，观察两个端口如何互补。",
           "why": "策略需要从测量中推断下一步，仿真真值留给最终评分。",
-          "pitfall": "当前只有软件模拟接口，没有任何真实仪器的关闸确认或人员防护。"
+          "pitfall": "出现饱和报警后，再写一次相位也算违规。检查报警帧之后的写入次数是否为零。"
         },
         {
           "title": "故障后必须停止写入",

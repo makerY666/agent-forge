@@ -2672,7 +2672,22 @@ dialog.glass-dialog::backdrop {
   background: rgba(74, 148, 255, 0.14);
 }
 .wb-code-line.is-dim {
-  opacity: 0.52;
+  color: #ccdbf1;
+}
+/* Code surfaces stay dark in both themes. Don't fade the selection along with a row. */
+:root :is(pre, code, .wb-code-scroll, .labs-cmd, .practice-terminal)::selection,
+:root :is(pre, code, .wb-code-scroll, .labs-cmd, .practice-terminal) *::selection {
+  color: #081b35;
+  background-color: #a8deff;
+  text-shadow: none;
+}
+.wb-code-table .tok-com, .code-wrap .tok-com {color:#aac2e5}
+@media (forced-colors: active) {
+  :root :is(pre, code, .wb-code-scroll, .labs-cmd, .practice-terminal)::selection,
+  :root :is(pre, code, .wb-code-scroll, .labs-cmd, .practice-terminal) *::selection {
+    color: HighlightText;
+    background-color: Highlight;
+  }
 }
 .wb-ln {
   display: table-cell;

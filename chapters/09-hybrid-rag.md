@@ -54,7 +54,7 @@ integration = 100
 
 回想刚才的例子。假如搜索结果只有“积分时间以秒为单位”这句话，你能看出它属于哪一版吗？把一本书拆成许多小段方便检索，这一步叫作**分块**。切的时候既要保留一条规则的适用条件，还要让读者单独拿到这一小段时，知道它在讲谁。
 
-1. **结构感知分块（Structure-Aware Chunking）**：切忌按“每 500 字一刀切”。机械截断极易把一条完整规则腰斩——例如前一块写着“允许将并发上限调高至 200”，后一块写着“**前提：下游服务已启用熔断限流**”，模型若只召回前一块就会误导决策。正确做法是沿 Markdown 标题层级、PDF 章节或代码 AST 函数/类边界切分，相邻块可先试 10%–15% 重叠并评估重复率，并为每块附带元数据信封（`doc_id`、`section_path`、`version`、`status: active/deprecated`、`updated_at`）。
+1. **按结构分块（Structure-Aware Chunking）**。假如每 500 字切一块，正好上一块末尾是“采集软件 v1”，下一块开头是“积分时间以毫秒为单位”。只搜到后半句，你敢给 v2 的文件换算吗？可以沿 Markdown 标题、PDF 小节或代码中函数与类的边界切分。每块都记下文档编号、章节、版本、是否有效和更新时间。相邻块可先试着保留 10%–15% 的重叠，再统计漏掉的前提和重复出现的段落。
 2. **上下文检索增强（Contextual Retrieval，Anthropic 2024）**：即便按段落完整切分，单段正文仍常缺少主语与背景，例如：`“触发保护后须等待 30 秒再恢复服务。”`——**哪个组件？哪种错误码？** 解决思路是在建索引之前，用低成本模型结合整篇文档为每个块自动前置一句语境摘要（例如：`【摘自 API 网关手册第 4.2 节：ERR-429 熔断恢复规程】`），**随后再分别写入向量索引与 BM25 索引**。为防生成的前缀编错单位，把它作为检索辅助字段，引用仍指向原文。[Anthropic 在指定语料上的实验](https://www.anthropic.com/research/contextual-retrieval)表明，将 Contextual Embeddings、Contextual BM25 与精排叠加使用，可显著降低检索失败率（前 20 段检索失败率从 5.7% 到 1.9%，相对下降约 67%，这个比值不能直接外推到本课）。
 
 :::example 分块质量对比：同一条规则怎样保留触发条件？
@@ -192,39 +192,63 @@ $$\text{RRF}(d) = \sum_{r \in \mathcal{R}} \frac{1}{k + \text{rank}_r(d)}$$
 
 [[widget:rrf-lab]]
 
-### 用 Python 检验两路排序
+### 用两层 for 循环，一笔一笔记分
 
-平滑常数和截取前几名是两个变量。这里把 RRF 的平滑常数写成 `smooth`，把评价范围写成 `k`。同一通道内 ID 应去重，没进该通道候选集的文档在该路贡献 0。若评分相同，用 ID 排序固定结果。
+假如你负责合并两张榜单，桌上摊着向量检索的 `["B", "A"]` 和关键词检索的 `["A", "C"]`。先拿一张白纸，给 A、B、C 各画一列。我们从第一张榜单的第一名开始，读到谁，就往谁的格子里加一笔分。下面的数值只在显示时保留五位小数。
 
-先运行 RRF 的例子。末尾的 NDCG 是“当前排序得分除以理想排序得分”，等读到 9.6 节时再回来看它的计算。
+| 刚读到的文档 | 这一笔给谁加分 | A 的累计分 | B 的累计分 | C 的累计分 |
+| :--- | :--- | :--- | :--- | :--- |
+| 向量榜第 1 名 B | B 加 $1/61$ | 0 | 0.01639 | 0 |
+| 向量榜第 2 名 A | A 加 $1/62$ | 0.01613 | 0.01639 | 0 |
+| 关键词榜第 1 名 A | A 再加 $1/61$ | 0.03252 | 0.01639 | 0 |
+| 关键词榜第 2 名 C | C 加 $1/62$ | 0.03252 | 0.01639 | 0.01613 |
+
+表中哪一步最容易写错？换到第二张榜单时，**名次要从 1 重新数，已经攒下的分数却不能清零**。所以把记分的字典 `scores` 放在外层循环之前，把名次 `rank` 放在每张榜单开头。公式里的平滑常数这里写作 `smooth`，免得和后面“取前几名”的 `k` 混淆。
 
 ```python
-import math
-from typing import Dict, List
+def rrf_scores(rankings, smooth=60):
+    scores = {}
+    for ranking in rankings:          # 每次拿起一张榜单
+        rank = 0
+        seen = set()                  # 只记这张榜单上见过谁
+        for doc_id in ranking:        # 从第一名往下读
+            if doc_id in seen:
+                continue              # 同一张榜单里，重复文档只算第一次
+            seen.add(doc_id)
+            rank += 1
+            if doc_id not in scores:
+                scores[doc_id] = 0.0
+            scores[doc_id] += 1 / (smooth + rank)
+    return scores
 
-def rrf_fuse(rankings: List[List[str]], smooth: int = 60) -> List[str]:
-    """输入多路候选文档 ID 榜单，输出按 RRF 综合分降序排列的新榜单。"""
-    scores: Dict[str, float] = {}
-    for rank_list in rankings:
-        for rank, doc_id in enumerate(dict.fromkeys(rank_list), start=1):  # 名次从 1 开始计数
-            scores[doc_id] = scores.get(doc_id, 0.0) + 1.0 / (smooth + rank)
-    return [doc_id for doc_id, _ in sorted(scores.items(), key=lambda x: (-x[1], x[0]))]
-
-def ndcg_at_k(ranked_ids: List[str], rel_map: Dict[str, int], k: int = 3) -> float:
-    def dcg(rels: List[int]) -> float:
-        return sum((2 ** r - 1) / math.log2(i + 2) for i, r in enumerate(rels[:k]))
-    if len(set(ranked_ids)) != len(ranked_ids):
-        raise ValueError("重复片段不能反复得分")
-    actual = [rel_map.get(doc_id, 0) for doc_id in ranked_ids[:k]]
-    ideal = sorted(rel_map.values(), reverse=True)[:k]
-    idcg = dcg(ideal)
-    return dcg(actual) / idcg if idcg > 0 else 0.0
-
-print(rrf_fuse([["B", "A"], ["A", "C"]]))  # ['A', 'B', 'C']
-print(round(ndcg_at_k(["A", "B", "C"], {"A": 1, "B": 0, "C": 2}), 3))  # 0.689
+lists = [["B", "A"], ["A", "C"]]
+scores = rrf_scores(lists)
+for doc_id in ["A", "B", "C"]:
+    print(doc_id, round(scores[doc_id], 5))
 ```
 
-## 9.5 2026 演进：Agentic RAG、代码库导航与 GraphRAG 边界
+把 `print(doc_id, scores)` 缩进到加分语句的正下方，就能看到上表四行怎样依次产生。第一行的字典里只有 B，还没有 A 和 C，这与纸上先给它们记 0 的效果一样。再把第一张榜单换成 `["B", "B", "A"]` 试试看。第二个 B 会被跳过，A 仍然算第二名。
+
+有了分数，怎样把冠军排在前面？`sorted` 默认把小的排在前面。我们让它比较分数的相反数，得分越高，相反数越小，就越靠前。若分数完全相同，再按文档编号排序。把下面几行接在上段程序末尾。
+
+```python
+def sort_key(item):
+    doc_id, score = item
+    return (-score, doc_id)
+
+def rrf_fuse(rankings, smooth=60):
+    scores = rrf_scores(rankings, smooth)
+    return sorted(scores.items(), key=sort_key)
+
+for doc_id, score in rrf_fuse(lists):
+    print(doc_id, round(score, 5))     # 依次为 A、B、C
+
+assert rrf_fuse([["B"], ["A"]])[0][0] == "A"  # 同分时 A 在前
+```
+
+**对照实验源码**　`scores.items()` 每次拿出一对数据，例如 `("B", 0.01639)`。下标 0 取到编号，下标 1 取到分数。因此 [S08](../labs/08_hybrid_agentic_rag.py) 里的 `key=lambda x: (-x[1], x[0])`，正是把上面的 `sort_key` 函数就地写成一行。源码还用 `enumerate(r, start=1)` 同时拿到名次和编号，因为它收到的每张榜单本来就没有重复的文档。读懂这两处，就能从手算表一路追到实验里的排序结果。
+
+## 9.5 Agentic RAG：读到第一份证据后，下一步查什么？
 
 如果问题只需查一段说明书，查一次就可以。需要依据上次证据选择下一个查询时，才值得让智能体控制检索步骤。这种方式常称为 **Agentic RAG**。
 
@@ -240,9 +264,9 @@ print(round(ndcg_at_k(["A", "B", "C"], {"A": 1, "B": 0, "C": 2}), 3))  # 0.689
 - **代码库场景下的“混合工具 vs 纯向量库”**：在现代编码智能体（如 Claude Code、SWE-agent 等）中，工程实践表明**基于 `ripgrep` 精确搜索、AST/符号跳转与目录树浏览的文件系统探索**往往比静态向量切块更准确，且无索引陈旧问题。可以先试“非结构化手册走混合 RAG，结构化代码仓库优先走精确工具导航”。
 - **GraphRAG 的适用边界**：当问题高度依赖**跨数十篇文档的全局实体关系聚合或宏观主题总结**（例如“梳理过去两年所有故障报告中高频共现的模块依赖”）时，[知识图谱增强（GraphRAG）](https://arxiv.org/abs/2404.16130)具有独特价值；但对于普通事实点查，图构建与维护成本往往过高，普通混合 RAG + 精排更具性价比。
 
-### Agentic RAG 上线必加两道确定性护栏：防搜索空转 + 防伪造引用
+### 助手什么时候该停？它引用的原文真的查到过吗？
 
-把检索权交给智能体后，新手常遇到两类尴尬现象：① 知识库里根本没有答案，模型却反复换近义词搜 12 轮烧光预算；② 模型在回答末尾自己编造了一个根本没被召回过的 `[chk_999]` 骗过肉眼审核。先核查编号是否来自这一轮的工具回执，重试上限由外层调度器控制：
+假设检索工具只找到 `[chk_v1]` 这一页，助手却在回答末尾写了 `[chk_v2]`。你一眼就能看出问题。换成几百个编号，怎样让程序也能检查呢？把工具实际返回的编号放在一个集合里，把回答中提到的编号放在另一个集合里。后者多出来的部分，就是找不到出处的引用。
 
 ```python
 import re
@@ -278,7 +302,46 @@ assert verify_grounded_citations("insufficient_evidence", set())["abstained"]
 - **$\text{NDCG@}k$（归一化折损累计增益）**：当一道题有多篇不同重要程度的参考资料（比如核心条款记 `2` 分、背景补充记 `1` 分、无关文档记 `0` 分）时，把排在越后面的分数除以越大的位置惩罚系数 $\log_2(i+1)$（第 1 名除以 $\log_2 2 = 1$ 不打折，第 3 名除以 $\log_2 4 = 2$ 打对折），求和得到 **DCG**，再除以完美排序时的满分 **IDCG** 归一化到 `[0, 1]`：
   $$\text{DCG@}k = \sum_{i=1}^{k}\frac{2^{\text{rel}_i} - 1}{\log_2(i + 1)}, \qquad \text{NDCG@}k = \frac{\text{DCG@}k}{\text{IDCG@}k}$$
 
-当端到端问答准确率偏低时，不要急于更换更昂贵的大模型，而是用同一批题和同一答题模型做**三组对照实验**：
+### 动手算一次，前 3 名排得好不好？
+
+假设三篇文档 A、B、C 分别给了背景资料、无关内容和核心条款，相关度依次是 1、0、2。你会把哪篇放在最前面？理想顺序是 C、A、B。刚才 RRF 给出的顺序却是 A、B、C。两张榜单找到了同样的三篇，差别全在位置。
+
+下面的函数按公式逐项累加。`rels[:k]` 只取前 `k` 项。位置从 1 数起，所以第一名的分母为 `log2(2)`，刚好是 1。可以把它单独复制到一个新文件里运行。
+
+```python
+import math
+
+def dcg(rels, k):
+    total = 0.0
+    position = 0
+    for relevance in rels[:k]:
+        position += 1
+        gain = 2 ** relevance - 1
+        total += gain / math.log2(position + 1)
+    return total
+
+def ndcg_at_k(ranked_ids, rel_map, k=3):
+    if len(set(ranked_ids)) != len(ranked_ids):
+        raise ValueError("重复片段不能反复得分")
+    actual = []
+    for doc_id in ranked_ids[:k]:
+        actual.append(rel_map.get(doc_id, 0))
+    ideal = sorted(rel_map.values(), reverse=True)
+    best = dcg(ideal, k)
+    if best == 0:
+        return 0.0
+    return dcg(actual, k) / best
+
+relevance = {"A": 1, "B": 0, "C": 2}
+print(round(ndcg_at_k(["A", "B", "C"], relevance), 3))  # 0.689
+print(ndcg_at_k(["C", "A", "B"], relevance))            # 1.0
+```
+
+`rel_map.get(doc_id, 0)` 表示查不到相关度标注时按 0 分算。这里假定老师已标全有关的文档。若理想得分也为 0，程序约定返回 0，评测时把没有证据的题单列出来考查拒答，以免误把“本来就查不到”计成检索失败。
+
+### 是没翻到那一页，还是翻到了却没读懂？
+
+保持题目和答题模型不变，只换它能看到的资料，做三组对照。
 1. **`No-RAG`（裸模型）**：测量模型依赖内部参数记忆的基线水平；
 2. **`Standard RAG`（真实在线链路）**：测量当前完整检索与生成系统的真实表现；
 3. **`Oracle Context`（指定原文对照）**：人工只给包含答案依据的原文，不给作答结果，测量生成模型在这组指定证据上的表现。这是诊断性对照，不能解释成数学上界。
@@ -305,7 +368,13 @@ assert verify_grounded_citations("insufficient_evidence", set())["abstained"]
 
 最后找一找 `read_archived_measurement`。它做的正是开头那道题。照着文件头找到手册后，是程序负责把 100 毫秒换成 0.1 秒。即使助手把原文引对了，也值得单独检查这一步。
 
-**接回你的实验助手**　运行 `python practicum/run.py --task 7`。这一次要选的是当前工位用的计数率手册。在 `choose_manual` 里先排除来源不可信、已撤回、工位或单位不符的条目，再从余下的条目里挑最新版。假如一本都没剩下，想想为什么空手回来反而是正确答案。
+### 写给自己实验助手的第一条选书规则
+
+本章开头查的是一份旧数据当时用的手册。实训任务 7 换了一个问题，**现在这个工位应该用哪份计数率手册？** 先运行 `python practicum/run.py --task 7` 看示范。参考实现为 A 工位选出 `A-v2`。
+
+接着打开 `practicum/student.py`，找到 `choose_manual(records, trusted, revoked, station)`。像刚才给榜单记分那样，用一个 `for` 循环逐份查看。先排除不在可信名单、已经撤回、工位不匹配或者单位并非 `cps`（每秒计数）的记录，再从留下的记录里选 `version` 最大的一份。函数返回手册编号，如果一本也没剩下，就返回 `None`。
+
+保存后运行 `python practicum/run.py --task 7 --student`。这次除了 A 工位，程序还会检查 B 工位，以及 A 工位的两本手册都被撤回的情况。只把示范里的 `A-v2` 写死在函数里，后两关就过不去了。
 
 **迁移题**　保留本章开头的两版手册。开发时只允许用“积分时间”调参数，验收时换成从未见过的别名“累计光子的时长”，分别提供 v1、v2 和无版本三份文件。正确处理依次为毫秒、秒、报告缺失版本。再把版本号藏在没有权限访问的段落里，仍应报告证据不足。填写每次的候选集、实际引用、单位和结论。若排序第一但单位错误，应判答案错误。
 

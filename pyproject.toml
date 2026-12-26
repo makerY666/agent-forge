@@ -22,7 +22,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["labs_ecosystem"]
+testpaths = ["labs_ecosystem", "practicum/tests", "practicum/loop", "practicum/transfer"]
 python_files = ["test_*.py", "*_test.py", "07_pytest_edd_and_otel.py"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"

@@ -86,7 +86,7 @@ def test_chat_provider_preserves_history():
 def test_replay_validates_selected_function_and_refuses_unknown_candidate():
     with patch.dict(CONTRAST, guarded=CONTRAST["raw"]):
         assert not s1.run_demo(live=False).passed
-        assert e1.run_responses_agent("test").status == "ABORTED_BUDGET"
+        assert e1.run_responses_agent("test").status == "NO_VALID_CANDIDATE"
         assert not check_contrast("guarded")["passed"]
     unknown = [api.ChatResponse("", [ToolCall("c1", "write_candidate", {"code": "unused"})])]
     with patch.object(s1, "_offline_script", return_value=unknown):
@@ -98,7 +98,7 @@ def test_replay_validates_selected_function_and_refuses_unknown_candidate():
 
 
 def test_responses_budget_exhaustion_is_not_delivery():
-    with patch.object(e1.RecordedResponses, "create", return_value=type(
+    with patch.object(e1.FeedbackResponses, "create", return_value=type(
             "Message", (), {"id": "r", "output": [], "status": "completed"})()):
         assert e1.run_responses_agent("test").status == "ABORTED_BUDGET"
 
@@ -168,8 +168,12 @@ def test_pydantic_gateway_conflicts_and_exhausted_budget(tmp_path):
     assert gw.budget_used == 1
 
 
-async def test_sdk_stdio_modern_and_legacy():
+async def test_sdk_stdio_modern_and_legacy(capsys):
     assert await e4.probe_stdio() == {"discover": "2026-07-28", "initialize": "2025-11-25"}
+    output = capsys.readouterr().out
+    for channel in (True, 1.0, "1", 9, 1, 2):
+        error = type(channel) is not int or channel not in (1, 2)
+        assert output.count(f"channel={channel!r} ({type(channel).__name__})  isError={error}") == 2
 
 
 def test_modern_metadata_and_protocol_errors():

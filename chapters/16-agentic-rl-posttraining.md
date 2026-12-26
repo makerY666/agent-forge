@@ -212,8 +212,13 @@ $$J_{\rm GRPO}=\mathbb E\left[\frac1G\sum_{i=1}^G\frac{1}{T_i}\sum_{t\in\mathcal
 
 特别注意同名缩写。[Soft Adaptive Policy Optimization（2025）](https://arxiv.org/abs/2511.20347) 也叫 SAPO，使用随温度变化的平滑门控，逐渐降低偏离过大词片的权重。2026 年的工作研究单轨迹的价值学习，2025 年的工作研究如何平滑裁剪。[ARPO](https://arxiv.org/abs/2507.19849) 则根据工具之后的不确定性分配额外采样。它与第 12 章 Spark 学出的显式探索信号不同。
 
-### 算法核心公式差异速览（含 `sg(...)` 停止梯度算子定义）
-- **`sg(...)` 算子定义（Stop-Gradient）**：在深度学习框架（如 PyTorch 中的 `.detach()`）里，`sg(x)` 表示**在反向传播时截断梯度流**——前向计算照常取 `x` 的数值，求导时把 `sg(x)` 当成常数系数。CISPO 正是利用 $\operatorname{sg}(\operatorname{clip}(r_{i,t})) \cdot A_i \cdot \ln \pi_\theta(o_{i,t}\mid \cdot)$，即使 $r_{i,t}$ 越过裁剪边界，仍然把该比值封顶为常数权重并保留 $\nabla_\theta \ln \pi_\theta$ 梯度方向，从而保留 `"Wait"`、`"However"` 等关键纠错转折词的学习信号。
+### 比较不同算法前，先弄清“停止梯度”是什么意思
+把 $y=x^2$ 改写成 $y=\operatorname{sg}(x)\cdot x$。当 $x=3$ 时，两者算出来都是 9。区别在求导时才显现。`sg` 表示停止梯度（Stop-Gradient），相当于把第一个因子当作常数。于是这一次求导就像对 $3x$ 求导，斜率是 3。普通的 $x^2$ 在同一点的斜率却是 6。PyTorch 里的 `.detach()` 可以实现这种效果。
+
+回到 CISPO，目标里有一项 $\operatorname{sg}(\operatorname{clip}(r_{i,t})) \cdot A_i \cdot \ln \pi_\theta(o_{i,t}\mid \cdot)$。先算出裁剪后的权重，再把它固定住，仍然对后面的对数概率求导。这样即使比值越过裁剪边界，这个词元仍有机会影响更新。
+
+现在对照下面四种方法，分别找出它们改变的是归一化、裁剪范围，还是计算概率比的单位。
+
 - **原生 GRPO**：优势用 $(R_i - \bar{R})/(\sigma_R + \epsilon)$，损失逐条除以 $|o_i|$，Token 级对称裁剪 $[1-\varepsilon, 1+\varepsilon]$；
 - **Dr.GRPO**：去除了 $\sigma_R$ 除法与逐条 $|o_i|$ 归一化，改为固定常数归一化，抑制长度偏置与极端题梯度放大；
 - **DAPO**：采用非对称裁剪 $[1-\varepsilon_{\text{low}}, 1+\varepsilon_{\text{high}}]$（例如 $\varepsilon_{\text{low}}=0.2,\; \varepsilon_{\text{high}}=0.28$）、动态过滤 $\sigma_R = 0$ 的零方差组、Token 级损失平均、超长输出渐进惩罚，并**显式移除 KL 散度惩罚（$\beta = 0$）**，观察减少偏移约束后探索与稳定性如何变化；
@@ -341,7 +346,19 @@ except ValueError as exc:
 固定权重，让多名助手在相同的模拟起点上分别尝试不同分析方法，再由独立评分器选一份合格结果。这是并行团队的测试时计算扩展。GRPO 也会收集多条轨迹，但它用相对优势更新参数。推理时择优不会自动改变下一次调用的模型。两者都要把失败分支的全部成本计入比较。
 :::
 
-此外，在 [labs/12_eval_and_mzi_agent.py](../labs/12_eval_and_mzi_agent.py) 中，你可以直接运行 `grpo_advantages()` 函数验证混合奖励组与全对零方差组的精确数值行为。
+我们再用[第 12 个实验的函数](../labs/12_eval_and_mzi_agent.py)验算一遍。在仓库根目录把下面的代码保存为 `check_rewards.py`，运行 `python check_rewards.py`。实验脚本的文件名以数字开头，因此这里把模块名交给 `import_module` 读取。
+
+```python
+from importlib import import_module
+import sys
+
+sys.path.insert(0, "labs")
+lab = import_module("12_eval_and_mzi_agent")
+print(lab.grpo_advantages([1, 0, 1, 0]))
+print(lab.grpo_advantages([1, 1, 1, 1]))
+```
+
+第一组的均值和标准差都是 0.5，所以两条成功轨迹的优势约为 1，两条失败轨迹约为 −1。第二组每条轨迹都成功了，优势却全是 0。现在你能解释为什么训练时还要统计“同一组里既有成功又有失败的比例”了吗？
 
 ## 思考练习
 

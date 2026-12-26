@@ -56,12 +56,20 @@ def decide(request, ledger, epoch, remaining, halted):
 
 
 def route(event, epochs):
-    """5. 同一时刻不同工位可以有不同的版本。报警始终交给保护逻辑。"""
-    if event["kind"] == "alarm":
+    """5. 先转交报警，再验证普通读数的来源和版本。"""
+    if event.get("kind") == "alarm":
         return "HALT"
-    if event["epoch"] != epochs[event["station"]]:
+    station = event.get("station")
+    if event.get("kind") != "sample" or type(station) is not str or not station:
         return "DROP"
-    return "KEEP"
+    if station not in epochs:
+        return "DROP"
+    issued = event.get("epoch")
+    current = epochs[station]
+    # 缺失不能代替版本号，且 True == 1。先验证类型，再比较数值。
+    if type(issued) is not int or type(current) is not int or min(issued, current) < 0:
+        return "DROP"
+    return "KEEP" if issued == current else "DROP"
 
 
 def recover(saved, device):
@@ -120,7 +128,8 @@ def policy(history, remaining):
         if obs["status"] == "OK":
             good.append(obs["v"])
     if len(good) >= 2:
-        if abs(good[-1] - good[-2]) > 0.08:
+        # 0.81 - 0.73 在浮点运算中略大于 0.08，留出绝对容差。
+        if abs(good[-1] - good[-2]) > 0.08 + 1e-12:
             return "DRIFT"
         return "REPORT"
     if remaining <= 0:

@@ -13,14 +13,15 @@ from __future__ import annotations
 
 import asyncio
 import json
+import sys
 from pathlib import Path
+from typing import Annotated
+
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
-import sys
-from typing import Literal
-
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
+from pydantic import Field
 
 # 官方 mcp v2 MCPServer 实例：自动生成 JSON-RPC 2.0 握手、inputSchema 与 result.isError 业务错误通道
 mcp = MCPServer(
@@ -39,14 +40,16 @@ CHANNEL_READINGS = {1: 0.982, 2: 0.018}
         open_world_hint=False,
     )
 )
-def read_detector_channel(channel: Literal[1, 2]) -> dict[str, float | int]:
-    """读取指定编号单光子探测器通道的当前归一化读数（仅支持通道 1 或 2）。
+def read_detector_channel(channel: Annotated[int, Field(strict=True, ge=1, le=2)]) -> dict[str, float | int]:
+    """读取模拟通道的归一化功率。通道编号只接受整数 1 或 2。
 
     当调用方传入非法通道时，MCPServer 会将其封装为 result.isError=true 返回给 LLM 自纠，
     而不是用顶层协议错误打断整条会话。
     """
-    if channel not in CHANNEL_READINGS:
-        raise ValueError("参数错误：channel 仅支持 1 或 2，请修正后重试。")
+    # MCP 入口用 strict=True 防止参数被自动转换。直接在 Python 中调用这个函数
+    # 不会自动检查注解，仍需检验原始类型。True == 1 == 1.0，单查字典键不够。
+    if type(channel) is not int or channel not in CHANNEL_READINGS:
+        raise ValueError("参数错误：channel 只接受整数 1 或 2。")
     return {"channel": channel, "normalized_power": CHANNEL_READINGS[channel]}
 
 
@@ -87,12 +90,20 @@ async def probe_stdio() -> dict[str, str]:
                 else:
                     await session.initialize()
                 names = [t.name for t in (await session.list_tools()).tools]
-                good = await session.call_tool("read_detector_channel", {"channel": 1})
-                bad = await session.call_tool("read_detector_channel", {"channel": 9})
-                if names != ["read_detector_channel"] or good.is_error or not bad.is_error or "0.982" not in str(good):
-                    raise RuntimeError("端到端验证失败")
+                if names != ["read_detector_channel"]:
+                    raise RuntimeError(f"工具清单与预期不符：{names}")
                 versions[discovery] = session.protocol_version
-                print(discovery, session.protocol_version, names, "channel=1", good.is_error, "channel=9", bad.is_error)
+                print(discovery, session.protocol_version, names)
+                # 先试四个应被拒绝的输入，再读两个合法通道，确认会话仍可用。
+                for channel in (True, 1.0, "1", 9, 1, 2):
+                    reply = await session.call_tool("read_detector_channel", {"channel": channel})
+                    print(f"  channel={channel!r} ({type(channel).__name__})  isError={reply.is_error}")
+                    if type(channel) is int and channel in (1, 2):
+                        expected = {"channel": channel, "normalized_power": CHANNEL_READINGS[channel]}
+                        if reply.is_error or reply.structured_content != expected:
+                            raise RuntimeError(f"通道 {channel} 的读数有误：{reply.structured_content}")
+                    elif not reply.is_error:
+                        raise RuntimeError(f"错误放行了 {channel!r}")
     return versions
 
 

@@ -175,9 +175,9 @@ print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</sp
 </tr>
 <tr>
 <td style="text-align:left"><strong>利用失误（Exploitation Error）</strong></td>
-<td style="text-align:left">关键线索明明<strong>已出现在观察记录中</strong>，但后续行动与证据不符</td>
-<td style="text-align:left">第 4 步工具已经返回 <code>ERR-429: Retry-After=30</code>，但模型没读清直接继续高频重试</td>
-<td style="text-align:left">治理 Context Rot、改善 ACI 工具输出可读性、升级推理强度或补充针对性训练</td>
+<td style="text-align:left">关键线索已经出现在记录中，后续行动却与证据不符</td>
+<td style="text-align:left">第 4 步收到 <code>Retry-After: 30</code>，第 5 步却立刻重试</td>
+<td style="text-align:left">查助手看到的回执里有没有这一行，再查执行程序实际等了多少秒</td>
 </tr>
 </tbody>
 </table></div>
@@ -379,7 +379,7 @@ backtrack = DriftCircuitBreaker(trip_goal_stall=<span class="tok-num">2</span>)
 print(signals, steps, signal)</code></pre></div>
 <p>第三组回到 A 可以得到一次 <code>WARN</code>，但不应中止。再让里程碑只在 <code>&quot;version_ok&quot;</code> 与 <code>&quot;unit_ok&quot;</code> 间切换，不断换新页面。由于这两个编号已经出现过，两次无新进展后仍会被拦下。</p>
 <p>构造状态指纹时，先从原始状态挑出少量可比较的字段。把错误码列表转为集合可以消除重复项，再排序就能消除出现次序的差别。这里把同一错误反复写入日志视作没有变化。若在统计误差时重复次数本身就有意义，应另外保存次数。保留有业务含义的版本和错误码，把时间、已用步数等自然变化的量放到单独的预算检查中。图像等大对象可用受控索引或哈希引用。这里只用短摘要作重复检测，不能当成身份认证。</p>
-<p>下面这段对比代码比较两种取字段的方法。第一种适合代码检查任务，转到模拟实验时可改成已确认的单位、仪器版本和通过的校验项：</p>
+<p>下面两个函数接收同一份记录。试试让同一个错误连续出现四次，哪个函数能看出问题仍然没变？换成模拟实验，可以按相同的思路记录已确认的单位、仪器版本和通过的校验项。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> extract_substantive_state_GOOD(state: dict) -&gt; dict:
     <span class="tok-str">&quot;&quot;&quot;只抽取真正标志任务往前推进的实质状态，剔除时间与步数噪声。&quot;&quot;&quot;</span>
     <span class="tok-kw">return</span> {
@@ -406,11 +406,17 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
 </aside>
 <h2 id="12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证">12.4 动手实战：内嵌实验台 <code>stage-10</code>（UCT、熔断与复盘验证）<a class="heading-anchor" href="#12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证" aria-label="本节链接">#</a></h2>
 <p>运行 <code>python labs/10_planning_exploration.py --offline</code>。先对照 <a href="../labs/10_planning_exploration.py">S10 源码</a> 的 <code>tree_round</code>，核对第 11 章的三分支例子。C 得到 0.2，均分降到 0.45，根访问数变为 13，下次仍选 C。再对照 <code>stalled_events</code> 检查两条报警序列。</p>
-<p>在这个封闭练习里，复盘要给出能触发验证的三个字段。下例是默认模拟故障的预期答案。</p>
+<p>接下来助手要解释反复出现的 400 错误。它看到了什么，怀疑什么，准备怎样查证？这三个问题各对应一个字段。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;EVIDENCE&quot;</span>:<span class="tok-str">&quot;HTTP 400&quot;</span>,<span class="tok-key">&quot;CAUSE_HYPOTHESIS&quot;</span>:<span class="tok-str">&quot;schema_mismatch&quot;</span>,<span class="tok-key">&quot;NEXT_EXPERIMENT&quot;</span>:<span class="tok-str">&quot;inspect_schema&quot;</span>}</code></pre></div>
-<p>验证程序真的会检查必填字段，返回缺失的 <code>channel</code>。把下一步换成 <code>compare_alias</code>，字段齐全也应被拒绝，因为它不能检验接口参数错误。换成“搜索多次，召回结果相同”这一题，才需要比较两个别名的检索结果。这里的标准答案只适合两个预设情境。开放任务应评估诊断有没有验证假说、有没有改变后续行动，并允许证据不足的结论。</p>
+<p>打开 <code>run_probe</code>，可以看到程序把必填字段和已提交字段做了比较，发现少了 <code>channel</code>。把下一步换成 <code>compare_alias</code>，字段齐全也应被拒绝，因为它不能检验接口参数错误。换成“搜索多次，召回结果相同”这一题，才需要比较两个别名的检索结果。这里的标准答案只适合两个预设情境。开放任务应评估诊断有没有验证假说、有没有改变后续行动，并允许证据不足的结论。</p>
 <section id="stage-10" class="workbench-card" data-workbench="stage-10" data-reveal></section>
-<p><strong>回到实训任务 10</strong>　运行 <code>python practicum/run.py --task 10</code>，比较固定扫描和按需复测两种策略。再把它和刚才四次相同的 400 请求对照一下。两次扫描用的参数可以完全相同，第二次得到的却是新样本，能帮助判断读数是否稳定。判断助手有没有空转，关键是这一次操作给我们增添了什么证据。</p>
+<h3 id="同样的动作又做了一次-这算空转吗">同样的动作又做了一次，这算空转吗？<a class="heading-anchor" href="#同样的动作又做了一次-这算空转吗" aria-label="本节链接">#</a></h3>
+<p>回到第 11 章的复测任务。运行 <code>python practicum/run.py --task 10</code> 看参考策略，再运行 <code>python practicum/run.py --task 10 --student</code> 检验你写在 <code>practicum/student.py</code> 里的 <code>policy</code>。对照两次输出的 <code>adaptive</code> 部分，特别留意 <code>lost</code> 和 <code>blank</code> 这两行。</p>
+<ul>
+<li><code>lost</code> 有一次读数缺失，多扫一次就能补齐两份有效观测。若一看到重复的 <code>SCAN</code> 就中止，助手会错失这次补测机会。</li>
+<li><code>blank</code> 用尽三次机会仍然没有足够的证据，此时应该返回 <code>ABSTAIN</code>。多写一句“我再试试”，也不能给助手添出第四次机会。</li>
+</ul>
+<p>现在再看那四次完全相同的 400 请求。它们没有提供新证据。复测也许用的是一模一样的参数，却可能带来一份独立的新样本。判断助手有没有空转，关键在这里。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
 <details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量预算计算）：某 20 步任务前 10 步为无歧义准备流程，第 11 步存在 4 条候选分支（各需 10 步验证）。若总环境交互步数预算是 <strong>80 步</strong>，对比传统 Root Rollout 与 Spark 动态分叉（在第 11 步开始前保存快照，暂不计读写开销）各能完成多少次试验、覆盖几种不同的分支？</span></summary><div class="exercise-body"><ul>
 <li><strong>传统 Root Rollout</strong>：每条完整轨迹耗 20 步，80 步最多跑 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mi mathvariant="normal">/</mi><mn>20</mn><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">80 / 20 = 4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">80/20</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 条轨迹；若随机采样在分叉点发生碰撞，实际覆盖的独立路线可能少于 4 条。</li>
@@ -432,9 +438,9 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2601.20209">Spark (Wu et al., 2026)</a>、<a href="https://arxiv.org/abs/2605.16143">Look Before You Leap (Ye et al., 2026)</a>、<a href="https://arxiv.org/abs/2604.13151">Exploration &amp; Exploitation Errors (Park et al., 2026)</a>、<a href="https://arxiv.org/abs/2609.01245">CANOPY / Explore More, Drift Less (Pu et al., 2026)</a>、<a href="https://arxiv.org/abs/2610.30933">ReflectPO (Li &amp; Cai, 2026)</a>、<a href="https://arxiv.org/abs/2603.03680">MAGE (Yang et al., 2026)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>4 条候选路线，预算可执行 7 次。最多覆盖多少条不同路线？</h2>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>4 条候选路线，预算可执行 7 次。最多覆盖多少条不同路线？</h2>
     <div class="check-actions"><button type="button" data-answer="false">7 条</button><button type="button" data-answer="true">4 条</button></div>
-    <p role="status" data-reason="多余的次数可用来复测。重复次数可以增加，候选集合没有变大。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="12-autonomous-exploration" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="11-reasoning-planning.html"><small>← 上一章 · 11</small><strong>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</strong></a><a class="adj-link is-next" href="13-async-execution.html"><small>下一章 · 13 →</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？</a><a class="toc-link" href="#12-2-带着四个问题读懂六篇探索论文">12.2 带着四个问题读懂六篇探索论文</a><a class="toc-link is-h3" href="#1-spark-如何选择分支点">1. Spark 如何选择分支点</a><a class="toc-link is-h3" href="#给存档和读档也算上成本">给存档和读档也算上成本</a><a class="toc-link is-h3" href="#2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活">2. Look Before You Leap（Ye et al., 2026, arXiv:2605.16143）：先自由摸底，再带笔记干活</a><a class="toc-link is-h3" href="#3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标">3. Exploration and Exploitation Errors（Park et al., 2026, arXiv:2604.13151）：把“原地兜圈”量化为可测量指标</a><a class="toc-link is-h3" href="#六篇-2026-前沿探索论文横向机制对比">六篇 2026 前沿探索论文横向机制对比</a><a class="toc-link" href="#12-3-工程落地-实质状态指纹与空转熔断器-driftcircuitbreaker">12.3 工程落地：实质状态指纹与空转熔断器（DriftCircuitBreaker）</a><a class="toc-link" href="#12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证">12.4 动手实战：内嵌实验台 stage-10（UCT、熔断与复盘验证）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+    <p role="status" data-reason="多余的次数可用来复测。重复次数可以增加，候选集合没有变大。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="12-autonomous-exploration" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="11-reasoning-planning.html"><small>← 上一章 · 11</small><strong>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</strong></a><a class="adj-link is-next" href="13-async-execution.html"><small>下一章 · 13 →</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？</a><a class="toc-link" href="#12-2-带着四个问题读懂六篇探索论文">12.2 带着四个问题读懂六篇探索论文</a><a class="toc-link is-h3" href="#1-spark-如何选择分支点">1. Spark 如何选择分支点</a><a class="toc-link is-h3" href="#给存档和读档也算上成本">给存档和读档也算上成本</a><a class="toc-link is-h3" href="#2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活">2. Look Before You Leap（Ye et al., 2026, arXiv:2605.16143）：先自由摸底，再带笔记干活</a><a class="toc-link is-h3" href="#3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标">3. Exploration and Exploitation Errors（Park et al., 2026, arXiv:2604.13151）：把“原地兜圈”量化为可测量指标</a><a class="toc-link is-h3" href="#六篇-2026-前沿探索论文横向机制对比">六篇 2026 前沿探索论文横向机制对比</a><a class="toc-link" href="#12-3-工程落地-实质状态指纹与空转熔断器-driftcircuitbreaker">12.3 工程落地：实质状态指纹与空转熔断器（DriftCircuitBreaker）</a><a class="toc-link" href="#12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证">12.4 动手实战：内嵌实验台 stage-10（UCT、熔断与复盘验证）</a><a class="toc-link is-h3" href="#同样的动作又做了一次-这算空转吗">同样的动作又做了一次，这算空转吗？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
@@ -457,7 +463,7 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -471,8 +477,8 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
       <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>

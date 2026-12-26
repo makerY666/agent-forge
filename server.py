@@ -137,7 +137,7 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             parts = target.relative_to(ROOT).parts
             if (not parts or any(part.startswith(".") for part in parts) or
                     parts[0] not in {"index.html", "assets", "chapters", "labs", "labs_ecosystem",
-                                     "practicum", "practicum.html", "README.md", "pyproject.toml"} or
+                                     "practicum", "practicum.html", "loop.html", "README.md", "pyproject.toml"} or
                     target.suffix.lower() not in {".html", ".js", ".css", ".svg", ".png", ".md", ".py", ".toml",
                                                   ".woff", ".woff2", ".ttf", ".json", ".csv", ".txt", ".jsonl"}):
                 self.send_error(404)

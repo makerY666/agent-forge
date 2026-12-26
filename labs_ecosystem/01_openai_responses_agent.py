@@ -1,25 +1,32 @@
-"""主流生态对照 S01：使用官方 openai SDK（2026 Responses API + Pydantic 结构化契约）构建最小闭环 Agent。
+"""S01 · 一份回执怎样改变下一步？用 Responses 接口形状和真实本地测试做对照。
 
-安装与运行（推荐 uv）：
+在仓库根目录运行。装好依赖后，这三个实验都不需要密钥。
     uv sync
-    uv run python labs_ecosystem/01_openai_responses_agent.py
+    uv run python labs_ecosystem/01_openai_responses_agent.py --offline
+    uv run python labs_ecosystem/01_openai_responses_agent.py --offline --case first-pass
+    uv run python labs_ecosystem/01_openai_responses_agent.py --offline --case unavailable
 
-对比 labs/01_minimal_agent_loop.py（纯标准库）：
-- 用官方 openai.OpenAI 替代手写 urllib HTTP 拼接
-- 优先示范 2026 OpenAI Responses API（/v1/responses + previous_response_id）
-- 默认用本地回放，显式传 --live 才会使用 OpenAI API。
+先遮住终端后半段，猜一猜第 3 轮会做什么。
+  repair       先选 raw。用例真的失败，才换 guarded 复测。通常第 5 轮交付。
+  first-pass   只改变第一次选择。先试 guarded，若通过，第 3 轮直接交付。
+  unavailable  同样从 raw 开始，让测试服务超时。第 3 轮暂停，命令返回非零退出码。
+
+比较前两条轨迹，看看什么时候可以省下一次修改。再比较第一和第三条，想想没有
+测试结果为何不等于函数有错。离线时只用一条人写的反馈规则，不能评价大模型能力。
+显式传 --live 才用真实 OpenAI SDK 选择动作，可能产生费用。所有模式只运行内置函数。
 """
 
 from __future__ import annotations
 
-import inspect
+import argparse
 import hashlib
+import inspect
 import json
 import os
 import sys
-from types import SimpleNamespace
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Literal
 
 from openai import OpenAI
@@ -41,7 +48,7 @@ class WriteCandidateArgs(BaseModel):
 class HarnessState:
     candidate_id: str = ""
     candidate_hash: str = ""
-    verify_status: str = "unknown"  # 仅允许由确定性验证器写入 passed / failed
+    verify_status: str = "unknown"  # passed / failed 是实测结果，unavailable 表示缺证据
     steps_used: int = 0
     max_steps: int = 6
     status: str = "RUNNING"
@@ -53,6 +60,21 @@ def sha256_full(text: str) -> str:
 
 def run_deterministic_verifier(candidate_id: str) -> dict[str, Any]:
     return check_contrast(candidate_id)
+
+
+def verify_or_pause(candidate_id: str, *, simulate_timeout: bool) -> dict[str, Any]:
+    """本课的验收表恰有五个用例。超时、缺项和矛盾的回包都不能当作一次有效测试。"""
+    try:
+        if simulate_timeout:
+            raise TimeoutError("模拟验证服务超时")
+        receipt = run_deterministic_verifier(candidate_id)
+    except TimeoutError as exc:
+        return {"unavailable": True, "error": str(exc)}
+    failures = receipt.get("failures") if isinstance(receipt, dict) else None
+    if (not isinstance(failures, list) or receipt.get("checked_cases") != 5
+            or receipt.get("passed") is not (len(failures) == 0)):
+        return {"unavailable": True, "error": "验收回包缺项或与失败列表矛盾"}
+    return receipt
 
 
 def build_responses_tools() -> list[dict[str, Any]]:
@@ -76,40 +98,75 @@ def build_responses_tools() -> list[dict[str, Any]]:
     ]
 
 
-class RecordedResponses:
-    """用 SDK 的三种数据形状演示续接。每轮都检查上一轮工具回包对应的 call_id。"""
+class FeedbackResponses:
+    """模拟 Responses 的交互形状。轮次只生成关联 ID，下一步由回执决定。"""
 
-    def __init__(self):
+    def __init__(self, first: str):
         self.turn = 0
+        self.candidate = first
+        self.tested: set[str] = set()
+        self.pending = ""
+        self.artifact_hash = ""
+
+    def decide(self, result: dict[str, Any]) -> str:
+        if self.pending == "write_candidate":
+            if result.get("ok") is not True or not result.get("artifact_hash"):
+                raise ValueError("没有拿到新版本的指纹，不能开始测试。")
+            self.artifact_hash = result["artifact_hash"]
+            return "run_unit_tests"
+
+        # 回包和上一次调用能对上，还要检查测试的是不是刚才提交的版本。
+        if result.get("artifact_hash") != self.artifact_hash:
+            raise ValueError("测试回执属于其他版本。")
+        if result.get("unavailable"):
+            print("没有取得测试结果，暂停并等待验证服务恢复。")
+            return ""
+        if result["passed"]:
+            print("当前版本已经通过，申请交付。")
+            return ""
+        self.tested.add(self.candidate)
+        print("首个失败用例：", result["failures"][0])
+        for name in CONTRAST:
+            if name not in self.tested:
+                self.candidate = name
+                return "write_candidate"
+        print("两个候选均未通过，保留失败记录。")
+        return ""
 
     def create(self, *, input, previous_response_id, **_):
-        plan = [("write_candidate", {"candidate_id": "raw"}), ("run_unit_tests", {}),
-                ("write_candidate", {"candidate_id": "guarded"}), ("run_unit_tests", {})]
-        if 0 < self.turn <= len(plan) and (previous_response_id != f"r{self.turn}" or input[0]["call_id"] != f"c{self.turn}"):
-            raise ValueError("回包没有对应到上一轮的工具请求")
+        if self.turn == 0:
+            self.pending = "write_candidate"
+        else:
+            if (previous_response_id != f"r{self.turn}" or not isinstance(input, list) or len(input) != 1
+                    or input[0].get("type") != "function_call_output" or input[0].get("call_id") != f"c{self.turn}"):
+                raise ValueError("回包没有对应到上一轮的工具请求")
+            self.pending = self.decide(json.loads(input[0]["output"]))
         self.turn += 1
         output = []
-        if self.turn <= len(plan):
-            name, args = plan[self.turn - 1]
-            output.append(SimpleNamespace(type="function_call", name=name, arguments=json.dumps(args),
+        if self.pending:
+            args = {"candidate_id": self.candidate} if self.pending == "write_candidate" else {}
+            output.append(SimpleNamespace(type="function_call", name=self.pending, arguments=json.dumps(args),
                                           call_id=f"c{self.turn}"))
         return SimpleNamespace(id=f"r{self.turn}", status="completed", output=output)
 
 
-def run_responses_agent(task_goal: str, *, live: bool = False) -> HarnessState:
+def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repair") -> HarnessState:
     """每次调用带上相同的 instructions。previous_response_id 负责续接历史。"""
+    if case not in ("repair", "first-pass", "unavailable") or (live and case != "repair"):
+        raise ValueError("请使用支持的离线场景。联网时由模型选择候选，不注入故障。")
     if live:
         client = OpenAI(api_key=os.environ["OPENAI_API_KEY"],
                         base_url=os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1"))
         responses = client.responses
     else:
-        responses = RecordedResponses()
+        responses = FeedbackResponses(first="guarded" if case == "first-pass" else "raw")
     model = os.environ.get("OPENAI_MODEL", "gpt-6.2-sol")
     state = HarnessState()
     tools = build_responses_tools()
 
     next_input: Any = task_goal
     prev_id: str | None = None
+    failed: set[str] = set()
 
     while state.steps_used < state.max_steps:
         state.steps_used += 1
@@ -133,6 +190,12 @@ def run_responses_agent(task_goal: str, *, live: bool = False) -> HarnessState:
                 state.status = "DELIVERED"
                 print(f"[DELIVERED] steps={state.steps_used}, hash={state.candidate_hash[:19]}")
                 return state
+            if state.verify_status == "unavailable":
+                state.status = "PAUSED_VERIFIER"
+                return state
+            if failed == set(CONTRAST):
+                state.status = "NO_VALID_CANDIDATE"
+                return state
             next_input = "拒绝结束：当前代码尚未通过 run_unit_tests 客观验收，请先运行测试。"
             continue
 
@@ -145,16 +208,31 @@ def run_responses_agent(task_goal: str, *, live: bool = False) -> HarnessState:
                     state.candidate_id = parsed.candidate_id
                     state.candidate_hash = sha256_full(inspect.getsource(CONTRAST[parsed.candidate_id]))
                     state.verify_status = "unknown"
-                    result = {"ok": True, "artifact_hash": state.candidate_hash, "verify_status": "unknown"}
-                elif call.name == "run_unit_tests" and raw_args == {}:
-                    receipt = run_deterministic_verifier(state.candidate_id)
-                    state.verify_status = "passed" if receipt["passed"] else "failed"
+                    result = {"ok": True, "candidate_id": state.candidate_id,
+                              "artifact_hash": state.candidate_hash, "verify_status": "unknown"}
+                elif call.name == "run_unit_tests" and raw_args == {} and state.candidate_id:
+                    # 只在工具边界注入超时。策略看不到场景名，也不能直接写入通过状态。
+                    receipt = verify_or_pause(state.candidate_id, simulate_timeout=case == "unavailable")
+                    if receipt.get("unavailable"):
+                        state.verify_status = "unavailable"
+                    elif receipt["passed"]:
+                        state.verify_status = "passed"
+                    else:
+                        state.verify_status = "failed"
+                        failed.add(state.candidate_id)
                     result = {**receipt, "artifact_hash": state.candidate_hash}
                 else:
                     result = {"ok": False, "error": "未知工具或参数非法"}
             except (json.JSONDecodeError, ValidationError):
                 result = {"ok": False, "error": "请按工具契约传参"}
-            print(f"{call.name}: {result}")
+            # 屏幕给人读，下面的完整 JSON 才是下一轮收到的证据。
+            if "error" in result:
+                detail = result["error"]
+            elif call.name == "write_candidate":
+                detail = f"选择 {state.candidate_id}，当前版本 {state.candidate_hash[:19]}，等待验证。"
+            else:
+                detail = f"完成 {result['checked_cases']} 个用例，失败 {len(result['failures'])} 个。"
+            print(f"第 {state.steps_used} 轮 {call.name} · {detail}", flush=True)
             tool_outputs.append({
                 "type": "function_call_output",
                 "call_id": call.call_id,
@@ -167,9 +245,17 @@ def run_responses_agent(task_goal: str, *, live: bool = False) -> HarnessState:
 
 
 if __name__ == "__main__":
-    live = "--live" in sys.argv and "--offline" not in sys.argv
-    if live and not os.environ.get("OPENAI_API_KEY"):
+    cli = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    modes = cli.add_mutually_exclusive_group()
+    modes.add_argument("--offline", action="store_true", help="使用本地反馈规则（默认）")
+    modes.add_argument("--live", action="store_true", help="使用真实 OpenAI API，可能计费")
+    cli.add_argument("--case", choices=("repair", "first-pass", "unavailable"), default="repair")
+    options = cli.parse_args()
+    if options.live and options.case != "repair":
+        cli.error("请移除 --live 再演练离线场景。")
+    if options.live and not os.environ.get("OPENAI_API_KEY"):
         raise SystemExit("请先设置 OPENAI_API_KEY，或者去掉 --live 离线练习。")
-    final = run_responses_agent("为 normalized_contrast(hi, lo) 选择能处理全零和非法输入的版本。", live=live)
+    final = run_responses_agent("为 normalized_contrast(hi, lo) 选择能处理全零和非法输入的版本。",
+                                live=options.live, case=options.case)
     if final.status != "DELIVERED":
-        raise SystemExit(f"未交付：{final.status}")
+        raise SystemExit(f"未交付：{final.status}，steps={final.steps_used}")

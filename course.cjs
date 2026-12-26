@@ -4,36 +4,59 @@ exports.cover = `<div class="hero-inner">
   <div class="hero-copy">
     <div class="eyebrow" style="--i:0">Agent Forge · Python 交互教程</div>
     <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体工程</h1>
-    <p class="hero-deck" style="--i:2">大模型有了工具，离独立完成任务还有多远？</p>
-    <p class="hero-intro" style="--i:3">假如你请一个助手整理实验报告，它很快就写出了“数据完整，一切正常”。可它真的读过原始文件吗？如果有一条记录丢了，它能自己发现、补查，再决定这份报告能不能交吗？</p>
+    <p class="hero-deck" style="--i:2">从几行 Python 开始，写一个会自己查错的 Agent</p>
+    <p class="hero-intro" style="--i:3">实验室的同学说：“这批数据应该有三份，帮我查一下，收齐了就交报告。”助手一看，正好三份。可要是其中一份发了两遍呢？</p>
+    <p class="hero-intro" style="--i:3">你来替助手做一次决定。然后我们把这个过程写成程序，让它自己调用工具、检查结果，再决定下一步。</p>
     <div class="hero-actions" style="--i:4">
       <a class="glass-primary" href="chapters/00-engineering-launchpad.html">从第 00 章开始 →</a>
       <a class="glass-btn" href="#curriculum">浏览全部 22 章</a>
     </div>
-    <p class="hero-note" style="--i:5">会写简单的 Python 函数就能开始。无需量子光学基础、仪器或 API 密钥。</p>
+
   </div>
   <section class="trace-demo" aria-labelledby="trace-title">
-    <h2 id="trace-title">换一份数据，看看助手会怎么做</h2>
-    <div class="probe-controls" role="group" aria-label="选择输入情形">
-      <button type="button" data-case="gap" aria-pressed="true">缺失与重复</button>
-      <button type="button" data-case="complete" aria-pressed="false">数据齐全</button>
-      <button type="button" data-case="alarm" aria-pressed="false">设备报警</button>
+    <div class="case-heading">
+      <span>第 17 批 · 核对记录</span>
+      <button type="button" id="case-next">换一组数据 <span aria-hidden="true">↻</span></button>
     </div>
-    <div role="status" aria-atomic="true">
-      <ol id="trace-rows"></ol>
-      <p id="trace-verdict"></p>
+    <h2 id="trace-title">1、2、3 号记录收齐了吗？</h2>
+    <div id="case-data" aria-live="polite"></div>
+    <p id="case-rule">少了哪份，可以查一次存档。遇到报警，先暂停并交给实验员处理。</p>
+    <div class="case-actions" role="group" aria-label="你会让助手怎么做？">
+      <button type="button" data-action="submit">提交报告</button>
+      <button type="button" data-action="lookup">查存档</button>
+      <button type="button" data-action="hold">暂停并复核</button>
     </div>
-    <small>本地规则演示 · 修改输入只会重算模拟结果，不向设备发指令。</small>
+    <p id="trace-verdict" role="status"></p>
+    <div class="case-foot">
+      <button type="button" id="case-reset">重新判断</button>
+      <a href="chapters/21-glossary-roadmap.html">用 Python 写出这段判断 →</a>
+    </div>
   </section>
 </div>`;
 
 exports.practice = () => `<section id="practice" class="practice" aria-label="动手写一个 Agent">
-  <div><h2>自己写一个 Agent，从哪里下手？</h2>
-  <p>实验团队把设备封装成了 Python 函数。你负责让助手选对工具、检查返回值、在失败时恢复，并留下别人能复核的记录。遇到噪声分析或曲线拟合，直接调用现成的函数就可以。</p>
+  <div><h2>工具已经有了，怎么让助手用起来？</h2>
+  <p>实验团队提供读数据、查存档和分析结果的函数。你负责写调用这些函数的程序。会用 Python 的条件、循环和字典，就能从第一题开始。</p>
   <a href="chapters/01-what-is-agent.html#stage-01">看一次从测试失败到修正的完整过程 →</a></div>
   <div class="practice-terminal"><span>在仓库根目录运行 · 离线示范</span>
     <code>python practicum/run.py --agent</code>
     <a href="practicum.html">打开编程手册，写自己的版本 →</a>
+    <a href="loop.html">把模型和工具接成一个循环 →</a>
+  </div>
+</section>`;
+
+exports.exportDemo = `<section id="export-demo" class="export-demo" aria-label="检查导出的 CSV">
+  <h3>任务：导出 A 批的两条记录</h3>
+  <div class="export-row">
+    <label>选中的批次<select id="csv-batch"><option>B</option><option>A</option></select></label>
+    <label>返回的数据<select id="csv-source"><option value="normal">当前批次</option><option value="old">上次缓存</option><option value="partial">只写完第一行</option></select></label>
+    <button type="button" id="csv-export">导出 CSV</button>
+  </div>
+  <p id="csv-message" role="status"></p>
+  <button type="button" id="csv-check" disabled>打开文件并核对</button>
+  <div id="csv-view" hidden>
+    <pre aria-label="文件内容"><code id="csv-data"></code></pre>
+    <p id="csv-result" role="status"></p>
   </div>
 </section>`;
 
@@ -69,28 +92,138 @@ exports.phaseDemo = `  <div class="signal" id="hero-canvas-stage">
 </section>`;
 
 const questions = [
-['只改了网页上的提示词，再点静态离线回放。能验证新提示词的效果吗？','能，输入框已经变了','不能，回放读取预先保存的轨迹','离线轨迹用来练习读日志。要验证新输入，需要实际执行对应程序，并确认它用到了这次输入。'],
-['测试刚通过，助手又改了一行代码。可以交付吗？','先重新测试','沿用上次通过的收据','收据对应被测版本。即使只是改一行，旧结果也没有覆盖新版本。'],
-['把温度调得很低，能否据此给模型增加写权限？','可以，低概率动作不会发生','不能，授权与采样概率无关','低温只会偏向高分选项，最高分的选项也可能错误。执行器仍要独立检查。'],
-['只换掉句末的词。固定权重的因果模型在推理时，前面相同的词片会怎样？','相同位置的注意力分布应保持一致','会读到句末新词并改变分布','固定相同的分词、位置和前缀。因果掩码挡住了后文，变化从首次不同的输入开始。'],
-['重试使用同一操作号，目标从 22.5° 改成 45°。该返回旧成功吗？','可以，同一编号就代表同一意图','拒绝冲突，核对目标后再发起新操作','原来的收据只证明 22.5° 的请求已处理。参数改变后，既不应冒充成功，也不能静默重复动作。'],
-['同样使用本机标准输入输出，可以同时支持两代 MCP 吗？','可以，先分清协议代际','不可以，传输方式决定版本','对同一服务分别做现代发现和旧握手。传输是信道，协议代际决定消息结构。'],
-['设备可能已动作，进程却在保存结果前退出。恢复后先做什么？','再做一遍，确保完成','按操作编号核对执行记录和设备状态','检查点只能描述已保存的事实。查不到结果时保留未知状态，避免重复副作用。'],
-['隔离读手没找到错误率。哪个结果更合适？','显式返回缺测','填入 0 再交给规划器','0 是测量值，缺测是没有证据。二者会触发不同的后续操作。'],
-['第三次压缩后摘要丢了单位，最可靠的补救是哪种？','让模型根据数值猜','按指针取回原始记录','只有能复查来源和版本，摘要才可以作为索引。找不到原始记录时应标记未知。'],
-['引用编号确实在召回结果中，就能说明结论正确吗？','还要核对原文、版本和单位','编号匹配已经足够','编号只证明检索命中。读到旧版手册，仍可能得到与当前设备不符的答案。'],
-['两条证据撤销了一条，能继续自动使用原结论吗？','仍有证据，直接使用','暂停引用，用剩余证据复核','被撤销的记录可能改变拟合值。保留可用证据，向依赖它的流程传播待核状态。'],
-['两个分支均分相同，探索系数为正且父节点访问数大于 1。优先试哪条？','访问较少的分支','访问较多的分支','UCT 的探索项随子节点访问数增加而减小。这里两个分支都已访问过。'],
-['4 条候选路线，预算可执行 7 次。最多覆盖多少条不同路线？','7 条','4 条','多余的次数可用来复测。重复次数可以增加，候选集合没有变大。'],
-['故障消息进入优先队列，正在运行的设备动作已经停止了吗？','仍需独立停止和状态确认','最高优先级会立即终止动作','优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。'],
-['三个验证者读取同一份错误校准表。多数同意能否排除系统误差？','能，三票比一票稳','不能，先检查共享证据','共同来源会让多个判断同向偏离。独立仪器或独立数据比增添同源投票更有用。'],
-['五次有三次成功，不放回地抽两次，两次都成功的比例是多少？','3 / 10','9 / 10','十对里有三对全成功。九对是至少一次成功，包含一成一败的六对。'],
-['同组奖励相同，能断言整套训练目标的梯度一定为零吗？','可以，所有梯度都来自相对奖励','不可以，还要看其他损失项','相同奖励使组内相对优势归零。若还优化 KL 惩罚等项，目标仍可能变化。'],
-['恢复含 interrupt 的节点时，中断前的语句是否可能再次执行？','可能，应把外部动作放在审批之后并去重','不可能，恢复必从中断下一行开始','恢复会重入节点。把读取与动作分开，避免审批前就产生副作用。'],
-['数据服务返回 success，却只取回约定的 10 条记录中的 6 条。能直接出具完整报告吗？','先按批次和编号核查缺失的 4 条','能，服务已经返回成功','查询成功只说明服务回应了请求。还要按双方约定核对工位、批次和数据是否齐全。'],
-['助手刚提交复测申请，连接就断了。重新连上以后该怎么办？','补发一次新申请','用原操作号查询受理记录','没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。'],
-['两份报告给出的分数相同，只有一份附上独立复测结果。哪份更能说明任务已经完成？','有复测记录且能从原始数据重算的那份','选措辞最肯定的那份','核实记录来自同一次任务，再独立复算。模型的把握程度不能替代测量证据。'],
-['已经逐题看过盲测失败并据此调参，这批题还能作最终独立验收吗？','改作开发集，另取未见任务','可以，只要没有改题面','失败信息已经影响设计。保留原结果供审计，另锁一批数据评估迁移能力。']
+  {
+    "question": "改完提示词后，你打开了上次保存的运行记录。能用它判断新提示词有没有效果吗？",
+    "correct": "不能，要用新提示词再跑一次",
+    "distractor": "能，输入框里的文字已经改了",
+    "why": "旧记录只告诉你上次发生了什么。用同一批任务重新运行，确认请求带上了新提示词，再比较结果。"
+  },
+  {
+    "question": "测试刚通过，助手又改了一行代码。可以交付吗？",
+    "correct": "先重新测试",
+    "distractor": "沿用上次通过的收据",
+    "why": "收据对应被测版本。即使只是改一行，旧结果也没有覆盖新版本。"
+  },
+  {
+    "question": "把温度调得很低，能否据此给模型增加写权限？",
+    "correct": "不能，授权与采样概率无关",
+    "distractor": "可以，低概率动作不会发生",
+    "why": "低温只会偏向高分选项，最高分的选项也可能错误。执行器仍要独立检查。"
+  },
+  {
+    "question": "只把句末的“重”换成“小”。在同一个因果模型里，前面相同的词元会怎样？",
+    "correct": "相同位置的注意力分布应保持一致",
+    "distractor": "会读到句末新词并改变分布",
+    "why": "分词和位置都相同时，前面的词元看不到后文。两句话的注意力分布最早在“重”和“小”所在的位置才可能不同。"
+  },
+  {
+    "question": "重试时沿用同一操作号，却把目标从 22.5° 改成了 45°。该怎么办？",
+    "correct": "拒绝冲突，核对目标后再发起新操作",
+    "distractor": "返回上一次的成功记录",
+    "why": "原来的收据只证明 22.5° 的请求已处理。参数改变后，既不应冒充成功，也不能静默重复动作。"
+  },
+  {
+    "question": "两个本地客户端都使用标准输入输出。它们能用不同版本的 MCP 和同一个服务通信吗？",
+    "correct": "可以，前提是服务支持这两个版本",
+    "distractor": "不可以，传输方式决定版本",
+    "why": "同一根管道可以传递不同格式的消息。第 05 章的服务既支持新版发现，也支持旧版握手。"
+  },
+  {
+    "question": "设备可能已动作，进程却在保存结果前退出。恢复后先做什么？",
+    "correct": "按操作编号核对执行记录和设备状态",
+    "distractor": "再做一遍，确保完成",
+    "why": "检查点只能描述已保存的事实。查不到结果时保留未知状态，避免重复副作用。"
+  },
+  {
+    "question": "负责读报告的模型没找到错误率。应当返回什么？",
+    "correct": "标明报告中缺少这个值",
+    "distractor": "填入 0 再交给规划器",
+    "why": "错误率为 0 表示统计过且没有发现错误。缺少这个值时，得先查询原始记录。"
+  },
+  {
+    "question": "第三次压缩后摘要丢了单位，最可靠的补救是哪种？",
+    "correct": "按指针取回原始记录",
+    "distractor": "让模型根据数值猜",
+    "why": "只有能复查来源和版本，摘要才可以作为索引。找不到原始记录时应标记未知。"
+  },
+  {
+    "question": "引用编号确实在召回结果中，就能说明结论正确吗？",
+    "correct": "还要核对原文、版本和单位",
+    "distractor": "编号匹配已经足够",
+    "why": "编号只证明检索命中。读到旧版手册，仍可能得到与当前设备不符的答案。"
+  },
+  {
+    "question": "支持一项结论的两份记录中，有一份刚被作废。还能按原结论自动操作吗？",
+    "correct": "暂停引用，用剩余证据复核",
+    "distractor": "仍有证据，直接使用",
+    "why": "作废的记录可能影响了计算结果。先用剩下的记录重算，再决定哪些操作能恢复。"
+  },
+  {
+    "question": "两个分支均分相同，探索系数为正且父节点访问数大于 1。优先试哪条？",
+    "correct": "访问较少的分支",
+    "distractor": "访问较多的分支",
+    "why": "UCT 的探索项随子节点访问数增加而减小。这里两个分支都已访问过。"
+  },
+  {
+    "question": "4 条候选路线，预算可执行 7 次。最多覆盖多少条不同路线？",
+    "correct": "4 条",
+    "distractor": "7 条",
+    "why": "多余的次数可用来复测。重复次数可以增加，候选集合没有变大。"
+  },
+  {
+    "question": "故障消息进入优先队列，正在运行的设备动作已经停止了吗？",
+    "correct": "仍需发出停止请求并核对设备状态",
+    "distractor": "最高优先级会立即终止动作",
+    "why": "优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。"
+  },
+  {
+    "question": "三个助手查了同一份有误的校准表，给出的答案完全一致。能排除系统误差吗？",
+    "correct": "不能，先检查共享证据",
+    "distractor": "能，三票比一票稳",
+    "why": "三个助手可能把同一个错误重复了三遍。换一份独立来源的记录再检查，才能发现这种问题。"
+  },
+  {
+    "question": "五次有三次成功，不放回地抽两次，两次都成功的比例是多少？",
+    "correct": "3 / 10",
+    "distractor": "9 / 10",
+    "why": "五次试验能组成十对，其中三对全成功。若只要求至少成功一次，再加上六对一成一败，就有九对。"
+  },
+  {
+    "question": "同组奖励相同，能断言整套训练目标的梯度一定为零吗？",
+    "correct": "不可以，还要看其他损失项",
+    "distractor": "可以，所有梯度都来自相对奖励",
+    "why": "相同奖励使组内相对优势归零。若还优化 KL 惩罚等项，目标仍可能变化。"
+  },
+  {
+    "question": "恢复含 interrupt 的节点时，中断前的语句是否可能再次执行？",
+    "correct": "可能，应把外部动作放在审批之后并去重",
+    "distractor": "不可能，恢复必从中断下一行开始",
+    "why": "恢复会重入节点。把读取与动作分开，避免审批前就产生副作用。"
+  },
+  {
+    "question": "数据服务返回 success，却只取回约定的 10 条记录中的 6 条。能直接出具完整报告吗？",
+    "correct": "先按批次和编号核查缺失的 4 条",
+    "distractor": "能，服务已经返回成功",
+    "why": "查询成功只说明服务回应了请求。还要按双方约定核对工位、批次和数据是否齐全。"
+  },
+  {
+    "question": "助手刚提交复测申请，连接就断了。重新连上以后该怎么办？",
+    "correct": "用原操作号查询受理记录",
+    "distractor": "补发一次新申请",
+    "why": "没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。"
+  },
+  {
+    "question": "两份报告给出的分数相同，只有一份附上独立复测结果。哪份更能说明任务已经完成？",
+    "correct": "有复测记录且能从原始数据重算的那份",
+    "distractor": "选措辞最肯定的那份",
+    "why": "核实记录来自同一次任务，再独立复算。模型的把握程度不能替代测量证据。"
+  },
+  {
+    "question": "已经逐题看过盲测失败并据此调参，这批题还能作最终独立验收吗？",
+    "correct": "改作开发集，另取未见任务",
+    "distractor": "可以，只要没有改题面",
+    "why": "具体错题已经影响了设计。保留原成绩作为改动前的记录，用一批没见过的题检验新版。"
+  }
 ];
 // Use the actual chapter content to build shortcuts. A chapter may have several entry points.
 exports.chapterStart = (i, chapters) => {
@@ -100,15 +233,20 @@ exports.chapterStart = (i, chapters) => {
   if(ch.hasLab) actions.push(`<a href="#${i===20?'bench':'demo'}">动手试一试 ↓</a>`);
   else if(panels[i]) actions.push(i>=18?'<a href="#demo">选读实验 ↓</a>':'<a href="#demo">动手试一试 ↓</a>');
   if(stage) actions.push(`<a href="#${stage[1]}">读源码与运行实验 ↓</a>`);
+  if(i===17) actions.push('<a href="#export-demo">练习导出与核验 ↓</a>');
   if(i===21) actions.push(...ch.toc.filter(t=>t.level==='h2').slice(1,3).map((t,k)=>`<a href="#${t.id}">${k?'查论文':'查术语'} ↓</a>`));
   actions.push('<a href="#check">章末自测 ↓</a>');
   return `<nav class="chapter-project" aria-label="本章快捷入口">${actions.join('')}</nav>`;
 };
 exports.checkpoint = i => {
-  const [q,a,b,why]=questions[i];
-  return `<section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>${q}</h2>
-    <div class="check-actions"><button type="button" data-answer="${i%2===1}">${a}</button><button type="button" data-answer="${i%2===0}">${b}</button></div>
-    <p role="status" data-reason="${why}">选择后查看理由，可以重新作答。</p></section>`;
+  const {question,correct,distractor,why}=questions[i];
+  // Display order can change without changing the answer key.
+  const options = [correct,distractor];
+  if ([0,2,5,6,7,10,12,14,15,19,21].includes(i)) options.reverse();
+  const buttons=options.map(label=>`<button type="button" data-answer="${label===correct}">${label}</button>`).join('');
+  return `<section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>${question}</h2>
+    <div class="check-actions">${buttons}</div>
+    <p role="status" data-reason="${why}"></p></section>`;
 };
 
 const cues = {
@@ -136,7 +274,7 @@ const cues = {
   '10b':'假定第一条原始记录失效。沿依赖边找到全部后代，比较仍有独立佐证和已无证据的两种情况。',
   '11':'跟着一笔奖励从叶子回到根节点。下一次选点时，平均分和访问次数都已经变化。',
   '12':'共同前缀只执行一次，之后每条分支仍然要花预算。把完整试验次数和不同路线数分别记下来。',
-  '13':'从时间轴读出第一条有用结果和最后一条结果出现的时刻。它们回答的是两个不同的问题。',
+  '13':'如果拿到第一份就能开始分析，你要等多久？如果必须等全部报告到齐，又要等多久？',
   '14':'留意验证者获得了哪些信息。即便看不到实现，两个角色仍可能共享同一份有误的手册。',
   '15':'固定单次成功率再增加次数。至少成功一次会变得更容易，连续全部成功却变得更难。',
   '15b':'看区间是否横跨零，再看右侧矩阵中的误放行和误拒绝。这两种错误的代价可能相差很大。',
@@ -144,7 +282,7 @@ const cues = {
   '16b':'分别沿正负优势曲线走到裁剪边界。观察哪一侧斜率变为零，哪一侧仍会纠正方向错误的更新。',
   '17':'选两个项目，对照同一件事。谁决定下一步，谁保管状态，谁能真正执行工具？',
   '17b':'先后跟踪暂停与恢复。恢复时重新执行节点开头，外部动作是否有可能做两次？',
-  '18':'先顺着控制方向找到执行端，再从读数返回研究假设。什么观测会使原计划需要修改？',
+  '18':'假如只收到 6 条记录，原计划要用 10 条，下一步该查上传日志，还是直接分析？',
   '19':'区分软件拒绝、设备收到停止请求和独立确认安全状态。三个事件各自需要可检查的证据。',
   '19b':'先读横轴和单位，再比较曲线。随机起伏、缓慢偏移、反向空程与削顶需要不同的处理。',
   '20':'从分束点沿两臂走到合束点。相位改变时两个端口此消彼长。比较同一端口在不同相位的极值，才能求可见度。',

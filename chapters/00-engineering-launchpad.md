@@ -42,7 +42,7 @@ python -c "import sys, pathlib; print(sys.executable); print(pathlib.Path.cwd())
 python labs/01_minimal_agent_loop.py --offline
 ```
 
-中间那条命令的最后一行应是 `True`。最后一条命令运行第一个实验，`--offline` 指定使用预先准备的模型回复，**不请求云端，也不控制仪器**。看到 `[Stage 01 PASS]`，再核对 `versions_committed` 为 2、`verify_status` 为 `passed`、`status` 为 `DELIVERED`。程序选择了两个版本，只有最后一版通过测试。第 01 章会逐步还原这件事。
+中间那条命令的最后一行应是 `True`，表示 Python 找到了文件。最后一条命令中的 `--offline` 让 A 轨按固定顺序提出动作，程序会在本地实际运行两份函数的测试。看到 `[Stage 01 PASS]` 时，留意 `versions_committed` 为 2、`verify_status` 为 `passed`、`status` 为 `DELIVERED`。一共提交了两版，最后一版通过了测试。第 01 章会带你查出第一版错在哪里。
 
 | 屏幕上看到什么 | 先怎样检查 | 什么时候算修好 |
 |---|---|---|
@@ -69,11 +69,13 @@ cd agent-forge
 uv --version
 uv sync
 uv run python -c "import sys; print(sys.executable)"
-uv run python labs_ecosystem/01_openai_responses_agent.py --offline
+uv run python labs_ecosystem/01_openai_responses_agent.py --offline --case repair
 uv run pytest -q
 ```
 
-B 轨首个例子用模拟的 Responses 事件走一遍工具循环，成功时显示 `DELIVERED`。`pytest` 运行自动测试。看见失败时记下测试名、错误类型、期望值和实际值，暂时不要改动测试的期望值。
+先把两次运行的结果放在一起看。A 轨的动作顺序事先写好了。B 轨离线时由一小段规则程序扮演模型，每次读完上一条工具回执才选择下一步。这里的 `repair` 先试直接套公式的版本，测试失败才换一版。你应该看到两次测试记录，最后一行包含 `[DELIVERED] steps=5`。我们在 1.6 节还会改变起点和验收结果，看两种程序有什么区别。
+
+最后一条 `uv run pytest -q` 运行整个项目配置的自动测试。遇到失败时先记下测试名、错误类型、期望值和实际值，暂时不要改动测试的期望值。
 
 :::warning 联网实验留到你了解每次调用的内容之后
 联机会把请求发送给指定服务商，可能计费。先用离线示例，不要上传真实实验记录或他人资料。需要联网时先检查提供方、端点、模型、可用额度与工具权限，**只用一个提供方的凭据**，不要把密钥发送到陌生地址。模型返回的 Python 文本不能直接在个人电脑上执行。第一个实验只允许从本地预置的函数中选取候选。
@@ -91,9 +93,9 @@ python -c "import os; print({k: bool(os.getenv(k)) for k in ['OPENAI_API_KEY','D
 
 ### 先试一试，一行 `if` 怎样改变实验结论？
 
-先从刚才两路记录中抽出一路，看看程序能不能正确区分“零”和“空”。我们把这一路每次传回的数放在名为 `counts` 的字段里。真实设备暂时用不上，连发三条模拟记录就足够检验这个判断。
+先看一条通道。我们把它每次传回的数放在名为 `counts` 的字段里，连续交给程序三份记录，依次填入 100、0，再故意漏填一次。你能不能只看输出，认出哪一份记录需要补查？
 
-在自己的练习目录新建 UTF-8 文本文件 `reading.py`，确认文件名没有多出 `.txt`，粘贴下面的代码。用终端在该目录执行 `python reading.py`。以后没有标“接上段”的 Python 示例都可另存为一个新文件，第三方包示例保存在项目目录下，改用 `uv run python 文件名.py`。
+在自己的练习目录新建 UTF-8 文本文件 `reading.py`，确认文件名没有多出 `.txt`，粘贴下面的代码。用终端在该目录执行 `python reading.py`。后面的完整 Python 示例也可以各存成一个新文件。用到第三方包的示例保存在项目目录下，改用 `uv run python 文件名.py`。
 
 ```python
 import json
@@ -132,6 +134,56 @@ for row in rows:
 
 在仓库根目录运行 `python practicum/run.py --task 1` 看参考结果，写好自己的函数后，用 `python practicum/run.py --task 1 --student` 检查。哪一行没通过，就把那一条输入代回自己的 `if`，从上往下走一次。
 :::
+
+### 从一条记录到一批记录，怎样把熟悉的 for 循环读成一行？
+
+假设我们已经检查过输入，留下三个整数和一个缺测标记。现在要把有效读数收集起来。先想想你自己会怎么写，然后试试下面三种写法。
+
+```python
+readings = [100, None, 0, 20]
+
+valid = []
+for x in readings:
+    if x is not None:
+        valid.append(x)
+print(valid)  # [100, 0, 20]
+
+same = [x for x in readings if x is not None]
+print(same == valid)  # True
+
+labels = ["缺测" if x is None else str(x) for x in readings]
+print(labels)  # ['100', '缺测', '0', '20']
+```
+
+第二种写法叫**列表推导式**。第一眼看不习惯，就先找中间的 `for x in readings`，把它读成“依次取出每个 x”。再看末尾的 `if x is not None`，决定哪些能留下。最后回到最左边那个 `x`，它就是原来放在 `append(...)` 里的内容。试着把最左边的 `x` 换成 `x * 2`，你应该得到 `[200, 0, 40]`。
+
+第三种写法里，`if` 怎么跑到 `for` 前面去了？这回我们想让读数和原来的行号一一对应，不能删掉中间一行。`"缺测" if x is None else str(x)` 是一整项，读作“如果没有数值就写‘缺测’，否则把这个数转成文字”。**放在末尾的条件决定留不留这一行，前面的条件表达式决定这一行填什么。** 第 03 章要遮住未来的词元，还得保留每一列。到时我们也会把 `if` 写在 `for` 前面，只改这一格的值。
+
+### 生成器为什么能在数据还没到齐时先交出一个结果？
+
+想象左右两路每隔一会儿就发来一条记录。若要一直等到整场采集结束，才能把攒好的列表交出去，屏幕就迟迟显示不了第一条读数。Python 可以让你每得到一条就先交出一条，这种按需产生结果的对象叫**生成器**。
+
+```python
+readings = [100, None, 0, 20]
+stream = (x for x in readings if x is not None)
+print(next(stream))           # 100
+print(next(stream))           # 0，跳过 None，保留零
+print(list(stream))           # [20]，取完剩下的项
+print(next(stream, "读完了"))  # 读完了
+
+# 同样的逻辑，展开成带有 yield 的函数
+def valid_counts(rows):
+    for x in rows:
+        if x is not None:
+            yield x
+
+print(list(valid_counts(readings)))  # [100, 0, 20]
+print(sum(x for x in readings if x is not None))  # 120
+```
+
+把方括号换成圆括号，就从一次生成完整列表改成了按需取值。每次调用 `next`，生成器都从上次停下的地方继续。`yield` 把当前值交出来，同时记住循环进行到了哪里；如果把它换成 `return`，第一次给出 100 后函数就结束了。
+
+试着把连续两次 `print(list(stream))` 放在一起。第二次得到的是空列表，因为这一个生成器已经读完。想再读一遍，就像上面那样重新调用 `valid_counts(readings)`，得到新的生成器。最后一行把生成器直接交给 `sum`，它自己会逐个取数并累加，所以不需要再套一层 `list`。0.5 节会用 `yield` 把一条条收到的消息交给调用方。
 
 ### 读源码时再查的八个小例子
 
@@ -330,9 +382,22 @@ for value in [22.5, True, "22.5", 420]:
         print("通过", obj.target_deg)
     except ValidationError as exc:
         print("拒绝", value, exc.errors()[0]["type"])
+
+# 再试一组。角度仍然合法，只多传一个 force 字段。
+import json
+
+args = {"device": "stage_a", "target_deg": 22.5, "force": True}
+print(json.dumps(args))  # JSON 文本里会写成 "force": true
+try:
+    MoveStageArgs.model_validate(args)
+except ValidationError as exc:
+    error = exc.errors()[0]
+    print(error["loc"], error["type"])  # ('force',) extra_forbidden
 ```
 
-只有第一行应通过。把输入改成合法的 22.5 再加 `"force": true`，预测哪一条契约会拒绝它。即使参数合格，也要核实调用者的权限、设备状态和本次操作预算。
+前四次只有第一行通过。第五次把角度恢复成合法的 22.5，另加一个 `force` 字段。注意在 **Python 字典**里写的是大写开头的 `True`。如果把它写成 `true`，解释器会把它当成变量名，通常会先报 `NameError`，连校验函数都还没调用。0.2 的 `json.loads` 括号里是加了引号的 **JSON 文本**，那里才写小写 `true`。从打印结果可以看出，`json.dumps` 已经替我们完成了转换。
+
+这一次 `extra="forbid"` 拒绝的是多出来的字段。即使把 `force` 改成 `False`，结果也一样。删掉这个字段后，参数才合格。至于调用者有没有权限、设备是否可用、本次操作还有多少预算，还要等执行程序进一步检查。
 
 :::tip 为何同一份 Schema 在不同端点表现不同
 [OpenAI 结构化输出规范](https://developers.openai.com/api/docs/guides/structured-outputs)列出了严格模式可用的关键字，包含多种数值与长度约束，微调模型另有限制。目标端点确实缺少某个关键字时，才考虑输出一份兼容版本，同时保留本地完整校验。在描述里写数字只是提示。配套代码见 [Pydantic 网关](../labs_ecosystem/03_pydantic_gateway.py)。
@@ -387,7 +452,7 @@ random.seed(7)
 print("最后读到", retry_read(read_one, pause=print))
 ```
 
-`iter` 创建一个可以按顺序取值的对象。每调用一次 `next` 就取下一个值。这里把 `print` 当函数传给 `pause`，所以先打印两次本应等待的秒数，再打印最后读到的 100。把第三个值也改成 `None`，应得到异常，程序没有编造默认读数。
+还记得 0.2 里从生成器逐个取值的 `next` 吗？这里的 `iter` 给列表配了一个能记住当前位置的迭代器，第一次调用 `read_one` 读到 `None`，第二次仍然是 `None`，第三次终于读到 100。我们把 `print` 当函数传给 `pause`，所以能直接看到前两次本应等待的秒数。把第三个值也改成 `None`，程序又会在哪里停止？
 
 若服务端明确返回 `Retry-After`，其值可为秒数或 HTTP 日期。服务端要求等 60 秒，自己只剩 15 秒预算时，应返回延期，不能把 60 截短成 15 继续请求。详见 [RFC 9110](https://datatracker.ietf.org/doc/html/rfc9110#section-10.2.3)。
 
@@ -401,7 +466,9 @@ print("最后读到", retry_read(read_one, pause=print))
 
 ![同一个增量解码器处理拆开的 UTF-8 字符，随机退避分散重试时刻](../assets/diagrams/00b-sse-utf8-jitter.svg)
 
-下面的例子分两层保存未完成的内容。`decoder` 保存还缺字节的字符，`buf` 保存尚未收齐的事件。函数中的 `yield` 暂停在这一帧，把结果交出去，下一次取值时从暂停处继续。这里只演示 LF 和 CRLF 换行的 `data` 事件；完整客户端还需处理单独的 CR、事件类型、重连与结束语义。
+回想 0.2 的 `valid_counts`，每遇到一条有效读数就 `yield` 一次。这里也按同样的办法写生成器，只是要等到一整条消息到齐才交出去。`decoder` 暂存还缺字节的字符，`buf` 暂存尚未收齐的事件。末尾的列表推导式每收到一条完整消息就调用一次 `json.loads`。
+
+这个例子处理 LF 与 CRLF 换行的 `data` 事件。完整客户端还需处理单独的 CR、事件类型、重连与结束语义。
 
 ```python
 import codecs
@@ -488,6 +555,17 @@ async def main():
 asyncio.run(main())
 ```
 
+这里有一行比较长的列表推导式，做的仍然是 0.2 的“逐个取出，再把结果放进列表”。只是这次每项都是一个三元组，`n, d, f` 分别接住通道名、等待秒数和是否模拟故障。如果你更喜欢熟悉的循环，可以把 `tasks = [...]` 那一行换成下面的写法。注意仍要放在 `main` 的缩进里面。
+
+```text
+    tasks = []
+    for name, delay_s, fail in jobs:
+        task = asyncio.create_task(poll_sensor(name, delay_s, sem, fail))
+        tasks.append(task)
+```
+
+这里每次都先把任务登记好，等四个任务都登记完再一起等。若把 `await poll_sensor(...)` 直接写进这个循环，每次都等一个通道返回才开始下一个，服务员就又站在第一桌旁边了。
+
 假设调度开销可以忽略，沿时间轴走一遍，你会发现最慢的通道并没有拖住最后一个出发的通道。
 
 | 时刻 | 刚发生的事 | 正占用两个位置的是谁 |
@@ -542,7 +620,7 @@ async def compare():
 asyncio.run(compare())
 ```
 
-### 把重试改成异步，且不发出实际请求
+### 服务端要求等 60 秒，程序只剩 15 秒，怎么办？
 
 B 轨安装的 `httpx` 提供模拟传输。下面第一次响应要求等待 60 秒，客户端最多愿等 15 秒，因此应立即把“延期”返回给上层，调用次数保持 1。把 60 改成 0，第二次就能读到 100。这里仅处理秒数格式，其余格式保留给调用方；生产中还要处理日期、网络错误和总截止时间。
 

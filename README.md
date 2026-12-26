@@ -9,10 +9,9 @@
 ## 从哪里开始
 
 - **读教材**　[在线阅读](https://makerY666.github.io/agent-forge/)或下载仓库、解压并双击 `index.html`。按 Ctrl+K 或 / 可直接查到相关小节。点图或聚焦后按 Enter 放大，预览中可用 +、−、0 和方向键，也可触屏平移。
-- **动手写代码**　打开[编程手册](practicum/README.md)，给现成的模拟 API 写一个助手。只做智能体部分时，用 `--agent` 检查八个核心函数，计算工具由参考实现提供。
+- **写出完整的 Agent 循环**　看[补查记录的编程项目](practicum/loop/README.md)，试着自己接通模型请求、工具执行、结果回传与验收。读过第 04 章就可以开始。
+- **练习一个具体问题**　打开[编程手册](practicum/README.md)，单独练习参数检查、重试、记忆或复测策略。还可以挑战[自习室查询题](practicum/transfer/README.md)，从空白文件写出另一种助手。
 - **深入原理**　从[注意力与缓存](chapters/03-transformer-kv-context.md)、[统计评测](chapters/15-evaluation-observability.md)、[策略梯度与后训练](chapters/16-agentic-rl-posttraining.md)和[六个开源项目的源码](chapters/17-open-source-agent-architectures.md)进入。第 21 章附[术语和论文索引](chapters/21-glossary-roadmap.md)。
-
-网页实验使用模拟数据，不接真实仪器。软件验证不能替代实验团队的设备安全评估。
 
 ## 第一次动手
 
@@ -24,11 +23,20 @@ python labs/01_minimal_agent_loop.py --offline
 python practicum/run.py --agent
 ```
 
-第一条实验命令应显示 `Stage 01 PASS`。先看为什么第一次测试失败，再查为何第二次可以交付。下一条演示助手怎样检查读数、选择工具、处理重试并复核结果。读过[手册](practicum/README.md)后修改 `practicum/student.py` 的 `quality` 函数，执行 `python practicum/run.py --task 1 --student`。未实现该函数时应收到失败提示。
+第一条实验命令应显示 `Stage 01 PASS`。先看为什么第一次测试失败，再查为何第二次可以交付。下一条演示八个函数在不同输入下怎样工作。想检查自己的答案，把它们写进 `practicum/student.py`，运行 `python practicum/run.py --agent --student`。四项计算练习是选做题，完成后可用 `--all --student` 一起检查。
 
-想直接试试自己会不会写，可以从一个具体问题入手。比如把探测器的一个读数改成空值，另一个读数恰好为零。助手应该怎样报告？先在 `practicum/student.py` 写出判断，再用 `--task 1 --student` 单独测试。其他函数由参考程序补齐，所以你也可以直接挑感兴趣的题做。
+## 从一份报告写到一个会用工具的 Agent
 
-用 `python practicum/run.py --agent --student` 把自己写的八个核心函数连起来检查。如果还想实现上游分析工具，可以另做四个选做任务，再用 `--all --student` 检查全部函数。下表中的 `labs/` 是配套的原理实验，比如 S01 讲工具调用循环，S12 比较几种实验策略，和 `practicum/` 里的编程题各自独立。
+试试下面两条命令。两次助手查到的读数都是 42，为什么第二次不能提交？
+
+```bash
+python practicum/loop/run.py
+python practicum/loop/run.py --case wrong-batch
+```
+
+看清工具的回信后，打开 [practicum/loop/student.py](practicum/loop/student.py)。这次你负责写出整段循环。运行 `python practicum/loop/run.py --student --check`，验收程序会检查每轮消息、工具调用、剩余预算和报告内容。打开[项目讲解](practicum/loop/README.md)可以逐行对照。
+
+独立迁移题另给一组查询接口。你要自己决定先查哪个馆、什么情况下值得花一次机会问导航、什么时候证据足够。写好仓库根目录的 `agent.py` 后，执行 `python practicum/transfer/grade.py agent.py --trace`，把你的策略与固定顺序逐题比较。
 
 ## 12 阶代码实验
 

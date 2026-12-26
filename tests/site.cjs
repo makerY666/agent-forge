@@ -251,18 +251,44 @@ async function auditAllSvgs(page) {
     await page.locator('#part-filters button[data-part="all"]').click();
     assert.equal(await page.locator('.part-block:not([hidden])').count(), 6);
 
-    // Keep the task fixed, change observations, and check the next action.
-    for(const [key, expected] of [['complete','check_ids'],['gap','read_archive'],['alarm','save_log']]){
-      await page.locator(`[data-case="${key}"]`).click();
-      assert.ok((await page.locator('#trace-rows').textContent()).includes(expected));
-    }
-    assert.match(await page.locator('#trace-verdict').textContent(),/暂停/);
+    // A decision must reflect both the original records and the archive response.
+    const choose = action=>page.locator(`[data-action="${action}"]`).click();
+    const outcome = async re=>assert.match(await page.locator('#trace-verdict').textContent(),re);
+    const another = ()=>page.locator('#case-next').click();
+    await choose('submit');
+    await outcome(/还缺 2 号/);
+    await choose('lookup');
+    await outcome(/读数是 42/);
+    await choose('submit');
+    await outcome(/已提交/);
+    await another();
+    await choose('submit');
+    await outcome(/已提交/);
+    await another();
+    await choose('submit');
+    await outcome(/报警/);
+    await choose('hold');
+    await outcome(/已暂停/);
+    await another();
+    await choose('lookup');
+    await outcome(/也没有/);
+    await choose('hold');
+    await outcome(/已暂停/);
+    await another();
+    await choose('hold');
+    await outcome(/60 还是 62/);
+    await page.locator('#case-reset').click();
+    assert.equal(await page.locator('[data-action="hold"]').isDisabled(),false);
     await page.locator('#practice a[href="practicum.html"]').click();
     assert.equal(await page.locator('.practice-index a').count(),12);
     await page.locator('.practice-index a[href="#task-10"]').click();
     assert.match(await page.locator('#task-10').textContent(),/复测/);
     assert.match(await page.locator('main').textContent(),/--agent --student/);
     await page.goto(base,{waitUntil:'load'});
+    await page.locator('#practice a[href="loop.html"]').click();
+    await page.locator('a[href="#transfer"]').click();
+    assert.match(await page.locator('#transfer').textContent(),/自习室/);
+    await page.goto(base, {waitUntil:'load'});
     // Search modal
     await page.locator('#search-open').click();
     await page.locator('#search-input').fill('GRPO');
@@ -359,11 +385,24 @@ async function auditAllSvgs(page) {
       });
       assert.deepEqual(layoutIssues, [], `Layout geometry regression in ${f}: ${layoutIssues.join('; ')}`);
 
+      // Select by meaning, independently of the markup's grading attributes.
+      const expected = [
+        /不能，要用新提示词/, /先重新测试/, /不能，授权/, /相同位置的注意力/,
+        /拒绝冲突/, /可以，前提是服务支持/, /按操作编号核对/, /标明报告中缺少/,
+        /按指针取回/, /核对原文/, /暂停引用/, /访问较少/, /^4 条$/, /核对设备状态/,
+        /不能，先检查/, /^3 \/ 10$/, /不可以，还要看/, /^可能，应把/,
+        /核查缺失的 4 条/, /用原操作号查询/, /有复测记录且能从原始数据重算/, /另取未见任务/
+      ][Number(f.slice(0,2))];
       const challenge = page.locator('.checkpoint');
-      await challenge.locator('[data-answer=false]').click();
-      assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),'false');
-      await challenge.locator('[data-answer=true]').click();
-      assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),'true');
+      const choices = challenge.locator('button');
+      assert.equal(await choices.count(),2);
+      assert.equal(await choices.filter({hasText:expected}).count(),1,'missing correct option in '+f);
+      for (const choice of await choices.all()){
+        const good=expected.test(await choice.textContent());
+        await choice.click();
+        assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),String(good),f);
+        assert.match(await challenge.locator('[data-reason]').textContent(),good?/^判断正确/:/^再想一步/);
+      }
       await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
       for (const panel of await page.locator('[data-explore]').all()) {
         explorations++;
@@ -387,6 +426,45 @@ async function auditAllSvgs(page) {
     const orphanSvgs = svgAudit.svgs.filter((s) => !referencedSvgs.has(s));
     assert.deepEqual(orphanSvgs, [], `Orphan SVG diagrams not referenced in any chapter: ${orphanSvgs.join(', ')}`);
     console.log(`PASS 22 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams (0 orphans), ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
+
+    // Exercise multiline selections on the same S02 source as the reported problem.
+    await page.goto(base+'chapters/00-engineering-launchpad.html#stage-02');
+    const wb2=page.locator('[data-workbench="stage-02"]');
+    await wb2.locator('[data-walk="1"]').click();
+    await wb2.locator('[data-act="toggle-full"]').click();
+    const source=wb2.locator('[data-pane="code"] .wb-code-scroll');
+    const verifySelection=async locator=>{
+      await locator.scrollIntoViewIfNeeded();
+      await locator.evaluate(el=>{
+        const range=document.createRange();
+        range.selectNodeContents(el);
+        const selection=getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+      });
+      const checks=await locator.evaluate(el=>{
+        if(!getSelection().toString().trim()) throw Error('selection empty');
+        return [el,...el.querySelectorAll('.wb-lc,.tok-com,.tok-kw,.tok-str,.tok-num')].map(node=>{
+          const paint=getComputedStyle(node,'::selection');
+          let alpha=1;
+          for(let a=node;a;a=a.parentElement)alpha*=Number(getComputedStyle(a).opacity);
+          return [paint.color,paint.backgroundColor,alpha];
+        });
+      });
+      for(const style of checks)assert.deepEqual(style,['rgb(8, 27, 53)','rgb(168, 222, 255)',1]);
+    };
+    for(const theme of ['light','dark']){
+      if ((await page.locator('html').getAttribute('data-theme'))!==theme) await page.locator('#theme-toggle').click();
+      await wb2.locator('[data-tab="code"]').click();
+      await source.evaluate(el=>el.scrollTop=0);
+      await verifySelection(source);
+      await source.screenshot({path:path.join(SHOT_DIR,'selected-'+theme+'.png')});
+      await verifySelection(page.locator('.code-wrap pre').first());
+      await wb2.locator('[data-tab="eco"]').click();
+      await verifySelection(wb2.locator('[data-pane="eco"] .wb-code-scroll'));
+    }
+    await page.locator('#theme-toggle').click();
+    console.log('PASS code selections across light and dark, prose and both workbench panes.');
 
     // 4a. Test API config dialog & embedded 12-stage workbench interactions
     await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'load' });
@@ -552,6 +630,15 @@ async function auditAllSvgs(page) {
     await page.locator('#gp-all1').click();
     assert.match(await page.locator('#gp-msg').textContent(), /零方差陷阱/);
 
+    await page.goto(base+'chapters/17-open-source-agent-architectures.html#export-demo');
+    for (const [batch,source,answer] of [['B','normal',/B 批/],['A','old',/B 批/],['A','partial',/只有第一行/],['A','normal',/核对通过/]]) {
+      await page.locator('#csv-batch').selectOption(batch);
+      await page.locator('#csv-source').selectOption(source);
+      await page.locator('#csv-export').click();
+      await page.locator('#csv-check').click();
+      assert.match(await page.locator('#csv-result').textContent(),answer);
+    }
+
     // Capstone MZI alignment lab test + screenshot
     await page.goto(base + 'chapters/20-closed-loop-quantum-agent.html', { waitUntil: 'load' });
     assert.ok(await page.locator('details.further').count());
@@ -619,7 +706,7 @@ async function auditAllSvgs(page) {
     console.log('PASS ALL 16 INTERACTIVE WIDGETS, ECOSYSTEM TAB, LIGHTBOX & PERSISTENCE.');
 
     // 5. Responsive Overflow Check across 4 viewports on ALL 23 pages
-    const allPaths = ['index.html','practicum.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
+    const allPaths = ['index.html','practicum.html','loop.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
     for (const vp of [
       { width: 1440, height: 900 },
       { width: 768, height: 900 },
@@ -645,7 +732,7 @@ async function auditAllSvgs(page) {
         await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-390.png') });
       }
     }
-    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 24 pages.');
+    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 25 pages.');
 
     // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes (expanded across all 6 parts)
     await page.setViewportSize({ width: 1440, height: 900 });

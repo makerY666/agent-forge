@@ -2,7 +2,7 @@
 
 uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py
 只有加 --live 且设置 OPENAI_API_KEY 才发起付费推理。
-本例只处理文本和可信内置函数，不连接设备，也不执行模型生成的 Python。
+生成者选择候选编号，验证者提供测试数据，宿主独立检查两者。
 """
 
 from __future__ import annotations

@@ -3,7 +3,7 @@
 
 先运行 python labs/07_context_engineering.py --offline。尝试把窗口改成 800 B，
 观察为什么摘要装不下时要停下来。实验以 UTF-8 字节演示水位，不估算 API 费用。
-全部数据在本次运行的临时目录内生成，结束时清理。示例不连接仪器。
+全部数据在本次运行的临时目录内生成，结束时清理。
 """
 
 import hashlib

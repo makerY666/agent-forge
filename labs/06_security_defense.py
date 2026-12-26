@@ -43,7 +43,7 @@ def verified_slots(text: str, doc: str) -> Optional[Dict[str, Any]]:
 
 
 def apply_policy(action: str, log: List[Dict[str, Any]]) -> bool:
-    """仅演示最低权限策略。只准本地展示，审计拒绝事件，永远不连接外发工具。"""
+    """只允许本地展示，并记录被拒绝的工具请求。"""
     allowed = action == "display_metrics"
     log.append({"action": action, "decision": "allow" if allowed else "deny"})
     return allowed

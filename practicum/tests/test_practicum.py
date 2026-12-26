@@ -21,6 +21,50 @@ import run
 
 
 class TestPracticum(unittest.TestCase):
+    def test_route_rejects_invalid_samples_but_keeps_alarms(self):
+        sample = {"station": "A", "kind": "sample", "epoch": 1}
+        for packet, versions in [
+            ({"station": "C"}, {"A": 1}),
+            ({"station": "C", "kind": "sample"}, {"A": 1}),
+            ({"station": "A", "kind": "sample"}, {"A": 1}),
+            (dict(sample, station="C"), {"A": 1}),
+            (dict(sample, epoch=True), {"A": 1}),
+            (sample, {"A": True}),
+            (dict(sample, epoch=False), {"A": 0}),
+            (dict(sample, epoch=None), {"A": None}),
+            (dict(sample, epoch=0), {"A": 1}),
+        ]:
+            self.assertEqual(api.route(packet, versions), "DROP")
+        self.assertEqual(api.route(dict(sample, kind="alarm"), {"A": 2}), "HALT")
+        self.assertEqual(api.route({"kind": "alarm"}, {}), "HALT")
+        self.assertEqual(api.route(sample, {"A": 1}), "KEEP")
+
+    def test_route_grader_rejects_naive_equality(self):
+        def naive(event, epochs):
+            if event.get("kind") == "alarm":
+                return "HALT"
+            return "KEEP" if event.get("epoch") == epochs.get(event.get("station")) else "DROP"
+        with patch.object(api, "route", naive):
+            # 原来的三个正常时序检查都能通过，缺字段时却会把两个 None 误判为相等。
+            self.assertEqual(asyncio.run(bench.concurrent_reads(api)), ["DROP", "KEEP", "HALT"])
+            with self.assertRaisesRegex(ValueError, "DROP"):
+                run.run_task(api, 5, 42)
+
+    def test_drift_boundary(self):
+        for b, action in ((0.731, "REPORT"), (0.73, "REPORT"), (0.73 - 5e-13, "REPORT"),
+                          (0.73 - 2e-12, "DRIFT"), (0.729999, "DRIFT")):
+            for pair in ((0.81, b), (b, 0.81)):
+                history = [{"status": "OK", "v": v, "phi": 0.25} for v in pair]
+                for policy in (api.policy, bench.fixed, bench.required_action):
+                    self.assertEqual(policy(history, 1), action)
+        original = api.policy
+        def naive(history, remaining):
+            if len(history) == 2 and all(row["status"] == "OK" for row in history):
+                return "DRIFT" if abs(history[0]["v"] - history[1]["v"]) > 0.08 else "REPORT"
+            return original(history, remaining)
+        with patch.object(api, "policy", naive), self.assertRaisesRegex(ValueError, "0.73"):
+            run.run_task(api, 10, 42)
+
     def test_agent_track_and_core_only_student(self):
         with TemporaryDirectory() as tmp:
             work = Path(tmp)

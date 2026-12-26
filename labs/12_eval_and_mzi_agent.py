@@ -195,7 +195,7 @@ def _poisson(lam: float, rng: random.Random) -> int:
 
 
 class OpticalBackend(ABC):
-    """同步模拟接口。没有真实控制器、关闸确认、人员防护或复位通路。"""
+    """模拟器的同步接口。读数、位置和动作回执各自独立，便于交叉核对。"""
 
     latched = False
 

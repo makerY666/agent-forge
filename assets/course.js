@@ -2,38 +2,80 @@
   'use strict';
   const trace = document.querySelector('.trace-demo');
   if(trace) {
-    // One task, three tool responses. Never fetch real files or issue device commands.
-    const simulate = scenario => {
-      const events = [];
-      const received = scenario==='complete' ? [1,2,3] : scenario==='gap' ? [1,1,3] : [1,3];
-      const ids = new Set(received);
-      const alarm = scenario === 'alarm';
-      const missing = [1,2,3].filter(n=>!ids.has(n));
-      events.push(['读取记录', 'read_batch(17)', '读到编号 '+received.join('、')+(alarm?'，设备同时发出报警。':'。')]);
-      if(alarm){
-        events.push(['检查状态','check_status()', '报警尚未解除。普通操作已暂停。']);
-        events.push(['保留现场','save_log()', '保存原始读数和报警信息，等待实验员复核。']);
-        return [events,'暂停报告。即使能补齐记录，也不能据此确认设备已恢复正常。'];
+    // Keep the first observation identical for the found and absent cases.
+    const scenarios=[
+      {rows:[[1,60],[1,60],[3,71]],archive:[2,42]},
+      {rows:[[1,60],[2,42],[3,71]]},
+      {rows:[[1,60],[2,42],[3,71]],alarm:true},
+      {rows:[[1,60],[1,60],[3,71]],archive:null},
+      {rows:[[1,60],[1,62],[3,71]]}
+    ];
+    const data=trace.querySelector('#case-data');
+    const verdict=trace.querySelector('#trace-verdict');
+    const actions=[...trace.querySelectorAll('[data-action]')];
+    const next=trace.querySelector('#case-next');
+    let index=0, rows, used, ended;
+    function show(kind,text) {
+      trace.dataset.mode=kind;
+      verdict.textContent=text;
+    }
+    function draw() {
+      const alarm=scenarios[index].alarm;
+      data.innerHTML=`<div class="record-key"><span>收到的记录</span><strong class="${alarm?'alarmed':''}">${alarm?'设备报警':'设备正常'}</strong></div>
+        <ul class="records">${rows.map(([id,value])=>`<li><strong>${id} 号</strong><span>读数 ${value}</span></li>`).join('')}</ul>`;
+    }
+    function reset() {
+      rows=scenarios[index].rows.slice();
+      used=false;
+      ended=false;
+      actions.forEach(btn=>{btn.disabled=false;btn.removeAttribute('aria-pressed')});
+      draw();
+      show('ask','如果你是助手，下一步会做什么？');
+    }
+    function choose(btn) {
+      if (ended) return;
+      const choice=btn.dataset.action;
+      const records=new Map(rows);
+      const conflict=rows.some(([id,val])=>records.get(id)!==val);
+      const missing=[1,2,3].filter(id=>!records.has(id));
+      const {alarm,archive}=scenarios[index];
+      const expected=alarm||conflict?'hold':!missing.length?'submit':used?'hold':'lookup';
+      if(choice!==expected) {
+        const hint=alarm?'设备正在报警。就算编号齐了，记录也得先交给实验员复核。':
+          conflict?'两份 1 号记录的读数不同，补到 2 号也无法确定该用哪一份。':
+          !missing.length?'三个编号都在，设备也正常。已经有足够的记录可以交报告了。':
+          used?'查过一次存档，仍然缺 2 号。用重复的 1 号凑数会交错报告。':
+          '两份 1 号记录的读数相同，只能算一份。还缺 2 号，先试试能不能找回来。';
+        show('hint',hint);
+        return;
       }
-      if(missing.length){
-        events.push(['查原始记录','read_archive(17, 2)', '1 号是相同的重发。同批存档里找到了 2 号。']);
-        ids.add(2);
-      } else {
-        events.push(['核对编号','check_ids()', '编号 1、2、3 各有一条，无需补查。']);
+      if (choice==='lookup') {
+        used=true;
+        if(archive) {
+          records.set(...archive);
+          rows=[...records].sort((a,b)=>a[0]-b[0]);
+          draw();
+          show('found','存档里找到了 2 号，读数是 42。两份相同的 1 号只保留一份。现在可以交报告了吗？');
+        } else {
+          show('hint','存档里也没有 2 号。补查机会已经用完，该怎么处理这份报告？');
+        }
+        btn.disabled=true;
+        actions[0].focus({preventScroll:true});
+        return;
       }
-      const ok = ids.size===3 && [1,2,3].every(id=>ids.has(id));
-      events.push(['验收','verify_batch(17)',ok?'3 条记录的批次、编号和数量相符。':'仍有记录缺失。']);
-      return [events, ok?'通过完整性检查。可以整理报告，但还不能说实验结论正确。':'暂缓提交，保留缺失记录的编号。'];
-    };
-    const update = chosen => {
-      for (const btn of trace.querySelectorAll('[data-case]')) btn.setAttribute('aria-pressed',String(btn===chosen));
-      const [events,verdict]=simulate(chosen.dataset.case);
-      trace.querySelector('#trace-rows').innerHTML=events.map(([name,code,msg])=>`<li><strong>${name}</strong><code>${code}</code><p>${msg}</p></li>`).join('');
-      trace.querySelector('#trace-verdict').textContent=verdict;
-      trace.dataset.mode=chosen.dataset.case;
-    };
-    for (const btn of trace.querySelectorAll('[data-case]')) btn.onclick=()=>update(btn);
-    update(trace.querySelector('[data-case="gap"]'));
+      ended=true;
+      actions.forEach(el=>{el.setAttribute('aria-pressed',String(el===btn));el.disabled=true});
+      show('done',choice==='submit'?
+        (used?'已提交。补查后，1、2、3 号各有一份。':'已提交。三份记录本来就齐全，省去了一次查询。'):
+        alarm?'已暂停。报警优先于提交，三份记录一起交给实验员检查。':
+        conflict?'已暂停。请实验员核对 1 号记录，确认读数是 60 还是 62。':
+        '已暂停。报告中还缺 2 号，请实验员核实原始记录。');
+      next.focus({preventScroll:true});
+    }
+    actions.forEach(btn=>btn.onclick=()=>choose(btn));
+    next.onclick=()=>{index=(index+1)%scenarios.length;reset()};
+    trace.querySelector('#case-reset').onclick=reset;
+    reset();
   }
   const probe = document.querySelector('#phase-comparison');
   if (probe) {
@@ -96,7 +138,7 @@
         const curve=hi=>[.4,.8,1,1.2,1.28,1.6].map((r,i)=>(i?'L':'M')+x(r)+' '+y(obj(r,hi))).join(' ');
         return [`<svg viewBox="0 0 414 196" role="img" aria-label="PPO 实线与 DAPO 虚线在相同优势下的裁剪目标"><path d="M26 90H386M206 8V172" stroke="currentColor" opacity=".5"/><path d="${curve(1.2)}" stroke="var(--blue)" fill="none" stroke-width="4"/><path d="${curve(1.28)}" stroke="var(--emerald)" stroke-dasharray="6 5" fill="none" stroke-width="3"/><path d="M${x(ratio)} 10V172" stroke="currentColor"/><circle cx="${x(ratio)}" cy="${y(obj(ratio,1.2))}" r="5" fill="var(--blue)"/>${[.4,.8,1,1.2,1.6].map(r=>`<text x="${x(r)}" y="190" text-anchor="middle" fill="currentColor">${r}</text>`).join('')}</svg>`,
           `实线 PPO 的目标为 ${obj(ratio,1.2).toFixed(2)}，虚线只改上界至 1.28 后为 ${obj(ratio,1.28).toFixed(2)}。${negative?'负优势时，两条曲线的左端都在 0.8 封住。':'正优势时，试着把 r 移到 1.2 右边。'}`]}],
-    tags:['哪些点击来自同一次触发？','四次模拟触发 H 相隔 100 ns，A、B 是两路探测器。图中是扣除触发时刻与名义传播延迟后的时间。落在阴影内的点击计入这一行。移动 B 路延迟，看看三重符合数怎样变化。',
+    tags:['哪些点击来自同一次触发？','四次模拟触发 H 相隔 100 ns，A、B 是两路探测器。把每次预告当作秒表起点。横轴的 0 表示预计到达的时刻，负数表示早到，正数表示晚到。落在阴影内的点击计入这一行。移动 B 路延迟，看看三重符合数怎样变化。',
       range('half','符合窗半宽',1,5,2,1,' ns')+range('bias','B 路剩余偏移',-5,5,0,1,' ns'),
       ({half,bias})=>{let both=0,na=0,nb=0;
         const rows=[[1,-1],[-1,6],[null,1],[4,0]].map(([a,b],i)=>{
@@ -104,7 +146,7 @@
           na+=Number(ha);nb+=Number(hb);both+=Number(ha&&hb);
           return `<div class="tag-line"><span>H${i+1}</span><div><b style="left:${50-half*4}%;width:${half*8}%"></b>${a===null?'':`<em style="left:${50+a*4}%">A</em>`}<em style="left:${50+b*4}%">B</em></div><strong>${ha&&hb?'三重':ha?'仅 A':hb?'仅 B':'无'}</strong></div>`;
         }).join('');
-        return [rows,`H 与 A 符合 ${na} 次，H 与 B 符合 ${nb} 次，三重符合 ${both} 次。左端计入，右端不计，横轴范围为 ±12.5 ns。这四次只练习计数，不能判断是否有非经典关联。`]}],
+        return [rows,`H 与 A 符合 ${na} 次，H 与 B 符合 ${nb} 次，三重符合 ${both} 次。左端计入，右端不计，横轴范围为 ±12.5 ns。试着把 B 向右移，哪一行最先失去“三重”？`]}],
     dark:['一次采集中有多少暗计数？','假设光源稳定，真实信号峰值为每秒 3600 次，谷值为零。图中显示期望值，暂不加随机波动。',
       range('ms','积分时长',10,1000,100,10,' ms')+range('cps','暗计数率',0,600,20,10,' cps'),
       ({ms,cps})=>{const d=cps*ms/1000,m=3.6*ms+d;
@@ -137,4 +179,39 @@
     root.addEventListener('change',draw);
     draw();
   });
+})();
+
+(() => {
+  const exporter=document.getElementById('export-demo');
+  if (!exporter) return;
+  const el=id=>exporter.querySelector('#csv-'+id);
+  const batches={A:[['A',1,25],['A',2,35]],B:[['B',1,20],['B',2,30]]};
+  let csv;
+  function clearFile(){
+    el('message').textContent='';
+    el('view').hidden=true;
+    el('check').disabled=true;
+    csv=null;
+  }
+  el('batch').onchange=el('source').onchange=clearFile;
+  el('export').onclick=()=>{
+    const batch=el('source').value==='old'?'B':el('batch').value;
+    const rows=batches[batch].slice(0,el('source').value==='partial'?1:2);
+    csv=['batch,id,duration_ms',...rows.map(row=>row.join(','))].join('\n');
+    el('message').textContent='导出成功 · report.csv';
+    el('view').hidden=true;
+    el('check').disabled=false;
+  };
+  el('check').onclick=()=>{
+    if(!csv)return;
+    const [header,...lines]=csv.split('\n');
+    const records=lines.map(line=>line.split(','));
+    const valid=header==='batch,id,duration_ms' && records.length===2 &&
+      records.every((row,i)=>row.length===3 && row[0]==='A' && Number(row[1])===i+1 && Number(row[2])===batches.A[i][2]);
+    el('data').textContent=csv;
+    el('view').hidden=false;
+    el('result').textContent=valid?'核对通过。A 批两行都在，时长分别为 25 和 35 毫秒。':
+      records.some(row=>row[0]!=='A')?'文件里是 B 批。检查选中的批次和数据来源，再重新导出。':
+      '文件里只有第一行。等待写入完成后再核验。';
+  };
 })();

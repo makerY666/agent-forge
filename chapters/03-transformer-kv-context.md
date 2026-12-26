@@ -117,7 +117,56 @@ $$\operatorname{Attention}(Q,K,V)=\operatorname{softmax}\left(\frac{QK^\top}{\sq
 
 ### 把刚才的手算变成可检验的代码
 
-Python 列表从 0 开始计数，公式里的第二行在代码中是 `i=1`。`zip` 把对应分量配在一起。先运行，再只改最后一个词元的向量。前两个输出应该一模一样。
+第 00 章里，我们用 `for` 循环把检查合格的读数一个个放进列表。这个例子也一样，只不过放进列表的是分数、权重和输出。先把最容易看花眼的两行展开来写，等你明白每次循环取了哪个数，再看后面的简写。
+
+**先遮住未来位置。** Python 列表从 0 开始计数，公式里的第二行对应 `i=1`。`enumerate(scores)` 会把每个分数连同它的下标一起交给我们。第一次循环得到 `j=0`、`z=0`，第二次拿到 `j=1`、`z≈0.7071`，第三次 `j=2` 已经超过了当前的 `i`，所以应该填入负无穷。
+
+```python
+import math
+
+i = 1
+scores = [0, 1 / math.sqrt(2), 1 / math.sqrt(2)]
+masked = []
+for j, z in enumerate(scores):
+    if j <= i:
+        masked.append(z)
+    else:
+        masked.append(-math.inf)
+print(masked)  # [0, 0.7071067811865475, -inf]
+
+short = [z if j <= i else -math.inf for j, z in enumerate(scores)]
+assert masked == short
+```
+
+回想 0.2 里那个保留行号的“缺测”标签。这里也是同一个道理，`if ... else ...` 写在 `for` 前，决定每一列**填什么**。若把条件挪到最后，写成 `[z for j, z in enumerate(scores) if j <= i]`，就只剩两列，再也没法和三个值向量一一对齐了。
+
+**再给每一个输出分量单独求和。** 想象把三个值向量写成三行两列，左边各写一个权重。`zip(weights, values)` 就像把权重和旁边那一行装订在一起。外层循环的 `c` 选第几列，内层循环负责沿这一列从上到下求和。
+
+```python
+import math
+
+s = 1 / math.sqrt(2)
+a = 1 / (1 + math.exp(s))
+b = 1 - a
+weights = [a, b, 0]
+values = [(2, 0), (0, 4), (2, 4)]
+output = []
+for c in range(2):
+    total = 0
+    for w, v in zip(weights, values):
+        total += w * v[c]
+    output.append(total)
+print([round(y, 4) for y in output])  # [0.6605, 2.679]
+
+short = [sum(w * v[c] for w, v in zip(weights, values)) for c in range(2)]
+assert output == short
+```
+
+以 `c=0` 为例，三次拿到的 `v[0]` 分别是 2、0、2，累加的完整过程是 $a\times2+b\times0+0\times2\approx0.6605$。到了 `c=1`，先让 `total` 回到 0，再用第二列的 0、4、4 算出 $a\times0+b\times4+0\times4\approx2.6790$。这就解释了为什么要在外层循环里重新写一次 `total = 0`。
+
+读简写时从外向里拆。最外层的方括号是列表推导式，枚举两列；里面交给 `sum` 的是一个生成器表达式，逐项给出同一列的三个乘积。下面计算 `scores` 时也用了同一种写法，只是把“权重乘数值”换成了“查询分量乘键分量”。
+
+现在把四步连起来。先运行，再只改最后一个词元的向量，前两个位置的输出应该一模一样。
 
 ```python
 import math
@@ -147,7 +196,7 @@ assert attention(x, 1) == attention(changed, 1)
 assert attention(x, 2) != attention(changed, 2)
 ```
 
-**从数字回到句子。** “实验员把激光器放进防尘箱，因为它太重了”和“实验员把激光器放进防尘箱，因为它太小了”有同样的前缀。读到“它”时，模型还看不到“重”或“小”。直到不同词元出现，新的查询才可能利用这条线索。句子本身可能有歧义，也不能从一颗注意力头的一行权重证明模型最终怎样理解了“它”。
+**从数字回到句子。** “实验员把激光器放进防尘箱，因为它太重了”和“实验员把激光器放进防尘箱，因为它太小了”有同样的前缀。读到“它”时，模型还看不到“重”或“小”。直到不同词元出现，新的查询才可能利用这条线索。即使某个注意力头把“它”和“激光器”连得很紧，我们也还得看模型最后怎么回答，才能知道它把“它”理解成了什么。
 
 在下方控件先选位置 6 的“它”，交替切换两句话。旧位置的权重应当不变。再选位置 8 比较。第一部分采用人工示例，第二部分从小矩阵实时计算。选“暗”复算上面的输出，再独立算第三行。
 

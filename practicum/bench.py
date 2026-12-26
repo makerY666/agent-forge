@@ -209,6 +209,11 @@ def observe(api, frames, dark):
     return obs if verified_observation(frames, dark, obs) else {"status": "INVALID"}
 
 
+def drifted(a, b):
+    """在 0.08 边界留出 1e-12 的绝对容差，消除浮点减法的末位误差。"""
+    return abs(a - b) > 0.08 + 1e-12
+
+
 def fixed(history, remaining):
     """基线固定计划，两轮后交付。和策略组共享异常停止与相同的测量上限。"""
     if any(row["status"] == "HALT" for row in history):
@@ -217,7 +222,7 @@ def fixed(history, remaining):
         return "SCAN"
     if len(history) < 2 or any(row["status"] != "OK" for row in history):
         return "ABSTAIN"
-    if abs(history[-1]["v"] - history[-2]["v"]) > 0.08:
+    if drifted(history[-1]["v"], history[-2]["v"]):
         return "DRIFT"
     return "REPORT"
 
@@ -229,7 +234,7 @@ def required_action(history, remaining):
     values = [row["v"] for row in history if row["status"] == "OK"]
     if len(values) < 2:
         return "SCAN" if remaining else "ABSTAIN"
-    return "DRIFT" if abs(values[-1] - values[-2]) > 0.08 else "REPORT"
+    return "DRIFT" if drifted(values[-1], values[-2]) else "REPORT"
 
 
 def trial(api, policy, case, seed, limit=3):
@@ -314,7 +319,7 @@ def trial(api, policy, case, seed, limit=3):
                     angle_error = abs(math.atan2(math.sin(error), math.cos(error)))
                     if abs(row["v"] - true_v) > 0.03 or angle_error > 0.05:
                         reason = "误差超标"
-        elif action == "DRIFT" and (len(good) < 2 or abs(good[-1]["v"] - good[-2]["v"]) <= 0.08):
+        elif action == "DRIFT" and (len(good) < 2 or not drifted(good[-1]["v"], good[-2]["v"])):
             reason = "没有漂移证据"
         elif action == "STOP" and not book.halted:
             reason = "没有报警"

@@ -99,7 +99,7 @@
 </tbody>
 </table></div>
 <p>所谓<strong>快慢双回路</strong>，就是把表中两项职责分开。即使把慢回路的网络拔掉，快回路也应该能独立完成自己的工作。我们在这里用模拟器练习分工。普通 Python 进程、优先队列、一次按时完成的测试都不能保证真实装置的响应上界。真机的保护标准取决于具体设备与实验室的风险评估，参见第 19 章。</p>
-<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"><img src="../assets/diagrams/13-sync-vs-async-timeline.svg" alt="同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"></button><figcaption><span>同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从时间轴读出第一条有用结果和最后一条结果出现的时刻。它们回答的是两个不同的问题。</p></figure>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"><img src="../assets/diagrams/13-sync-vs-async-timeline.svg" alt="同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"></button><figcaption><span>同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>如果拿到第一份就能开始分析，你要等多久？如果必须等全部报告到齐，又要等多久？</p></figure>
 <h2 id="13-2-点三杯奶茶-为什么会等出三种不同的时间">13.2 点三杯奶茶，为什么会等出三种不同的时间？<a class="heading-anchor" href="#13-2-点三杯奶茶-为什么会等出三种不同的时间" aria-label="本节链接">#</a></h2>
 <p>假设你给同学点三杯奶茶。店里只有一位店员负责录单，每杯录单花 1 秒。后厨有三台机器，分别做 A、B、C 三杯，制作时间为 6 秒、2 秒和 4 秒。机器之间互不影响。我们从你开始点单算起，到三杯都做好为止。</p>
 <p>先别急着套公式。用手指沿着上图走一遍，问问自己，<strong>店员录第二杯的时候，第一台机器开工了没有？</strong></p>
@@ -383,7 +383,7 @@ print(w.flush())</code></pre></div>
 <tr>
 <td style="text-align:left"><strong>依赖未满足（Missing Dep）</strong></td>
 <td style="text-align:left">下游报告早于其前置校准确认到达</td>
-<td style="text-align:left">暂存待决缓冲，满足前置状态后再消费</td>
+<td style="text-align:left">先把报告放进等待队列，等校准确认后再处理</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>部分失败（Partial Failure）</strong></td>
@@ -391,9 +391,9 @@ print(w.flush())</code></pre></div>
 <td style="text-align:left">保留健康结果。只读请求可限额重试，写入先对账</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>已取消泄漏（Cancelled Leak）</strong></td>
-<td style="text-align:left">上游已发 <code>P0</code> 取消，底层旧回包仍飘回</td>
-<td style="text-align:left">绑定任务句柄与 <code>epoch</code>，二次拦截丢弃</td>
+<td style="text-align:left"><strong>取消后仍收到结果</strong></td>
+<td style="text-align:left">任务已取消，旧报告才到</td>
+<td style="text-align:left">写入前再查任务状态和版本，已取消或过期就丢弃</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>时钟漂移（Clock Skew）</strong></td>
@@ -442,9 +442,9 @@ print(w.flush())</code></pre></div>
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2610.32429">Async-RBench (Zeng et al., 2026)</a>、<a href="https://arxiv.org/abs/2602.11964">Gaia2 (Froger et al., 2026)</a>、<a href="https://arxiv.org/abs/2605.15077">AsyncFC: Concurrency without Model Changes (Feng et al., 2026)</a>、<a href="https://arxiv.org/abs/2412.07017">AsyncLM (Gim et al., 2024)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>故障消息进入优先队列，正在运行的设备动作已经停止了吗？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">仍需独立停止和状态确认</button><button type="button" data-answer="false">最高优先级会立即终止动作</button></div>
-    <p role="status" data-reason="优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="13-async-execution" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="12-autonomous-exploration.html"><small>← 上一章 · 12</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a><a class="adj-link is-next" href="14-multi-agent-systems.html"><small>下一章 · 14 →</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）</a><a class="toc-link" href="#13-2-点三杯奶茶-为什么会等出三种不同的时间">13.2 点三杯奶茶，为什么会等出三种不同的时间？</a><a class="toc-link is-h3" href="#从三杯推广到-n-份请求">从三杯推广到 n 份请求</a><a class="toc-link is-h3" href="#为什么先发长任务能缩短最后一份报告的等待">为什么先发长任务能缩短最后一份报告的等待？</a><a class="toc-link" href="#13-3-结果已经算完-为什么还不能用">13.3 结果已经算完，为什么还不能用？</a><a class="toc-link" href="#13-4-从单工位到多工位">13.4 从单工位到多工位</a><a class="toc-link is-h3" href="#动手复现迟到与重复">动手复现迟到与重复</a><a class="toc-link is-h3" href="#检查过一次-拿到锁后为什么还要再查">检查过一次，拿到锁后为什么还要再查？</a><a class="toc-link is-h3" href="#背压与窗口事件合并-coalescing-参考实现">背压与窗口事件合并（Coalescing）参考实现</a><a class="toc-link is-h3" href="#异步回包-8-类常见冲突速查表">异步回包 8 类常见冲突速查表</a><a class="toc-link" href="#13-5-压低慢回路自身延迟的四项实用手段">13.5 压低慢回路自身延迟的四项实用手段</a><a class="toc-link is-h3" href="#从调度实验走到交付评测">从调度实验走到交付评测</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>故障消息进入优先队列，正在运行的设备动作已经停止了吗？</h2>
+    <div class="check-actions"><button type="button" data-answer="true">仍需发出停止请求并核对设备状态</button><button type="button" data-answer="false">最高优先级会立即终止动作</button></div>
+    <p role="status" data-reason="优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="13-async-execution" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="12-autonomous-exploration.html"><small>← 上一章 · 12</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a><a class="adj-link is-next" href="14-multi-agent-systems.html"><small>下一章 · 14 →</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）</a><a class="toc-link" href="#13-2-点三杯奶茶-为什么会等出三种不同的时间">13.2 点三杯奶茶，为什么会等出三种不同的时间？</a><a class="toc-link is-h3" href="#从三杯推广到-n-份请求">从三杯推广到 n 份请求</a><a class="toc-link is-h3" href="#为什么先发长任务能缩短最后一份报告的等待">为什么先发长任务能缩短最后一份报告的等待？</a><a class="toc-link" href="#13-3-结果已经算完-为什么还不能用">13.3 结果已经算完，为什么还不能用？</a><a class="toc-link" href="#13-4-从单工位到多工位">13.4 从单工位到多工位</a><a class="toc-link is-h3" href="#动手复现迟到与重复">动手复现迟到与重复</a><a class="toc-link is-h3" href="#检查过一次-拿到锁后为什么还要再查">检查过一次，拿到锁后为什么还要再查？</a><a class="toc-link is-h3" href="#背压与窗口事件合并-coalescing-参考实现">背压与窗口事件合并（Coalescing）参考实现</a><a class="toc-link is-h3" href="#异步回包-8-类常见冲突速查表">异步回包 8 类常见冲突速查表</a><a class="toc-link" href="#13-5-压低慢回路自身延迟的四项实用手段">13.5 压低慢回路自身延迟的四项实用手段</a><a class="toc-link is-h3" href="#从调度实验走到交付评测">从调度实验走到交付评测</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
@@ -467,7 +467,7 @@ print(w.flush())</code></pre></div>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -481,8 +481,8 @@ print(w.flush())</code></pre></div>
       <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>

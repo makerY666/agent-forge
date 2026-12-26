@@ -29,8 +29,9 @@ def decide(request, ledger, epoch, remaining, halted):
 
 
 def route(event, epochs):
-    """5. 报警 HALT。普通回包与本工位版本相同则 KEEP，否则 DROP。"""
-    raise NotImplementedError("用 event['station'] 找到它自己的当前版本")
+    """5. alarm 一律 HALT。只有已登记工位、两侧版本均为相同非负整数的 sample 才 KEEP。"""
+    # event = {"station": "A", "epoch": 1, "kind": "sample"}，epochs = {"A": 2, "B": 1}
+    raise NotImplementedError("先处理迟到报警。普通读数如果缺字段、版本为布尔值或工位未知，返回 DROP。")
 
 
 def recover(saved, device):
@@ -45,6 +46,7 @@ def choose_manual(records, trusted, revoked, station):
 
 def restore(summary, archive, revoked):
     """8. 按 ID 顺序返回原始收据列表。缺档、收据或手册撤回则整个返回 None。"""
+    # summary 是收据 ID 列表，archive 是按 ID 查收据的字典，revoked 是失效 ID 集合。
     raise NotImplementedError("查看 archive[key]['manual'] 的来源是否仍有效")
 
 
@@ -55,7 +57,8 @@ def fringe(points):
 
 def policy(history, remaining):
     """10. 返回 SCAN、REPORT、DRIFT、STOP 或 ABSTAIN。目标是可靠判断，同时减少复测。"""
-    raise NotImplementedError("先检查报警，再数有效扫描；若有两次，先判断是否相差超过 0.08")
+    # 只有 abs(v1 - v2) > 0.08 + 1e-12 才算漂移。不要对 v 提前舍入。
+    raise NotImplementedError("先检查报警，再数有效扫描。已有两次时，核对漂移判据。")
 
 
 def coincidences(triggers, a_times, b_times, shift):

@@ -372,6 +372,7 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   }
 
   html = html.replaceAll('href="../practicum/README.md"', 'href="../practicum.html"');
+  html = html.replace('<p>[[export-demo]]</p>', course.exportDemo);
   html = html.replace(/<p>\[\[phase-demo\]\]<\/p>/g,course.phaseDemo);
   if(html.includes('[[phase-demo]]'))throw Error(fileLabel+': phase-demo must be on a separate line');
 
@@ -589,7 +590,7 @@ ${bodyHtml}
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置">${ICON_CLOSE}</button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -603,8 +604,8 @@ ${bodyHtml}
       <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
@@ -788,8 +789,8 @@ function build() {
       `<div class="prose">${course.enrich(idx, ch.html)}</div>` +
       course.checkpoint(idx) +
       `<div class="finish-card">` +
-      `<div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div>` +
-      `<button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标记本章已完成</button>` +
+      `<strong>阅读进度</strong>` +
+      `<button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标为已读</button>` +
       `</div>` +
       adjHtml +
       `</article>` +
@@ -890,32 +891,36 @@ function build() {
   <section class="labs-banner" data-reveal>
     <div>
       <div class="eyebrow">本地实验环境</div>
-      <h3>从标准库到 SDK，比较两种实现</h3>
-      <p><strong>轨道 A（<code>labs/</code>）</strong> 用标准库演示协议、状态机和并发调度。<strong>轨道 B（<code>labs_ecosystem/</code>）</strong> 通过 <code>uv sync</code> 安装配套 SDK（<code>openai</code> Responses API、<code>pydantic</code> v2、<code>httpx</code>、<code>MCPServer</code>、<code>LangGraph</code>、<code>OpenAI Agents SDK</code>、<code>pytest</code> + <code>OpenTelemetry</code>），并在各章网页实验台并排对照。</p>
-      <a class="glass-primary" href="chapters/21-glossary-roadmap.html">查阅术语和原始论文 →</a>
+      <h3>在自己的电脑上跑一次</h3>
+      <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，在能看到 <code>server.py</code> 的目录打开终端。先跑第一个例子，看看程序为什么要测两次。</p>
+      <p>想在浏览器里运行本地代码？执行 <code>python server.py</code>，保留这个终端窗口，再打开 <a href="http://127.0.0.1:3000/">本地实验台</a>。其他命令在新终端运行。</p>
+      <a class="glass-primary" href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
     </div>
-    <div class="labs-cmd" aria-label="运行渐进式实验命令">
-      <span class="c-dim"># 轨道 A：启动本地交互工作台（静态书 + API 代理 + 真实 Python）</span><br>
-      <span class="c-hi">python server.py</span><br>
-      <span class="c-hi">python labs/run_all.py --offline</span><br><br>
-      <span class="c-dim"># 轨道 B：安装 2026 真实主流生态依赖（Python 3.11+）</span><br>
-      <span class="c-hi">uv sync</span><br>
-      <span class="c-hi">uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py</span><br><br>
-      <span class="c-dim"># 重新编译网页并执行全站自动化审计</span><br>
-      <span class="c-hi">npm run build</span> &amp;&amp; <span class="c-hi">npm test</span>
+    <div class="labs-cmd" aria-label="在仓库根目录运行">
+      <span class="c-dim"># 一个函数，两轮测试</span><br>
+      <span class="c-hi">python labs/01_minimal_agent_loop.py --offline</span><br><br>
+      <span class="c-dim"># 运行全部标准库示例</span><br>
+      <span class="c-hi">python labs/run_all.py --offline</span>
     </div>
   </section>
 </div>`;
 
+  function renderManual(folder) {
+    const manual = new MarkdownIt({html:false,linkify:false,typographer:false});
+    manual.renderer.rules.fence=(tokens,idx)=>renderCodeCard(tokens[idx].info,tokens[idx].content);
+    const content=fs.readFileSync(path.join(ROOT,folder,'README.md'),'utf8');
+    return manual.render(content).replace(/href="(?!https?:|#)([^"]+)"/g,(_,ref)=>
+      `href="${path.posix.normalize(path.posix.join(folder,ref))}"`);
+  }
   const handbook = path.join(ROOT, 'practicum/README.md');
   if (fs.existsSync(handbook)) {
     const practiceLinks = [];
-    const guide = md.render(fs.readFileSync(handbook, 'utf8'))
+    const guide = renderManual('practicum')
       .replace(/<h3>(选做)?任务 (\d+) · ([^<]+)<\/h3>/g, (_,optional,n,title)=>{
         const id='task-'+Number(n);
         practiceLinks.push(`<a href="#${id}"><span>${n}</span>${esc(title.split('（')[0])}${optional?'（选做）':''}</a>`);
         return `<h3 id="${id}">${optional?'选做 · ':''}${n} · ${title}</h3>`;
-      }).replace(/href="(?!https?:|#|\.\.\/)([^"]+)"/g,'href="practicum/$1"').replace(/href="\.\.\//g,'href="');
+      });
     if(practiceLinks.length!==12) throw Error('Incomplete practice index');
     const contents=guide.replace('<h2>第一次运行</h2>', `<nav class="practice-index" aria-label="按问题选择练习">${practiceLinks.join('')}</nav><h2>第一次运行</h2>`);
     publishFile(path.join(ROOT, 'practicum.html'), pageShell({
@@ -924,6 +929,17 @@ function build() {
       bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a><div class="prose">${contents}</div><a href="index.html#curriculum">回到章节目录 →</a></article>`
     }));
   }
+  const loop = renderManual('practicum/loop');
+  const transfer = renderManual('practicum/transfer')
+    .replace(/<(\/?)h2>/g,'<$1h3>').replace('<h1>', '<h2 id="transfer">').replace('</h1>','</h2>');
+  publishFile(path.join(ROOT,'loop.html'),pageShell({
+    title:'亲手写一个会补查记录的 Agent',description:'把模型提议、工具执行、结果回传和任务验收写进一个循环。',
+    assetPrefix:'',activeNav:'manual',
+    bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a>
+      <div class="prose">${loop.replace('</h1>','</h1><a href="#transfer">已经写完循环？换一道陌生任务试试 ↓</a>')}${transfer}</div>
+      <a href="practicum.html">按问题练习各个函数 →</a></article>`
+  }));
+
   const indexHtml = pageShell({
     title: '自主智能体工程 · 从工具调用到独立完成任务',
     description: `自主智能体工程与量子光学模拟实验教程，含 ${chapters.length} 章精讲、${svgCount} 张矢量图解、${stats.widgets} 个概念模拟器、${stats.workbenches} 阶代码实验、六大开源源码精读与 ${stats.exercises} 道思考练习。`,

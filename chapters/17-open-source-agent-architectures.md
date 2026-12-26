@@ -221,7 +221,7 @@ print(events, last["status"])
 
 如果把 `True` 改成 `False`，从头再运行，最后就会得到 `REJECTED`。下面再请你做个小实验，在 `interrupt` 的前后各放一次 `print`，猜猜哪一条会多打印一次。最后对照 [B05](../labs_ecosystem/05_langgraph_state_machine.py)，查看审批决定绑定了哪个版本。
 
-:::warning 三类重放要分开处理
+:::warning 重启后，哪些步骤会重跑，哪些记录会丢失？
 - 同一节点的中断恢复会重新执行中断前的代码。若这里发送邮件，就可能发送两次。
 - `InMemorySaver` 只在内存中保存检查点。新进程即使复用相同 `thread_id` 也找不到旧内存。需要跨进程恢复时，选择 SQLite 或 Postgres 等持久化后端并测试重启。
 - 在同一超步中，已经保存下来的成功结果（`pending_writes`）可以减少一部分重算。但如果邮件已经发出，程序恰好在写入“已发送”记录前崩溃，恢复时仍会遇到“到底发过没有”的问题。给每次通知分配稳定的业务编号，重试前先查账。对于需要批准的归档动作，还得先核对批准的确实是当前报告版本，再执行和去重。
@@ -278,7 +278,7 @@ print(run_batch(["a", "b", "c"], 3))
 uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py
 ```
 
-[演示程序](../labs_ecosystem/06_openai_agents_sdk_handoff.py)使用真实 Runner 和本地 `ReplayModel`，默认不向模型服务发请求。先看风险输入被拒绝时的模型调用计数，应为 0。下一条正常问题由 `DataAnalystAgent` 接手。最后两次调用只共享规格，由宿主检查盲测数据和候选。对照第 14 章，指出哪里是交接，哪里是相互独立的两次任务。
+[演示程序](../labs_ecosystem/06_openai_agents_sdk_handoff.py)让 SDK 的 `Runner` 调用本地 `ReplayModel`。先看风险输入被拒绝时的模型调用计数，应为 0。下一条正常问题由 `DataAnalystAgent` 接手。最后两次调用只共享规格，由宿主检查盲测数据和候选。对照第 14 章，指出哪里是交接，哪里是相互独立的两次任务。
 
 ### 检查和模型同时启动，能不能既省时间又确保动作没发生？
 
@@ -322,7 +322,9 @@ uv run python -c "from importlib.metadata import version; print(version('langgra
 
 前面六个项目都有一个便利条件，程序能通过函数、终端命令或 API 取得信息。可是，如果同事拿来一份老软件，只会显示列表，得先选中一行，再点“导出 CSV”，连一行 Python 接口都没提供，怎么办？
 
-这时就可以理解为什么有人研究**计算机使用智能体（Computer Use Agent，CUA）**。下面只拿一个完全离线的模拟面板练习。任务是导出第 A 批记录，真正连接设备的控制窗口不用于练习点击。
+这时就可以理解为什么有人研究**计算机使用智能体（Computer Use Agent，CUA）**。下面请你替助手操作一次。任务是导出 A 批的两条记录，单位为毫秒。先别动表格里的选项，直接点“导出”，然后打开文件检查。你会发现，弹窗里的成功和你要的成功是两回事。
+
+[[export-demo]]
 
 ### 四步闭环
 

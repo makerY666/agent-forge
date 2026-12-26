@@ -14,8 +14,7 @@
   // The visual readout, the abbreviated calculation and the screen-reader text
   // all use the same local state. No external requests or hardware writes.
   function labShell(tag, title, desc, bodyHtml) {
-    const chapter = tag.split(' · ')[0].replace(/\D/g, '');
-    return `<header class="lab-head"><div class="lab-tag">实验 ${chapter}</div>
+    return `<header class="lab-head"><div class="lab-tag">动手演示</div>
       <h3 class="lab-title">${title}</h3></header><p class="lab-desc">${desc}</p>${bodyHtml}`;
   }
 
@@ -91,14 +90,14 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 01 · OPEN vs CLOSED LOOP',
       '同一段代码，交付前多做一次检查',
-      '下方是两条预先写好的演示轨迹，不调用模型。先想想两路读数都为 0 时会发生什么，再比较交付前留下的证据。',
+      '把 (0, 0) 代入公式，分母就变成了 0。试试两种做法，哪一种能在交付前发现这个错误？',
       '<div class="lab-controls">' +
-      '<button type="button" class="lab-btn-sm is-active" data-mode="open">开环 Chat LLM</button>' +
-      '<button type="button" class="lab-btn-sm" data-mode="closed">闭环自主智能体</button>' +
+      '<button type="button" class="lab-btn-sm is-active" data-mode="open">只生成答案</button>' +
+      '<button type="button" class="lab-btn-sm" data-mode="closed">根据测试结果修改</button>' +
       '<button type="button" class="lab-btn-sm is-primary" data-act="run">运行演示</button><button type="button" class="lab-btn-sm" data-act="trace-step">下一步</button>' +
       '</div>' +
       '<div class="lab-stage" data-out="trace"></div>' +
-      '<div class="lab-readout" data-out="summary" role="status" aria-live="polite">点击「运行演示」，观察开环模型和闭环智能体面对隐藏 Bug 时的行为差异。</div>'
+      '<div class="lab-readout" data-out="summary" role="status" aria-live="polite">先猜一猜，程序在哪一步会发现分母为零？</div>'
     );
 
     var mode = 'open';
@@ -113,12 +112,11 @@
       { role: 'END', text: '对话结束。没有调用测试工具，未发现 (0, 0) 会触发 ZeroDivisionError。' }
     ];
     var CLOSED_STEPS = [
-      { role: 'THINK', text: '先写基础公式，然后立刻用 pytest 跑常规用例和边界用例。' },
-      { role: 'ACT', text: 'tool: write_file("vis.py", ...) → tool: run_pytest()' },
-      { role: 'OBS', text: 'FAIL! test_dark_frame: ZeroDivisionError when i_max=0, i_min=0' },
-      { role: 'THINK', text: '发现边界缺陷：当分母 hi + lo == 0 时需要保护分支并校验非负。' },
-      { role: 'ACT', text: 'tool: patch_file("vis.py") → tool: run_pytest()' },
-      { role: 'OBS', text: 'PASS 5/5 tests (receipt sha256:4a9c…e102). 状态机允许交付。' }
+      { role: '选版本', text: 'write_candidate("raw") 选用第一版，直接计算 (hi − lo) / (hi + lo)。' },
+      { role: 'OBS', text: 'FAIL · run_unit_tests() 只通过了 1/5。输入 (0, 0) 引发除零错误，另有 3 个非法输入没有被拒绝。' },
+      { role: '换版本', text: 'write_candidate("guarded") 换成先检查输入的版本。换过代码，原来的成绩就失效了。' },
+      { role: 'OBS', text: 'PASS · run_unit_tests() 通过 5/5，第二版有了自己的测试记录。' },
+      { role: '交付', text: 'finish_task() 核对通过测试的版本与当前版本一致，交付第二版。' }
     ];
 
     function renderTrace(steps, count) {
@@ -139,7 +137,7 @@
         if (timer) clearInterval(timer);
         renderTrace(mode === 'open' ? OPEN_STEPS : CLOSED_STEPS, 1);
         sumEl.className = 'lab-readout';
-        sumEl.textContent = mode === 'open' ? '已切换为开环模式：只生成一次，无工具反馈。' : '已切换为闭环模式：执行测试 → 读报错 → 修代码 → 复测通过。';
+        sumEl.textContent = mode === 'open' ? '只看函数，能看出哪组输入会报错吗？' : '先看第一版通过了几个用例，再看助手怎样处理失败。';
       });
     });
 
@@ -153,10 +151,10 @@
         sumEl.className = 'lab-readout ' + (mode === 'open' ? 'is-bad' : 'is-ok');
         sumEl.textContent = mode === 'open'
           ? '没有测试记录。若把 (0, 0) 代入这段代码，分母会是 0。'
-          : '示例中 5/5 个用例通过。把 0/0 约定为返回 0 是编程题的接口要求；物理实验遇到无光信号，应报告无法估计。';
+          : '第二版通过了 5/5 个用例。如果省掉第 4 步，能凭第一版的成绩交付第二版吗？';
       } else {
         sumEl.className = 'lab-readout';
-        sumEl.textContent = '第 ' + count + ' / ' + steps().length + ' 步。当前证据允许交付吗？';
+        sumEl.textContent = '第 ' + count + ' / ' + steps().length + ' 步。现在能交付吗？';
       }
     }
     root.querySelector('[data-act="run"]').addEventListener('click', () => {
@@ -392,7 +390,7 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 04 · EXPLICIT STATE MACHINE',
       '改完代码，旧收据还有效吗？',
-      '按「下一步」走到 v2，试着提交 v1 的收据。再比较复测前、复测后申请交付的区别。上一步可以回看轨迹，不会撤销实际操作。',
+      '按「下一步」走到 v2，试着提交 v1 的收据。再比较复测前、复测后申请交付的区别。',
       '<div class="lab-controls">' +
       '<button type="button" class="lab-btn-sm" id="sm-prev">← 上一步</button>' +
       '<button type="button" class="lab-btn-sm is-primary" id="sm-next">下一步 →</button>' +
@@ -913,7 +911,7 @@
   LABS['mzi-align-lab'] = function (root) {
     root.innerHTML = labShell(
       '12','看不到最佳位置，怎样让两束光重新对准？',
-      '先移动相位滑块，看两路功率如何此消彼长。注入温漂后，未知的最佳位置会移动。自动模式只根据探测器读数试探和复测，不读取最佳位置，也不连接真实仪器。',
+      '先把扫描预算调到 1 轮，再启动助手。它能找到亮点吗？它还有机会复测吗？恢复预算后注入温漂，观察助手怎样根据新读数调整位置。',
       `<div class="lab-kpis">
         ${kpi('mz-v','扫描估计 V') }${kpi('mz-i1','D₁ · 实线') }${kpi('mz-i2','D₂ · 虚线')}
         <div class="lab-kpi"><small>控制状态</small><span class="lab-badge" id="mz-safe" role="status">SAFE · 就绪</span></div>
@@ -937,12 +935,12 @@
       <div class="lab-math" id="mz-fit"></div>
       <div class="lab-log" id="mz-log" role="log" tabindex="0" aria-label="本轮操作记录"></div>
       <details class="lab-help"><summary>查看八个采样点，自己算一次</summary>
-      <p>每行是一对同时读取的功率。读出同一行的两项，先求差与和，再相除。用该行相位的余弦、正弦分别乘以这个比值，就可以计算下面的两个系数。这里保留四位小数，拟合使用完整精度。</p>
+      <p>每行先算两路功率的差除以和，记作 S。把八行的 S 分别乘上对应相位的余弦，加起来除以 4 得到 b。换成正弦再算一次，就得到 c。这里保留四位小数，拟合使用完整精度。</p>
       <div id="mz-data"></div></details>
       <details class="lab-help"><summary>它依据哪些读数停止？</summary>
       <p>每轮均匀扫描 8 个相位，计算 S = (I₁ − I₂) / (I₁ + I₂)。令 b = Σ(S cos φ) / 4，c = Σ(S sin φ) / 4。可见度为 √(b² + c²)，端口 1 的亮峰相位为 atan2(c, b)。这里求的是命令相位，和模型初相的符号相反。</p>
-      <p>沿一根轴试探，变好就继续，否则退回再换方向。初次 V 超过 0.980 后错开半格复测，再将相位设在亮峰，检查 V 和 I₁ 是否分别超过 0.980 与 0.985 mW。自动模式每次移动一根轴，单步不超过 0.25 mrad。手动滑块设置新的仿真初态，不代表可发给真机的指令。</p>
-      <p>总功率设为 1 mW。探测器有微小的模拟读数误差。此处用两个门槛演示停止条件，未建模真机保护链、持续锁定和长期稳定性。每次重启搜索会重新计算预算。</p></details>`
+      <p>沿一根轴试探，变好就继续，否则退回再换方向。初次 V 超过 0.980 后错开半格复测，再将相位设在亮峰，检查 V 和 I₁ 是否分别超过 0.980 与 0.985 mW。自动模式每次移动一根轴，单步不超过 0.25 mrad。手动拖动滑块可以改变起点。</p>
+      <p>两路总功率设为 1 mW，读数有少量随机误差。重新启动搜索时，预算从滑块设定的轮数开始计算。</p></details>`
     );
     const get = id => root.querySelector('#mz-' + id);
     const sliders = ['tx','ty','ph'].map(get);
@@ -1458,10 +1456,10 @@
       var msg = root.querySelector('#kv-msg');
       if (mode === 'good') {
         msg.className = 'lab-readout is-ok';
-        msg.textContent = '在本例中，除第 1 轮冷启动外，后续每轮只需处理新增的 600 token。总输入命中比例为 ' + hitRate.toFixed(1) + '%，综合输入成本可压降至原始全算的约 ' + relCost.toFixed(0) + '%。';
+        msg.textContent = '在本例中，除第 1 轮冷启动外，后续每轮只需处理新增的 600 token。总输入命中比例为 ' + hitRate.toFixed(1) + '%，和每轮从头计算相比，输入费用只剩约 ' + relCost.toFixed(0) + '%。';
       } else {
         msg.className = 'lab-readout is-bad';
-        msg.textContent = '假设每轮从首个 token 开始就不同，缓存输入为 0， ' + totalTok.toLocaleString() + ' Tokens 全部被迫重新做 Prefill。';
+        msg.textContent = '每轮第一个词元就变了，之前的缓存一次也没用上。总共要重新处理 ' + totalTok.toLocaleString() + ' 个词元。';
       }
     }
 

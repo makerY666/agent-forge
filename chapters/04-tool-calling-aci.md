@@ -17,12 +17,12 @@ workbench: true
 不妨先把运行智能体的 Python 主程序关掉。现在让模型把那行字写上十遍，转台也不会动一下。要让它动，得有一个程序接过这句话，认出要调用的函数，检查参数、权限，再去执行。我们把这个负责接应的程序叫作**宿主**。模型与宿主约好怎样传递函数名和参数，便有了本章要讲的**工具调用（Tool Calling）**。
 
 :::intuition 把一次工具调用想成给实验室值班的同学递一张操作单
-你在纸上写“把转台 A 调到校准表推荐的角度”。值班同学看了一眼，问你“哪张表？多少度？”你答“先帮我查一下 `calib.cfg`。”他翻到 22.5°，把数字写在单子背面交给你，你才有依据填好第二张调节单。
+你在纸上写“把转台 A 调到校准表推荐的角度”。值班同学看了一眼，问：“哪张表？多少度？”你答：“先帮我查一下 `calib.cfg`。”他翻到 22.5°，把数字写在单子背面交给你，你才有依据填好第二张调节单。
 
 这里就藏着一个重要的先后关系。即使查表和调角度两个函数都已经写好了，也得先拿到查表结果，才能填第二张单子。若查不到，碰巧猜对角度也不能算按要求完成。
 :::
 
-接下来我们就把这两张操作单和两张**收据**逐一拆开。收据记录执行器接到了什么、做了什么、结果如何。本章的“转台”只是内存里一个数，允许的 0–360° 也只是课堂约定。真机上，收到请求、写入目标值、传感器读回已经到位，是三件要分别确认的事。平台代为执行的搜索等工具也有自己的回执与权限规则，本节先用你能逐行查看的本地函数。
+把两张操作单翻过来，看看背面的**收据**。第一张写着“查到 22.5°”，第二张写着“目标已设为 22.5°”。如果你想知道转台到底转到了哪里，还得再读一次位置传感器。收到请求、写入目标值、确认已经到位，分别需要哪一份证据？
 
 **第一次读，先追着 22.5 这个数字走。** 看它在哪一行第一次出现，又是怎么传到第二次调用里的。接着试 4.2 的重复投递和 4.6 的离线实验。等你要接入更多工具时，再回读不同模型的字段约定和 4.4 的批处理。
 
@@ -115,10 +115,101 @@ print(json.loads(message["content"])["data"]["calibration_target_deg"])
 ]
 ```
 
-下一次请求才让模型据此回答“模拟转台 A 的目标值已设为 22.5°”。要报告到位，还需查独立读回。试把第一条工具消息改成 `{"ok":false,"error":"config_missing"}`。此时即使模型碰巧猜对了角度，宿主也应拒绝写入。
+直到这时，模型才有依据回答“模拟转台 A 的目标值已设为 22.5°”。若你还想知道它是否已经到位，得再从位置传感器读一次。试把第一条工具消息改成 `{"ok":false,"error":"config_missing"}`。哪怕模型碰巧猜对了角度，宿主也应拒绝写入，因为这次没有读到校准表。
 
-:::example 同一轮出现两个调用，怎样知道谁先结束
-若另有只读工具 `list_devices`，可以让 `r1` 读文件、`r2` 列设备。两次读取互不依赖，可以用第 00 章的 `asyncio.gather` 并发执行。即使 `r2` 先完成，收据也按 ID 配对。宿主可按提议顺序回填两条消息，失败也要占一条，例如 `{"role":"tool","tool_call_id":"r1","content":"{\"ok\":false,\"error\":\"timeout\"}"}`。要先保存完整 assistant 消息，再给每个调用恰好一份结果。两个调用同时出现，只说明模型同时提议了它们。若写入依赖读取，仍须先得到有效读数，再决定是否写。
+### 让两轮消息跑起来，故意漏掉一张回单
+
+读到这里，可能你已经看懂了每张操作单，却还有一个疑问：模型怎么知道刚才查出来的数字是多少？我们把整件事放在一个文件里运行一次。
+
+先找到最下面的 `for` 循环。它每次请 `propose` 读一下已有的消息，拿到下一张操作单，再把单子交给 `execute`。为了让你能看清每次决定的依据，这里先用几行 `if` 扮演模型。它拿不到校准表，也看不见转台，能读到的只有传给它的 `messages`。第一次运行先保持 `send_back = True`。
+
+```python
+import json
+
+def propose(messages):
+    if len(messages) == 1:
+        call_id, name, args = "r1", "read_config", {"path": "calib.cfg"}
+    elif messages[-1]["role"] != "tool":
+        return {"role": "assistant", "content": "缺少上一轮收据，暂停"}
+    else:
+        receipt = json.loads(messages[-1]["content"])
+        if not receipt["ok"]:
+            return {"role": "assistant", "content": "工具失败，暂停"}
+        if messages[-1]["tool_call_id"] == "w1":
+            return {"role": "assistant", "content": "目标已写入"}
+        angle = receipt["data"]["calibration_target_deg"]
+        call_id, name = "w1", "set_actuator"
+        args = {"device": "stage_a", "target_deg": angle}
+    fn = {"name": name, "arguments": json.dumps(args)}
+    call = {"id": call_id, "type": "function", "function": fn}
+    return {"role": "assistant", "content": None, "tool_calls": [call]}
+
+def execute(call, table, stage):
+    fn = call["function"]
+    args = json.loads(fn["arguments"])
+    if fn["name"] == "read_config" and args == {"path": "calib.cfg"}:
+        return {"ok": True, "data": {"calibration_target_deg": table["calib.cfg"]}}
+    if fn["name"] == "set_actuator" and args == {"device": "stage_a", "target_deg": table["calib.cfg"]}:
+        stage["target"] = args["target_deg"]
+        return {"ok": True, "data": stage.copy()}
+    return {"ok": False, "error": "请求与本次任务不符"}
+
+send_back = True
+table, stage = {"calib.cfg": 22.5}, {"target": None}
+messages = [{"role": "user", "content": "按校准表调好转台 A"}]
+for turn in range(1, 4):
+    reply = propose(messages)
+    messages.append(reply)
+    if not reply.get("tool_calls"):
+        print(turn, reply["content"], stage)
+        break
+    call = reply["tool_calls"][0]
+    result = execute(call, table, stage)
+    print(turn, call["id"], result)
+    if send_back:
+        messages.append({"role": "tool", "tool_call_id": call["id"],
+                         "content": json.dumps(result)})
+```
+
+```text
+1 r1 {'ok': True, 'data': {'calibration_target_deg': 22.5}}
+2 w1 {'ok': True, 'data': {'target': 22.5}}
+3 目标已写入 {'target': 22.5}
+```
+
+**明明办了两件事，怎么有三行输出？** 前两轮各执行一次工具。第三轮，`propose` 看见 `w1` 的成功收据，终于能作答了。这里 `messages[-1]` 取列表中最后一项，`reply.get("tool_calls")` 在没有工具调用时返回 `None`，循环便会走到 `break`。`stage.copy()` 给回单留一份当时的记录，免得后来修改转台又改动旧记录。
+
+现在只把 `send_back` 改成 `False`，从头再跑。第一行仍有 22.5，可第二行变成 `2 缺少上一轮收据，暂停 {'target': None}`。你在屏幕上看见了角度，`propose` 却只看见自己刚才提的要求。**打印结果和把结果追加到下一轮输入里，作用完全不同。** 这里的“暂停”是演示程序选择的处理方式。接入模型服务后，缺少对应工具消息也可能在发送请求时就被拒绝。
+
+把开关改回来，试着只把校准表里的 22.5 换成 18.0。第二轮提议也应跟着变，因为填角度的那一行读的是收据。
+
+### 从这段程序到能调用模型的智能体
+
+到[工具调用循环小项目](../loop.html)里试试另一件事。桌上是一批编号 17 的实验记录，应该有 1、2、3 三个测量点。第 1 点出现了两次，第 2 点却没了。先在仓库根目录运行下面的命令，看看程序怎么补齐报告。
+
+```bash
+python practicum/loop/run.py --case missing
+python practicum/loop/run.py --case alarm
+```
+
+第一条命令里，`read_batch` 取回整批读数，`lookup` 在存档里找到了 `[17, 2, 42]`，程序才把 42 填到第 2 点，调用 `submit` 提交。第二条命令在第一张回单里发现报警，下一步就改成了 `hold`，暂停并复核。把这两段记录并排放着看，你能指出**哪一张回单改变了下一步决定**吗？
+
+再打开[项目参考实现](../practicum/loop/reference.py)，对照上面转台程序的三行代码。
+
+| 转台例子 | 小项目中的写法 | 这一行负责什么 |
+| :--- | :--- | :--- |
+| `propose(messages)` | `client.chat(messages=messages, tools=tools)` | 让策略读消息、提出动作。你可以用项目提供的离线模型替身观察每一轮，也可以按项目说明接入模型服务。 |
+| `messages.append(reply)` | `messages.append(reply.to_assistant_message())` | 把这次模型回答完整记下来。项目中拿到的是对象，要先转回接口用的消息格式。 |
+| `execute(call, table, stage)` | `execute(call)` | 让宿主核对并执行提议。项目把记录保存在执行器里，所以只需传入调用本身。 |
+
+两个程序结束的方式略有不同。上面的转台例子还有第三轮自然语言回答。小项目在 `submit` 或 `hold` 返回终态收据时就结束，能省下一轮模型请求。若返回的编号对不上，也得停下来查明原因。
+
+接下来请把目光停在 `execute` 这一行。我们刚才只检查了工具名和一个固定的参数字典。如果同一条请求收到两次，或本次实验的预算已经用光，宿主该怎么做？4.2 就从这里往里拆。
+
+:::example 两份回单一前一后到达，怎样避免张冠李戴？
+假设模型同时提出两个只读查询，`r1` 查校准表，`r2` 列设备。两者互不依赖，可以用第 00 章的 `asyncio.gather` 并发执行。即使 `r2` 先完成，收据上的编号仍是 `r2`。宿主收齐结果，再按提议顺序追加两条工具消息。
+
+假如 `r1` 超时，仍要给它留一张写明失败原因的回单，例如 `{"role":"tool","tool_call_id":"r1","content":"{\"ok\":false,\"error\":\"timeout\"}"}`。先保存完整的模型回答，再给每个调用恰好一份结果。能一起提议的动作未必能一起做，调转台还得等校准表查出来。
 :::
 
 ### 进阶回读 · 换个模型，为什么同一段代码又报错了？
@@ -167,11 +258,90 @@ print(json.loads(message["content"])["data"]["calibration_target_deg"])
 
 所以查账分两步。先用 `(scope, operation_id)` 找原记录，`scope` 把不同项目、用户和任务的账分开。找到了，再比对工具名和按统一规则整理过的参数。若一开始就拿“编号加全部参数”去找，换过参数的请求会像一笔全新的订单，恰恰漏掉了冲突。
 
-### 亲手让两个线程同时重发
+### 先写一个只接待一位同学的登记处
 
-假设有两个值班同学，各拿到一份相同的调节单。两人先后翻过登记簿，都看见“还没人办”，接着各自执行一次，再把结果写进去。即使每个人都遵守了“先查后做”，最后还是办了两次。
+我们先只处理写入。假设校准表已经查过，剩余预算只够调一次转台。你熟悉的函数和字典就能处理这个问题。
 
-解决办法是给这本登记簿配一把钥匙。谁拿到钥匙，谁就把查询、扣费、修改模拟值和登记结果这一整段做完再归还。代码里的 `Lock` 就是这把钥匙，`with` 结束时自动归还。放在同一把锁保护下的这一段叫**临界区**。第一次读代码可以先从末尾的 `send` 看起，再回头找 `with self.lock`，看看第二个线程进来时账本上已经多了什么。
+```python
+def set_once(book, operation_id, angle):
+    if type(angle) not in (int, float) or not 0 <= angle <= 360:
+        return "BAD_ANGLE"
+    records = book["records"]
+    if operation_id in records:
+        if records[operation_id] == angle:
+            return "REPLAY"
+        return "CONFLICT"
+    if book["left"] == 0:
+        return "BUDGET"
+    book["left"] -= 1
+    book["target"] = angle
+    records[operation_id] = angle
+    return "OK"
+
+book = {"records": {}, "left": 1, "target": None}
+print(set_once(book, "align-17", 22.5))
+print(set_once(book, "align-17", 22.5))
+print(set_once(book, "align-17", 45.0))
+print(set_once(book, "align-18", 45.0))
+print(book)
+```
+
+请顺着四个 `print` 调用往下走。第一次的 `records` 还是空字典，所以程序会扣掉一次预算，把 `22.5` 记在 `align-17` 名下。后面三次又把同一本 `book` 交给函数，看看它们分别在哪一行提前返回。
+
+| 提交的操作 | 先查到什么 | 打印结果 | 剩余额度 |
+| :--- | :--- | :--- | :--- |
+| align-17，22.5° | 未登记，还有额度 | OK | 0 |
+| align-17，22.5° | 编号与角度都相同 | REPLAY | 0 |
+| align-17，45° | 编号相同，角度不同 | CONFLICT | 0 |
+| align-18，45° | 未登记，额度已用尽 | BUDGET | 0 |
+
+最后一行的 `records` 里只有 `{'align-17': 22.5}`。如果你把 `book = ...` 移到函数体的第一行，每次来人都换一本空簿子，第二次就会重新执行。这说明函数要做对，得让每次调用都能找到同一份记录。
+
+### 为什么要把函数和登记簿放在一个类里？
+
+现在把查表也加进来。查表和设值要共用预算，还要分别登记收据。每次都由调用者传一本簿子进来，万一传错了呢？可以把登记簿和办理业务的函数放在一起，写成一个类。先看一个只管扣额度的小例子。
+
+```python
+class Budget:
+    def __init__(self, amount):
+        self.left = amount
+
+    def spend(self):
+        if self.left == 0:
+            return False
+        self.left -= 1
+        return True
+
+a = Budget(1)
+b = Budget(1)
+print(a.spend(), a.spend(), b.spend())
+print(a.left, b.left)
+```
+
+`class Budget` 给出了这类账本的写法，`a = Budget(1)` 才真正领到一本。创建时 Python 自动调用 `__init__`，把刚领到的对象交给 `self`，把 1 交给 `amount`。以后写 `a.spend()`，可以把它理解为 `Budget.spend(a)`。因此函数里的 `self.left` 就是 `a.left`。换成 `b.spend()`，扣的是另一本的额度。上面两行分别打印 `True False True` 和 `0 0`。
+
+回头看 `set_once`。原来随调用传入的 `book["left"]`，现在可以写成 `self.left`。登记簿原来叫 `book["records"]`，完整网关里叫 `self.cache`，里面还会保存工具名和返回结果。多了一个类，查重和扣费的先后次序并没有变。
+
+### 两个人同时递单子，为什么还会重复办理？
+
+到这一步，每次调用都是上一笔办完才轮到下一笔，叫作**串行**。如果程序安排两个线程处理请求，每个线程都可以沿着同一个函数往下执行。只要一个线程还没执行完，另一个就有机会插进来，即使只有一个处理器核心也可能出现下面的顺序。
+
+| 时刻 | 线程甲 | 线程乙 |
+| :--- | :--- | :--- |
+| 1 | 查登记簿，没找到 `align-17` | 等待 |
+| 2 | 尚未写入 | 也查登记簿，仍没找到 |
+| 3 | 看见还有一次额度 | 也看见还有一次额度 |
+| 4 | 执行动作并登记 | 按刚才查到的结果执行，动作重复了 |
+
+这就是**竞态条件**。结果取决于两条执行路径怎样穿插。给登记簿配一把钥匙就好理解了。谁拿到钥匙，谁就把查账、扣费、修改模拟值、登记结果这一整段做完再归还。代码里的 `Lock()` 建立这把锁，进入 `with self.lock:` 时去取，离开缩进块时自动归还，哪怕中途遇到 `return` 也一样。这一段受锁保护的代码叫**临界区**。
+
+要是把锁加在最后写入那一行，能解决问题吗？再读表中第 2 行。那时两位同学已经各自得出了“还没办”的结论，所以必须从查账之前就共用同一把锁。
+
+### 把查表和设值接回同一个网关
+
+这段代码可以复制到新文件里独立运行。先从末尾 `gw = MiniGateway()` 往下看。`gw.dispatch(...)` 就是 4.1 里宿主接到提议以后的入口。头一次调用传入 `read_config`，返回一对值 `("OK", 22.5)`，Python 按位置把它们分别交给 `status` 和 `angle`。再调用 `send(angle)`，就能沿着同一个入口去调转台。
+
+第一次运行把末尾的 `concurrent` 保持为 `False`，第二次改成 `True`。两次都用同一组数据，比较最后的执行次数。
 
 ```python
 from concurrent.futures import ThreadPoolExecutor
@@ -184,7 +354,9 @@ class MiniGateway:
 
     def __init__(self, budget=2):
         self.lock = Lock()
-        self.left, self.writes, self.target = budget, 0, None
+        self.left = budget
+        self.writes = 0
+        self.target = None
         self.cache = {}
 
     def dispatch(self, scope, operation_id, tool, args):
@@ -193,21 +365,27 @@ class MiniGateway:
             return "UNKNOWN_TOOL"
         if not isinstance(args, dict) or set(args) != self.fields[tool]:
             return "SCHEMA"
-        # 2、3. 先校验，再用不可变的元组记住这次要做的事。
-        if scope != "class-A" or not isinstance(operation_id, str) or not operation_id:
-            return "DENIED"
+        # 2. 校验两种工具各自的参数类型和范围。
         if tool == "set_actuator":
             deg = args["target_deg"]
             if type(deg) not in (int, float) or not 0 <= deg <= 360:
                 return "BAD_ANGLE"
-            if not math.isfinite(deg) or args["device"] != "stage_a":
-                return "DENIED"
-            request = (tool, "stage_a", float(deg))
+            if not math.isfinite(deg):
+                return "BAD_ANGLE"
         else:
             path = args["path"]
             if not isinstance(path, str):
                 return "BAD_PATH"
             path = posixpath.normpath(posixpath.join("/workspace", path))
+
+        # 3. 核对任务、设备或路径，并记下规范化的请求。
+        if scope != "class-A" or not isinstance(operation_id, str) or not operation_id:
+            return "DENIED"
+        if tool == "set_actuator":
+            if args["device"] != "stage_a":
+                return "DENIED"
+            request = (tool, "stage_a", float(deg))
+        else:
             if path != "/workspace/calib.cfg":
                 return "DENIED"
             request = (tool, path)
@@ -216,7 +394,9 @@ class MiniGateway:
             # 4. 找到旧操作时，比较内容，绝不重新执行。
             if key in self.cache:
                 previous, data = self.cache[key]
-                return ("REPLAY", data) if previous == request else "CONFLICT"
+                if previous == request:
+                    return ("REPLAY", data)
+                return "CONFLICT"
             # 5. 从这里开始才是新动作。
             if self.left <= 0:
                 return "BUDGET"
@@ -224,7 +404,8 @@ class MiniGateway:
             if tool == "read_config":
                 data = 22.5
             else:
-                self.target = data = request[2]
+                data = request[2]
+                self.target = data
                 self.writes += 1
             self.cache[key] = (request, data)
             return ("OK", data)
@@ -238,13 +419,23 @@ def send(value, op="align-17"):
     return gw.dispatch("class-A", op, "set_actuator",
                        {"device": "stage_a", "target_deg": value})
 
-with ThreadPoolExecutor(max_workers=2) as pool:
-    print(sorted(pool.map(send, [angle, angle])))
+concurrent = False
+if concurrent:
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(send, [angle, angle]))
+else:
+    results = [send(angle), send(angle)]
+
+print(sorted(results))
 print(send(45.0), send(45.0, "align-18"), send(True))
 print(gw.writes, gw.left, gw.target)
 ```
 
-期望得到下面三行。线程先后次序不确定，所以先排序再显示。
+这次把 `send(angle)` 放慢来看一遍。`send` 没有收到第二个参数，便采用默认操作编号 `align-17`。它把数值放入 `{"device": "stage_a", "target_deg": 22.5}`，交给 `gw.dispatch`。网关先核对字段、类型和权限，再拿锁查账。这里的 `set(args)` 取字典全部键名，正好能和 `fields` 里规定的键名集合比较。检查通过后，`request` 是一个三元组，依次装着工具名、设备名和角度。Python 从 0 编号，所以 `request[2]` 取出的正是 22.5。
+
+第二次运行时，`ThreadPoolExecutor(max_workers=2)` 准备了一个至多容纳两个工作线程的线程池。`pool.map(send, [angle, angle])` 的任务仍是调用两次 `send(angle)`，多了让它们并发执行的机会。注意传给 `map` 的是函数 `send`，若写成 `send(angle)`，就变成先在当前线程执行一次，再把结果交出去。`list` 取回两份回单，`sorted` 让我们不用猜谁先拿到锁。
+
+两次运行都应打印下面三行。即便某次运行恰好由一个工作线程办完了两笔，值也应相同。并发程序偶然跑对一次并不能证明没有竞态，还要回头检查上表中的交错次序能否发生。
 
 ```text
 [('OK', 22.5), ('REPLAY', 22.5)]
@@ -252,7 +443,9 @@ CONFLICT BUDGET BAD_ANGLE
 1 0 22.5
 ```
 
-第一份额度读配置，第二份额度改设定值。换参仍用 `align-17` 命中历史，故返回冲突。`align-18` 才到预算检查。把 `budget` 改为 3，预测哪几行会变化，再运行一次。
+两次额度，一次读表，一次设值。再调 `send(45.0)`，沿用原来的 `align-17`，所以报冲突。改成新编号 `align-18` 才会查出额度用尽。`send(True)` 连查账都走不到，因为布尔值不能用来表示角度。
+
+现在把创建网关的那一行改成 `gw = MiniGateway(budget=3)`。先预测哪几行会变，再运行。你应当看到 `align-18` 得以执行，最后一行变成 `2 0 45.0`。
 
 :::warning 一把进程内的锁能保护到哪里
 上例只有一个进程，读的是虚拟文件，执行没有外部等待。若有多个进程，要用共享存储的唯一约束和事务把认领操作、登记参数、预留预算一起提交。先记 `PENDING`，再经执行器提交，确认完成后写 `DONE`。别持有全局锁等待慢设备。若设备已经动过、进程却在登记前退出，恢复时去设备侧按操作号查记录，或在允许的范围内读回并人工复核。证据不足记 `UNKNOWN`，暂停相关写操作。只靠本地记账无法保证外部动作恰好执行一次。第 06 章会继续这个例子。
@@ -264,7 +457,7 @@ CONFLICT BUDGET BAD_ANGLE
 
 ## 4.3 SWE-agent 的 ACI 设计，怎样让模型少走弯路？
 
-假如你给一位刚进实验室的同学排查程序错误的任务，却不许他滚动屏幕，也不许他打开编辑器，只能每次给你发一句话，你再把结果发回去。他问“第 214 行怎么了”，你把整份 600 行程序贴过去。下次他还想找一行，又要从头翻一遍。换成你来设计这个界面，会给他哪几个按钮？
+假如你请一位刚进实验室的同学排查程序错误，却不许他滚动屏幕，也不许他打开编辑器。他每次只能给你发一句话，等你把结果发回去。他想看看第 214 行，你却把整份 600 行程序贴过去。下次他还想找一行，又要从头翻一遍。换成你来设计这个界面，会给他哪几个按钮？
 
 能按行查看、能在文件中搜索、改错了能看到前后几行，这些对人来说习以为常的操作，对模型同样有用。[SWE-agent 的原始研究](https://arxiv.org/abs/2405.15793)把这类设计称为 **ACI（Agent-Computer Interface，智能体与计算机之间的接口）**。同一个模型面对同一个任务，能看到什么、能做什么、做错后收到什么反馈，都会影响它下一步的判断。
 
@@ -301,7 +494,50 @@ CONFLICT BUDGET BAD_ANGLE
 | 代码即动作 | CodeAct、smolagents 的 CodeAgent | 用循环、变量与条件处理批量数据。运行不可信代码前须有独立隔离和限额，见第 07 章。 |
 | 命令行或图形界面 | 受控终端、桌面助手 | 可复用已有软件。需核验当前目录、窗口、目标与执行后状态，界面变化时要停止复查。 |
 
-以 50 份实验报告为例，先找出得分不低于 0.95 的报告，再按延迟升序取前三名。只有 `list_files` 和 `read_json` 时，逐份读取需要 51 次工具调用，但多条提议可合并在同一模型轮，不能直接算成 51 轮。这个任务若经常出现，优先提供审核过的 `top_runs` 函数。下面是可独立运行的批处理示例，输入为合成数据。
+### 先用普通循环选出三份报告
+
+假设有 50 份实验报告，你要找出得分不低于 0.95、延迟又最低的三份。只有 `list_files` 和 `read_json` 时，列一次目录、逐份读取，总共要调 51 次工具。模型可以在一轮里提出多个调用，调用次数和模型往返轮数要分开算。如果经常要做这种筛选，可以把计算写成一个审核过的 `top_runs` 工具，让它直接交回前三名。
+
+我们先拿四份报告在纸上排一次。0 号和 2 号得分都够，耗时也相同。1 号最快，得分却不够。规定延迟相同时编号小的优先，谁会排第一？
+
+```python
+reports = [
+    {"id": 0, "score": 0.96, "latency_ms": 80},
+    {"id": 1, "score": 0.90, "latency_ms": 20},
+    {"id": 2, "score": 0.99, "latency_ms": 80},
+    {"id": 3, "score": 0.95, "latency_ms": 60},
+]
+
+eligible = []
+for report in reports:
+    if report["score"] >= 0.95:
+        eligible.append(report)
+
+def rank_key(report):
+    return (report["latency_ms"], report["id"])
+
+ordered = sorted(eligible, key=rank_key)
+for report in ordered[:3]:
+    print(report["id"])
+```
+
+先去掉 1 号，剩下三份的排序依据分别是 `(80, 0)`、`(80, 2)` 和 `(60, 3)`。Python 比较两个元组时先比第一项，打平再比第二项，因此依次输出 `3`、`0`、`2`。切片 `[:3]` 取开头至多三份，合格的只有两份时也不会越界。
+
+### 把刚才的四行筛选写短，结果会变吗？
+
+下方这三种缩写常常挤在源码的一行里。拆开读，就能看出它们与上面同一段程序的对应关系。
+
+| 缩写 | 展开后在做什么 |
+| :--- | :--- |
+| `[r for r in reports if r["score"] >= 0.95]` | 新建空列表，依次检查每份报告，合格才 `append`。这叫列表推导式。 |
+| `lambda r: (r["latency_ms"], r["id"])` | 接收一份报告，返回用于排序的二元组。它的作用与上面 `def rank_key(report)` 那两行相同，只是没有给函数取名。 |
+| `sorted(eligible, key=rank_key)[:3]` | 先用 `rank_key` 为每份报告算出排序依据，再取排好序的前三份。传入函数本身，让 `sorted` 决定何时调用。 |
+
+试把上例的 `key=rank_key` 换成 `key=lambda r: (r["latency_ms"], r["id"])`，输出应原封不动。再把元组两项交换一下，你会发现 0 号跑到了前面。函数写得短还是长不影响结果，比较的先后次序才影响。
+
+### 让五份报告同时读取
+
+现在把输入扩大到 50 份。仍用刚才的筛选和排序规则，只把“逐个等待文件读完”换成第 00 章的并发读取。`asyncio.gather(*jobs)` 中，星号把列表里的任务逐个交给函数。若列表只有两项，它就相当于 `asyncio.gather(jobs[0], jobs[1])`。
 
 ```python
 import asyncio
@@ -315,14 +551,19 @@ async def batch_triage(ids):
     async def fetch(i):
         async with sem:
             return await read_run(i)
-    reports = await asyncio.gather(*(fetch(i) for i in ids))
+    jobs = []
+    for i in ids:
+        jobs.append(fetch(i))
+    reports = await asyncio.gather(*jobs)
     eligible = [r for r in reports if r["score"] >= 0.95]
     return sorted(eligible, key=lambda r: (r["latency_ms"], r["id"]))[:3]
 
 print([r["id"] for r in asyncio.run(batch_triage(range(50)))])
 ```
 
-在命令行运行应得 `[48, 46, 44]`。49 的延迟最低，但得分不够。`Semaphore(5)` 同时允许至多五次读取，不能限制总读取次数。把输入换成真实服务时，还需逐项处理失败和截止时间，不能将读不到的记录当成低分。
+在命令行运行应得 `[48, 46, 44]`。为什么没选 49？它的延迟最低，但得分只有 0.90。代码中的 `0.96 if i % 2 == 0 else 0.90` 表示偶数编号给 0.96，奇数编号给 0.90。最后一行的 `[r["id"] for r in ...]` 和第一段逐个打印编号的循环用了同一种取值方法，不过这次先收集成列表再打印。
+
+`Semaphore(5)` 好比只有五张借阅证，每次进入 `async with sem` 就借一张，读取完归还，所以下一份可以接着读。它限制的是同一时刻的读取数，整个任务仍会读 50 份。若某一份超时，要把它记为“未取得”，不能悄悄给它打个低分再宣布排名完整。
 
 :::tip 进阶阅读 · 编程式工具调用
 当筛选规则经常变化，可以让模型在隔离执行环境中编排一组获准函数，只把统计结果放回上下文。对照 [Anthropic Programmatic Tool Calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling) 和 [Cloudflare Code Mode](https://developers.cloudflare.com/agents/tools/codemode/api-reference/)，留意谁执行代码、谁接收工具调用、谁能看到原始数据。上面的 Python 示例只说明批处理逻辑。真实系统中每次子调用仍须独立校验权限、预算和输出。脚本只调用一次，内部访问了 50 份数据，账本应记 50 次读取。
@@ -346,7 +587,7 @@ $$f(f(10))=15,\qquad g(g(10))=(10+5)+5=20.$$
 
 ## 4.6 动手实验 03 · 收到四张回单，转台到底动了几次？
 
-在仓库根目录运行下列命令。`--offline` 使用预录的模型提议，网关判断由本地程序实际执行。即使选择在线模式，转台也仍是模拟对象。
+这次从仓库根目录运行实验。`--offline` 固定了模型提出的操作单，正好让我们反复检查同一组输入经过网关后会得到什么结果。
 
 ```bash
 python labs/03_tool_gateway_aci.py --offline
