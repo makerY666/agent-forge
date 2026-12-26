@@ -111,15 +111,25 @@ workbench: true
 import posixpath
 
 class MiniGateway:
+    ALLOWED_SCHEMA = {
+        "read_file": {"required": {"path"}, "allowed": {"path"}},
+        "set_actuator": {"required": {"device", "target_deg"}, "allowed": {"device", "target_deg"}},
+    }
+
     def __init__(self, allowed_root: str = "/workspace", max_budget: int = 5):
         self.root = posixpath.normpath(allowed_root)
         self.budget_left = max_budget
         self.cache = {}  # call_id -> 已执行的历史收据
 
     def dispatch(self, call_id: str, tool: str, args: dict) -> dict:
-        # Gate 1: 工具白名单与多余字段检查
-        if tool not in ("read_file", "set_actuator"):
+        # Gate 1: 工具白名单、多余字段与必填字段检查（additionalProperties: false）
+        if tool not in self.ALLOWED_SCHEMA:
             return {"ok": False, "error": f"工具 {tool} 不在白名单内，请仅从注册列表选择。"}
+        spec = self.ALLOWED_SCHEMA[tool]
+        extra = set(args.keys()) - spec["allowed"]
+        missing = spec["required"] - set(args.keys())
+        if extra or missing:
+            return {"ok": False, "error": f"Schema 校验失败：多余字段={sorted(extra)}，缺少必填={sorted(missing)}。"}
 
         # Gate 2: 类型与数值范围检查（陷阱 1：Python 里 isinstance(True, int) 为 True）
         if tool == "set_actuator":
@@ -136,9 +146,12 @@ class MiniGateway:
             if not (norm == self.root or norm.startswith(self.root + "/")):
                 return {"ok": False, "error": f"越权路径拦截：{norm} 超出允许目录 {self.root}"}
 
-        # Gate 4（先于预算门）: 幂等缓存命中则复用旧收据，不重复扣预算
+        # Gate 4（先于预算门）: 幂等缓存命中则核验 tool 一致性后复用旧收据，不重复扣预算
         if call_id in self.cache:
-            return {**self.cache[call_id], "replayed": True}
+            prev = self.cache[call_id]
+            if prev["tool"] != tool:
+                return {"ok": False, "error": f"call_id={call_id} 冲突：原工具为 {prev['tool']}，禁止复用到 {tool}。"}
+            return {**prev, "replayed": True}
 
         # Gate 5: 全局预算检查与扣减
         if self.budget_left <= 0:
@@ -204,7 +217,20 @@ class MiniGateway:
 
 :::tip 2026 前沿联动：动态工具检索的 KV Cache 陷阱、编程式工具调用与“极简原语”收敛
 1. **动态挂载别改请求顶部 `tools` 数组（防击穿 KV Prefix Cache）**：回顾第 03 章黄金法则，若每轮动态增删请求头部的 `tools` 列表，会瞬间击穿整段 Layer 2 前缀缓存。2026 生产方案（如 Anthropic Tool Search / 延迟加载机制）要么保持顶部静态工具索引不变、把按需搜到的工具说明书注入 Layer 4 尾部工具回执中，要么使用服务端原生 `defer_loading` 协议字段；
-2. **编程式工具调用（Programmatic Tool Calling / Code Mode）**：在纯 JSON 单步调用与裸 `CodeAgent` 之间，2025–2026 年出现了强有力的折中范式——模型在强沙箱里写一小段 Python 代码，在沙箱内部循环调用已授权的强类型工具（如批量扫 50 个文件、过滤后只回传 Top-3），**海量中间数据彻底不经过 LLM 上下文**；
+2. **编程式工具调用（Programmatic Tool Calling / Code Mode，2026 核心演进）**：在纯 JSON 单步调用与裸 `CodeAgent` 之间，**Anthropic `code_execution_20260120+`** 与 **Cloudflare Code Mode** 开辟了极强有力的统一中间路线——模型不再一次只调 1 个工具再等一轮回传，而是在**持久 REPL 沙箱**中编写一小段编排脚本，在沙箱内直接并发调用由宿主注入的**强类型工具函数**，把成千上万行中间原始数据留在沙箱内存里过滤统计，只把最终极精简的结果 `print` 回 LLM 上下文！这既保留了五道网关的参数级审计，又把 20 轮串行往返压成 1–2 轮：
+```python
+# 模型在持久 REPL 沙箱内生成的编排代码（沙箱内注入的 run_metric / read_run 均仍走五道网关）
+import asyncio
+
+async def batch_triage(run_ids: list[str]) -> dict:
+    # 并发拉取 50 份运行摘要（中间数万行明细彻底不进入 LLM 上下文）
+    reports = await asyncio.gather(*(read_run(rid) for rid in run_ids))
+    failing = [r for r in reports if r["score"] < 0.95]
+    failing.sort(key=lambda r: r["latency_ms"], reverse=True)
+    return {"total": len(reports), "fail_count": len(failing), "top3": failing[:3]}
+
+print(asyncio.run(batch_triage([f"run_{i:02d}" for i in range(50)])))
+```
 3. **随模型变强向“极简核心原语”收敛**：第 17 章精读 `mini-SWE-agent` 与 `Codex CLI` 源码时会看到，随着 2025–2026 基座模型代码理解力大涨，通用编码场景往往只需 5–8 个极简原子工具（读/改/搜/受控 Shell）配合确定性 Hooks，而非堆砌几十个沉重的定制命令——但在**高危数据库写入与精密实验仪器控制**侧，严格强类型 ACI 契约仍是不可动摇的安全底线。
 :::
 

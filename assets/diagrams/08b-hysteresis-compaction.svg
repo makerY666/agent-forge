@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" width="900" height="444" role="img" aria-label="水位线滞后压缩锯齿曲线与滑动窗口缓存击穿对比图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="444" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="444" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="442.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">水位线滞后压缩（30%–70% 锯齿）vs 滑动窗口缓存击穿对比</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 08b · 守住 KV Prefix Cache 命中率</text>
+  <rect x="28.0" y="66.0" width="412.0" height="316.0" rx="14" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.3"/><text x="44.0" y="88.0" font-size="11.5" fill="#A32E22" text-anchor="start" font-weight="700">A. 逐轮滑动窗口：每轮前移砍旧消息 → 缓存击穿</text>
+  <rect x="68" y="106" width="354" height="176" rx="10" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.2"/>
+  <line x1="76" y1="154" x2="414" y2="154" stroke="#A32E22" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="82.0" y="146.0" font-size="10.0" fill="#A32E22" text-anchor="start" font-weight="700">窗口上限 70%</text>
+  <text x="62.0" y="158.0" font-size="10.0" fill="#425779" text-anchor="end" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">70%</text>
+  <text x="62.0" y="224.0" font-size="10.0" fill="#425779" text-anchor="end" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">30%</text>
+  <text x="62.0" y="268.0" font-size="10.0" fill="#425779" text-anchor="end" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0%</text>
+  <polyline points="82.0,224.0 101.0,206.4 120.0,188.8 139.0,171.2 158.0,153.6 177.0,150.4 196.0,155.2 215.0,150.4 234.0,155.2 253.0,150.4 272.0,155.2 291.0,150.4 310.0,155.2 329.0,150.4 348.0,155.2 367.0,150.4 386.0,155.2 405.0,150.4" fill="none" stroke="#A32E22" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="177.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="215.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="253.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="291.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="329.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="367.0" cy="154" r="3.8" fill="#A32E22"/>
+  <circle cx="405.0" cy="154" r="3.8" fill="#A32E22"/>
+  <text x="284.0" y="196.0" font-size="10.4" fill="#A32E22" text-anchor="middle" font-weight="700">每轮丢掉最早一条 → 前缀字节全变</text>
+  <text x="284.0" y="218.0" font-size="10.6" fill="#A32E22" text-anchor="middle" font-weight="800">KV Cache 命中率跌至 ~0%</text>
+  <rect x="48.0" y="296.0" width="372.0" height="72.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="62.0" y1="298.5" x2="406.0" y2="298.5" stroke="#A32E22" stroke-width="3.4" stroke-linecap="round"/><text x="234.0" y="327.2" font-size="12.4" fill="#101F38" text-anchor="middle" font-weight="700">代价：每轮都全量重算 Prefill</text><text x="234.0" y="346.1" font-size="10.4" fill="#425779" text-anchor="middle" font-weight="500">即使只新增 200 Token，历史 70k Token 也全部重算</text>
+  <rect x="460.0" y="66.0" width="412.0" height="316.0" rx="14" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/><text x="476.0" y="88.0" font-size="11.5" fill="#0D6956" text-anchor="start" font-weight="700">B. 滞后双水位线（30%–70% 锯齿）：保留前缀缓存</text>
+  <rect x="500" y="106" width="354" height="176" rx="10" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.2"/>
+  <line x1="508" y1="152" x2="846" y2="152" stroke="#8F4F0C" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <line x1="508" y1="216" x2="846" y2="216" stroke="#0D6956" stroke-width="1.6" stroke-dasharray="5 3"/>
+  <text x="494.0" y="156.0" font-size="10.0" fill="#8F4F0C" text-anchor="end" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">70%</text>
+  <text x="494.0" y="220.0" font-size="10.0" fill="#0D6956" text-anchor="end" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">30%</text>
+  <text x="494.0" y="268.0" font-size="10.0" fill="#425779" text-anchor="end" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0%</text>
+  <text x="516.0" y="144.0" font-size="10.0" fill="#8F4F0C" text-anchor="start" font-weight="700">高水位 H=70%（触发一次性摘要压缩）</text>
+  <text x="842.0" y="234.0" font-size="10.0" fill="#0D6956" text-anchor="end" font-weight="700">低水位 L=30%（目标留存区：摘要+最近轮）</text>
+  <polyline points="514.0,240.0 546.0,214.0 578.0,188.0 610.0,162.0 624.0,152.0 626.0,216.0 658.0,198.0 690.0,180.0 722.0,162.0 738.0,152.0 740.0,216.0 772.0,198.0 804.0,180.0 836.0,162.0" fill="none" stroke="#0D6956" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="624" cy="152" r="4.5" fill="#8F4F0C"/>
+  <circle cx="738" cy="152" r="4.5" fill="#8F4F0C"/>
+  <rect x="480.0" y="296.0" width="372.0" height="72.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="494.0" y1="298.5" x2="838.0" y2="298.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="666.0" y="327.2" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">收益：区间内严格只追加，前缀缓存命中 &gt; 90%</text><text x="666.0" y="345.9" font-size="10.3" fill="#425779" text-anchor="middle" font-weight="500">且剔除旧摘要防反复摘要失真，维持 user/asst 严格交替</text>
+  <rect x="28" y="402" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="420.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">工程口诀：H=70% 触发一次大压缩回落至 L=30%，区间内只追加不删改，Prefill 费用立降数倍</text>
+</svg>

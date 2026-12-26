@@ -16,7 +16,10 @@ from .llm_client import (
     OpenAICompatClient,
     ScriptedReplayClient,
     detect_live_config,
+    reset_request_override,
+    set_request_override,
 )
+from .sandbox import run_isolated_python, validate_safe_python_ast
 
 __all__ = [
     "AgentState",
@@ -31,4 +34,8 @@ __all__ = [
     "ToolSpec",
     "TraceSpan",
     "detect_live_config",
+    "reset_request_override",
+    "run_isolated_python",
+    "set_request_override",
+    "validate_safe_python_ast",
 ]

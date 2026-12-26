@@ -7,6 +7,7 @@ tldr_pain: 同步轮询多个慢服务时，单个长耗时任务会冻结整条
 tldr_idea: 建立“快慢双回路 + Actor-per-Device 异步事件总线 + 优先级抢占 + 独立资源域 `epoch` 版本向量护栏”，在调度上尽量先派发最慢任务（LPT）重叠等待窗口。
 tldr_gain: 能精确推导同步、整批并行与 Future 异步三种耗时模型及 LPT 规律，理解 AsyncLM / AsyncFC / Gaia2 / Async-RBench 核心洞见，并设计出带 TTL 租约与背压合并的并发骨架。
 lab: true
+workbench: false
 ---
 
 ## 13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）
@@ -148,6 +149,11 @@ class LeaseResourceGuard:
                 try:
                     return await self._active_task
                 finally:
+                    # 若因超时或外层取消跳出 await，必须先取消并等待任务彻底收尾再释放 self._lock，
+                    # 防止孤儿后台协程在锁释放后继续并发写入共享资源
+                    if self._active_task is not None and not self._active_task.done():
+                        self._active_task.cancel()
+                        await asyncio.gather(self._active_task, return_exceptions=True)
                     self._active_task = None
                     self.holder = None
                     _ = time.monotonic() - t0
@@ -160,8 +166,9 @@ class LeaseResourceGuard:
         return {"ok": True, "action": "EMERGENCY_HALT", "resource": self.resource_name, "reason": reason}
 ```
 
-:::warning 进程内 `asyncio.timeout` vs 真正的分布式/硬件 TTL 租约
-注意一条底层边界：如果 `coro_fn()` 内部直接调了一个**阻塞型 C 扩展或老式硬件驱动函数**且未放入独立子进程，Python 的 `asyncio` 无法强行打断内核态阻塞调用！因此在多进程或控制真实实验硬件时，真正的防死锁 TTL 租约必须由**外部协调者**（如 Redis/etcd 租约键，或仪器侧独立的硬件心跳看门狗 PLC——超时未收到心跳自动断电/关闸）来强制回收。
+:::tip 进阶选读 / 2026 前沿深潜：分布式 TTL 租约、TOCTOU 竞态与阻塞驱动陷阱
+1. **为什么拿到锁后还要再检一遍 `safe_halted`（TOCTOU 防护）？**：TOCTOU（Time-of-Check to Time-of-Use）指“检查时刻状态安全，但等到真正拿到锁准备干活时环境已变”。协程可能在门口排队等锁等了 2 秒，这 2 秒里旁路急停早已落闸，因此进入 `async with self._lock:` 临界区第一行必须再次核对 `safe_halted`；且在 `finally:` 里必须对未完成的 `_active_task` 执行 `cancel()` + `await` 清理后再放锁。
+2. **进程内 `asyncio.timeout` vs 真正的分布式/硬件 TTL 租约**：如果 `coro_fn()` 内部直接调用了一个**阻塞型 C 扩展或老式硬件驱动函数**且未放进独立子进程，Python 的 `asyncio` 无法强行打断内核态阻塞调用！因此在多进程集群或控制真实实验硬件时，真正的防死锁 TTL 租约必须由**外部协调者**（如 Redis/etcd 带自动续约与过期剔除的分布式租约键，或仪器侧独立的硬件心跳看门狗 PLC——超时未收到心跳自动断电/关闸）来强制回收。
 :::
 
 ### 背压与窗口事件合并（Coalescing）参考实现
@@ -213,7 +220,7 @@ class WindowCoalescer:
 ## 13.5 压低慢回路自身延迟的四项实用手段
 
 在确保快回路毫秒级独立护航的同时，慢回路 LLM 的响应速度同样决定系统体验：
-1. **最大化 KV Prefix Cache**（第 02、08 章）：钉死静态规则与排序后的工具定义；
+1. **最大化 KV Prefix Cache**（第 03、08 章）：钉死静态规则与排序后的工具定义；
 2. **分级模型路由**：将大部分常规状态分类与简单告警分拣交给超快小模型，复杂跨工位排障才升级给强推理模型；
 3. **合并只读并发查询**：互不依赖的只读检查（查状态、读日志、查配置）尽量在单轮内并行派发；
 4. **过期流式提前取消**：一旦主状态因 `P0` 跃迁而失效，立即断开无意义的冗余流式解码，节约耗时与计费。

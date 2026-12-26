@@ -2087,6 +2087,12 @@ dialog.glass-dialog::backdrop {
   height: auto;
   border-radius: 8px;
 }
+[data-theme="dark"] .lightbox-stage {
+  background: #131e33;
+}
+[data-theme="dark"] .lightbox-stage img {
+  filter: brightness(0.90) contrast(1.03);
+}
 
 /* Back to top floating Liquid Glass button */
 .back-top {

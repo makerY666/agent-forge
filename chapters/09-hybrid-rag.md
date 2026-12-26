@@ -18,7 +18,7 @@ workbench: true
 | :--- | :--- | :--- | :--- |
 | **1. 长上下文直灌 + Prefix Caching（2026 首选轻量路线）** | `< 50K–100K` Token 的稳定核心资料（如 3–5 份实验仪器手册、全套项目规范） | **零分块损失、零漏召回**，静态前缀吃满缓存折扣，维护成本几乎为零 | 超过有效高精预算后易触发 Context Rot；难以按用户做细粒度权限隔离 |
 | **2. Agentic 文件/代码导航（`rg` / `fd` / AST 分页）** | 本地代码仓库、持续追加的实验运行日志与结构化目录 | 始终读取最新原文，**零索引同步漂移**，精确命中函数名与错误码 | 难以仅靠字面检索处理跨文档模糊语义问答 |
-| **3. 混合 RAG + 精排（BM25 + Dense + RRF + Pre-Filter）** | 百万字级动态知识库、数千篇论文池、**多租户强 ACL 权限隔离** | 毫秒级从海量文档过滤权限并精准定位，每条结论可溯源 `[doc_id#L10]` | 需要维护建库、分块、语境前缀与检索回归评测管线 |
+| **3. 混合 RAG + 精排（BM25 + Dense + RRF + Pre-Filter）** | 百万字级动态知识库、数千篇论文池、**多租户强 ACL 权限隔离**（ACL 即 Access Control List 访问控制列表，相当于公司文件夹的门禁权限表，严格规定谁能搜出哪批文档） | 毫秒级从海量文档过滤权限并精准定位，每条结论可溯源 `[doc_id#L10]` | 需要维护建库、分块、语境前缀与检索回归评测管线 |
 | **4. 微调 / 后训练（SFT / RLVR，见第 16 章）** | 塑造领域推理习惯、输出风格与高频工具使用直觉 | 固化内隐行为模式、降低提示词长度与延迟 | 更新事实成本极高、难以精准溯源行号，**不适合用来背动态手册** |
 
 ![混合 RAG 离线建库与在线双路召回融合精排流程图](../assets/diagrams/09-hybrid-rag-pipeline.svg)
@@ -69,7 +69,13 @@ $$\cos(\vec{u}, \vec{v}) = \frac{\vec{u} \cdot \vec{v}}{\|\vec{u}\|\,\|\vec{v}\|
 [[widget:vector-cosine-lab]]
 
 ### 2. BM25 倒排索引核心公式（补上精确字面狙击）
-**倒排索引（Inverted Index）**预先建立“词项 → 包含该词的文档列表”映射，实现毫秒级字面匹配。经典排序算法 **BM25** 的完整打分公式为：
+**倒排索引（Inverted Index）**就像技术书末尾的“术语索引页”：建库时预先做好一张“关键词 → 出现在哪些文档”的映射表，查询时不用从头翻遍百万篇文档，毫秒级即可直达命中列表。一个 3 篇文档的极简倒排索引长这样：
+```text
+"ERR-429"  -> [doc_1, doc_3]
+"jitter"   -> [doc_1, doc_2]
+"timeout"  -> [doc_2, doc_3]
+```
+搜 `"ERR-429"` 时立刻定位 `[doc_1, doc_3]`，随后交给经典排序算法 **BM25** 按下式打分排序：
 
 $$\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d)\,(k_1 + 1)}{f(t, d) + k_1\!\left(1 - b + b\,\dfrac{|d|}{\text{avgdl}}\right)}$$
 
@@ -96,9 +102,15 @@ $$\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d)\,(k_1 + 1
 | **ColBERT（晚交互）** | 保留每个词向量，在线算“查询中每个词到文档各词的最大相似度之和（MaxSim）” | 中等（索引存储体积较大） | 较强 | 兼顾召回速度与词级精细匹配 |
 | **Cross-Encoder（交叉精排）** | 将 `[Query, Doc]` **拼接**后整体送入完整注意力层 | 较慢（无法离线预计算） | **最强** | **第二阶段精排**（从 Top-50 挑出 Top-5） |
 
-:::tip 面向中文工程的 3 个关键生产细节（ANN、中文分词与多模态 PDF）
-1. **中文 BM25 必须做双语分词**：英文文档按空格分词即可，但中文没有空格！若直接套用英文正则 `[a-z0-9]+` 分词，所有中文查询词与章节前缀都会被删光导致召回归零（`labs/08_hybrid_agentic_rag.py` 已采用“ASCII 符号保留 + 中文单字/二元词 CJK bigrams”双语分词，生产中可接 jieba / 分词插件或 BGE-M3 / SPLADE 稀疏神经检索）。
-2. **百万级向量如何毫秒扫完（HNSW 近似最近邻）与 Pre-Filtering 陷阱**：暴力逐一算百万个余弦太慢，向量库（Qdrant / pgvector / Milvus）普遍使用 **HNSW 分层导航小世界图** 做近似最近邻检索（ANN）。注意：如果元数据前置过滤条件过严（比如按权限 `acl_group`——即 Access Control List 访问控制列表——滤掉 99% 文档），可能破坏 HNSW 图连通性导致召回骤降，生产需开启向量库的迭代过滤（Iterative Filtering）。
+![Bi-Encoder 双塔、ColBERT 晚交互 MaxSim 与 Cross-Encoder 交叉精排架构对比图](../assets/diagrams/09b-retrieval-encoders-arch.svg)
+
+:::intuition 百万级向量如何毫秒扫完？把 HNSW 想象成“分层高铁 + 跳表”
+暴力把用户提问向量和库里 100 万个文档向量逐一算余弦太慢了。主流向量数据库（Qdrant / pgvector / Milvus）普遍使用 **HNSW（分层导航小世界图）** 做近似最近邻检索（ANN）。它的直觉和“全国多级交通网”或数据结构里的**跳表（Skip List）**完全一样：最顶层只放少量稀疏枢纽节点（相当于跨省直飞航班），先花几跳快速降落到目标语义城市附近，再逐层往下换乘省道、街道小站，只在极小局部邻域里精细比较距离——从而把百万次扫描压缩成几十次跳跃，毫秒返回 Top-50。
+:::
+
+:::tip 进阶选读 / 2026 前沿深潜：中文分词、HNSW 迭代过滤与多模态 PDF 解析
+1. **中文 BM25 必须做双语分词**：英文文档按空格分词即可，但中文没有空格！若直接套用英文正则 `[a-z0-9]+` 分词，所有中文查询词与章节前缀都会被删光导致召回归零（`labs/08_hybrid_agentic_rag.py` 已采用“ASCII 符号保留 + 中文单字/二元词 CJK bigrams”双语分词，生产中可接 jieba / 分词插件或 **BGE-M3 / SPLADE** 稀疏神经检索）。
+2. **HNSW Pre-Filtering 权限过滤陷阱**：如果前置过滤条件过严（比如按权限 `acl_group` 滤掉 99% 文档），普通 HNSW 在图中跳跃时可能撞上大量被屏蔽节点而断路，导致召回骤降；生产环境需开启向量库的**迭代过滤（Iterative Filtering）**或小集合直接切回精确暴力扫描。
 3. **复杂科研 PDF（含表格/公式/曲线图）切忌纯文本硬切**：2025–2026 年面对图表密集的论文与仪器手册，生产系统广泛结合结构化版面解析器（如 **Docling / MinerU**）或基于视觉语言模型的页面直检方案（如 **ColPali**），避免关键表格被切碎。
 :::
 
@@ -168,14 +180,16 @@ import re
 from typing import Set
 
 def verify_grounded_citations(answer_text: str, retrieved_ids: Set[str]) -> dict:
-    """核验模型回复中的 [chk_xxx] 引用是否全部真实出自本轮检索收据。"""
+    """核验模型回复中的 [chk_xxx] 引用是否全部真实出自本轮检索收据；支持诚实拒答。"""
     cited = set(re.findall(r"\[(chk_[a-zA-Z0-9_]+)\]", answer_text))
     hallucinated = cited - retrieved_ids
     if not cited:
-        return {"ok": False, "reason": "回答未附带任何证据编号，拒绝无依据作答。"}
+        if "insufficient_evidence" in answer_text:
+            return {"ok": True, "abstained": True, "verified_citations": []}
+        return {"ok": False, "reason": "回答未附带证据编号且未声明 insufficient_evidence，拒绝无依据作答。"}
     if hallucinated:
         return {"ok": False, "reason": f"检测到伪造引用 {sorted(hallucinated)}，未在本轮检索结果中出现。"}
-    return {"ok": True, "verified_citations": sorted(cited)}
+    return {"ok": True, "abstained": False, "verified_citations": sorted(cited)}
 ```
 
 同时在宿主循环中对 `hybrid_search` 设置独立检索预算（如最多 `3` 跳）：若连续两跳召回的文档集合重合度（交并比 $|A \cap B| / |A \cup B|$）过高，立即停止检索并诚实报告依据不足。同时注意一条进阶边界：上方正则 `re.findall` 仅核验了“引用编号存在性”，尚未核验“正文的结论是否真的被该原文逻辑蕴含（Citation Faithfulness）”，高严谨场景可再叠一层轻量蕴含核验器。

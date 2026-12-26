@@ -32,7 +32,7 @@ $$V(\Delta\theta_x, \Delta\theta_y) = V_0 \exp\!\left(-\frac{\Delta\theta_x^2 + 
 
 > **工程小贴士（平衡差分消噪）**：因为 $I_1$ 和 $I_2$ 共享同一个激光源 $I_{\text{in}}(t)$，如果激光器功率本身在抖动，单看 $I_1$ 会把光源抖动误认成光路失准；而只要计算归一化差分 $S = \frac{I_1 - I_2}{I_1 + I_2} = V\cos\Delta\phi'$，分子分母里的共模功率项 $I_{\text{in}}(t)$ 便立刻消掉（详见思考练习 1）。
 
-![MZI 物理光路、海量实验数据计算卸载管线与自主准直闭环图](../assets/diagrams/19-mzi-closed-loop-agent.svg)
+![MZI 物理光路、海量实验数据计算卸载管线与自主准直闭环图](../assets/diagrams/20-mzi-closed-loop-agent.svg)
 
 ## 20.2 把连续优化器封装为工具（贝叶斯优化 GP+UCB）
 
@@ -51,6 +51,8 @@ $$V(\Delta\theta_x, \Delta\theta_y) = V_0 \exp\!\left(-\frac{\Delta\theta_x^2 + 
 2. **采集函数（UCB，Upper Confidence Bound）**——与第 11 章树搜索 UCT 同源：
    $$\alpha_{\text{UCB}}(x) = \mu(x) + \kappa\,\sigma(x)$$
    每一步在虚拟代理上选出 $\alpha_{\text{UCB}}(x)$ 最大的下一个测试点，过安全互锁在仪器/数字孪生上实测一次，再更新 GP。
+
+![贝叶斯优化高斯过程（GP）均值置信带与 UCB 采集函数寻峰原理图](../assets/diagrams/20b-bo-gp-ucb-acquisition.svg)
 
 :::example 手算体会 $\kappa$ 如何实现“开局先探路，后期再锁峰”
 假设当前代理模型对两个候选调节位置给出如下预测：
@@ -81,7 +83,7 @@ $$V(\Delta\theta_x, \Delta\theta_y) = V_0 \exp\!\left(-\frac{\Delta\theta_x^2 + 
 }
 ```
 
-> **实现说明**：配套零依赖实验脚本 `labs/12_eval_and_mzi_agent.py` 为了保证在无第三方包的任意 Python 环境秒级运行，内部采用纯标准库**受限步长坐标搜索 + 相位扫描**实现同类“优化器即工具”接口；在真实高维（$d \ge 4$）生产实验台上，只需把函数体无缝替换为 `BoTorch` 或 `Optuna` 的 GP+UCB 求解器，上层智能体工具契约完全不变。
+> **实现与复杂度边界说明**：配套零依赖实验脚本 `labs/12_eval_and_mzi_agent.py` 为了保证在无第三方包的任意 Python 环境秒级运行，内部采用纯标准库**受限步长坐标搜索 + 相位扫描**实现同类“优化器即工具”接口；在真实生产实验台上切换 `BoTorch` / `Optuna` 的 GP+UCB 时，还须记住两条算力边界：① 精确高斯过程每次拟合需对 $N \times N$ 核矩阵求逆，计算复杂度达 **$O(N^3)$**（内存 $O(N^2)$），通常适合 $N \le 1{,}000$ 次高代价实验采样；② 传统各向同性 GP-BO 在维度超过 **$d \approx 10\text{–}20$** 后会遭遇维度灾难，高维实验装置需改用信任域 BO（如 TuRBO）或子空间降维。
 
 ## 20.3 海量科研数据计算卸载管线（四步标准蓝图）
 
@@ -93,14 +95,14 @@ $$V(\Delta\theta_x, \Delta\theta_y) = V_0 \exp\!\left(-\frac{\Delta\theta_x^2 + 
 - 原始文件一律只读保存并计算 `raw_sha256`，禁止分析脚本原地修改原始记录。
 
 ### 阶段二：沙箱确定性计算卸载（局部 MAD 去尖峰 + 闭式正弦拟合）
-1. **局部邻域残差 MAD 稳健去尖峰**：对周期波动曲线不能用全局均值/标准差过滤异常点（尖峰自身会把标准差撑大而把自己藏起来，且波峰波谷本身波动大）。改算每个点与其左右邻居的局部残差 $r_i = y_i - \text{median}(y_{i-2}, y_{i-1}, y_{i+1}, y_{i+2})$，再取绝对偏差中位数 $\text{MAD} = \text{median}(|r|)$。对于正态噪声，标准差与 MAD 的严格换算常数是 $1 / \Phi^{-1}(0.75) \approx 1.4826$（其中 $\Phi^{-1}(0.75) \approx 0.6745$ 是标准正态分布 75% 分位数），故稳健噪声尺度 $\hat{\sigma} \approx 1.4826 \cdot \text{MAD}$——凡是 $|r_i| > 4.5\,\hat{\sigma}$ 的瞬态尖峰一抓一个准。
-2. **闭式线性化最小二乘拟合（一步拿唯一全局解）**：利用三角和角公式展开：
-
-$$I(\phi) = a + A\cos(\phi + \phi_0) = a + b\cos\phi + c\sin\phi$$
-
-其中 $b = A\cos\phi_0$、$c = -A\sin\phi_0$。表达式对未知数 $(a, b, c)$ 完全是**线性**的，直接求解一个 $3\times 3$ 线性方程组就能一步得到唯一全局最优解，再反解对比度与相位：
-
-$$\hat{V} = \frac{\sqrt{\hat{b}^2 + \hat{c}^2}}{\hat{a}}, \qquad \hat{\phi}_0 = \operatorname{atan2}(-\hat{c}, \hat{b})$$
+1. **局部邻域残差 MAD 稳健去尖峰**：对周期波动曲线不能用全局均值/标准差过滤异常点（尖峰自身会把标准差撑大而把自己藏起来，且波峰波谷本身波动大）。改算每个点与其左右邻居的局部残差 $r_i = y_i - \text{median}(y_{i-2}, y_{i-1}, y_{i+1}, y_{i+2})$，再取绝对偏差中位数 $\text{MAD} = \text{median}(|r|)$。设 $\Phi(\cdot)$ 为标准正态分布累积分布函数，其 75% 分位数 $\Phi^{-1}(0.75) \approx 0.6745$ 意味着有一半正态样本落在 $[-0.6745\sigma, +0.6745\sigma]$ 内，因此标准差与 MAD 的严格换算常数是 $1 / \Phi^{-1}(0.75) \approx 1.4826$，故稳健噪声尺度 $\hat{\sigma} \approx 1.4826 \cdot \text{MAD}$——凡是 $|r_i| > 4.5\,\hat{\sigma}$ 的瞬态尖峰一抓一个准。
+2. **闭式线性化最小二乘拟合（2 步偏导直接出唯一全局解）**：利用三角和角公式展开：
+   $$I(\phi) = a + A\cos(\phi + \phi_0) = a + b\cos\phi + c\sin\phi$$
+   其中 $b = A\cos\phi_0$、$c = -A\sin\phi_0$。把拟合误差平方和写为 $L(a,b,c) = \sum_{i=1}^N (a + b\cos\phi_i + c\sin\phi_i - y_i)^2$，分别令三条偏导数 $\frac{\partial L}{\partial a} = 0,\; \frac{\partial L}{\partial b} = 0,\; \frac{\partial L}{\partial c} = 0$，立即得到关于未知数 $(a, b, c)$ 的 $3\times 3$ 线性正规方程组：
+   $$\begin{bmatrix} N & \sum\cos\phi_i & \sum\sin\phi_i \\ \sum\cos\phi_i & \sum\cos^2\phi_i & \sum\cos\phi_i\sin\phi_i \\ \sum\sin\phi_i & \sum\cos\phi_i\sin\phi_i & \sum\sin^2\phi_i \end{bmatrix}\begin{bmatrix} a \\ b \\ c \end{bmatrix} = \begin{bmatrix} \sum y_i \\ \sum y_i\cos\phi_i \\ \sum y_i\sin\phi_i \end{bmatrix}$$
+   解出 $(\hat{a}, \hat{b}, \hat{c})$ 后即可反解真实光学对比度与初相（**务必先从直流偏置 $\hat{a}$ 中扣除第 19 章测得的暗计数基线 $N_{\text{dark}}$**，否则暗底噪会虚增分母 $\hat{a}$、系统性低估真实对比度）：
+   $$\hat{V} = \frac{\sqrt{\hat{b}^2 + \hat{c}^2}}{\hat{a} - N_{\text{dark}}}, \qquad \hat{\phi}_0 = \operatorname{atan2}(-\hat{c}, \hat{b})$$
+   之所以必须用二元函数 `atan2(-c, b)` 而不是普通的 `atan(-c / b)`，是因为 $b = A\cos\phi_0,\; -c = A\sin\phi_0$：普通 `atan` 在 $b = 0$ 时会触发除零报错且无法区分第 II/IV 或 I/III 象限（值域仅 $(-\pi/2, \pi/2)$），而 `atan2(-c, b)` 能结合两者正负号无歧义覆盖完整四象限 $(-\pi, \pi]$。
 
 下面这段完整可独立运行的纯 Python 代码自带 `solve_3x3` 高斯消元，零依赖即可直接复现闭式正弦拟合：
 
@@ -124,7 +126,7 @@ def solve_3x3(A: List[List[float]], rhs: List[float]) -> List[float]:
                 m[r] = [m[r][c] - f * m[col][c] for c in range(4)]
     return [m[i][3] for i in range(3)]
 
-def linear_sine_fit(phis: List[float], ys: List[float]) -> dict:
+def linear_sine_fit(phis: List[float], ys: List[float], dark_baseline: float = 0.0) -> dict:
     """将 I(phi) = a + A*cos(phi + phi0) 线性化为 a + b*cos(phi) + c*sin(phi) 闭式求解。"""
     s1 = float(len(phis))
     sc = sum(math.cos(p) for p in phis)
@@ -137,7 +139,7 @@ def linear_sine_fit(phis: List[float], ys: List[float]) -> dict:
     sys = sum(y * math.sin(p) for p, y in zip(phis, ys))
     a, b, c = solve_3x3([[s1, sc, ss], [sc, scc, scs], [ss, scs, sss]], [sy, syc, sys])
     amp = math.hypot(b, c)
-    return {"visibility": round(amp / max(a, 1e-9), 4), "phi0_rad": round(math.atan2(-c, b), 4)}
+    return {"visibility": round(amp / max(a - dark_baseline, 1e-9), 4), "phi0_rad": round(math.atan2(-c, b), 4)}
 ```
 
 同样，任何高吞吐原始流处理（如直方图统计、相关性曲线、傅里叶频谱分析）都一律卸载给沙箱脚本，绝不把原始采样数组送入 LLM 窗口。

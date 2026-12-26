@@ -12,11 +12,72 @@
 
 from __future__ import annotations
 
+import copy
 import os
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, ValidationError
+
+
+_UNSUPPORTED_STRICT_KEYS = (
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "minLength",
+    "maxLength",
+    "multipleOf",
+    "pattern",
+    "format",
+    "minItems",
+    "maxItems",
+)
+
+
+def sanitize_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """剥离 OpenAI strict=True 不支持的范围/长度关键字并写入 description，同时保留本地 Pydantic 强校验。"""
+    cleaned = copy.deepcopy(schema)
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                _walk(item)
+            return
+        if not isinstance(node, dict):
+            return
+
+        extracted: list[str] = []
+        for key in _UNSUPPORTED_STRICT_KEYS:
+            if key in node:
+                val = node.pop(key)
+                extracted.append(f"{key}={val}")
+        if extracted:
+            hint = ", ".join(extracted)
+            desc = str(node.get("description") or "").strip()
+            node["description"] = f"{desc}（约束：{hint}）" if desc else f"约束：{hint}"
+
+        if node.get("type") == "object" or "properties" in node:
+            props = node.get("properties")
+            if isinstance(props, dict):
+                node["additionalProperties"] = False
+                node["required"] = list(props.keys())
+                for prop_schema in props.values():
+                    _walk(prop_schema)
+            else:
+                node.setdefault("additionalProperties", False)
+
+        for compound_key in ("items", "prefixItems", "anyOf", "allOf", "oneOf"):
+            if compound_key in node:
+                _walk(node[compound_key])
+        for defs_key in ("$defs", "definitions"):
+            defs = node.get(defs_key)
+            if isinstance(defs, dict):
+                for def_schema in defs.values():
+                    _walk(def_schema)
+
+    _walk(cleaned)
+    return cleaned
 
 
 class SetActuatorArgs(BaseModel):
@@ -41,7 +102,7 @@ class PydanticExecutionGateway:
         self.current_deg = {"stage_a": 10.0, "stage_b": 0.0}
 
     def export_openai_tools(self) -> list[dict[str, Any]]:
-        """一行把 Pydantic 模型导出为 OpenAI / DeepSeek 原生 Tool Schema。"""
+        """把 Pydantic 模型清洗并导出为兼容 strict=True 的 OpenAI / DeepSeek 原生 Tool Schema。"""
         return [
             {
                 "type": "function",
@@ -49,7 +110,7 @@ class PydanticExecutionGateway:
                     "name": "set_actuator",
                     "description": "将受控执行器设置到绝对目标角度 [0.0, 360.0]。",
                     "strict": True,
-                    "parameters": SetActuatorArgs.model_json_schema(),
+                    "parameters": sanitize_strict_schema(SetActuatorArgs.model_json_schema()),
                 },
             },
             {
@@ -58,7 +119,7 @@ class PydanticExecutionGateway:
                     "name": "read_config",
                     "description": "只读获取工作区内的仪器校准配置文件。",
                     "strict": True,
-                    "parameters": ReadConfigArgs.model_json_schema(),
+                    "parameters": sanitize_strict_schema(ReadConfigArgs.model_json_schema()),
                 },
             },
         ]

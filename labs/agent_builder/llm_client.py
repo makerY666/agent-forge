@@ -12,6 +12,7 @@ Key engineering features taught in Chapters 02-03:
 """
 
 import codecs
+from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 import json
 import os
@@ -26,6 +27,28 @@ from .types import ToolCall
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
 DEFAULT_MODEL = "deepseek-chat"
+
+_REQUEST_OVERRIDE = ContextVar("_af_request_override", default=None)  # type: ContextVar[Optional[Dict[str, Optional[str]]]]
+
+
+def set_request_override(
+    api_key: Optional[str] = None,
+    base_url: Optional[str] = None,
+    model: Optional[str] = None,
+) -> Token:
+    """Bind per-request LLM overrides via ContextVar without mutating os.environ."""
+    return _REQUEST_OVERRIDE.set(
+        {
+            "api_key": (api_key.strip() if api_key else None),
+            "base_url": (base_url.strip().rstrip("/") if base_url else None),
+            "model": (model.strip() if model else None),
+        }
+    )
+
+
+def reset_request_override(token: Token) -> None:
+    """Restore previous ContextVar state after a request completes."""
+    _REQUEST_OVERRIDE.reset(token)
 
 
 @dataclass
@@ -67,7 +90,15 @@ class ChatResponse:
 
 
 def detect_live_config() -> Tuple[Optional[str], str, str]:
-    """Read OpenAI-compatible credentials from environment variables without exposing them."""
+    """Read OpenAI-compatible credentials from ContextVar override or env without exposing them."""
+    override = _REQUEST_OVERRIDE.get()
+    if override and override.get("api_key"):
+        return (
+            override["api_key"],
+            (override.get("base_url") or DEFAULT_BASE_URL).rstrip("/"),
+            override.get("model") or DEFAULT_MODEL,
+        )
+
     api_key = (
         os.environ.get("OPENAI_API_KEY")
         or os.environ.get("DEEPSEEK_API_KEY")
@@ -79,6 +110,12 @@ def detect_live_config() -> Tuple[Optional[str], str, str]:
     else:
         base_url = os.environ.get("DEEPSEEK_BASE_URL", DEFAULT_BASE_URL).strip()
         model = os.environ.get("DEEPSEEK_MODEL", DEFAULT_MODEL).strip()
+
+    if override:
+        if override.get("base_url"):
+            base_url = str(override["base_url"])
+        if override.get("model"):
+            model = str(override["model"])
     return (api_key if api_key else None), base_url.rstrip("/"), model
 
 

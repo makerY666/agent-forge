@@ -16,7 +16,6 @@ import mimetypes
 import os
 import pathlib
 import sys
-import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
@@ -28,7 +27,14 @@ LABS_DIR = ROOT / "labs"
 if str(LABS_DIR) not in sys.path:
     sys.path.insert(0, str(LABS_DIR))
 
-from agent_builder.llm_client import DEFAULT_BASE_URL, DEFAULT_MODEL, _is_reasoning_model, detect_live_config  # noqa: E402
+from agent_builder.llm_client import (  # noqa: E402
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    _is_reasoning_model,
+    detect_live_config,
+    reset_request_override,
+    set_request_override,
+)
 
 STAGE_FILES = {
     "stage-01": "01_minimal_agent_loop.py",
@@ -63,9 +69,6 @@ def _load_stage_module(stage_id: str) -> Any:
     return mod
 
 
-_ENV_LOCK = threading.Lock()
-
-
 def _run_stage_with_overrides(
     stage_id: str,
     mode: str,
@@ -76,30 +79,19 @@ def _run_stage_with_overrides(
 ) -> Dict[str, Any]:
     mod = _load_stage_module(stage_id)
     live = True if mode == "live" else False
-    keys_to_patch = ("OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "DEEPSEEK_API_KEY", "DEEPSEEK_BASE_URL", "DEEPSEEK_MODEL")
-    with _ENV_LOCK:
-        backup = {k: os.environ.get(k) for k in keys_to_patch}
-        try:
-            if live:
-                if api_key:
-                    os.environ["OPENAI_API_KEY"] = api_key
-                    os.environ["OPENAI_BASE_URL"] = (base_url or DEFAULT_BASE_URL).rstrip("/")
-                    os.environ["OPENAI_MODEL"] = model or DEFAULT_MODEL
-                else:
-                    if base_url:
-                        os.environ["OPENAI_BASE_URL"] = base_url.rstrip("/")
-                        os.environ["DEEPSEEK_BASE_URL"] = base_url.rstrip("/")
-                    if model:
-                        os.environ["OPENAI_MODEL"] = model
-                        os.environ["DEEPSEEK_MODEL"] = model
-            res = mod.run_demo(live=live, custom_prompt=(custom_prompt.strip() if custom_prompt else None))
-            return res.to_dict()
-        finally:
-            for k, v in backup.items():
-                if v is None:
-                    os.environ.pop(k, None)
-                else:
-                    os.environ[k] = v
+    token = None
+    if live:
+        token = set_request_override(
+            api_key=api_key or None,
+            base_url=base_url or None,
+            model=model or None,
+        )
+    try:
+        res = mod.run_demo(live=live, custom_prompt=(custom_prompt.strip() if custom_prompt else None))
+        return res.to_dict()
+    finally:
+        if token is not None:
+            reset_request_override(token)
 
 
 class WorkbenchHandler(BaseHTTPRequestHandler):

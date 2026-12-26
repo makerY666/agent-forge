@@ -1,26 +1,28 @@
 [project]
 name = "agent-forge-ecosystem"
 version = "2.0.0"
-description = "Agent Forge 2026 真实主流生态实战工程（uv + OpenAI Responses/Agents SDK + Pydantic v2 + httpx + FastMCP + LangGraph + OpenTelemetry + pytest）"
+description = "Agent Forge 2026 真实主流生态实战工程（uv + OpenAI Responses/Agents SDK + Pydantic v2 + httpx + MCPServer v2 + LangGraph + OpenTelemetry + pytest）"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "openai>=1.90.0",
-    "pydantic>=2.11.0",
-    "httpx>=0.28.0",
-    "mcp>=1.10.0",
-    "langgraph>=1.0.0",
-    "openai-agents>=0.1.0",
-    "opentelemetry-api>=1.32.0",
-    "opentelemetry-sdk>=1.32.0",
+    "openai>=3.0.0",
+    "pydantic>=2.14.0",
+    "httpx>=0.29.0",
+    "mcp>=2.0.0",
+    "langgraph>=1.3.0",
+    "openai-agents>=0.30.0",
+    "opentelemetry-api>=1.46.0",
+    "opentelemetry-sdk>=1.46.0",
 ]
 
 [dependency-groups]
 dev = [
-    "pytest>=8.3.0",
-    "pytest-asyncio>=0.25.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
 ]
 
 [tool.pytest.ini_options]
 testpaths = ["labs_ecosystem"]
+python_files = ["test_*.py", "*_test.py", "07_pytest_edd_and_otel.py"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

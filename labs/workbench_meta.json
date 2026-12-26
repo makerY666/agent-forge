@@ -275,9 +275,9 @@
       "added_capability": "实现标准 JSON-RPC 2.0 报文、isError 业务错误通道、AgentCard 与 Task 状态机。",
       "ecosystem": {
         "file": "04_fastmcp_server_client.py",
-        "stack": "官方 mcp Python SDK (FastMCP + ToolAnnotations + Streamable HTTP)",
+        "stack": "官方 mcp v2 Python SDK (MCPServer + ToolAnnotations + Streamable HTTP)",
         "run_cmd": "uv run python labs_ecosystem/04_fastmcp_server_client.py --stdio",
-        "compare_note": "纯标准库 MiniMCPServer 帮你看透 JSON-RPC 2.0 每一帧；真实生产直接使用官方 mcp.server.fastmcp.FastMCP，通过 @mcp.tool / @mcp.resource / @mcp.prompt 声明能力，一键切换本地 stdio 与远程云原生 Streamable HTTP。"
+        "compare_note": "纯标准库 MiniMCPServer 帮你看透 JSON-RPC 2.0 每一帧（含 2026-07-28 无状态 Mcp-Method / Mcp-Name 校验）；真实生产直接使用官方 mcp.server.MCPServer，通过 @mcp.tool / @mcp.resource / @mcp.prompt 声明能力，一键切换本地 stdio 与远程云原生无状态 Streamable HTTP。"
       },
       "presets": [
         {
@@ -293,44 +293,44 @@
         {
           "title": "MCP JSON-RPC 2.0 与业务错误分离",
           "lines": [
-            32,
-            70
+            33,
+            81
           ],
           "layer": "纵向协议 MCP",
-          "io_in": "标准 JSON-RPC 2.0 请求字典 req（method + params + id）",
+          "io_in": "标准 JSON-RPC 2.0 请求字典 req（method + params + id）及可选 2026-07-28 HTTP 头",
           "io_out": "含 result（业务数据或 isError=True）或顶层 error 的协议响应",
           "python_notes": [
-            "`MiniMCPServer.handle(self, req)` 通过 `method = req.get(\"method\")` 与 `if / elif` 分发器路由初始化、工具发现、资源读取和工具调用。",
-            "区分两种错误通道：未知方法返回顶层 `{\"error\": {\"code\": -32601, ...}}`（协议级故障）；通道号越界返回 `{\"result\": {\"isError\": True, ...}}`（业务软错，供大模型自纠）。",
-            "函数返回值始终是标准 Python 字典，方便直接序列化成跨进程/跨网络的 JSON-RPC 帧。"
+            "`MiniMCPServer.handle(self, req, headers=None)` 校验 `Mcp-Method`/`Mcp-Name` 路由头并通过 `if / elif` 分发器路由初始化、工具发现、资源读取和工具调用。",
+            "区分两种错误通道：未知方法或头不匹配返回顶层 `{\"error\": {\"code\": ...}}`（协议级故障）；通道号越界返回 `{\"result\": {\"isError\": True, ...}}`（业务软错，供大模型自纠）。",
+            "`initialize` 声明 `\"protocolVersion\": \"2026-07-28\"`，函数返回值始终是标准 Python 字典，方便直接序列化成跨进程/跨网络的 JSON-RPC 帧。"
           ],
-          "what": "实现 initialize、tools/list、resources/read 与 tools/call；合法通道返回数据，越界通道通过 result.isError=true 返回可读提示。",
+          "what": "实现 initialize（2026-07-28）、tools/list、resources/read 与 tools/call；合法通道返回数据，越界通道通过 result.isError=true 返回可读提示。",
           "why": "顶层 JSON-RPC error 保留给方法不存在或鉴权失败等系统错误；isError=true 供大模型阅读并修正参数。",
           "pitfall": "把 annotations.readOnlyHint 当成强制权限边界——它仅是 UI 提示，恶意服务端可能伪造注解。"
         },
         {
           "title": "A2A AgentCard 与异步 Task 生命周期",
           "lines": [
-            73,
-            92
+            84,
+            109
           ],
           "layer": "横向协议 A2A",
           "io_in": "跨边界发来的 task_id 与指令文本 instruction",
           "io_out": "含状态流转 transitions 与交付物 artifact 的任务响应字典",
           "python_notes": [
-            "`class MiniA2AService:` 对外提供 `agent_card()` 能力名片和 `run_task(task_id, instruction)` 任务入口，隐藏对端内部实现细节。",
+            "`class MiniA2AService:` 对外提供 A2A v1.0 `\"supportedInterfaces\"` 能力名片和 `run_task(task_id, instruction)` 任务入口，隐藏对端内部实现细节。",
             "`transitions` 列表记录 `[\"submitted\", \"working\", \"completed\"]` 三阶段状态迁移，体现异步长任务生命周期。",
             "`artifact` 字典仅交付结构化分析结果，不暴露远端智能体的内部 Prompt 或底层工具。"
           ],
-          "what": "对外暴露简洁的能力名片 AgentCard，并将长任务建模为 submitted → working → completed 状态流与 Artifact 交付物。",
+          "what": "对外暴露符合 A2A v1.0 规范的 AgentCard（supportedInterfaces），并将长任务建模为 submitted → working → completed 状态流与 Artifact 交付物。",
           "why": "跨团队协作时无需暴露彼此的内部源码、私有 Prompt 或全部底层 MCP 工具，降低耦合与泄露面。",
           "pitfall": "强行将所有内部工具直接共享给外部智能体会导致上下文膨胀与权限失控。"
         },
         {
           "title": "真实 LLM 协同调度三层标准",
           "lines": [
-            129,
-            176
+            149,
+            195
           ],
           "layer": "协议编排层",
           "io_in": "精简技能目录（仅 SKILL_REGISTRY 的 name 与 description）+ 用户指令",
@@ -357,9 +357,9 @@
       "added_capability": "增加 test_suite_hash 防改卷校验、EventStream 审计事件流与 fsync + os.replace 原子持久化。",
       "ecosystem": {
         "file": "05_langgraph_state_machine.py",
-        "stack": "LangGraph (StateGraph + MemorySaver + dynamic interrupt / Command)",
+        "stack": "LangGraph (StateGraph + InMemorySaver + dynamic interrupt / Command)",
         "run_cmd": "uv run python labs_ecosystem/05_langgraph_state_machine.py",
-        "compare_note": "用 LangGraph 的 TypedDict + Annotated Reducer + MemorySaver Checkpointer 实现与 VersionedHarness 完全等价的双哈希状态机，并叠加 dynamic interrupt() / Command(resume=...) 人工审批中断与断点续跑。"
+        "compare_note": "用 LangGraph 的 TypedDict + Annotated Reducer + InMemorySaver Checkpointer 实现与 VersionedHarness 完全等价的双哈希状态机，并叠加 dynamic interrupt() / Command(resume=...) 人工审批中断与断点续跑。"
       },
       "presets": [
         {
@@ -375,8 +375,8 @@
         {
           "title": "双哈希验证不变量",
           "lines": [
-            21,
-            52
+            22,
+            53
           ],
           "layer": "真相唯一源",
           "io_in": "新代码提交 commit(code) 或验证器签发的回执字典 receipt",
@@ -393,8 +393,8 @@
         {
           "title": "崩溃安全的原子写入（Atomic Write）",
           "lines": [
-            54,
-            71
+            55,
+            72
           ],
           "layer": "持久层",
           "io_in": "当前内存中的 VersionedHarness 对象与目标文件路径 path",
@@ -411,8 +411,8 @@
         {
           "title": "模拟崩溃后无缝续跑",
           "lines": [
-            108,
-            154
+            109,
+            145
           ],
           "layer": "容错恢复",
           "io_in": "磁盘上保存的 JSON 快照文件 ckpt_file",
@@ -420,7 +420,7 @@
           "python_notes": [
             "`with tempfile.TemporaryDirectory() as td:` 创建临时目录并在退出时自动清理，非常适合隔离式测试。",
             "`harness = VersionedHarness.load(ckpt_file)` 从刚落盘的原子快照重建对象，并用 `assert harness.state.verify_status == \"unknown\"` 验证不变量未丢失。",
-            "`safe_builtins` 显式放行 `float`/`int`/`ValueError`，既支持真实大模型写出带类型注解的函数，又限制危险内置函数。"
+            "`run_isolated_python([harness.source, test_src], timeout_s=5.0)` 先用严格 AST 白名单校验语法树（拦截 import 与双下划线逃逸），再通过 `python -I` 独立子进程执行测试，杜绝宿主机进程内 `exec()` RCE。"
           ],
           "what": "模型提交代码后立刻落盘并重新从磁盘 load() 实例化状态机，随后再接受验证工具回写的双哈希收据。",
           "why": "这与 LangGraph Checkpointing 的核心思想一致：即使进程中途退出，也可从最近检查点继续执行。",
@@ -819,9 +819,9 @@
       "added_capability": "实现 PriorityQueue P0 抢占、域名级 epoch 防误杀与黑盒盲测验证协作。",
       "ecosystem": {
         "file": "06_openai_agents_sdk_handoff.py",
-        "stack": "OpenAI Agents SDK (Agent / Runner / Handoff / InputGuardrail)",
+        "stack": "OpenAI Agents SDK (Agent / Runner / Handoff / @input_guardrail)",
         "run_cmd": "uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py",
-        "compare_note": "生产多智能体无需手写繁琐路由胶水：用 OpenAI Agents SDK 的 InputGuardrail 提前阻断危险越权，用 handoffs 动态交接给数据分析或仪器排障专家，并用两个独立 Runner.run 会话实现真正的上下文物理盲测隔离。"
+        "compare_note": "生产多智能体无需手写繁琐路由胶水：用 OpenAI Agents SDK 的 @input_guardrail 提前阻断危险越权，用 handoffs 动态交接给数据分析或仪器排障专家，并用两个独立 Runner.run 会话实现真正的上下文物理盲测隔离。"
       },
       "presets": [
         {
@@ -837,8 +837,8 @@
         {
           "title": "多装置并发加速与快者先响",
           "lines": [
-            24,
-            38
+            25,
+            39
           ],
           "layer": "异步并发总线",
           "io_in": "3 个耗时不同（0.22s / 0.05s / 0.12s）的异步工位协程",
@@ -855,8 +855,8 @@
         {
           "title": "优先级抢占与独立资源域 epoch",
           "lines": [
-            40,
-            66
+            41,
+            67
           ],
           "layer": "乱序防护层",
           "io_in": "乱序进入 PriorityQueue 的普通报告与 P0 紧急故障事件 BusEvent",
@@ -873,16 +873,16 @@
         {
           "title": "Generator 与 Blind-Verifier 盲测隔离",
           "lines": [
-            86,
-            116
+            87,
+            104
           ],
           "layer": "多智能体协作",
           "io_in": "同一份黑盒需求规格 spec（分别发给两个互不可见的模型会话）",
-          "io_out": "gen_code 实现源码 + ver_code 盲测断言 + 受控运行结果 blind_pass",
+          "io_out": "gen_code 实现源码 + ver_code 盲测断言 + 隔离进程验收结果 blind_pass",
           "python_notes": [
             "两次 `client.chat(...)` 调用物理隔离上下文：`ver_resp` 只拿到 `spec`，完全看不到 `gen_resp` 写的源码。",
             "`gen_code = gen_resp.content.replace(\"```python\", \"\")...` 清理真实大模型可能附带的 Markdown 代码围栏。",
-            "在 `safe_builtins` 约束下分别加载 `gen_code` 与 `ver_code` 验收（生产环境应放进独立容器沙箱运行 pytest）。"
+            "`run_isolated_python([gen_code, ver_code], timeout_s=5.0)` 先对两端代码做严格 AST 白名单校验，再放进 `python -I` 独立子进程执行断言（生产环境应叠加无网容器/OS 沙箱）。"
           ],
           "what": "生成器写函数实现，盲测验证器仅看需求契约（完全看不到源码草稿）独立编写 assert 用例并执行。",
           "why": "打破同上下文角色扮演带来的强相关性误差与确认偏置，避免“自己出题自己改卷”。",

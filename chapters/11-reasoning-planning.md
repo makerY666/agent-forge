@@ -7,6 +7,7 @@ tldr_pain: 朴素 ReAct 遇事走一步看一步，在多步骤依赖任务中�
 tldr_idea: 规划范式应依据“环境可逆性 × 单步犯错代价 × 搜索预算”动态选型：短链用 ReAct，多阶段可拆解用 Plan-and-Execute，支持重开的失败任务用 Reflexion，可隔离快照回滚的高难任务用 LATS/MCTS。
 tldr_gain: 理解内部隐式思考与外部显式规划的互补关系，能手算完整一轮 UCT 与回传更新，写出杜绝空话的三要素 Reflexion 复盘，并掌握强 Planner + 快 Executor 分层架构。
 lab: true
+workbench: false
 ---
 
 ## 11.1 2026 规划范式演进：原生推理模型与外部框架如何分工？
@@ -85,15 +86,15 @@ $$\text{UCT}(v) = \underbrace{\frac{W_v}{n_v}}_{\bar{X}_v\text{：利用均分}}
 - $n_C: 1 \to 2$，$W_C: 0.7 \to 0.9$，新均分降至 $\bar{X}_C = 0.45$；
 - 根节点总访问 $N: 12 \to 13$。
 
-下一轮 C 的 UCT 分数迅速回落至 $0.45 + 1.4\sqrt{\frac{\ln 13}{2}} \approx 2.03$。若后续试探依然表现不佳，算法会自动把预算交回更稳健的节点 A。
+下一轮 C 的 UCT 分数迅速回落至 $0.45 + 1.4\sqrt{\frac{\ln 13}{2}} \approx 2.04$。若后续试探依然表现不佳，算法会自动把预算交回更稳健的节点 A。
 
 为了看清连续两轮动态演化，下表完整追踪了根节点下 `A / B / C` 三个分支从第 1 轮到第 2 轮的数值更新全过程（取 $c = 1.4$）：
 
 | 搜索阶段 | 父节点 $N$ | 分支 A（$W_A, n_A \to \text{UCT}$） | 分支 B（$W_B, n_B \to \text{UCT}$） | 分支 C（$W_C, n_C \to \text{UCT}$） | 本轮决策与客观回传 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **第 1 轮选点前** | `12` | `4.2, 6` → `0.70 + 0.90 = 1.60` | `2.5, 5` → `0.50 + 0.99 = 1.49` | `0.7, 1` → `0.70 + 2.21 = 2.91` | **选中 C**，隔离执行得 $r = 0.20$ |
-| **第 2 轮选点前** | `13` | `4.2, 6` → `0.70 + 0.92 = 1.62` | `2.5, 5` → `0.50 + 1.00 = 1.50` | `0.9, 2` → `0.45 + 1.58 = 2.03` | 再次核验 C，若再得低分 `0.15` |
-| **第 3 轮选点前** | `14` | `4.2, 6` → `1.63` | `2.5, 5` → `1.52` | `1.05, 3` → **`0.35 + 1.31 = 1.66`** | C 仍略高于 A（`1.66 > 1.63`）再复验一次；若第 3 次仍得低分 `0.15`，第 4 轮 C 降至 `1.45`，预算随即自然回归稳健的 A（`1.65`） |
+| **第 2 轮选点前** | `13` | `4.2, 6` → `0.70 + 0.92 = 1.62` | `2.5, 5` → `0.50 + 1.00 = 1.50` | `0.9, 2` → `0.45 + 1.59 = 2.04` | 再次核验 C，若再得低分 `0.15` |
+| **第 3 轮选点前** | `14` | `4.2, 6` → `1.63` | `2.5, 5` → `1.52` | `1.05, 3` → **`0.35 + 1.31 = 1.66`** | C 仍略高于 A（`1.66 > 1.63`）再复验一次；若第 3 次仍得低分 `0.15`，第 4 轮 C 降至 `1.45`，预算随即自然回归稳健的 A（`1.64`） |
 :::
 
 拖动下面的探索系数 $c$ 并连续点击「模拟扩展一次」，直观观察 UCT 如何随访问次数动态收敛：
@@ -145,6 +146,24 @@ def backpropagate(node: TreeNode, reward: float) -> None:
         cur.visits += 1
         cur.total_reward += reward
         cur = cur.parent
+
+def run_mcts(root_state: Any, propose_actions_fn, apply_fn, eval_fn, rounds: int = 12, c: float = 1.4) -> TreeNode:
+    """完整 4 步外层 MCTS 主循环：Selection -> Expansion -> Evaluation -> Backpropagation。"""
+    root = TreeNode(state_snapshot=copy.deepcopy(root_state))
+    for _ in range(rounds):
+        # 1. Selection：沿 UCT 最高路径下行到叶子节点
+        leaf = select_leaf(root, c=c)
+        # 2. Expansion：为叶子生成候选动作，在各自独立深拷贝快照中展开子节点
+        actions = propose_actions_fn(leaf.state_snapshot)
+        if not actions:
+            backpropagate(leaf, eval_fn(leaf.state_snapshot))
+            continue
+        children = [expand_isolated(leaf, act, apply_fn) for act in actions]
+        # 3. Evaluation & 4. Backpropagation：评估每个新展开子节点并逐个回传更新祖先统计
+        for child in children:
+            reward = eval_fn(child.state_snapshot)
+            backpropagate(child, reward)
+    return max(root.children, key=lambda ch: ch.total_reward / max(1, ch.visits)) if root.children else root
 ```
 
 ## 11.3 Reflexion（语言强化）：三模块设计与反套话契约
@@ -207,7 +226,7 @@ def should_escalate_replan(
 
 ### 原生推理模型（Budget Forcing / Best-of-N）与外部规划器的对照
 
-除了外部显式树搜索，2025–2026 年的**测试时计算扩展**还形成了四类常见配套模式，按任务形态按需选用：
+除了外部显式树搜索，2025–2026 年的**测试时计算扩展**还形成了四类常见配套模式。在看对照表前，先用一句话分清 **ORM（Outcome Reward Model，结果奖励模型）** 与 **PRM（Process Reward Model，过程奖励模型）**：**ORM 就像期末只看最终答案对错的阅卷老师**，不管中间草稿怎么写，只给最终结果打分；**PRM 则是盯着你草稿纸每一步推理的随堂助教**，哪怕还没算出最终答案，只要第 3 步列错公式就会立刻扣分剪枝。
 
 | 测试时扩展技术 | 核心做法 | 最适用场景 | 典型代价 |
 | :--- | :--- | :--- | :--- |

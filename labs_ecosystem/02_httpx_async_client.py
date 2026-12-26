@@ -41,14 +41,14 @@ async def request_with_full_jitter(
                 if retry_after and retry_after.replace(".", "", 1).isdigit():
                     delay = min(15.0, float(retry_after))
                 else:
-                    delay = random.uniform(0.0, base_delay_s * (2 ** attempt))
+                    delay = random.uniform(0.0, min(15.0, base_delay_s * (2 ** attempt)))
                 await asyncio.sleep(delay)
                 continue
             return resp
         except (httpx.TimeoutException, httpx.NetworkError):
             if attempt == max_retries - 1:
                 raise
-            await asyncio.sleep(random.uniform(0.0, base_delay_s * (2 ** attempt)))
+            await asyncio.sleep(random.uniform(0.0, min(15.0, base_delay_s * (2 ** attempt))))
     raise RuntimeError("unreachable")
 
 
@@ -97,7 +97,40 @@ async def stream_llm_with_usage() -> None:
             print(f"\n[usage] prompt={chunk.usage.prompt_tokens}, completion={chunk.usage.completion_tokens}")
 
 
+async def demo_full_jitter_mock() -> dict[str, Any]:
+    """用 httpx.MockTransport 实测 request_with_full_jitter：429->503->200 自动恢复，400 立即快速失败。"""
+    attempts = {"retry_path": 0, "bad_request": 0}
+
+    def _handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/telemetry":
+            attempts["retry_path"] += 1
+            if attempts["retry_path"] == 1:
+                return httpx.Response(429, headers={"Retry-After": "0.01"}, json={"error": "rate_limited"})
+            if attempts["retry_path"] == 2:
+                return httpx.Response(503, json={"error": "upstream_busy"})
+            return httpx.Response(200, json={"status": "ok", "power_mw": 1.24})
+        attempts["bad_request"] += 1
+        return httpx.Response(400, json={"error": "invalid_axis"})
+
+    transport = httpx.MockTransport(_handler)
+    async with httpx.AsyncClient(transport=transport, base_url="https://mock.lab.local") as client:
+        ok_resp = await request_with_full_jitter(client, "/telemetry", max_retries=3, base_delay_s=0.02)
+        bad_failed_fast = False
+        try:
+            await request_with_full_jitter(client, "/bad", max_retries=3, base_delay_s=0.02)
+        except httpx.HTTPStatusError as exc:
+            bad_failed_fast = exc.response.status_code == 400 and attempts["bad_request"] == 1
+
+    return {
+        "ok_status": ok_resp.status_code,
+        "retry_attempts": attempts["retry_path"],
+        "bad_400_failed_fast": bad_failed_fast,
+    }
+
+
 async def main() -> None:
+    jitter_summary = await demo_full_jitter_mock()
+    print("Full Jitter 抗抖动重试验证：", jitter_summary)
     res = await poll_instruments_concurrently([
         ("power_meter_1", 0.05),
         ("piezo_stage_a", 0.08),

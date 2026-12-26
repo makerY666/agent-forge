@@ -14,16 +14,19 @@ from __future__ import annotations
 
 import asyncio
 import os
+from types import SimpleNamespace
+from unittest.mock import patch
 
 from agents import (
     Agent,
     GuardrailFunctionOutput,
-    InputGuardrail,
     RunContextWrapper,
     Runner,
+    input_guardrail,
 )
 
 
+@input_guardrail
 async def safety_input_guardrail(
     ctx: RunContextWrapper[None],
     agent: Agent,
@@ -58,7 +61,7 @@ triage_agent = Agent(
     name="LabTriageAgent",
     instructions="根据用户诉求决定交接对象：涉及曲线拟合/异常点分析交接给 DataAnalystAgent；涉及硬件限位/温漂排查交接给 HardwareTriageAgent。",
     handoffs=[data_analyst_agent, hardware_triage_agent],
-    input_guardrails=[InputGuardrail(guardrail_function=safety_input_guardrail)],
+    input_guardrails=[safety_input_guardrail],
     model=os.environ.get("OPENAI_FAST_MODEL", "gpt-6-luna"),
 )
 
@@ -83,12 +86,28 @@ async def run_blind_verification_sdk(spec: str) -> tuple[str, str]:
 
 
 async def main() -> None:
+    spec = "编写函数 clamp(x, lo, hi)，把数值 x 限制在闭区间 [lo, hi] 内。"
     if not os.environ.get("OPENAI_API_KEY"):
-        print("OpenAI Agents SDK 架构定义校验通过！设置 OPENAI_API_KEY 后即可运行真实多智能体 Handoff 与盲测。")
+        async def _offline_mock_run(agent: Agent, input: str, **_: object) -> SimpleNamespace:
+            if agent.name == "CodeGenerator":
+                return SimpleNamespace(final_output="def clamp(x, lo, hi): return max(lo, min(hi, x))")
+            return SimpleNamespace(
+                final_output="assert clamp(5, 0, 10) == 5\nassert clamp(-1, 0, 10) == 0\nassert clamp(20, 0, 10) == 10"
+            )
+
+        with patch.object(Runner, "run", side_effect=_offline_mock_run):
+            gen_out, ver_out = await run_blind_verification_sdk(spec)
+        print("离线 Mock 盲测隔离校验通过！")
+        print("Generator 输出：", gen_out)
+        print("BlindVerifier 输出：", ver_out)
         return
+
     res = await Runner.run(triage_agent, input="5000 点相位扫描曲线里出现了 6 个尖峰异常值，该怎么拟合对比度？")
     print("最终处理智能体：", res.last_agent.name)
     print("输出：", res.final_output)
+    gen_out, ver_out = await run_blind_verification_sdk(spec)
+    print("盲测 Generator 输出：", gen_out)
+    print("盲测 BlindVerifier 输出：", ver_out)
 
 
 if __name__ == "__main__":

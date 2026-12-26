@@ -7,6 +7,7 @@ tldr_pain: 很多开发者以为模型标称支持 128K 上下文就可以把几
 tldr_idea: Transformer 靠“荧光笔自注意力”关联上下文，但两两配对带来 $O(L^2)$ 计算量与庞大的 KV Cache 显存；掌握“静前动后”前缀缓存排版与长上下文 U 型衰减规律，就能精准控制智能体延迟与成本。
 tldr_gain: 零线代门槛看懂 Attention 矩阵公式与因果掩码，会手算 KV Cache 显存与 $O(L^2)$ 算力账本，掌握高命中率 Prefix Cache 排版法则，并看懂模型从预训练到 Agentic RL 的四阶段进化路线。
 lab: true
+workbench: false
 ---
 
 上一章我们搞清楚了大模型怎么“选出下一个词片”。这一章我们更进一步，揭开引擎盖里最核心的三个工程谜团：
@@ -46,7 +47,7 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} 
 
 下方 Fig. 03a 直观画出了 Chat Template 扁平化、下三角因果注意力矩阵与 KV Cache 逐轮复用机制：
 
-![Transformer 下三角因果注意力矩阵、KV Cache 增长与 Chat Template 扁平化图](../assets/diagrams/02b-transformer-kv-arch.svg)
+![Transformer 下三角因果注意力矩阵、KV Cache 增长与 Chat Template 扁平化图](../assets/diagrams/03a-transformer-kv-arch.svg)
 
 点击下方交互演示器中的词片（切换句尾的「重」与「小」），亲眼观察 Query 如何动态改变荧光笔聚焦对象，以及因果掩码如何将未来词片锁死为 `0%`：
 
@@ -59,9 +60,15 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} 
 不需要推导反向传播偏导数，了解与注意力并肩工作的四块积木，就能瞬间看懂许多一线 Agent 工程现象：
 
 1. **旋转位置编码（RoPE，Rotary Position Embedding）**：点积本身像“无序集合配对”，不加位置信息的话 `"猫追狗"` 和 `"狗追猫"` 打分相同。现代模型（Llama、Qwen、DeepSeek 等）用 RoPE 把第 $m$ 个词的向量在二维子平面里旋转角度 $m\theta$——两根向量的点积只取决于它们的夹角差 $(m-n)\theta$，从而天然编码**相对距离**，这也解释了上下文远超训练覆盖长度后回忆质量会骤降。
-2. **残差连接（Residual Connection）、RMSNorm 与 2026 超连接演进（mHC）**：深层模型叠了 32–80 层，传统每层写作 `x_new = x + SubLayer(RMSNorm(x))`——先用 RMSNorm（均方根归一化）稳住数值尺度，再把增量直接加回主干，防止信号越传越弱或爆炸。2026 年超大规模模型（如 **DeepSeek-V4 / V4.1**）进一步引入 **mHC（Manifold-Constrained Hyper-Connections，流形约束超连接）**，将单条残差主干拓宽为受数学流形约束的多路残差混合流，在万亿参数规模下进一步改善梯度稳定性与信息表达力。
-3. **FFN、MoE（混合专家）与 2026 Loop Transformer——“用稀疏激活与计算深度换参数量”**：自注意力负责“跨词汇总”，紧随其后的前馈网络（FFN）储存了海量世界知识。2026 年前沿旗舰（如 **DeepSeek-V4**、**Qwen4-MoE**、**Kimi K3.1 Pro**、**MiniMax M4**）普遍采用 **MoE（Mixture of Experts）**——总参数高达数千亿至数万亿，但每个词片通过路由器只唤醒极少数专家（“显存看总量，算力看激活”，高并发批处理下微小的路由边界波动也是 `temperature=0` 仍偶发细微差异的原因之一）。而 **GLM-5.4**（2026 年底）则代表了另一条前沿路线——**Loop Transformer（循环层架构）**：不靠无限堆叠物理层数，而是将中段 28 层通过门控渐进更新（Gated Progressive Updates）循环执行两遍，让约 750B 物理参数的模型逼近 2T–3T 级推理深度，同时配合混合 KV Cache 控制显存开销。
+2. **残差连接（Residual Connection）与 RMSNorm**：深层模型叠了 32–80 层，传统每层写作 `x_new = x + SubLayer(RMSNorm(x))`——先用 RMSNorm（均方根归一化）稳住数值尺度，再把增量直接加回主干，防止信号越传越弱或爆炸。
+3. **FFN 与 MoE（混合专家）——“用稀疏激活换万亿知识容量”**：自注意力负责“跨词汇总”，紧随其后的前馈网络（FFN）储存了海量世界知识。2026 年前沿旗舰（如 **DeepSeek-V4**、**Qwen4-MoE**、**Kimi K3.1 Pro**、**MiniMax M4**）普遍采用 **MoE（Mixture of Experts）**——总参数高达数千亿至数万亿，但每个词片通过路由器只唤醒极少数专家（“显存看总量，算力看激活”，高并发批处理下微小的路由边界波动也是 `temperature=0` 仍偶发细微差异的原因之一）。
 4. **Chat Template（对话模板）——间接提示注入的底层温床**：你通过 API 传的 `system`、`user`、`tool`、`assistant` 多条消息，送进 Transformer 前会被拼成**同一条一维 Token 序列**（见 Fig. 03a 上部），共享同一套自注意力计算，不存在硬件层面的“指令与数据物理隔离墙”——这就是第 07 章间接提示注入风险的根本原因。
+
+:::tip 进阶选读 / 2026 前沿深潜：mHC 超连接与 Loop Transformer 深度循环
+大一初读时只需掌握上面的残差连接与 MoE 即可继续往下读；若想看懂 2026 年底顶级大模型架构论文里的两个新名词：
+- **mHC（Manifold-Constrained Hyper-Connections，流形约束超连接，DeepSeek-V4 / V4.1）**：将传统单条残差主干拓宽为受数学流形约束的多路残差混合流，在万亿参数规模下同时提升表征能力与训练梯度稳定性；
+- **Loop Transformer（循环层架构，GLM-5.4）**：不靠无限堆叠物理层数，而是将中段 28 层通过门控渐进更新（Gated Progressive Updates）循环执行两遍，让约 750B 物理参数的模型逼近 2T–3T 级推理深度，同时配合混合 KV Cache 控制显存开销。
+:::
 
 ---
 
@@ -84,10 +91,17 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} 
   $$\underbrace{2}_{K\text{ 与 }V} \times \underbrace{32}_{\text{层数}} \times \underbrace{4096}_{\text{维度}} \times \underbrace{2\text{ B}}_{\text{BF16}} = 524{,}288\text{ B} = 0.5\text{ MB / Token}$$
 - 单个 $32{,}768$ Token 对话仅 KV Cache 就要吃掉 `16 GB`，加上 BF16 权重 `16 GB`，`24 GB` 显卡当场显存溢出（OOM）！
 
-为此现代模型演进出三大核心架构路线，才最终托起了本地部署与云端 `1M+` 超长窗口：
+为此现代模型演进出两条核心压缩路线，才最终托起了本地部署与云端 `1M+` 超长窗口：
 1. **GQA（Grouped-Query Attention，分组查询注意力，现代开源模型广泛采用）**：每 4–8 个查询头共享同一份 $K, V$，直接把 KV 显存砍掉 **4–8 倍**（如降至 `0.125 MB/Token`）；
-2. **MLA（Multi-Head Latent Attention，多头潜在注意力，DeepSeek 核心创新）**：先通过低秩压缩把庞大 $K, V$ 压成一条极细的潜在向量存入显存，更巧妙的是在 Decode 阶段利用**矩阵吸收（Matrix Absorption）**将解压权重合并进 $Q$ 和输出投影矩阵中，**无需在每步显式还原完整 KV 矩阵**，把长上下文显存压低了一个量级；
-3. **2026 超长 1M+ 上下文主线——混合线性、滑动窗口与动态稀疏注意力（Hybrid Linear / SWA / Sparse Attention）**：并非所有支持 `1M+` 上下文的现代模型都硬扛纯 $O(L^2)$ 全注意力！例如 **Qwen4** 将 $O(L)$ 复杂度的线性注意力（Gated DeltaNet）与稀疏注意力（QSA）按层混编，**DeepSeek-V4 / V4.1** 在 MLA 之上融合 CSA/HCA 稀疏压缩机制，**Kimi K3** 引入动态线性注意力（KDA），**GLM-5.4** 在 Loop Transformer 第二遍循环中零额外开销复用首轮稀疏注意力索引并配混合 KV Cache，**Gemini 4** 延续局部滑动窗口（SWA）与全局注意力交替排布——从而把百万 Token 上下文变成了低延迟、可日常消费的基础设施。
+2. **MLA（Multi-Head Latent Attention，多头潜在注意力，DeepSeek 核心创新）**：先通过低秩压缩把庞大 $K, V$ 压成一条极细的潜在向量存入显存，更巧妙的是在 Decode 阶段利用**矩阵吸收（Matrix Absorption）**将解压权重合并进 $Q$ 和输出投影矩阵中，**无需在每步显式还原完整 KV 矩阵**，把长上下文显存压低了一个量级。
+:::
+
+:::tip 进阶选读 / 2026 前沿深潜：如何用混合线性与稀疏注意力撑起 1M+ 超长上下文？
+并非所有支持 `1M+` 上下文的 2026 模型都硬扛纯 $O(L^2)$ 全注意力！行业主线已收敛为**混合线性、滑动窗口与动态稀疏注意力**：
+- **Qwen4**：将 $O(L)$ 复杂度的线性注意力（**Gated DeltaNet**）与稀疏注意力（**QSA**）按层混编；
+- **DeepSeek-V4 / V4.1**：在 MLA 之上融合 **CSA / HCA** 稀疏压缩机制；
+- **Kimi K3**：引入动态线性注意力（**KDA**）；
+- **GLM-5.4 & Gemini 4**：GLM-5.4 在 Loop Transformer 第二遍循环中零额外开销复用首轮稀疏注意力索引并配混合 KV Cache，Gemini 4 延续局部滑动窗口（SWA）与全局注意力交替排布——从而把百万 Token 上下文变成了低延迟、可日常消费的基础设施。
 :::
 
 ---
@@ -99,7 +113,7 @@ $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}} 
 $$\text{单轮总延迟} = \underbrace{\text{TTFT（首字延迟，由 Prefill 决定）}}_{\text{算力密集型：并行读完所有输入 Token}} \;+\; \underbrace{\frac{L_{\text{out}}}{\text{TPS（吐字速率，由 Decode 决定）}}}_{\text{显存带宽密集型：每吐 1 字都要搬运整套权重}}$$
 
 - **本地部署提速钥匙——量化（Quantization）**：既然 Decode 慢在“每吐 1 个字都要把几十 GB 权重从显存搬一遍”，将权重从 BF16（2 字节）压缩到 **FP8/INT8**（1 字节）或 **INT4/Q4**（0.5 字节），显存搬运量立减 $1/2$ 到 $3/4$，24 GB 工作站上 8B–14B 量化模型的吐字速率常能直接翻倍。
-- **多轮提速省钱核心——KV Prefix Caching（前缀缓存）**：主流 API（DeepSeek、OpenAI、Anthropic 等）都会把开头连续一大段**逐字节完全一致**的输入前缀 KV Cache 缓存起来，后续轮次直接跳过 Prefill 重算，输入单价常享受 `50%–90%` 折扣（注意细节：部分厂商如 Anthropic 首次写入缓存会有如 `+25%` 的 Cache Write 溢价及 5 分钟/1 小时 TTL，因此只有多轮复用或共享模板才能回本赚钱！）。
+- **多轮提速省钱核心——KV Prefix Caching（前缀缓存）**：主流 API（DeepSeek、OpenAI、Anthropic 等）都会把开头连续一大段**逐字节完全一致**的输入前缀 KV Cache 缓存起来，后续轮次直接跳过 Prefill 重算，输入单价常享受 `50%–90%` 折扣（注意细节：部分厂商如 Anthropic 首次写入缓存会有如 `+25%` 的 Cache Write 溢价及固定 **TTL（Time To Live，缓存存活有效期**——超时未再次访问缓存就会自动过期清理，如 5 分钟或 1 小时），因此只有多轮复用或共享模板才能回本赚钱！）。
 
 **前缀缓存有一条铁脾气——“一字改动，后面全废”**：
 
@@ -127,7 +141,7 @@ $$\text{单轮总延迟} = \underbrace{\text{TTFT（首字延迟，由 Prefill �
 
 最后把视野拉远：一个刚从海量语料学完文字接龙的模型，如何进化成能规划、会调工具的智能体大脑？下图 Fig. 03b 给出全书贯穿的后训练四阶段全景（第 16 章将深入展开第 4 阶段算法与工程）：
 
-![大语言模型从预训练到 SFT、偏好对齐与 Agentic RL 的四阶段演进图](../assets/diagrams/02c-llm-posttraining-pipeline.svg)
+![大语言模型从预训练到 SFT、偏好对齐与 Agentic RL 的四阶段演进图](../assets/diagrams/03b-llm-posttraining-pipeline.svg)
 
 1. **阶段一 · 预训练（Pretraining）**：万亿 Token 下一词预测，积累语言与世界知识，但只会续写；
 2. **阶段二 · 监督微调（SFT / LoRA）**：用高质量对话与工具调用轨迹教会模型遵循 Chat Template 与输出规范 `tool_calls`；

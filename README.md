@@ -6,9 +6,9 @@
 
 全书包含：
 - **22 章、6 大篇**系统精讲（第 00 章工程起跑先行，大模型拆分为采样推理与 Transformer/KV Cache 两章，新增第 17 章六大主流开源 Agent 源码精读与 GUI 智能体）
-- **32 张自绘无重叠矢量原理图**（含因果注意力热力图、FSM 掩码图、六类仪器噪声真实信号曲线、正交 MZI 光路与开源架构全景图，全量通过 Chrome 几何重叠/裁切/溢出校验）
+- **38 张自绘无重叠矢量原理图**（含因果注意力热力图、FSM 掩码图、六类仪器噪声真实信号曲线、正交 MZI 光路与开源架构全景图，全量通过 Chrome 几何重叠/裁切/溢出校验）
 - **16 个浏览器端交互模拟器**（采样、自注意力与因果掩码、KV Prefix Cache、asyncio 时间轴、执行网关、状态机、上下文预算、二维语义向量、RRF、记忆衰减、UCT、异步甘特图、`pass^k`、GRPO、MZI 干涉仪等）
-- **12 阶双轨内嵌网页真实 API 实验台**：**轨道 A（`labs/`）** 零第三方依赖纯标准库剖析核心原理；**轨道 B（`labs_ecosystem/`）** 同步展示 2026 真实主流生态 SDK（`openai` Responses API、`pydantic` v2、`httpx`、`FastMCP`、`LangGraph`、`OpenAI Agents SDK`、`pytest` + `OpenTelemetry`）
+- **12 阶双轨内嵌网页真实 API 实验台**：**轨道 A（`labs/`）** 零第三方依赖纯标准库剖析核心原理；**轨道 B（`labs_ecosystem/`）** 同步展示 2026 真实主流生态 SDK（`openai` Responses API、`pydantic` v2、`httpx`、`mcp` v2 `MCPServer`、`LangGraph`、`OpenAI Agents SDK`、`pytest` + `OpenTelemetry`）
 - **66 道深度思考练习**（每章 3 题，含定量推导、故障诊断、架构权衡与综合设计）
 
 ## 快速体验
@@ -51,7 +51,7 @@ python labs/run_all.py --live
 | S01 | `01_minimal_agent_loop.py` | Ch 01 | `01_openai_responses_agent.py` | 最小闭环 Agent、受限验证器与 Responses API |
 | S02 | `02_async_resilient_client.py` | Ch 00 / 02–03 | `02_httpx_async_client.py` | 增量 UTF-8 SSE、`TaskGroup` 并发与前缀缓存探针 |
 | S03 | `03_tool_gateway_aci.py` | Ch 04 | `03_pydantic_gateway.py` | 五道执行网关（幂等先于预算）、Pydantic v2 严格校验 |
-| S04 | `04_mcp_a2a_skills.py` | Ch 05 | `04_fastmcp_server_client.py` | FastMCP、A2A `AgentCard`/`message/send` 与 `SKILL.md` |
+| S04 | `04_mcp_a2a_skills.py` | Ch 05 | `04_fastmcp_server_client.py` | `mcp` v2 `MCPServer`、A2A `AgentCard`/`SendMessage` 与 `SKILL.md` |
 | S05 | `05_state_machine_harness.py` | Ch 06 | `05_langgraph_state_machine.py` | 双哈希状态机、原子快照与 `LangGraph` `interrupt()` 审批 |
 | S06 | `06_security_defense.py` | Ch 07 | — | 工具描述 SHA-256 钉死防 Rug-Pull 与 Dual-LLM / CaMeL |
 | S07 | `07_context_engineering.py` | Ch 08 | — | 四层缓存友好排版、Pointer-over-Payload 与迟滞压缩 |
@@ -65,8 +65,8 @@ python labs/run_all.py --live
 
 ```bash
 npm install
-npm run diagrams   # 重新生成全部 32 张矢量原理图
+npm run diagrams   # 重新生成全部 38 张矢量原理图
 npm run build      # 编译 22 章 HTML、校验 walkthrough 行号与生态代码、执行零裸露 Markdown/Math 门禁
 npm run labs       # 运行全部 12 阶离线实验断言
-npm test           # 运行 Playwright 全站审计（32 SVG 零重叠 + 16 模拟器 + 12 双轨实验台 + 4 视口零溢出 + 双主题 WCAG AA）
+npm test           # 运行 Playwright 全站审计（38 SVG 零重叠 + 16 模拟器 + 12 双轨实验台 + 4 视口零溢出 + 双主题 WCAG AA）
 ```

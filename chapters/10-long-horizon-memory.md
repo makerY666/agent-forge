@@ -89,12 +89,16 @@ class FourTierMemoryStore:
         if op == "ADD":
             self.semantic_db[entry.mem_id] = entry
         elif op == "UPDATE" and entry.mem_id in self.semantic_db:
-            old = self.semantic_db[entry.mem_id]
+            # 沿 superseded_by 链追踪到当前唯一活跃版本，防止连续两次对同一基 ID UPDATE 时产生双活跃态
+            cur = self.semantic_db[entry.mem_id]
+            while cur.superseded_by and cur.superseded_by in self.semantic_db:
+                cur = self.semantic_db[cur.superseded_by]
+            base_id = entry.mem_id.split("_v")[0]
             ver = 2
-            while f"{entry.mem_id}_v{ver}" in self.semantic_db:
+            while f"{base_id}_v{ver}" in self.semantic_db:
                 ver += 1
-            new_id = f"{entry.mem_id}_v{ver}"
-            old.superseded_by = new_id       # 标记旧版被替代，不直接覆盖丢失审计历史
+            new_id = f"{base_id}_v{ver}"
+            cur.superseded_by = new_id       # 仅替代当前活跃叶节点，保留完整演进链
             entry.mem_id = new_id            # 保持对象 ID 与字典主键一致
             self.semantic_db[new_id] = entry
         elif op == "PRUNE" and entry.mem_id in self.semantic_db:
@@ -199,15 +203,16 @@ def memory_write_gate(entry: dict) -> bool:
 
 $$R(t) = \exp\!\left(-\frac{t - t_{\text{last}}}{S}\right)$$
 
-:::intuition 直观理解：把稳定度 $S$ 看成“记忆半衰期的标尺”
+:::intuition 直观理解：区分特征时间常数 $S$ 与“半衰期”
 没学过微积分也能一眼看懂这个指数公式：
 - 当天刚验证过的经验（$t - t_{\text{last}} = 0$）：$e^0 = 1.00$（`100%` 新鲜）；
-- 过了正好 $S$ 天且没人复验（$t - t_{\text{last}} = S$）：$e^{-1} \approx 0.368$（只剩约 `37%` 热度）；
+- **经过半衰期 $t_{1/2} = S \ln 2 \approx 0.693\,S$ 天**：保留度恰好降到 `50%`（$R = 0.5$）；
+- **过了正好 $S$ 天（特征时间常数）且没人复验**：$e^{-1} \approx 0.368$（只剩约 `36.8%` 热度）；
 - 过了 $2S$ 天还没用过：$e^{-2} \approx 0.135$（自然沉入冷归档，不再挤占日常 Top-$k$ 检索席位）。
 每当这条经验在**新的独立任务**中被再次验证有效，稳定度 $S$ 乘以放大因子（如 $1.55\times$），它的“保鲜期”就会越来越长，最终沉淀为常驻核心知识。
 :::
 
-- 其中 $t_{\text{last}}$ 为该条记忆最近一次在**新的独立任务**中被验证有效的时间，$S$ 为记忆稳定度（时间常数）。
+- 其中 $t_{\text{last}}$ 为该条记忆最近一次在**新的独立任务**中被验证有效的时间，$S$ 为记忆稳定度（**特征时间常数**，即衰减至 $1/e \approx 36.8\%$ 所需天数；对应的半衰期为 $S\ln 2 \approx 0.693\,S$）。
 - 每当一条经验被再次独立复验并证实有效时，不仅刷新 $t_{\text{last}} \leftarrow t$，还按巩固因子放大稳定度 $S \leftarrow \alpha S$（例如 $\alpha = 1.55$）。
 - 当 $R(t)$ 低于淘汰阈值 $\theta$ 时，将其移出默认 Top-$k$ 热检索范围转入冷归档（**不物理删掉原始日志**，既减少日常检索干扰，又保留完整审计溯源）。
 

@@ -6,6 +6,7 @@ intro: 阐明拆分多智能体的真正工程理由；系统剖析 UC Berkeley 
 tldr_pain: 盲目将简单任务拆成多个同源角色共享全部聊天记录，不仅使通信开销骤增、诱发“传话游戏失真”，还经常因为共享盲区而“错得整整齐齐”。
 tldr_idea: 多智能体的核心价值在于**上下文隔离、最小权限边界与异构误差去相关**（如盲测验证），而非角色扮演；当存在可执行验证器时，优先做客观实测而非拉模型多数投票。
 tldr_gain: 掌握 5 种拓扑通信复杂度与 MAST 三大类 14 种失效模式，能手推独立 vs 强相关投票收益差距，并完成 `stage-11` 域隔离总线与盲测验证实验。
+lab: false
 workbench: true
 ---
 
@@ -111,7 +112,7 @@ MAST 的核心启发在于：**多智能体系统的多数失败并非源于“�
 
 ## 14.4 直觉看懂“独立 vs 相关”：孔多塞陪审团定理与投票陷阱
 
-一个广为流传的直觉误区是：“如果单模型正确率 `p = 0.70`，那开 3 个模型少数服从多数，总正确率肯定直奔九成。” 在推导这个结论之前，先用两分钟明确一个核心概率概念——**统计独立（Independent）与强相关（Correlated）**。
+一个广为流传的直觉误区是：“如果单模型正确率 `p = 0.70`，那开 3 个模型少数服从多数，总正确率肯定直奔九成。” 在推导这个结论之前，先用两分钟明确一个核心概率概念——**统计独立（Independent）与强相关（Correlated）**。在统计学里，**相关系数 $\rho \in [-1, 1]$**（读作 rho）用来衡量两名成员是不是“凑巧步调一致”：$\rho = 0$ 表示两人各自独立答题、互不影响；$\rho \to 1$ 表示两人几乎总是**同对同错、错得整整齐齐**。
 
 :::intuition 概率直觉：三个成员做同一道选择题，什么时候“少数服从多数”管用？
 1. **统计独立（相关系数 $\rho = 0$）**：想象三位来自不同学校、互不见面、用不同解题思路的同学各自独立做题，每人做对的概率都是 `0.70`、做错概率都是 `0.30`。因为彼此互不影响，“三人同时做对”的概率可以直接相乘：$0.7 \times 0.7 \times 0.7 = 0.343$；“恰有两人做对、一人做错”有 3 种组合（错的是甲、乙或丙），概率为 $3 \times (0.7 \times 0.7 \times 0.3) = 0.441$。加在一起，至少两人答对的概率跃升至 **`78.4%`**。这就是**孔多塞陪审团定理（Condorcet Jury Theorem）**的数学实质：只要每人胜率超过 50% **且彼此独立犯错**，人越多、投票越准。
@@ -173,13 +174,18 @@ def run_blind_verification(spec_text: str, llm_client) -> dict:
         system="你是黑盒测试工程师，仅根据规格书编写覆盖正常与极端边界的 assert 用例。",
         user=spec_text,  # 关键信息屏障：参数里压根没有传入 impl_code 或作者注释
     )
-    # 3. 生产严禁在主进程裸跑 exec()！应通过独立隔离进程/断网容器（见第 07 章）执行 pytest 并捕获退出码
+    # 3. 仅为本地教学演示：使用 Python -I（隔离模式，屏蔽用户站点包与环境变量）在独立子进程试跑。
+    # 生产严禁仅靠本地子进程跑不可信大模型生成代码，必须套入断网容器（--network=none）或 OS 内核沙箱（见第 07 章）！
     with tempfile.TemporaryDirectory() as td:
         script = Path(td) / "verify_runner.py"
         script.write_text(impl_code + "\n\n" + test_code, encoding="utf-8")
-        proc = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=5)
+        proc = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=5)
         return {"passed": proc.returncode == 0, "stderr": proc.stderr[:240]}
 ```
+
+:::warning 安全边界说明：`run_blind_verification` 仅为本地 `-I` 进程隔离演示
+上述 `subprocess.run([sys.executable, "-I", ...])` 只用于教学演示信息隔离与独立退出码判分（`-I` 仅屏蔽用户 site-packages 与 `PYTHONPATH`，并未拦截文件读写、网络请求或系统调用）。**一旦进入生产环境运行大模型生成的不可信代码，必须配合第 07 章的无网容器（`docker run --network=none --read-only`）或操作系统内核沙箱（Seatbelt / Landlock + seccomp / microVM）。**
+:::
 
 :::tip 2026 多智能体编码实战补充：共享代码库写冲突与 Agent Teams 协同
 当多个并行 Worker 智能体同时修改同一个代码仓库时，除了消息通信拓扑，更现实的工程难题是**并发写文件冲突**。2026 年主流编码多智能体（如 **Claude Code Agent Teams**、Codex / OpenHands 多任务编排）普遍采用 **Git Worktree 隔离（每个 Worker 独占独立工作目录与分支）+ 共享任务板（Task Board）与成员点对点消息信箱 + 合并前全量回归测试门**，绝不让两个 Worker 直接往同一个工作目录里互相覆写文件。此外，开源生态中经典的 **AutoGen** 已在 2025–2026 演进分化为社区分支 **AG2** 与微软官方统一的 **Microsoft Agent Framework**（整合 AutoGen 与 Semantic Kernel）。

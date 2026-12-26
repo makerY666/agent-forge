@@ -67,7 +67,7 @@ function startServer() {
 async function auditAllSvgs(page) {
   const diagDir = path.join(ROOT, 'assets', 'diagrams');
   const svgs = fs.readdirSync(diagDir).filter((f) => f.endsWith('.svg')).sort();
-  assert.equal(svgs.length, 32, `Expected 32 SVGs, got ${svgs.length}`);
+  assert.equal(svgs.length, 38, `Expected 38 SVGs, got ${svgs.length}`);
 
   const report = [];
   for (const file of svgs) {
@@ -86,9 +86,25 @@ async function auditAllSvgs(page) {
         w: parseFloat(el.getAttribute('width') || '0'),
         h: parseFloat(el.getAttribute('height') || '0'),
       }));
+      const lines = Array.from(svg.querySelectorAll('line')).map((el) => ({
+        el,
+        r: el.getBoundingClientRect(),
+        strokeW: parseFloat(el.getAttribute('stroke-width') || '1'),
+      }));
 
       const probs = [];
-      const boxes = texts.map((el) => ({ text: el.textContent.trim(), r: el.getBoundingClientRect() }));
+      const boxes = texts.map((el) => ({
+        text: el.textContent.trim(),
+        r: el.getBoundingClientRect(),
+        fsPx: parseFloat(getComputedStyle(el).fontSize || el.getAttribute('font-size') || '12'),
+      }));
+
+      // 0. Minimum font size check (>= 10px)
+      for (const b of boxes) {
+        if (b.fsPx < 10) {
+          probs.push({ kind: 'MIN_FONT_SIZE', text: b.text, size: b.fsPx });
+        }
+      }
 
       // 1. Root SVG edge clipping check
       for (const b of boxes) {
@@ -117,11 +133,10 @@ async function auditAllSvgs(page) {
         }
       }
 
-      // 3. Text overflowing its immediate enclosing card/pill rect
+      // 3. Text overflowing its immediate enclosing card/pill rect (X and Y)
       for (const b of boxes) {
         const cx = (b.r.left + b.r.right) / 2;
         const cy = (b.r.top + b.r.bottom) / 2;
-        // Find smallest non-root rect containing the text center
         let best = null;
         for (const rc of rects) {
           if (rc.w >= sr.width - 5 && rc.h >= sr.height - 5) continue;
@@ -132,7 +147,6 @@ async function auditAllSvgs(page) {
         }
         if (best) {
           const rr = best.rc.r;
-          // Ignore tiny color-bar rects shorter than text
           if (best.rc.h >= b.r.height * 0.9 && best.rc.w >= 40) {
             if (b.r.left < rr.left - 1.5 || b.r.right > rr.right + 1.5) {
               probs.push({
@@ -144,6 +158,29 @@ async function auditAllSvgs(page) {
                 rightDiff: Math.round(rr.right - b.r.right),
               });
             }
+            if (b.r.top < rr.top + 0.5 || b.r.bottom > rr.bottom - 0.5) {
+              probs.push({
+                kind: 'BOX_OVERFLOW_Y',
+                text: b.text,
+                topDiff: Math.round((b.r.top - rr.top) * 10) / 10,
+                botDiff: Math.round((rr.bottom - b.r.bottom) * 10) / 10,
+              });
+            }
+          }
+        }
+
+        // 4. Text collision with horizontal accent bars
+        for (const ln of lines) {
+          if (ln.strokeW >= 2.5 && ln.r.height <= 6 && ln.r.width >= 30) {
+            const ox = Math.min(b.r.right, ln.r.right) - Math.max(b.r.left, ln.r.left);
+            const oy = Math.min(b.r.bottom, ln.r.bottom) - Math.max(b.r.top, ln.r.top);
+            if (ox > 0 && oy > -2.0) {
+              probs.push({
+                kind: 'ACCENT_LINE_COLLISION',
+                text: b.text,
+                oy: Math.round(oy * 10) / 10,
+              });
+            }
           }
         }
       }
@@ -151,8 +188,25 @@ async function auditAllSvgs(page) {
     });
 
     if (issues.length) report.push({ file, issues });
+    const shotSvgs = new Set([
+      '00b-sse-utf8-jitter.svg',
+      '02-llm-context-budget.svg',
+      '05b-mcp-a2a-sequence.svg',
+      '07c-sandbox-isolation-spectrum.svg',
+      '08b-hysteresis-compaction.svg',
+      '09b-retrieval-encoders-arch.svg',
+      '12-exploration-branching.svg',
+      '15-eval-passk-observability.svg',
+      '16b-ppo-grpo-dapo-clipping.svg',
+      '17b-langgraph-pregel-interrupt.svg',
+      '20b-bo-gp-ucb-acquisition.svg',
+    ]);
+    if (shotSvgs.has(file)) {
+      const shortName = 'svg-' + file.split('-')[0] + '.png';
+      await page.locator('svg').screenshot({ path: path.join(SHOT_DIR, shortName) });
+    }
   }
-  return { total: svgs.length, report };
+  return { total: svgs.length, svgs, report };
 }
 
 (async () => {
@@ -173,13 +227,13 @@ async function auditAllSvgs(page) {
       if (r.status() >= 400 && r.url().startsWith(base)) errors.push(`HTTP ${r.status()} ${r.url()}`);
     });
 
-    // 1. SVG Zero-Overlap & Zero-Clipping Audit across ALL 32 diagrams
+    // 1. SVG Zero-Overlap, Zero-Clipping, Zero-Overflow, Min-Font >= 10px Audit across ALL 38 diagrams
     const svgAudit = await auditAllSvgs(page);
     if (svgAudit.report.length > 0) {
       console.log('SVG_ISSUES_JSON=' + JSON.stringify(svgAudit.report, null, 2));
-      throw new Error(`SVG overlap/clipping detected in ${svgAudit.report.length}/${svgAudit.total} diagrams!`);
+      throw new Error(`SVG audit issues detected in ${svgAudit.report.length}/${svgAudit.total} diagrams!`);
     }
-    console.log(`PASS SVG AUDIT: ${svgAudit.total}/${svgAudit.total} diagrams have 0 overlaps, 0 edge clips, 0 box overflows.`);
+    console.log(`PASS SVG AUDIT: ${svgAudit.total}/${svgAudit.total} diagrams have 0 overlaps, 0 edge clips, 0 box overflows (X/Y), 0 accent collisions, 0 sub-10px fonts.`);
 
     // 2. Homepage Light/Dark, Hero Pause, Part Filters & Search
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -220,10 +274,11 @@ async function auditAllSvgs(page) {
     await page.locator('#theme-toggle').click();
     await page.waitForTimeout(200);
 
-    // 3. Crawl all 22 chapters on Desktop
+    // 3. Crawl all 22 chapters on Desktop & verify local diagram references + zero orphan SVGs
     const chapterFiles = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d{2}-.*\.html$/.test(f)).sort();
     assert.equal(chapterFiles.length, 22);
     let totalMath = 0, totalWidgets = 0, totalWorkbenches = 0, totalDiagrams = 0, totalExercises = 0;
+    const referencedSvgs = new Set();
 
     for (const f of chapterFiles) {
       await page.goto(base + 'chapters/' + f, { waitUntil: 'networkidle' });
@@ -251,10 +306,21 @@ async function auditAllSvgs(page) {
         assert.ok(fs.existsSync(targetFile), `Broken internal link in ${f}: ${h}`);
       }
 
-      const imgsOk = await page.locator('.diagram-stage img').evaluateAll((imgs) =>
-        imgs.every((img) => img.complete && img.naturalWidth > 0)
+      // Scoped strictly to .diagram-stage img[src] / local assets/diagrams/ paths (NOT external https:// URLs)
+      const diagSrcs = await page.locator('.diagram-stage img').evaluateAll((imgs) =>
+        imgs.map((img) => ({
+          src: img.getAttribute('src') || '',
+          ok: img.complete && img.naturalWidth > 0,
+        }))
       );
-      assert.ok(imgsOk, `broken image in ${f}`);
+      for (const d of diagSrcs) {
+        assert.ok(d.ok, `broken diagram image in ${f}: ${d.src}`);
+        if (!/^https?:\/\//i.test(d.src) && d.src.includes('assets/diagrams/')) {
+          const resolved = path.resolve(ROOT, 'chapters', d.src.split('#')[0].split('?')[0]);
+          assert.ok(fs.existsSync(resolved), `Missing local diagram on disk in ${f}: ${d.src}`);
+          referencedSvgs.add(path.basename(resolved));
+        }
+      }
 
       // Layout geometry regression check: exercises & callouts must NOT split inline nodes into skinny flex columns
       const layoutIssues = await page.evaluate(() => {
@@ -295,9 +361,11 @@ async function auditAllSvgs(page) {
     }
     assert.equal(totalWidgets, 16);
     assert.equal(totalWorkbenches, 12);
-    assert.equal(totalDiagrams, 32);
+    assert.equal(totalDiagrams, 38);
     assert.equal(totalExercises, 66);
-    console.log(`PASS 22 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams, ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
+    const orphanSvgs = svgAudit.svgs.filter((s) => !referencedSvgs.has(s));
+    assert.deepEqual(orphanSvgs, [], `Orphan SVG diagrams not referenced in any chapter: ${orphanSvgs.join(', ')}`);
+    console.log(`PASS 22 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams (0 orphans), ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
 
     // 4a. Test API config dialog & embedded 12-stage workbench interactions
     await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
@@ -359,10 +427,23 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch04-diagram.png') });
 
-    // Lightbox open & close check
+    // Lightbox open & close check (Light + Dark modes)
     await page.locator('.diagram-stage').first().click();
     assert.ok(await page.locator('#image-dialog').evaluate((d) => d.open));
     await page.locator('#lightbox-close').click();
+
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(200);
+    assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
+    await page.locator('.diagram-stage').first().click();
+    assert.ok(await page.locator('#image-dialog').evaluate((d) => d.open));
+    const darkLightboxBg = await page.locator('.lightbox-stage').evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(darkLightboxBg, 'rgb(19, 30, 51)', `Expected dark .lightbox-stage background rgb(19, 30, 51), got ${darkLightboxBg}`);
+    await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch04-lightbox-dark.png') });
+    await page.locator('#lightbox-close').click();
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(150);
 
     await page.goto(base + 'chapters/06-state-machine-harness.html', { waitUntil: 'networkidle' });
     for (let i = 0; i < 5; i++) await page.locator('#sm-next').click();
@@ -371,6 +452,14 @@ async function auditAllSvgs(page) {
     await page.goto(base + 'chapters/08-context-engineering.html', { waitUntil: 'networkidle' });
     await page.locator('#cb-opt').click();
     assert.match(await page.locator('#cb-msg').textContent(), /健康状态/);
+    await page.locator('.diagram-card').nth(1).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch08-light.png') });
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(250);
+    await page.screenshot({ path: path.join(SHOT_DIR, 'ch08-dark.png') });
+    await page.locator('#theme-toggle').click();
+    await page.waitForTimeout(150);
 
     await page.goto(base + 'chapters/09-hybrid-rag.html', { waitUntil: 'networkidle' });
     assert.match(await page.locator('#rrf-out').textContent(), /文档 A/);
@@ -387,7 +476,7 @@ async function auditAllSvgs(page) {
     await page.goto(base + 'chapters/13-async-execution.html', { waitUntil: 'networkidle' });
     await page.locator('#as-stale').check();
     assert.match(await page.locator('#as-msg').textContent(), /迟到报告拦截/);
-    await page.locator('.diagram-card').scrollIntoViewIfNeeded();
+    await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch13-diagram.png') });
 
@@ -403,7 +492,7 @@ async function auditAllSvgs(page) {
 
     // Capstone MZI alignment lab test + screenshot
     await page.goto(base + 'chapters/20-closed-loop-quantum-agent.html', { waitUntil: 'networkidle' });
-    await page.locator('.diagram-card').scrollIntoViewIfNeeded();
+    await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-diagram.png') });
     await page.locator('#mz-spike').click();
@@ -412,7 +501,7 @@ async function auditAllSvgs(page) {
     await page.waitForFunction(() => document.getElementById('mz-safe').textContent.includes('LOCKED'), null, { timeout: 9000 });
     const vLocked = parseFloat(await page.locator('#mz-v').textContent());
     assert.ok(vLocked > 0.97, `Expected V > 0.97, got ${vLocked}`);
-    await page.locator('.lab-card').scrollIntoViewIfNeeded();
+    await page.locator('.lab-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-mzi-lab.png') });
 
@@ -456,15 +545,24 @@ async function auditAllSvgs(page) {
     }
     console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 23 pages.');
 
-    // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes
+    // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes (expanded across all 6 parts)
     await page.setViewportSize({ width: 1440, height: 900 });
     const auditPages = [
       'index.html',
       'chapters/00-engineering-launchpad.html',
       'chapters/01-what-is-agent.html',
+      'chapters/03-transformer-kv-context.html',
+      'chapters/04-tool-calling-aci.html',
+      'chapters/05-mcp-and-a2a.html',
+      'chapters/07-security-sandbox.html',
+      'chapters/08-context-engineering.html',
       'chapters/09-hybrid-rag.html',
+      'chapters/11-reasoning-planning.html',
       'chapters/15-evaluation-observability.html',
+      'chapters/16-agentic-rl-posttraining.html',
       'chapters/17-open-source-agent-architectures.html',
+      'chapters/18-sdl-quantum-optics-landscape.html',
+      'chapters/19-hardware-control-safety.html',
       'chapters/20-closed-loop-quantum-agent.html',
       'chapters/21-glossary-roadmap.html',
     ];

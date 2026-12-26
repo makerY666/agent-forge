@@ -15,6 +15,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.sandbox import run_isolated_python
 from agent_builder.types import AgentState, StageResult, ToolCall, ToolSpec, sha256_short
 
 
@@ -127,19 +128,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                     payload = {"committed": snap, "reloaded_from_checkpoint": True}
                     steps.append({"step": turn, "role": "CHECKPOINT", "action": "commit_and_reload", "ok": True, "detail": json.dumps(payload, ensure_ascii=False)})
                 elif tc.name == "verify_current":
-                    ns = {}  # type: Dict[str, Any]
-                    ok = False
-                    safe_builtins = {
-                        "float": float, "int": int, "abs": abs,
-                        "ValueError": ValueError, "ZeroDivisionError": ZeroDivisionError,
-                        "TypeError": TypeError, "isinstance": isinstance,
-                    }
-                    try:
-                        exec(harness.source, {"__builtins__": safe_builtins}, ns)
-                        fn = ns.get("safe_div")
-                        ok = callable(fn) and fn(6, 2) == 3.0 and fn(5, 0) == 0.0
-                    except Exception:
-                        ok = False
+                    ok, verify_err = run_isolated_python([harness.source, test_src], timeout_s=5.0)
                     receipt = {
                         "source": "deterministic_tool",
                         "artifact_hash": harness.state.candidate_hash,
@@ -150,6 +139,8 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                     if ok:
                         harness.state.status = "DELIVERED"
                     payload = {"verdict": receipt["verdict"], "artifact_hash": receipt["artifact_hash"], "status": harness.state.status}
+                    if not ok and verify_err:
+                        payload["error"] = verify_err
                     steps.append({"step": turn, "role": "VERIFY", "action": "apply_dual_hash_receipt", "ok": ok, "detail": json.dumps(payload, ensure_ascii=False)})
                 messages.append({"role": "tool", "tool_call_id": tc.call_id, "content": json.dumps(payload, ensure_ascii=False)})
 

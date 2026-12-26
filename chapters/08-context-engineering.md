@@ -118,7 +118,7 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
 ### 3. 主流服务商 Prompt Caching 机制差异速查
 工程落地时需留意不同推理服务的缓存触发策略（以各家最新官方文档为准）：
 - **自动前缀匹配型（如 DeepSeek、OpenAI）**：服务端自动对逐字节一致的开头前缀执行分块命中（例如按 64 或 128 Token 对齐），无需额外标注，但须确保工具顺序与 JSON 键序完全固定；
-- **显式断点标注型（如 Anthropic）**：允许在 System Prompt 或工具定义末尾显式放置 `cache_control` 断点，清晰界定可复用前缀并掌控缓存生命周期（TTL）。
+- **显式断点标注型（如 Anthropic）**：允许在 System Prompt 或工具定义末尾显式放置 `cache_control` 断点，清晰界定可复用前缀并掌控缓存生命周期（**TTL，Time To Live，即到期自动失效清理的倒计时**，如 5 分钟或 1 小时）。
 
 ## 8.4 结构化压缩（Compaction）与水位线滞后策略
 
@@ -149,7 +149,9 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
 :::
 
 ### 为何采用水位线滞后（Hysteresis）而非“每轮压缩”？（附 2026 签名冲突深坑）
-每一次触发压缩都会改写 Layer 3 内容，**这会导致 Layer 3 及之后的 KV Prefix Cache 在压缩那一轮失效重算**。如果每增加 1 轮就压缩 1 次，系统不仅会付出高频摘要调用成本，还会反复击穿缓存。成熟做法就像家用空调温控器的**滞后回差（Hysteresis）**（26℃ 才开制冷、一口气降到 24℃ 再停机，绝不在 25℃ 反复开关）：设定高位触发线（如活跃预算占用达 `70%`）与低位目标线（如一次性折叠回 `30%`），在两线之间保持历史只追加（Append-Only），最大化复用前缀缓存。另外，2025–2026 年 Anthropic 与 OpenAI 也在 API 层推出了原生的**服务端自动压缩 / Context Editing**（自动清理过期冗长 `tool_result`），与客户端滞后策略理念相通。
+每一次触发压缩都会改写 Layer 3 内容，**这会导致 Layer 3 及之后的 KV Prefix Cache 在压缩那一轮失效重算**。如果每增加 1 轮就压缩 1 次，系统不仅会付出高频摘要调用成本，还会反复击穿缓存。成熟做法就像家用空调温控器的**滞后回差（Hysteresis）**（26℃ 才开制冷、一口气降到 24℃ 再停机，绝不在 25℃ 反复开关）：设定高位触发线（如活跃预算占用达 `70%`）与低位目标线（如一次性折叠回 `30%`），在两线之间保持历史只追加（Append-Only），最大化复用前缀缓存（见下方 Fig. 08b 对比）。另外，2025–2026 年 Anthropic 与 OpenAI 也在 API 层推出了原生的**服务端自动压缩 / Context Editing**（自动清理过期冗长 `tool_result`），与客户端滞后策略理念相通。
+
+![水位线滞后压缩 30%–70% 锯齿曲线 vs 滑动窗口 KV 缓存击穿对比图](../assets/diagrams/08b-hysteresis-compaction.svg)
 
 :::warning 2026 实战必避深坑：Compaction 压缩边界与 Thinking 签名冲突！
 如果你在压缩历史时使用的是带密码学推理签名的模型（如 Anthropic Claude 交错思考的 `signature` 块），**严禁在替换掉早期对话前缀后，把压缩前残留的旧 signed thinking block 原封不动留给下游轮次**！因为服务端会拿新的历史前缀重新校验签名，旧前缀已被摘要取代，立刻触发 `HTTP 400: Invalid signature in thinking block`。正确做法是在跨越 Compaction 边界时，**显式剥离压缩点之前残留的旧 thinking/redacted_thinking 块**，仅保留摘要之后的活跃轮次签名。
@@ -193,18 +195,39 @@ class HysteresisCompactor:
         if used < int(self.window_budget * self.high_ratio) or len(history_turns) <= 1:
             return history_turns, False  # 水位健康：只追加不动历史，保住 KV Prefix Cache
 
-        target_hist_tok = max(1000, int(self.window_budget * self.low_ratio) - static_tok)
-        keep_n = min(self.keep_recent_turns, len(history_turns) - 1)
-        # 若最近 3 轮本身已超大，动态减少保留轮数，确保压后真正回落至低水位
-        while keep_n > 1 and self.estimate_tokens(history_turns[-keep_n:]) > target_hist_tok:
-            keep_n -= 1
+        # 1. 剥离头部已有的 [COMPACTED_SUMMARY]（及配套衔接消息），严禁把旧摘要当成原始日志再次喂给 summarize_fn
+        turns = list(history_turns)
+        if turns and str(turns[0].get("content", "")).startswith("[COMPACTED_SUMMARY]"):
+            turns = turns[1:]
+            if turns and turns[0].get("role") == "assistant" and turns[0].get("content") == "[COMPACTED_ACK]":
+                turns = turns[1:]
+        if len(turns) <= 1:
+            return history_turns, False
 
-        older, recent = history_turns[:-keep_n], history_turns[-keep_n:]
+        # 2. 先估算摘要本身占用的 Token 预算，确保压后总水位真正回落至 low_ratio
+        est_summary_tok = max(300, len(json.dumps(self.summary_slots, ensure_ascii=False)) // 3 + 120)
+        target_hist_tok = max(800, int(self.window_budget * self.low_ratio) - static_tok - est_summary_tok)
+        keep_n = min(self.keep_recent_turns, len(turns) - 1)
+        while keep_n > 0 and self.estimate_tokens(turns[-keep_n:]) > target_hist_tok:
+            keep_n -= 1
+        # 不截断在 tool 回执中间：若起点落在 tool，先尝试回溯到所属 assistant(tool_calls)，超预算则整组折叠
+        if keep_n > 0 and turns[-keep_n].get("role") == "tool":
+            expand = keep_n
+            while expand < len(turns) and turns[-expand].get("role") == "tool":
+                expand += 1
+            if turns[-expand].get("role") != "tool" and expand < len(turns) and self.estimate_tokens(turns[-expand:]) <= target_hist_tok:
+                keep_n = expand
+            else:
+                keep_n = 0
+
+        split_idx = len(turns) - keep_n
+        older, recent = turns[:split_idx], turns[split_idx:]
         self.summary_slots = summarize_fn(self.summary_slots, older)
         self.compaction_count += 1
-        # 用 user 角色包装摘要（兼容 Anthropic Messages API 禁止中段插 role="system" 的约束）
         compact_msg = {"role": "user", "content": f"[COMPACTED_SUMMARY]\n{json.dumps(self.summary_slots, ensure_ascii=False)}"}
-        return [compact_msg] + recent, True
+        # 3. 保持严格 user/assistant 角色交替（若 recent 首条已是 user，插入轻量 assistant 确认承接）
+        bridge = [{"role": "assistant", "content": "[COMPACTED_ACK]"}] if recent and recent[0].get("role") == "user" else []
+        return [compact_msg] + bridge + recent, True
 ```
 
 留意这段代码为什么比“每轮滑动删掉最早 1 条消息（Sliding Window）”高明得多：滑动窗口每轮都在改写消息列表的头部，导致**每一轮都在击穿 KV Prefix Cache**；而滞后压缩在两次触发之间的十几轮里严格只做尾部追加，既省下了大量摘要调用费，又吃满了服务端前缀缓存折扣。

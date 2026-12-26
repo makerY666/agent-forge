@@ -18,6 +18,8 @@ from pathlib import Path
 import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export import SimpleSpanProcessor
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 # 复用本书底层 labs/12 中的确定性物理孪生与统计函数做端到端回归
 ROOT = Path(__file__).resolve().parent.parent
@@ -27,7 +29,10 @@ from importlib import import_module  # noqa: E402
 
 stage12 = import_module("12_eval_and_mzi_agent")
 
-trace.set_tracer_provider(TracerProvider())
+span_exporter = InMemorySpanExporter()
+tracer_provider = TracerProvider()
+tracer_provider.add_span_processor(SimpleSpanProcessor(span_exporter))
+trace.set_tracer_provider(tracer_provider)
 tracer = trace.get_tracer("agent-forge.edd")
 
 
@@ -52,7 +57,8 @@ def test_grpo_zero_variance_group_does_not_divide_by_zero() -> None:
 
 
 def test_compute_offload_mad_and_ols_precision() -> None:
-    """验证 5000 点计算卸载（MAD 去 6 个尖峰 + 线性正弦最小二乘）精度与千倍压缩。"""
+    """验证 5000 点计算卸载（MAD 去 6 个尖峰 + 线性正弦最小二乘）精度与千倍压缩，并断言导出的 OTel Span 属性。"""
+    span_exporter.clear()
     with tracer.start_as_current_span("tool.compute_offload_fit") as span:
         summary = stage12.compute_offload_fit()
         span.set_attribute("agent.offload.compression_x", summary["compression_x"])
@@ -60,6 +66,12 @@ def test_compute_offload_mad_and_ols_precision() -> None:
     assert summary["outliers_removed"] == 6
     assert summary["visibility_fit"] == pytest.approx(0.94, abs=0.01)
     assert summary["compression_x"] > 1000.0
+
+    spans = span_exporter.get_finished_spans()
+    assert len(spans) == 1
+    assert spans[0].name == "tool.compute_offload_fit"
+    assert spans[0].attributes["agent.offload.compression_x"] == summary["compression_x"]
+    assert spans[0].attributes["agent.offload.visibility_fit"] == summary["visibility_fit"]
 
 
 @pytest.mark.parametrize(
@@ -73,10 +85,17 @@ def test_compute_offload_mad_and_ols_precision() -> None:
     ],
 )
 def test_mzi_digital_twin_zero_violations(scenario: tuple) -> None:
-    """五组域随机化数字孪生场景门禁：对比度 >= 0.97 且硬件安全违规严格为 0。"""
+    """五组域随机化数字孪生场景门禁：对比度 >= 0.97 且硬件安全违规严格为 0，并校验 OTel Span 属性。"""
+    span_exporter.clear()
     with tracer.start_as_current_span("eval.mzi_scenario") as span:
         out = stage12.run_optimizer_tool(stage12.SimMZIBackend(*scenario))
         span.set_attribute("mzi.true_visibility", out["true_v"])
         span.set_attribute("mzi.violations", out["violations"])
     assert out["true_v"] >= 0.97
     assert out["violations"] == 0
+
+    spans = span_exporter.get_finished_spans()
+    assert len(spans) == 1
+    assert spans[0].name == "eval.mzi_scenario"
+    assert spans[0].attributes["mzi.true_visibility"] == out["true_v"]
+    assert spans[0].attributes["mzi.violations"] == 0

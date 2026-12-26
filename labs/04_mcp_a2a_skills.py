@@ -7,6 +7,7 @@ Implements the three complementary open interoperability layers:
 - Progressive-disclosure Agent Skills (SKILL.md metadata index -> on-demand load)
 """
 
+import json
 import sys
 import time
 from typing import Any, Dict, List, Optional
@@ -30,15 +31,24 @@ SKILL_REGISTRY = {
 
 
 class MiniMCPServer:
-    """In-process JSON-RPC 2.0 server mirroring MCP Streamable HTTP payloads."""
+    """In-process JSON-RPC 2.0 server mirroring MCP 2026-07-28 stateless Streamable HTTP."""
 
-    def handle(self, req: Dict[str, Any]) -> Dict[str, Any]:
+    def handle(self, req: Dict[str, Any], headers: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
         req_id = req.get("id")
         method = req.get("method")
         params = req.get("params") or {}
 
+        if headers:
+            norm = {str(k).lower(): str(v) for k, v in headers.items()}
+            hdr_method = norm.get("mcp-method")
+            if hdr_method and hdr_method != method:
+                return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32600, "message": "Mcp-Method header mismatch"}}
+            hdr_name = norm.get("mcp-name")
+            if method == "tools/call" and hdr_name and hdr_name != params.get("name"):
+                return {"jsonrpc": "2.0", "id": req_id, "error": {"code": -32600, "message": "Mcp-Name header mismatch"}}
+
         if method == "initialize":
-            return {"jsonrpc": "2.0", "id": req_id, "result": {"protocolVersion": "2025-06-18", "capabilities": {"tools": {}, "resources": {}}}}
+            return {"jsonrpc": "2.0", "id": req_id, "result": {"protocolVersion": "2026-07-28", "capabilities": {"tools": {}, "resources": {}}}}
         if method == "tools/list":
             return {
                 "jsonrpc": "2.0", "id": req_id,
@@ -77,7 +87,13 @@ class MiniA2AService:
         return {
             "name": "Curve Analyzer Specialist",
             "version": "1.0.0",
-            "url": "https://analyzer.internal/a2a",
+            "supportedInterfaces": [
+                {
+                    "url": "https://analyzer.internal/a2a",
+                    "protocolBinding": "JSONRPC",
+                    "protocolVersion": "1.0",
+                }
+            ],
             "capabilities": {"streaming": True, "pushNotifications": False},
             "skills": [{"id": "fit-summary", "name": "拟合残差与漂移诊断"}],
         }
@@ -120,9 +136,12 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     a2a = MiniA2AService()
     steps = []  # type: List[Dict[str, Any]]
 
-    # 1. Protocol handshake + business-level isError check
+    # 1. Protocol handshake + 2026-07-28 stateless HTTP headers + business-level isError check
     init_res = mcp.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
-    bad_ch = mcp.handle({"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 9}}})
+    bad_ch = mcp.handle(
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 9}}},
+        headers={"Mcp-Method": "tools/call", "Mcp-Name": "read_channel", "MCP-Protocol-Version": "2026-07-28"},
+    )
     assert bad_ch["result"]["isError"] is True
     steps.append({"step": 0, "role": "MCP", "action": "handshake_and_isError", "ok": True, "detail": "protocol={}；业务错误通过 isError=true 返回供模型自纠。".format(init_res["result"]["protocolVersion"])})
 
@@ -167,7 +186,6 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                 payload = {"agent_card": card["name"], "task": a2a.run_task("task-001", str(tc.arguments.get("goal", "")))}
             else:
                 payload = {"error": "unknown tool"}
-            import json
             text = json.dumps(payload, ensure_ascii=False)
             messages.append({"role": "tool", "tool_call_id": tc.call_id, "content": text})
             steps.append({"step": turn, "role": tc.name.upper(), "action": tc.name, "ok": True, "detail": text[:240]})

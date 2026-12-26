@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -24,6 +25,66 @@ from typing import Any
 
 from openai import OpenAI
 from pydantic import BaseModel, ConfigDict, Field
+
+
+_UNSUPPORTED_STRICT_KEYS = (
+    "minimum",
+    "maximum",
+    "exclusiveMinimum",
+    "exclusiveMaximum",
+    "minLength",
+    "maxLength",
+    "multipleOf",
+    "pattern",
+    "format",
+    "minItems",
+    "maxItems",
+)
+
+
+def sanitize_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """剥离 OpenAI strict=True 不支持的范围/长度关键字，并将约束写入 description，同时保留局部 Pydantic 校验。"""
+    cleaned = copy.deepcopy(schema)
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, list):
+            for item in node:
+                _walk(item)
+            return
+        if not isinstance(node, dict):
+            return
+
+        extracted: list[str] = []
+        for key in _UNSUPPORTED_STRICT_KEYS:
+            if key in node:
+                val = node.pop(key)
+                extracted.append(f"{key}={val}")
+        if extracted:
+            hint = ", ".join(extracted)
+            desc = str(node.get("description") or "").strip()
+            node["description"] = f"{desc}（约束：{hint}）" if desc else f"约束：{hint}"
+
+        if node.get("type") == "object" or "properties" in node:
+            props = node.get("properties")
+            if isinstance(props, dict):
+                node["additionalProperties"] = False
+                node["required"] = list(props.keys())
+                for prop_schema in props.values():
+                    _walk(prop_schema)
+            else:
+                node.setdefault("additionalProperties", False)
+
+        for compound_key in ("items", "prefixItems", "anyOf", "allOf", "oneOf"):
+            if compound_key in node:
+                _walk(node[compound_key])
+        for defs_key in ("$defs", "definitions"):
+            defs = node.get(defs_key)
+            if isinstance(defs, dict):
+                for def_schema in defs.values():
+                    _walk(def_schema)
+
+    _walk(cleaned)
+    return cleaned
 
 
 class WriteCandidateArgs(BaseModel):
@@ -74,9 +135,8 @@ def run_deterministic_verifier(code: str) -> dict[str, Any]:
 
 
 def build_responses_tools() -> list[dict[str, Any]]:
-    """OpenAI Responses API 工具声明（开启 strict=True 激活服务端受限解码）。"""
-    schema = WriteCandidateArgs.model_json_schema()
-    schema["additionalProperties"] = False
+    """OpenAI Responses API 工具声明（开启 strict=True 激活服务端受限解码，并先做 Schema 清洗）。"""
+    schema = sanitize_strict_schema(WriteCandidateArgs.model_json_schema())
     return [
         {
             "type": "function",

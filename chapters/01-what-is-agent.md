@@ -91,9 +91,9 @@ $$\text{自主智能体系统} = \underbrace{\text{LLM 策略层（Policy）}}_{
 | **Round 3** | 阅读精确报错与失败用例 `(0.0, 0.0)` | `write_candidate(v2)` | 保存 `v2`，计算新哈希 `hash=9f4c`，**自动作废旧收据并重置 `verify_status = unknown`** |
 | **Round 4** | 看到 `v2` 待复测；过测后申请交付 | `run_unit_tests()` → `finish_task()` | 校验收据绑定 `9f4c` 且结论为 `passed`，允许状态机迁移至 `DELIVERED` |
 
-### 用 28 行纯 Python 看懂智能体闭环心脏
+### 用 28 行纯 Python 概念骨架看懂智能体闭环心脏
 
-剥掉任何开源框架的外壳，世界上绝大多数自主智能体跳动的都是下面同一个 `while` 循环（借助第 00 章的字典、JSON 和函数知识，你现在可以逐行无障碍读懂）：
+剥掉任何开源框架的外壳，世界上绝大多数自主智能体跳动的都是下面同一个 `while` 循环（**注：本段为帮你在 1 分钟内看懂全局流程的概念骨架；已集成工具路由、隔离测试沙箱与真实 API 客户端的完整可运行版见本章末尾内嵌 `stage-01` 实验台与 [labs/01_minimal_agent_loop.py](../labs/01_minimal_agent_loop.py)**）：
 
 ```python
 def run_minimal_agent(task_goal: str, max_steps: int = 6):
@@ -171,8 +171,8 @@ Anthropic 在经典工程指南《*Building Effective Agents*》（2024 年 12 �
 
 本教材以**通用自主智能体核心工程**为绝对重心（占全书八成以上篇幅），同时专为“**希望搭建量子光学实验自主智能体、但没有任何量子光学实验基础**”的学习者铺平从软件工程到实验仪器闭环的衔接之路：
 
-- **第一至第五篇（第 00–17 章，通用自主智能体核心与开源源码精读）**：聚焦现代 Agent 架构、底层引擎、主流生态（OpenAI Responses/Agents SDK、Pydantic v2、httpx、FastMCP、LangGraph、OpenTelemetry + pytest）、上下文/RAG/记忆、异步多智能体、科学评测、强化学习后训练，并在 **第 17 章** 逐段解剖 6 个一线开源 Agent 项目（mini-SWE-agent、Codex CLI、OpenHands、LangGraph、smolagents、OpenAI Agents SDK）的真实源码。全程**不要求任何物理或光学基础**，仅在部分案例中自然引入“带行程限位的执行器”“带噪声的传感器读数”等通用软件接口模型。
-- **第六篇（第 18–21 章，量子光学实验仪器操作与数据处理闭环实战）**：严格站在**零量子光学基础的软件与智能体工程师**视角——不讲深奥量子光学物理推导，而是直接把实验台抽象为受控软件驱动（VISA/SCPI、Ophyd/Bluesky）、非理想信号仿真、硬件安全互锁与海量数据计算卸载管线，带你把前 17 章全部通用架构落进一个真实可运行的科研实验闭环系统中。
+- **第一至第五篇（第 00–17 章，通用自主智能体核心与开源源码精读）**：聚焦现代 Agent 架构、底层引擎、主流生态（OpenAI Responses/Agents SDK、Pydantic v2、httpx、`mcp` v2 `MCPServer`、LangGraph、OpenTelemetry + pytest）、上下文/RAG/记忆、异步多智能体、科学评测、强化学习后训练，并在 **第 17 章** 逐段解剖 6 个一线开源 Agent 项目（mini-SWE-agent、Codex CLI、OpenHands、LangGraph、smolagents、OpenAI Agents SDK）的真实源码。全程**不要求任何物理或光学基础**，仅在部分案例中自然引入“带行程限位的执行器”“带噪声的传感器读数”等通用软件接口模型。
+- **第六篇（第 18–20 章，量子光学实验仪器操作与数据处理闭环实战；第 21 章为全书术语与 12 周路线图）**：严格站在**零量子光学基础的软件与智能体工程师**视角——不讲深奥量子光学物理推导，而是直接把实验台抽象为受控软件驱动（VISA/SCPI、Ophyd/Bluesky）、非理想信号仿真、硬件安全互锁与海量数据计算卸载管线，带你把前 17 章全部通用架构落进一个真实可运行的科研实验闭环系统中。
 
 ---
 

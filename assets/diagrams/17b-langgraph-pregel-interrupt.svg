@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 444" width="900" height="444" role="img" aria-label="LangGraph Pregel 超步调度与 interrupt 节点重放恢复陷阱图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="444" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="444" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="442.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">LangGraph Pregel 超步调度与 interrupt() 节点重放（Node Replay）陷阱</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 17b · 第 17 章持久化恢复机制</text>
+  <rect x="28.0" y="66.0" width="844.0" height="114.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="44.0" y="88.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">A. Pregel 同步超步模型：每个 Superstep 严格分三步，通过 Reducer 原子提交状态</text>
+  <rect x="48.0" y="102.0" width="168.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="62.0" y1="104.5" x2="202.0" y2="104.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="132.0" y="130.2" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">1. Plan（唤醒订阅节点）</text><text x="132.0" y="148.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">依 channel 脏标选中节点</text>
+  <path class="flow-dash" d="M 216.0 135.0 L 250.0 135.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="253.0" y="102.0" width="200.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="267.0" y1="104.5" x2="439.0" y2="104.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="353.0" y="130.2" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">2. Exec（并发执行节点）</text><text x="353.0" y="148.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">节点隔离读本步输入快照</text>
+  <path class="flow-dash" d="M 453.0 135.0 L 487.0 135.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="490.0" y="102.0" width="188.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="504.0" y1="104.5" x2="664.0" y2="104.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="584.0" y="130.2" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">3. Commit（落盘快照）</text><text x="584.0" y="148.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">写入 InMemorySaver</text>
+  <path d="M 678.0 135.0 L 712.0 135.0" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
+  <rect x="715.0" y="102.0" width="138.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="729.0" y1="104.5" x2="839.0" y2="104.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="784.0" y="130.2" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">Superstep t+1</text><text x="784.0" y="148.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">推进版本或 END</text>
+  <rect x="28.0" y="196.0" width="844.0" height="192.0" rx="14" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.3"/><text x="44.0" y="218.0" font-size="11.5" fill="#8F4F0C" text-anchor="start" font-weight="700">B. interrupt() 人工审批挂起 与 Command(resume=...) 从第 1 行重放陷阱</text>
+  <rect x="48" y="232" width="380" height="142" rx="10" fill="#FFFFFF" stroke="#E3A39A" stroke-width="1.3"/>
+  <text x="64.0" y="254.0" font-size="11.4" fill="#101F38" text-anchor="start" font-weight="700">第 1 次执行：Node approval_node(state)</text>
+  <rect x="67.8" y="270.5" width="152.5" height="23.0" rx="11.5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="144.0" y="285.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">Line 1: 发邮件/扣款 ⚠️</text>
+  <path d="M 226.0 282.0 L 252.0 282.0" stroke="#8F4F0C" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
+  <rect x="259.7" y="270.5" width="148.6" height="23.0" rx="11.5" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.1"/><text x="334.0" y="285.5" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">Line 2: interrupt(req)</text>
+  <text x="64.0" y="322.0" font-size="10.2" fill="#304B68" text-anchor="start" font-weight="500">• 抛出 GraphInterrupt，将当前图状态快照冻结进 Checkpointer</text>
+  <text x="64.0" y="344.0" font-size="10.2" fill="#A32E22" text-anchor="start" font-weight="600">• 注意：Python 无法在函数半截保存调用栈，协程直接退出！</text>
+  <text x="64.0" y="364.0" font-size="10.2" fill="#A32E22" text-anchor="start" font-weight="700">• 危险：Line 1 副作用已真实发生一次！</text>
+  <path class="flow-dash" d="M 428.0 304.0 L 468.0 304.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="420.6" y="255.0" width="54.8" height="22.0" rx="11.0" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.1"/><text x="448.0" y="269.5" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">resume</text>
+  <rect x="472" y="232" width="380" height="142" rx="10" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.3"/>
+  <text x="488.0" y="254.0" font-size="11.4" fill="#0D6956" text-anchor="start" font-weight="700">第 2 次恢复：Command(resume=&#x27;approved&#x27;)</text>
+  <rect x="497.0" y="270.5" width="142.0" height="23.0" rx="11.5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="568.0" y="285.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">Line 1: 再次重跑! ⚠️</text>
+  <path d="M 646.0 282.0 L 672.0 282.0" stroke="#0D6956" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="671.4" y="270.5" width="173.2" height="23.0" rx="11.5" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="758.0" y="285.5" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700">Line 2: 直接返回 &#x27;approved&#x27;</text>
+  <text x="488.0" y="322.0" font-size="10.2" fill="#101F38" text-anchor="start" font-weight="600">• LangGraph 从该节点第 1 行重新执行（Node Replay）</text>
+  <text x="488.0" y="344.0" font-size="10.2" fill="#304B68" text-anchor="start" font-weight="500">• interrupt() 不再阻塞，直接吐出 resume 注入值继续往下跑</text>
+  <text x="488.0" y="364.0" font-size="10.2" fill="#0D6956" text-anchor="start" font-weight="700">• 正确写法：把副作用拆到审批后独立节点，或加幂等键</text>
+  <rect x="28" y="402" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="420.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">LangGraph 铁律：永远把 interrupt() 放在节点最顶部或纯只读逻辑之后，绝不在 interrupt() 之前写非幂等副作用</text>
+</svg>

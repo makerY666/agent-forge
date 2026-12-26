@@ -6,6 +6,7 @@ intro: 深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）�
 tldr_pain: 在缺少统一协议时，每新增一个智能体框架或外部工具就要重写一套胶水适配代码（$M \times N$ 集成噩梦）；跨团队协作时更是难以在不泄露内部源码的前提下互相委托任务。
 tldr_idea: 2026 年行业收敛为三层互补开放栈：MCP 负责纵向连接工具与数据，A2A 负责横向连接跨边界智能体，Agent Skills（`SKILL.md`）与 `AGENTS.md` 负责封装可移植的过程知识与项目规范。
 tldr_gain: 能看懂完整 MCP 协议握手与业务错误报文，理解 `stdio` 与无状态 `Streamable HTTP` 的取舍，掌握 A2A `AgentCard`/`Task` 生命周期，并在 `stage-04` 实验台串联跑通三层标准。
+lab: false
 workbench: true
 ---
 
@@ -33,7 +34,7 @@ workbench: true
 ![MCP 会话握手、业务错误通道与 A2A 异步任务时序图](../assets/diagrams/05b-mcp-a2a-sequence.svg)
 
 通信建立后，Client 与 Server 通过 **JSON-RPC 2.0** 协同，具体流程视传输层而定（详见下方 Fig. 05b）：
-1. **阶段一 · 能力发现与会话建立**：在**本地 `stdio` 管道模式**（及早期 2025 有状态 HTTP）中，双方先执行 `initialize` → `notifications/initialized` 握手对齐能力；而在 **MCP `2026-07-28` 无状态 `Streamable HTTP` 核心规范**中，协议层已移除强制会话握手与 `Mcp-Session-Id`，客户端直接通过自描述 HTTP 头（如 `Mcp-Method`、`Mcp-Name`）发送完全自包含的 `tools/list`、`resources/list` 请求，天然兼容任意无状态负载均衡器；
+1. **阶段一 · 能力发现与会话建立**：在**本地 `stdio` 管道模式**（把工具服务作为本机子进程拉起，宿主通过操作系统“标准输入/输出管道”像传递纸条一样逐行收发 JSON，完全不暴露网络端口）及早期 2025 有状态 HTTP 中，双方先执行 `initialize` → `notifications/initialized` 握手对齐能力；而在 **MCP `2026-07-28` 无状态 `Streamable HTTP` 核心规范**中，协议层已移除强制会话握手与 `Mcp-Session-Id`，客户端直接通过自描述 HTTP 头（如 `Mcp-Method`、`Mcp-Name`）发送完全自包含的 `tools/list`、`resources/list` 请求，天然兼容任意无状态负载均衡器；
 2. **阶段二 · 实际执行（`tools/call`、`resources/read`）**：大模型提出工具意图，宿主经安全网关核验后由 Client 转发给 Server 执行；若为分钟级异步长任务，服务端可借助 **MCP Tasks 扩展（`SEP-1686`）** 返回任务句柄，供客户端异步查询 `tasks/get` 或取消 `tasks/cancel`；
 3. **阶段三 · 分流纠错**：若传输层或方法名非法，返回顶层 `error`；若仅是业务参数越界，通过 `result.isError: true` 返回可读引导让大模型自纠。
 
@@ -87,7 +88,7 @@ workbench: true
 | 原语 | 触发方 | 典型方法 | 职责边界与示例 |
 | :--- | :--- | :--- | :--- |
 | **Tools** | 模型自主决策 | `tools/list`, `tools/call` | 有参数、可能产生副作用的操作（如 `set_actuator`、`create_issue`） |
-| **Resources** | 宿主按需读取/订阅 | `resources/list`, `resources/read` | 用 URI 标识的只读数据资产（如 `lab://status/runtime`、配置文件） |
+| **Resources** | 宿主按需读取/订阅 | `resources/list`, `resources/read` | 用 **URI（统一资源标识符**，即像网址 URL 一样给数据资产起的唯一门牌号，如 `lab://status/runtime`）标识的只读数据资产与配置文件 |
 | **Prompts** | 用户显式选用 | `prompts/list`, `prompts/get` | 标准化交互模板（如“故障复盘报告生成模板”） |
 | **MCP Apps / Tasks / Elicitation / 多模态回执（2025–2026 演进）** | 宿主与服务端双向协同 | 沙箱 UI / `tasks/get` / Form & URL 补问 / `image` 内容块 | 渲染隔离交互面板（Apps）、用 `taskSupport` 追踪分钟级异步长任务（Tasks）、通过 **Form 模式**收集结构化确认或 **URL 模式**做凭据不经客户端的 OAuth 授权（`Elicitation`），并在 `tools/call` 返回 `structuredContent` 与原生 `image` 图像块（如仪器波形/CCD 截图） |
 
@@ -131,7 +132,7 @@ Mcp-Name: read_channel
 | **运行拓扑** | 本地子进程管道通信 | 远端双端点长连接 | **远端单端点**（如统一走 `POST /mcp`） |
 | **流式支持** | 逐行 JSON | 必须全程保持长连接 | **按需升级**：短请求直接回 JSON，长任务才升级为 SSE 流 |
 | **水平扩展与云原生** | 仅限单机 | 较差（强依赖内存态粘性路由） | **优良**：支持无状态请求处理，便于任意负载均衡器轮询或 Serverless 扩缩 |
-| **鉴权与安全** | 依赖操作系统进程权限 | 缺乏统一规范 | **与 OAuth 2.1 / Bearer Token** 标准化对齐 |
+| **鉴权与安全** | 依赖操作系统进程权限 | 缺乏统一规范 | **与 OAuth 2.1 / Bearer Token**（现代互联网通用的“限时限权电子门禁令牌”，无需交出主密码）标准化对齐 |
 | **适用场景** | 本机直连 CLI 或本地数据工具 | 逐步淘汰 | 跨团队共享的远端工具网关、数据中心服务 |
 
 :::warning 安全边界提示：annotations 只是界面提示，并非权限防线
@@ -144,15 +145,25 @@ MCP 返回工具定义时可附带 `readOnlyHint: true` 或 `destructiveHint: fa
 - **何时 MCP 不可替代？** 当涉及**跨信任边界与多租户 OAuth 2.1 鉴权**、**没有 CLI 的远端企业/数据库网关**、**需要标准化多模态回执（图像/波形）与 `Elicitation` 审批的实验仪器控制服务**，或者同一套仪器工具要同时接入多个不同客户端（IDE、桌面端、Web 控制台）时，MCP 的标准化价值无可替代。
 :::
 
-### FastMCP 真实主流 SDK 最小服务端结构（完整可运行代码见 [labs_ecosystem/04_fastmcp_server_client.py](../labs_ecosystem/04_fastmcp_server_client.py)）
+### `mcp` v2 (`MCPServer`) 真实主流 SDK 最小服务端结构（完整可运行代码见 [labs_ecosystem/04_fastmcp_server_client.py](../labs_ecosystem/04_fastmcp_server_client.py)）
+
+注意：**`mcp` v2.x**（对应 `2026-07-28` 无状态 `Streamable HTTP` 规范）已将旧版 `mcp.server.fastmcp.FastMCP` 重构收口为顶层的 `mcp.server.MCPServer`，并将 `ToolAnnotations` 注解字段统一规范为蛇形命名（`read_only_hint`、`destructive_hint` 等）：
 
 ```python
-# 使用现代包管理器安装官方 SDK 后可独立运行（uv add mcp）
-from mcp.server.fastmcp import FastMCP
+# 使用现代包管理器安装官方 SDK 后可独立运行（uv add "mcp>=2.0.0"）
+from mcp.server import MCPServer
+from mcp.types import ToolAnnotations
 
-mcp = FastMCP("runtime-telemetry")
+mcp = MCPServer("runtime-telemetry")
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(
+        read_only_hint=True,
+        destructive_hint=False,
+        idempotent_hint=True,
+        open_world_hint=False,
+    )
+)
 def read_channel(channel: int = 1) -> dict:
     """读取指定编号通道的当前读数（仅支持 1 或 2）。"""
     if channel not in (1, 2):
@@ -165,7 +176,7 @@ def runtime_status() -> str:
     return '{"queue_depth": 1, "rate_limit_rpm": 60, "state": "healthy"}'
 
 if __name__ == "__main__":
-    # 本地单机使用 stdio；远端集群部署改用 streamable-http
+    # 本地单机使用 stdio；远端集群部署改用 2026-07-28 无状态 streamable-http
     mcp.run(transport="stdio")
 ```
 
@@ -173,7 +184,7 @@ if __name__ == "__main__":
 
 当两个智能体分属不同团队、采用不同开发框架（例如一方用 LangGraph、另一方用 OpenAI Agents SDK），且双方不愿向对方公开内部 Prompt、记忆库与底层工具凭证时，就轮到 **A2A** 登场了。
 
-1. **`AgentCard`（JSON 能力名片）**：远端智能体在标准已知路径（如 `/.well-known/agent-card.json`，早期版本文档中也常见 `/.well-known/agent.json`）暴露一份简洁的 JSON 元数据，声明自身名称、端点地址、鉴权方式、流式能力与对外提供的技能清单（`skills`），供调用方自动发现与路由。
+1. **`AgentCard`（JSON 能力名片）**：远端智能体在互联网标准约定的“前台固定接待地址”（`/.well-known/` 是 RFC 标准保留的自动发现路径前缀，如 `/.well-known/agent-card.json`，早期版本文档中也常见 `/.well-known/agent.json`）暴露一份简洁的 JSON 元数据，声明自身名称、端点地址、鉴权方式、流式能力与对外提供的技能清单（`skills`），供调用方免配置自动发现与路由。
 2. **`Task` 异步生命周期状态机**：不同于秒级同步 RPC，跨智能体委派的分析或研发任务可能持续数分钟乃至数小时。A2A 将每次协作建模为带状态迁移的长任务对象：
    $$\text{submitted} \;\longrightarrow\; \text{working} \;\rightleftarrows\; \text{input-required（向调用方或人类补问信息）} \;\longrightarrow\; \text{completed / failed / canceled}$$
 3. **`Artifact` 结构化交付物**：任务完成后，对方返回的是可验证、可下游消费的结构化结果（如 JSON 报告、代码补丁、图表指针），而不是一团混杂内部思考草稿的聊天记录。
@@ -222,7 +233,7 @@ if __name__ == "__main__":
 2026 年智能体工程中另一项极具影响力的标准化实践，是将“**怎么把一类专业工作做好**”从冗长的 System Prompt 中抽离为独立可移植的纯文本包：
 
 - **`AGENTS.md`**：放置在代码仓库根目录的声明式项目说明书，用清晰简洁的 Markdown 告诉任意兼容的编码智能体：如何运行构建与测试、目录结构约定、禁止修改的敏感文件与代码风格要求。
-- **Agent Skills（`SKILL.md`）**：由一个独立文件夹组成，包含带前置元数据的 `SKILL.md`、可选的参考资料与辅助脚本。它的核心工程机制是**渐进式披露（Progressive Disclosure）**：
+- **Agent Skills（`agentskills.io` / `SKILL.md`）**：由一个独立文件夹组成，包含带前置元数据的 `SKILL.md`、可选的参考资料与辅助脚本。**2026 年 10 月 22 日，Agent Skills（`agentskills.io`）正式捐赠给中立基金会 AAIF**，主流工具并进一步将跨 IDE/CLI 技能目录约定统一至 **`.agents/skills/`**（被 Claude Code、OpenAI Codex CLI、Cursor 与 Gemini CLI 共同原生扫描加载）。它的核心工程机制是**渐进式披露（Progressive Disclosure）**：
   1. 启动时，宿主仅将每个技能的 **`name` 与一句 `description`**（约 40–60 Token）加载进上下文目录；
   2. 仅当模型判断当前任务确实命中某项技能时，才按需读取完整的 `SKILL.md` 操作规程；
   3. 需要执行复杂步骤时，直接调用技能目录内预置的确定性脚本而不把源码全塞进窗口。

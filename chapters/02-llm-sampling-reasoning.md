@@ -7,6 +7,7 @@ tldr_pain: 如果把大模型当成“天生会心算、总能吐出合法 JSON�
 tldr_idea: 大语言模型本质是一台“条件概率逐词接龙机”——理解它如何把打分变成概率、推理模型如何用草稿纸换正确率、受限解码如何用负无穷掩码锁死语法、BPE 为何切碎长小数，就能打通所有工具与提示工程的因果链。
 tldr_gain: 亲手推演 Softmax/温度/Top-p/香农熵，避开 2026 推理模型温度参数坑与受限解码截断坑，并在交互采样器中直观验证参数对策略稳定性的影响。
 lab: true
+workbench: false
 ---
 
 在编写更复杂的工具协议与多轮状态机之前，我们需要掀开大语言模型（LLM）的引擎盖。因为原版单章内容极其庞大，我们把大模型底层原理科学拆成**上下两章**：本章聚焦**外部行为与解码引擎**（概率采样、2026 推理模型、受限解码与分词），下一章（第 03 章）再深入**内部计算与记忆账本**（零线代直觉看 Transformer、KV Cache 与长上下文腐烂）。
@@ -38,7 +39,7 @@ $$P(y_{1:L} \mid x) = \prod_{t=1}^{L} P(y_t \mid x, y_{<t})$$
 
 这条朴素机制直接推导出三条自主智能体底层规律：
 1. **暴露偏差（Exposure Bias）**：因为后续每一步都以自己刚写过的内容为条件，一旦第 3 步拼错文件名或漏了负号，后面几十步往往会顺着错前提圆谎——这正是必须用外部确定性验证工具打断幻觉的数学根源。
-2. **串行吐字决定输出延迟（以及现代加速利器 MTP / 投机解码）**：传统自回归每吐 1 词都要完整搬运一次模型权重，因此让工具调用输出紧凑 JSON、省去客套话可立减延迟。同时你若测出云端 API 达到 `200–300+ TPS`，并非违背了自回归原理，而是推理引擎（vLLM / SGLang 等）启用了**投机解码（Speculative Decoding）**或 **多词元预测（MTP，Multi-Token Prediction，由 DeepSeek 等现代大模型内置轻量草稿头普及）**——一次并行草拟并验证多个后续词片，在严格不降质前提下把吐字速度提升 `1.5–2×`。
+2. **串行吐字决定输出延迟（以及现代加速利器 MTP / 投机解码）**：传统自回归每吐 1 词都要完整搬运一次模型权重，因此让工具调用输出紧凑 JSON、省去客套话可立减延迟。这里衡量吐字快慢的核心速度指标叫 **TPS（Tokens Per Second，每秒生成的词元数）**——例如 `60 TPS` 代表每秒大约吐出 60 个词片（约三四十个汉字）。你若测出云端 API 达到 `200–300+ TPS`，并非违背了自回归原理，而是推理引擎（vLLM / SGLang 等）启用了**投机解码（Speculative Decoding）**或 **多词元预测（MTP，Multi-Token Prediction，由 DeepSeek 等现代大模型内置轻量草稿头普及）**——一次并行草拟并验证多个后续词片，在严格不降质前提下把吐字速度提升 `1.5–2×`。
 3. **长链路误差指数放大**：即使单步正确率高达 `95%`，无验证连续跑 20 步全对的概率也仅剩 $0.95^{20} \approx 35.8\%$——必须靠网关、状态机与自动复测兜底。
 
 ---
@@ -115,12 +116,21 @@ $$H = -\sum_{i=1}^{n} p_i \log_2 p_i$$
 
 它们底层依然在做逐词自回归接龙，核心区别在于通过大规模可验证强化学习（详见第 16 章），模型学会了在写正式答案或调工具前，先在内部“草稿纸”区域吐出 **Thinking Tokens**（如 DeepSeek 接口以 `reasoning_content` 返回），自主拆解、试错、发现矛盾后回溯验算，再输出最终动作。这种用更多推理阶段算力换取更高准确率的范式称为**测试时计算扩展（Test-Time Compute Scaling）**。
 
-:::warning 2026 实战必避 API 陷阱：最新旗舰推理接口的四大差异！
-许多初学者按上节表格给所有模型硬传旧参数 `temperature=0.1` 和 `max_tokens=800`，结果一换到现代最新旗舰模型就立刻触发 `HTTP 400 Bad Request`！请牢记四条一线接口规范：
+:::warning 2026 实战必避 API 陷阱：最新旗舰推理接口的三大差异与 Chat Completions 软弃用临界点！
+许多初学者按上节表格给所有模型硬传旧参数 `temperature=0.1` 和 `max_tokens=800`，结果一换到现代最新旗舰模型就立刻触发 `HTTP 400 Bad Request`！请牢记三条一线接口规范：
 1. **温度与采样参数常被锁定或忽略**：OpenAI GPT-6 系列推理档位与 Anthropic Claude 5 自适应思考开启后，通常要求移除 `temperature`/`top_p`（或固定默认），DeepSeek 思考模式也会忽略温度参数；
-2. **输出长度字段迁移**：OpenAI 新代接口改用 Responses API 的 `max_output_tokens`（或 Chat Completions 兼容字段 `max_completion_tokens`），且**内部 Thinking Tokens 会消耗该配额**——若只设 `200`，模型可能刚在草稿纸想了一半就被强行截断，连正式回复都吐不出来；
-3. **2026 高频深坑：交错思考（Interleaved Thinking）与推理签名透传**：现代前沿模型均已支持**在多轮工具调用之间持续交错思考**（思考 → 调工具 → 看收据 → 再思考）。工程上极易踩雷的是：**多轮循环必须原样回传服务端附带的推理块/加密签名，切忌手动精简掉**——例如 OpenAI Responses API 在无状态模式（`store=False`）需原样带回含 `encrypted_content` 的 `reasoning` 项、Anthropic Claude 5 需原样带回带密码学 `signature` 的 thinking 块、Google Gemini 4 系列需保留函数调用上的 `thought_signature`（或改用有状态 Interactions API）、DeepSeek-V4 思考模式需在 `assistant` 消息中保留 `reasoning_content`；一旦漏传或篡改，轻则推理质量骤降，重则直接触发 `HTTP 400` 报错；
+2. **输出长度字段迁移与思考配额**：OpenAI 新代接口改用 Responses API 的 `max_output_tokens`（或 Chat Completions 兼容字段 `max_completion_tokens`），且**内部 Thinking Tokens 会消耗该配额**——若只设 `200`，模型可能刚在草稿纸想了一半就被强行截断，连正式回复都吐不出来；
+3. **2026 年底 Chat Completions 软弃用临界点**：虽然 DeepSeek、Ollama、vLLM 等仍广泛兼容 `/v1/chat/completions`，但 OpenAI 已明确将新旗舰推理能力的工具编排重心迁至 **Responses API**——最新旗舰推理模型在旧 Chat Completions 端点往往**仅当 `reasoning_effort="none"`（关闭思考）时才支持工具调用**，构建真正带推理的 Agent 务必使用 Responses API（见 `labs_ecosystem/01`）；
 4. **分级控费路由**：成熟系统采用“轻量快模型 + 高思考旗舰”双层分诊——常规读写、分类与格式化由低成本快模型（如 `gpt-6-luna` 或轻量开源模型）执行，仅在开局全局规划、连续失败复盘或高危变更时唤醒高思考档位（调节 `reasoning.effort` 为 `high`/`xhigh`）。
+:::
+
+:::tip 进阶选读 / 2026 前沿深潜：交错思考（Interleaved Thinking）与多厂商推理签名透传
+现代前沿模型均已支持**在多轮工具调用之间持续交错思考**（思考 → 调工具 → 看收据 → 再思考）。工程上极易踩雷的是：**多轮循环必须原样回传服务端附带的推理块或密码学加密签名，切忌手动精简或丢弃**——例如：
+- **OpenAI Responses API** 在无状态模式（`store=False`）下，必须原样带回含 `encrypted_content` 的 `reasoning` 项；
+- **Anthropic Claude 5** 必须原样带回带密码学 `signature` 的 thinking 块（且在后续第 08 章触发历史压缩跨边界时，需显式剥离压缩点前的旧签名块以免服务端验签失败报 400）；
+- **Google Gemini 4 系列** 需保留函数调用上的 `thought_signature`（或直接采用有状态 Interactions API）；
+- **DeepSeek-V4 思考模式** 需在每轮 `assistant` 消息中保留 `reasoning_content`（或按官方多轮规范在最终用户轮次间合理处理）。
+一旦漏传或篡改，轻则思考连贯性骤降，重则直接触发 `HTTP 400` 报错。
 :::
 
 ---

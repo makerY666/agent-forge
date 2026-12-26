@@ -1,4 +1,6 @@
 node_modules/
+.venv/
+.pytest_cache/
 tests/screenshots/
 __pycache__/
 *.pyc

@@ -7,6 +7,7 @@ tldr_pain: 单次演示通过容易制造“系统已稳定”的幻觉；只盯
 tldr_idea: 组合选用多维权威基准并自建持续演进的私有留出集；坚持“确定性终态/执行判分优先于裁判模型”，用 `pass^k` 度量连续值守可靠性，用成对 Bootstrap 检验显著性，用 Span 瀑布图定位瓶颈。
 tldr_gain: 能准确解读 12 个主流 Benchmark 的判分机理与局限，会手算无偏 `pass@k`、`pass^k` 与 `p50/p95/p99` 监控意义，并设计面向实验自动化的五维私有评测套件。
 lab: true
+workbench: false
 ---
 
 ## 15.1 四大阵营 12 个代表性 Agent Benchmark 全景
@@ -133,8 +134,8 @@ def paired_bootstrap_ci(scores_a: list, scores_b: list, n_boot: int = 1000, seed
 ```
 
 :::tip 2026 科学评测两条补充纪律：成本帕累托前沿与防留出集过拟合
-1. **成本归一化与帕累托前沿（Accuracy-Cost Pareto）**：脱离成本单看正确率没有工程意义（如 Princeton HAL 基准所强调），汇报成绩时应同时绘制“准确率 vs 单题美元成本 / 延迟”帕累托曲线——花费 \$5/题换来的 +2% 未必优于 \$0.05/题的高效方案；
-2. **区分开发验证集（Dev）与锁定留出测试集（Locked Holdout）**：如果你对着同一份 50 题测试集反复改 20 版 Prompt 并用 95% CI 挑最好的一版，光靠多重比较运气就几乎必然撞出假阳性提升！日常调参用 Dev 集，最终发布门禁只跑一次完全封存的 Locked Holdout。
+1. **成本归一化与帕累托前沿（Accuracy-Cost Pareto）**：脱离成本单看正确率没有工程意义（如 Princeton HAL 基准所强调）。所谓**帕累托前沿（Pareto Frontier）**，用白话说就是“**没有被任何其他方案全面碾压的最优折中线**”——如果方案 X 比你花钱更少同时正确率还比你高，那你的方案就被淘汰出前沿了；只有把各家“既省钱又准确”的选手连成前沿曲线，才能一眼看出花费 `$5`/题换来的 `+2%` 未必优于 `$0.05`/题的高效方案；
+2. **区分开发验证集（Dev）与锁定留出测试集（Locked Holdout）**：**多重比较与假阳性（Multiple Comparisons & False Positives）**就像“对着同一套题反复蒙猜 20 轮，哪怕你其实毫无进步，靠纯运气总能撞出一轮看起来很漂亮的高分”。如果你对着同一份 50 题测试集反复改 20 版 Prompt 并用 95% CI 挑最好的一版，光靠多重尝试的运气就几乎必然撞出虚假的“统计显著”！因此日常调参只用 Dev 集，最终发布门禁必须只跑一次完全封存的 Locked Holdout。
 :::
 
 ## 15.4 评测驱动开发（EDD）闭环与可观测性 Trace 规范
@@ -150,7 +151,7 @@ $$\text{线上 Trace 捕获真实失败} \;\longrightarrow\; \text{脱敏并沉�
 4. **受控发布**：合并发布并继续盯紧线上 `p50/p95/p99` 与 `cache_hit_tokens` 趋势。这套流程彻底告别了“改完 Prompt 自己随手聊两句觉得还行就上线”的盲目开发模式。
 :::
 
-为了支撑这一闭环，可观测性基础设施应遵循 **OpenTelemetry GenAI 语义规范**（开源实现常见 Langfuse、Arize Phoenix 等），把每次智能体运行记录为一棵 **Trace / Span 树**（Trace 代表整次任务，Span 代表其中一次模型调用、工具执行或检索步骤）：
+为了支撑这一闭环，可观测性基础设施应遵循 **OpenTelemetry GenAI 语义规范**（开源实现常见 Langfuse、Arize Phoenix 等），把每次智能体运行记录为一棵 **Trace / Span 树**（Trace 代表整次任务，Span 代表其中一次模型调用、工具执行或检索步骤）。怎么把一条条平铺落盘的日志拼成嵌套瀑布图？秘诀就在 **`span_id` 与 `parent_id` 这两个指针**——顶层根 Span（如 `sp_01` 主循环）的 `parent_id` 为空，它发起的所有工具或子推理（如 `sp_04`）只需把 `parent_id` 填成 `"sp_01"`，后端看板就能像查族谱一样自动还原出完整的父子嵌套调用树与各环节耗时占比：
 - **核心必填字段**：`trace_id`、`span_id`、`parent_id`、`op_name`、`status`、`error_code`、`latency_ms`（拆出 `ttft_ms` 与 `tool_io_ms`）、`prompt_tokens`、`cache_hit_tokens`、`completion_tokens` 与 `artifact_hash`；
 - **脱敏原则**：自动掩码 Authorization 头、API Key 与敏感个人信息后再落盘；
 - **分位延迟监控（`p50 / p95 / p99`）**：平均延迟容易被少数长尾请求掩盖。**`p99`（第 99 百分位延迟）**表示 99% 的请求快于该数值——监控 `p95` 与 `p99` 才能真实反映用户或自动化流水线遭遇的极端卡顿体验。

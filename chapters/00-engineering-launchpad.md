@@ -14,10 +14,10 @@ workbench: true
 
 **为什么第 00 章排在“什么是 Agent”之前？** 很多教程第一章就直接贴出几百行工程代码，结果读者还没明白 Agent 的思想，就先被 `@dataclass`、类型注解、环境变量、JSON 转义和异步协程卡住了。本章把全书 22 章与 2026 主流开源生态（`uv`、`openai`、`pydantic`、`httpx`、`mcp`、`langgraph`）共同依赖的工程积木一次性铺平。
 
-:::tip 阅读节奏建议（避免开局信息过载）
+:::tip 阅读节奏建议（避免开局信息过载 & 理顺 `stage-01` / `stage-02` 顺序）
 本章覆盖了“Python 工程惯用法 + 网络通信 + 异步并发”三块底座，初次上手不必一口气全背完：
-1. **第一遍快速起跑**：先读完 **0.1–0.4 节**（环境、8 项 Python 惯用法、API 与 JSON Schema），然后直接进入**第 01 章**跑通第一个最小闭环 `stage-01`；
-2. **第二遍补齐并发与流式**：学完第 02–03 章准备进入工具与协议实战前，再回来细读 **0.5–0.8 节**（限流抖动重试、UTF-8 增量 SSE、`asyncio` 与 `stage-02`）。
+1. **第一遍快速起跑**：先读完 **0.1–0.4 节**（环境、8 项 Python 惯用法、API 与 JSON Schema），然后直接进入**第 01 章**跑通全书首个最小智能体闭环 **`stage-01`**（先建立闭环直觉，最容易有成就感）；
+2. **第二遍补齐重试、流式与并发**：学完第 02–03 章准备进入工具实战前，再回来细读 **0.5–0.8 节**，并运行本章末尾的 **`stage-02`** 实战台（专练限流抖动重试、UTF-8 增量 SSE 与并发隔离）。
 :::
 
 ---
@@ -26,7 +26,14 @@ workbench: true
 
 本教材采用**双轨实战设计**：
 1. **底层手写内核（`labs/`，纯 Python 标准库）**：不隐藏任何黑盒，让你看清 HTTP 报文、UTF-8 流式分帧、五道网关和状态机的每一行底层逻辑，同时支持网页内嵌实验台一键零依赖离线回放；
-2. **真实主流生态（`labs_ecosystem/`，由 `pyproject.toml` + `uv` 管理）**：直接上手 2026 年工业界真实使用的 `openai`（含 Responses API）、`pydantic` v2、`httpx`、`mcp`（FastMCP）、`langgraph`、`openai-agents`、`opentelemetry` 与 `pytest`。
+2. **真实主流生态（`labs_ecosystem/`，由 `pyproject.toml` + `uv` 管理）**：直接上手 2026 年工业界真实使用的 `openai`（含 Responses API）、`pydantic` v2、`httpx`、`mcp` v2（`MCPServer`）、`langgraph`、`openai-agents`、`opentelemetry` 与 `pytest`。
+
+:::tip 语法对照贴士：`labs/`（Python 3.8+ 兼容）vs `labs_ecosystem/`（Python 3.11+ 现代语法）
+为了让你双击 `python server.py` 就能零依赖跑通内核，**轨道 A（`labs/`）** 严格兼容 Python 3.8+；而 **轨道 B（`labs_ecosystem/`）** 使用 Python 3.11+ 现代写法。读源码时记住这 3 处等价转换就不会困惑：
+- **泛型容器**：`Dict[str, Any]` / `List[str]`（3.8） $\leftrightarrow$ `dict[str, Any]` / `list[str]`（3.11+）；
+- **联合与可选类型**：`Optional[str]` / `Union[int, float]`（3.8） $\leftrightarrow$ `str | None` / `int | float`（3.11+）；
+- **结构化并发**：`asyncio.gather(*tasks, return_exceptions=True)`（3.8+） $\leftrightarrow$ `async with asyncio.TaskGroup() as tg:`（3.11+）。
+:::
 
 在 2026 年的 AI Python 工程界，Rust 编写的超高速包管理器 **`uv`** 已基本取代传统缓慢的 `pip + venv` 组合，一行命令即可自动安装 Python 3.11+ 并锁定全部依赖：
 
@@ -72,59 +79,95 @@ python labs/run_all.py --live
 
 ## 0.2 读懂全书与开源 Agent 源码的 8 项 Python 工程惯用法
 
-从基础 Python 过渡到阅读真实的 Agent 开源项目（如 OpenHands、LangGraph、SWE-agent、OpenAI Agents SDK），只需要掌握下面 **8 项高频工程写法**：
+从基础 Python 过渡到阅读真实的 Agent 开源项目（如 OpenHands、LangGraph、SWE-agent、OpenAI Agents SDK），只需要掌握下面 **8 项高频工程写法**。每一项都附有一句白话直觉与可直接复制运行的极短微示例：
 
 1. **字典安全取值 `.get()`、集合减法与 `**dict` 解包**：
-   大模型返回的 JSON 参数解析进 Python 后都是字典 `dict`。直接写 `args["angle"]` 遇到缺字段会立即抛出 `KeyError` 崩溃；工程代码一律用 `args.get("angle", None)`。检查模型是否擅自编造多余字段时，用集合减法 `set(args.keys()) - allowed_keys` 一行即可揪出；合并新字段到旧字典时常用解包语法 `{**old_dict, "replayed": True}`。
+   - *直觉*：大模型吐出来的 JSON 解析后就是 Python 字典，永远假设它可能缺字段、多字段或需要拼新字段。
+   ```python
+   args = {"device": "stage_a", "force": True}
+   deg = args.get("target_deg", 0.0)                      # 缺键不崩溃，返回默认值 0.0
+   extra_keys = set(args.keys()) - {"device", "target_deg"}  # 揪出多余字段 {"force"}
+   receipt = {**args, "replayed": True}                   # 解包合并生成新字典，不改坏原字典
+   ```
 2. **类型注解（Type Hints）**：
-   形如 `def run(prompt: str, max_steps: int = 5) -> dict[str, Any]:`（在 Python 3.8 兼容代码中写作 `Dict[str, Any]`）不会影响运行速度，它是写给人类、IDE 自动补全以及 Pydantic/FastMCP 运行期校验器的**强类型接口说明书**。
+   - *直觉*：写在参数后面的 `: str` 和返回值 `-> dict` 像给函数贴上的“进出货规格标签”，IDE、Pydantic 与 MCP SDK 都会靠它自动生成接口说明书。
+   ```python
+   from typing import Any, Dict
+   def make_step(prompt: str, max_steps: int = 5) -> Dict[str, Any]:
+       return {"prompt": prompt, "max_steps": max_steps}
+   ```
 3. **面向对象基础（`class`、`self` 与 `@classmethod`）**：
-   当一个模块既要保存持久状态（如当前代码哈希、预算余额），又要提供一组操作这些状态的方法时，我们用 `class` 把它们打包成一个“对象”。每个实例方法第一个参数都是 `self`（指代当前这个具体对象）；而 `@classmethod` 修饰的类方法（如 `VersionedHarness.load(path)`）则是“工厂方法”，不需要先有实例，直接从磁盘快照造出一个新对象。
-4. **`@dataclass` 与可变默认值陷阱**：
-   在类定义上方加一个**装饰器（Decorator，以 `@` 开头，用来给类或函数自动附加能力的语法糖）** `@dataclass`，Python 会自动帮你生成 `__init__` 初始化函数。切记经典陷阱：**绝不能写 `events: list = []`**（否则所有实例会共用同一个列表串数据），必须写成 `events: list[str] = field(default_factory=list)`。
-5. **异常捕获 `try / except / finally`**：
-   智能体面对的是充满不确定性的外部网络、LLM 输出与硬件仪器。用 `try:` 包裹高风险调用，用 `except ValueError as exc:` 接住特定异常并转为大模型可读的提示，用 `finally:` 确保无论成功还是报错都必然执行清理动作（如释放锁、恢复环境变量）。
+   - *直觉*：普通函数用完就忘，而 `class` 把“持久记忆的数据”和“操作数据的方法”装进一个盒子；`self` 代表盒子自己，`@classmethod` 则是不用先造盒子就能从磁盘快照造出新对象的“工厂入口”。
+   ```python
+   class Tracker:
+       def __init__(self, steps: int = 0):
+           self.steps = steps
+       @classmethod
+       def from_snapshot(cls, snap: dict) -> "Tracker":
+           return cls(steps=snap.get("steps", 0))      # 直接用 Tracker.from_snapshot({"steps": 3}) 造实例
+   ```
+4. **`@dataclass`、装饰器（如 `@mcp.tool()`）与可变默认值陷阱**：
+   - *直觉*：以 `@` 开头的装饰器像“给函数或类自动套上的功能插件”（例如 `@mcp.tool()` 把普通函数一键注册成远程 MCP 工具）；`@dataclass` 自动帮你写好 `__init__`，但列表默认值必须用 `field(default_factory=list)`，否则所有对象会共用同一个列表串台！
+   ```python
+   from dataclasses import dataclass, field
+   @dataclass
+   class AgentState:
+       task_id: str
+       events: list[str] = field(default_factory=list)   # 切忌写成 events: list = []
+   ```
+5. **主动抛错 `raise ValueError` 与 `try / except / finally`**：
+   - *直觉*：遇到非法输入（例如布尔值 `True` 冒充数字角度）果断 `raise ValueError` 拦住，外层用 `try / except` 接住并转成大模型看得懂的提示，`finally` 则保证无论成败都必做清理（如释放锁）。
+   ```python
+   def parse_angle(raw) -> float:
+       if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+           raise ValueError("angle_deg 必须是纯数字，不能是 bool 或带单位字符串")
+       return float(raw)
+
+   try:
+       print(parse_angle(True))
+   except ValueError as exc:
+       print("已转为模型可读提示:", exc)
+   finally:
+       print("清理临时资源完成")
+   ```
 6. **上下文管理器 `with ... as ...:`**：
-   读写文件、申请并发锁或创建临时目录时，用 `with open(...) as f:` 可以保证代码块离开时自动关闭资源，彻底杜绝文件句柄泄漏。
+   - *直觉*：像进出无尘室自动关门一样，离开 `with` 缩进块时无论中间是否报错，文件或锁都会自动关闭释放。
+   ```python
+   import tempfile, pathlib
+   with tempfile.TemporaryDirectory() as tmp:
+       p = pathlib.Path(tmp) / "note.txt"
+       p.write_text("ok", encoding="utf-8")
+   # 走出 with 后临时目录自动清理
+   ```
 7. **字符串 `str` 与原始字节串 `bytes`（UTF-8 编码）**：
-   屏幕上看的是字符 `str`（如 `"智能体"`），但网卡与串口里传输的只能是 `0–255` 的字节 `bytes`（UTF-8 下一个英文字符占 1 字节，一个汉字占 3 字节）。`text.encode("utf-8")` 把字符编成字节发往网络，`raw.decode("utf-8")` 把字节还原成字符。
+   - *直觉*：`str` 是人眼看的字符，网卡与磁盘只认 `0–255` 的 `bytes`；UTF-8 下 1 个英文占 1 字节，1 个汉字占 3 字节。
+   ```python
+   raw = "能".encode("utf-8")          # b'\xe8\x83\xbd'（3 字节）
+   print(len(raw), raw.decode("utf-8"))  # 输出: 3 能
+   ```
 8. **30 秒看懂 JSON 语法（与 Python 字典的 4 处微小差异）**：
-   **JSON（JavaScript Object Notation）**是跨语言 API 通信的通用纯文本数据格式。它长得极像 Python 字典和列表，只须记住 4 处硬差异：① 字符串和键名**必须用双引号 `"`**（不能用单引号）；② 布尔值是小写 `true`/`false`（Python 是 `True`/`False`）；③ 空值是 `null`（Python 是 `None`）；④ 最后一个元素后面**不能多写逗号**。在 Python 中用 `json.dumps(obj)` 转成 JSON 字符串，用 `json.loads(text)` 解析回字典。
-
-```python
-from dataclasses import dataclass, field
-from typing import Any
-
-@dataclass
-class AgentState:
-    task_id: str
-    steps_used: int = 0
-    max_steps: int = 6
-    verify_status: str = "unknown"
-    events: list[dict[str, Any]] = field(default_factory=list)  # 每个实例独立空列表
-
-def safe_extract_angle(args: dict[str, Any]) -> float:
-    raw = args.get("angle_deg")
-    # 重要冷知识：在 Python 中 bool 是 int 的子类，isinstance(True, int) 为 True，必须显式排除！
-    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
-        raise ValueError("angle_deg 必须是纯数字，不能是布尔值或带单位字符串")
-    return float(raw)
-```
+   - *直觉*：**JSON（JavaScript Object Notation）** 是跨语言 API 的通用纯文本格式，和 Python 字典只差 4 处：① 键和字符串必须用**双引号 `"`**；② 布尔值小写 **`true`/`false`**；③ 空值是 **`null`**；④ 末尾**不能多留逗号**。
+   ```python
+   import json
+   payload = json.dumps({"ok": True, "err": None}, ensure_ascii=False)  # '{"ok": true, "err": null}'
+   print(json.loads(payload)["ok"])                                     # True
+   ```
 
 ---
 
 ## 0.3 API 通信真相：无状态 Chat Completions vs 2026 Responses API
 
-无论你调用的是 DeepSeek、OpenAI、Claude 还是本地部署的 Ollama / vLLM，在底层都只是向服务端发送一次 **HTTP POST 请求**（请求头携带 `Authorization: Bearer <API_KEY>` 鉴权，请求体是一段 JSON 文本）。
+无论你调用的是 DeepSeek、OpenAI、Claude 还是本地部署的 Ollama / vLLM，在底层都只是向服务端发送一次 **HTTP POST 请求**。你可以把一次 HTTP 请求想象成寄一封标准挂号信：**请求头（Header）**相当于信封外皮，写着寄往哪台主机（`Host`）、门禁通行证（`Authorization: Bearer <API_KEY>`）以及信封里装的是什么格式的数据（**MIME 类型**，如 `Content-Type: application/json` 表示“里面是纯 JSON 文本”，流式响应则是 `text/event-stream`）；**请求体（Body）**则是信封里面装着的完整 JSON 正文。
 
-理解 2026 年的大模型 API 生态，需要同时认识并区分两代主流接口：
+理解 2026 年末的大模型 API 生态，需要同时认识两代主流接口以及**正在发生的路线切换临界点**：
 
 | 对比维度 | **Chat Completions API（`/v1/chat/completions`）** | **2026 Responses API（`/v1/responses` / Open Responses）** |
 | :--- | :--- | :--- |
-| **定位与生态覆盖** | 跨厂商最大公约数（DeepSeek、Ollama、vLLM、OpenRouter、OpenAI 全兼容） | OpenAI 新一代默认主力接口（Codex CLI、OpenAI Agents SDK 首选），并正通过开源社区向 Open Responses 演进 |
+| **定位与生态覆盖** | 跨厂商最大公约数（DeepSeek、Ollama、vLLM、OpenRouter 全兼容；**注意：2026 年底起进入软弃用拐点**） | OpenAI 新一代主力接口（Codex CLI、OpenAI Agents SDK 首选），并正通过开源社区向 Open Responses 演进 |
+| **推理与工具边界** | 2026 年末 OpenAI 新代推理旗舰在旧 Chat Completions 端点通常**仅当 `reasoning_effort=none` 时支持工具调用**，真实推理 Agent 需迁至 Responses API | 原生统一支持推理链（`reasoning`）、`encrypted_content` 透传、并行 `function_call` 与内置服务端工具 |
 | **状态管理方式** | **完全无状态（Stateless）**：服务端不记历史，客户端每轮须把完整 `messages[]` 从头打包重发 | 支持**无状态与有状态双模式**：既可传完整 `input` 列表，也可用 `previous_response_id` 增量续航 |
-| **数据结构** | 扁平 `messages` 数组（`system/user/assistant/tool`）与 `choices[0].message` | 强类型 `Item` 数组（统一建模 `message`、`reasoning`、`function_call`、`function_call_output` 与内置服务端工具） |
-| **本教材用法** | `labs/` 纯标准库全覆盖（确保任意免费/国产/本地端点开箱即用） | `labs_ecosystem/01_openai_responses_agent.py` 完整实战示范 |
+| **数据结构** | 扁平 `messages` 数组（`system/user/assistant/tool`）与 `choices[0].message` | 强类型 `Item` 数组（统一建模 `message`、`reasoning`、`function_call`、`function_call_output`） |
+| **本教材用法** | `labs/` 纯标准库全覆盖（确保 DeepSeek / Ollama / 任意兼容端点开箱即用） | `labs_ecosystem/01_openai_responses_agent.py` 完整实战示范 |
 
 下面是一次真实的 OpenAI-Compatible HTTP 报文（看清无状态通信的底层结构）：
 
@@ -148,7 +191,7 @@ Content-Type: application/json
 1. **多轮账单会平方级增长**：每轮都要把历史消息打包重发，因此第 03 章的 **KV Prefix Caching** 与第 08 章的 **上下文压缩** 决定了智能体跑 30 轮到底花几分钱还是几块钱；
 2. **宿主全权掌控上下文**：历史压缩、错误分支回退、给子智能体开干净窗口，本质上都只是在 Python 里灵活拼接和切片 `messages` 列表。
 
-![Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图](../assets/diagrams/03-api-json-rpc.svg)
+![Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图](../assets/diagrams/00a-api-json-rpc.svg)
 
 ---
 
@@ -163,7 +206,7 @@ Content-Type: application/json
 - **`minimum` / `maximum`**：把数值安全上下界直接写进接口契约；
 - **`description`**：这部分文字**不是给人类看的注释，而是直接拼进 Prompt 给大模型读的操作指南**，写清单位、合法区间与示例至关重要。
 
-在 2026 真实主流工程（FastAPI、OpenAI SDK、PydanticAI、FastMCP）中，我们几乎不手写冗长的 JSON Schema，而是用 **Pydantic v2** 写一次 Python 类，同时自动得到**标准 JSON Schema 导出 + 运行期强校验**（完整工程见 [labs_ecosystem/03_pydantic_gateway.py](../labs_ecosystem/03_pydantic_gateway.py)）：
+在 2026 真实主流工程（FastAPI、OpenAI SDK、PydanticAI、`mcp` v2 `MCPServer`）中，我们几乎不手写冗长的 JSON Schema，而是用 **Pydantic v2** 写一次 Python 类，同时自动得到**标准 JSON Schema 导出 + 运行期强校验**（完整工程见 [labs_ecosystem/03_pydantic_gateway.py](../labs_ecosystem/03_pydantic_gateway.py)）：
 
 ```python
 from typing import Literal
@@ -172,10 +215,12 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat
 class MoveStageArgs(BaseModel):
     model_config = ConfigDict(extra="forbid")  # 自动生成 additionalProperties: false
     device: Literal["stage_a", "stage_b"] = Field(description="执行器唯一编号")
-    # StrictFloat 既校验范围 [0, 360]，又天然拒绝 True（bool）与 "22.5°"（带单位字符串）
+    # StrictFloat 严格校验 float 类型（拒绝 True 等 bool 与 "22.5°" 等字符串）；Field(ge=..., le=...) 校验范围 [0, 360]
     target_deg: StrictFloat = Field(ge=0.0, le=360.0, description="绝对目标角度（纯浮点数）")
 
 # 一行导出标准 JSON Schema 喂给大模型：
+# 注：向 OpenAI strict: true 导出 Schema 时需先剥离 minimum/maximum/minLength 等限制关键字并写入 description
+# （否则服务端会报 HTTP 400），同时保留本地 Pydantic 运行期强校验，详见 labs_ecosystem/03_pydantic_gateway.py
 schema = MoveStageArgs.model_json_schema()
 ```
 
@@ -195,31 +240,20 @@ schema = MoveStageArgs.model_json_schema()
 
 ### 为什么要加 Full Jitter（全抖动）？
 
-假设 10 个并发智能体在同一毫秒撞上 `429`。若采用固定退避（`0.5s → 1.0s → 2.0s`），10 个客户端会在同一时刻齐刷刷再次撞墙，形成分布式系统经典的**惊群效应（Thundering Herd）**。AWS 架构师 Marc Brooker（2015）推广的 **Full Jitter** 极其简洁：第 `attempt` 次重试先算上限 `cap = min(max_delay, base * 2**attempt)`，再在 `[0, cap]` 内均匀随机挑等待时间，瞬间把并发尖峰打散成平缓细流。下面给出正确处理 `429 Retry-After` 与 `5xx` 的完整异步示范（基于主流生态 `httpx`，源码见 [labs_ecosystem/02_httpx_async_client.py](../labs_ecosystem/02_httpx_async_client.py)）：
+假设 10 个并发智能体在同一毫秒撞上 `429`。若采用固定退避（`0.5s → 1.0s → 2.0s`），10 个客户端会在同一时刻齐刷刷再次撞墙，形成分布式系统经典的**惊群效应（Thundering Herd）**。AWS 架构师 Marc Brooker（2015）推广的 **Full Jitter** 极其简洁：第 `attempt` 次重试先算上限 `cap = min(max_delay, 0.5 * (2 ** attempt))`，再在 `[0, cap]` 内均匀随机挑等待时间，瞬间把并发尖峰打散成平缓细流。下面先用同步 `time.sleep` 看清核心退避逻辑（下一节学完 `asyncio` 后再看异步 `httpx` 版）：
 
 ```python
-import asyncio, random
-import httpx
+import random, time
 
-async def fetch_with_full_jitter(client: httpx.AsyncClient, url: str, max_retries: int = 3) -> httpx.Response:
+def retry_sync_with_full_jitter(fn, max_retries: int = 3, max_delay: float = 15.0):
     for attempt in range(max_retries):
         try:
-            resp = await client.get(url)
-            if resp.status_code in (400, 401, 403, 404, 422):
-                resp.raise_for_status()  # 客户端错误绝不重试，立刻暴露真实缺陷
-            if resp.status_code in (429, 500, 502, 503, 504):
-                if attempt == max_retries - 1:
-                    resp.raise_for_status()
-                ra = resp.headers.get("Retry-After")
-                delay = min(15.0, float(ra)) if (ra and ra.replace(".", "", 1).isdigit()) else random.uniform(0.0, 0.5 * (2 ** attempt))
-                await asyncio.sleep(delay)
-                continue
-            return resp
-        except (httpx.TimeoutException, httpx.NetworkError):
+            return fn()
+        except TimeoutError:
             if attempt == max_retries - 1:
                 raise
-            await asyncio.sleep(random.uniform(0.0, 0.5 * (2 ** attempt)))
-    raise RuntimeError("unreachable")
+            cap = min(max_delay, 0.5 * (2 ** attempt))  # 封顶防止指数爆炸等几小时
+            time.sleep(random.uniform(0.0, cap))
 ```
 
 ### TCP 字节流与 SSE 中文增量分帧
@@ -227,8 +261,29 @@ async def fetch_with_full_jitter(client: httpx.AsyncClient, url: str, max_retrie
 开启流式输出（`"stream": true`）后，服务端通过 **SSE（Server-Sent Events）** 边算边推，每帧以空行 `\n\n` 分隔。初学者常对收到的每个网络包直接 `chunk.decode("utf-8")` 与 `json.loads()`，本地测英文没事，上线输出长中文却随机报 `UnicodeDecodeError` 或 `JSONDecodeError`。
 
 根因在于底层 **TCP 是“水管式字节流”，而非“快递盒式消息包”**。汉字 `"能"` 在 UTF-8 编码中占 3 个字节（十六进制 `E8 83 BD`），路由器完全可能在 `E8` 与 `83 BD` 之间把水流切进两个 `chunk`！正确工程写法需要**两层增量缓冲**（见下方 Fig. 00b 直观示意）：
-1. **UTF-8 增量解码器**：`codecs.getincrementaldecoder("utf-8")()`，遇到残缺的 `E8` 静静暂存，等下一块 `83 BD` 到达后无缝拼出 `"能"`；
+1. **UTF-8 增量解码器**：`codecs.getincrementaldecoder("utf-8")("replace")`，遇到残缺的 `E8` 静静暂存，等下一块 `83 BD` 到达后无缝拼出 `"能"`；
 2. **帧边界缓冲区**：先把文本追加进 `buf` 并把 Windows 回车换行 `\r\n` 统一成 `\n`，仅当 `buf` 里出现完整分隔符 `\n\n` 时才切出一帧解析 `data: ` 后的 JSON。
+
+下面这 10 行可直接运行的 Python 代码，亲自把一个汉字拆在两个网络包里还原给你看：
+
+```python
+import codecs
+
+def iter_sse_events(chunks: list[bytes]):
+    decoder = codecs.getincrementaldecoder("utf-8")("replace")
+    buf = ""
+    for chunk in chunks:
+        buf = (buf + decoder.decode(chunk, final=False)).replace("\r\n", "\n")
+        while "\n\n" in buf:
+            frame, buf = buf.split("\n\n", 1)
+            yield frame
+    tail = (buf + decoder.decode(b"", final=True)).strip()
+    if tail:
+        yield tail
+
+# 实测：汉字 "能" (b"\xe8\x83\xbd") 被硬生生劈成两半，依然零乱码完整拼出！
+print(list(iter_sse_events([b"data: \xe8", b"\x83\xbd\r\n\r\n"])))
+```
 
 ![TCP 字节流 UTF-8 跨块拼接与 Full Jitter 打散惊群波峰示意图](../assets/diagrams/00b-sse-utf8-jitter.svg)
 
@@ -284,6 +339,36 @@ if __name__ == "__main__":
     asyncio.run(main())
 ```
 
+掌握了 `async` / `await` 后，再把 0.5 节的 Full Jitter 退避升级为真实异步生产写法（基于主流生态 `httpx`，注意同时给 `Retry-After` 与指数抖动加上 `max_delay` 封顶，完整源码见 [labs_ecosystem/02_httpx_async_client.py](../labs_ecosystem/02_httpx_async_client.py)）：
+
+```python
+import asyncio, random
+import httpx
+
+async def fetch_with_full_jitter(
+    client: httpx.AsyncClient, url: str, max_retries: int = 3, max_delay: float = 15.0
+) -> httpx.Response:
+    for attempt in range(max_retries):
+        cap = min(max_delay, 0.5 * (2 ** attempt))
+        try:
+            resp = await client.get(url)
+            if resp.status_code in (400, 401, 403, 404, 422):
+                resp.raise_for_status()  # 客户端错误绝不重试，立刻暴露真实缺陷
+            if resp.status_code in (429, 500, 502, 503, 504):
+                if attempt == max_retries - 1:
+                    resp.raise_for_status()
+                ra = resp.headers.get("Retry-After")
+                delay = min(max_delay, float(ra)) if (ra and ra.replace(".", "", 1).isdigit()) else random.uniform(0.0, cap)
+                await asyncio.sleep(delay)
+                continue
+            return resp
+        except (httpx.TimeoutException, httpx.NetworkError):
+            if attempt == max_retries - 1:
+                raise
+            await asyncio.sleep(random.uniform(0.0, cap))
+    raise RuntimeError("unreachable")
+```
+
 ---
 
 ## 0.7 衔接第 05 章协议的最后一块拼图：JSON-RPC 2.0
@@ -302,7 +387,7 @@ if __name__ == "__main__":
 
 ## 0.8 动手实战：内嵌实验台 `stage-02`（手写内核 vs `httpx` 主流生态双轨对照）
 
-下面的 `stage-02` 实验台同时提供 **「1. 底层手写内核 (stdlib)」**（[labs/02_async_resilient_client.py](../labs/02_async_resilient_client.py)）与 **「2. 真实主流生态 (SDK)」**（[labs_ecosystem/02_httpx_async_client.py](../labs_ecosystem/02_httpx_async_client.py)）两个视角。建议依次切换两个标签对比阅读，再点击「真实 API 运行台」实测跨汉字切分的 SSE 还原、并发隔离与前缀缓存探针：
+下面的 `stage-02` 实验台（承接第 01 章 `stage-01` 最小闭环之后）同时提供 **「1. 底层手写内核 (stdlib)」**（[labs/02_async_resilient_client.py](../labs/02_async_resilient_client.py)）与 **「2. 真实主流生态 (SDK)」**（[labs_ecosystem/02_httpx_async_client.py](../labs_ecosystem/02_httpx_async_client.py)）两个视角。建议依次切换两个标签对比阅读，再点击「真实 API 运行台」实测跨汉字切分的 SSE 还原、并发隔离与前缀缓存探针：
 
 [[workbench:stage-02]]
 

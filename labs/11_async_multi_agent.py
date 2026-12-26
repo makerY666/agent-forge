@@ -13,6 +13,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.sandbox import run_isolated_python
 from agent_builder.types import BusEvent, StageResult
 
 
@@ -98,20 +99,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     # Strip accidental markdown fences if live LLM adds them
     gen_code = gen_resp.content.replace("```python", "").replace("```", "").strip()
     ver_code = ver_resp.content.replace("```python", "").replace("```", "").strip()
-    ns = {}  # type: Dict[str, Any]
-    blind_pass = False
-    err = ""
-    safe_builtins = {
-        "max": max, "min": min, "abs": abs, "float": float, "int": int,
-        "range": range, "isinstance": isinstance, "ValueError": ValueError,
-        "TypeError": TypeError, "AssertionError": AssertionError,
-    }
-    try:
-        exec(gen_code, {"__builtins__": safe_builtins}, ns)
-        exec(ver_code, {"__builtins__": safe_builtins, "clamp": ns["clamp"]}, ns)
-        blind_pass = True
-    except Exception as exc:
-        err = str(exc)
+    blind_pass, err = run_isolated_python([gen_code, ver_code], timeout_s=5.0)
 
     steps.append({"step": 2, "role": "GENERATOR", "action": "emit_impl", "ok": True, "detail": gen_code[:200]})
     steps.append({"step": 3, "role": "BLIND_VERIFIER", "action": "blind_assert_run", "ok": blind_pass, "detail": ver_code[:200] if blind_pass else "失败：" + err})

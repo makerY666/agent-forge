@@ -2,7 +2,7 @@
   "name": "agent-forge",
   "version": "1.0.0",
   "private": true,
-  "description": "Agent Forge · 自主智能体从零到精通交互式权威教材（含 22 章、32 张矢量图解、16 个概念交互模拟器、12 阶双轨真实 API 实验台与 66 道思考练习）",
+  "description": "Agent Forge · 自主智能体从零到精通交互式权威教材（含 22 章、38 张矢量图解、16 个概念交互模拟器、12 阶双轨真实 API 实验台与 66 道思考练习）",
   "scripts": {
     "build": "node build.cjs",
     "diagrams": "python assets/draw_diagrams.py",

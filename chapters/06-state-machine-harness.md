@@ -94,6 +94,8 @@ class ExplicitTaskStateMachine:
         return self.artifact_hash
 
     def apply_receipt(self, source: str, art_hash: str, suite_hash: str, passed: bool) -> str:
+        if self.status != "RUNNING":
+            return f"REJECT: 实例状态为 {self.status}，已锁死不可再写入收据。"
         if source != "deterministic_tool":
             return "REJECT: 拒绝模型口头声明通过，收据必须由确定性测试工具签发。"
         if suite_hash != self.test_suite_hash:
@@ -105,6 +107,8 @@ class ExplicitTaskStateMachine:
         return f"ACCEPTED: 当前产物 {art_hash} 验证状态已更新为 {self.verify_status}。"
 
     def try_deliver(self) -> str:
+        if self.status != "RUNNING":
+            return f"DENIED: 实例已处于 {self.status}，禁止重复交付或状态回退。"
         if self.verify_status != "passed" or not self.artifact_hash:
             return f"DENIED: 当前状态为 {self.verify_status}，禁止迁移至 DELIVERED。"
         self.status = "DELIVERED"

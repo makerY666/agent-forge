@@ -124,6 +124,8 @@
         <span class="tok-kw">return</span> self.artifact_hash
 
     <span class="tok-kw">def</span> apply_receipt(self, source: str, art_hash: str, suite_hash: str, passed: bool) -&gt; str:
+        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span>:
+            <span class="tok-kw">return</span> f<span class="tok-str">&quot;REJECT: 实例状态为 {self.status}，已锁死不可再写入收据。&quot;</span>
         <span class="tok-kw">if</span> source != <span class="tok-str">&quot;deterministic_tool&quot;</span>:
             <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT: 拒绝模型口头声明通过，收据必须由确定性测试工具签发。&quot;</span>
         <span class="tok-kw">if</span> suite_hash != self.test_suite_hash:
@@ -135,6 +137,8 @@
         <span class="tok-kw">return</span> f<span class="tok-str">&quot;ACCEPTED: 当前产物 {art_hash} 验证状态已更新为 {self.verify_status}。&quot;</span>
 
     <span class="tok-kw">def</span> try_deliver(self) -&gt; str:
+        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span>:
+            <span class="tok-kw">return</span> f<span class="tok-str">&quot;DENIED: 实例已处于 {self.status}，禁止重复交付或状态回退。&quot;</span>
         <span class="tok-kw">if</span> self.verify_status != <span class="tok-str">&quot;passed&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.artifact_hash:
             <span class="tok-kw">return</span> f<span class="tok-str">&quot;DENIED: 当前状态为 {self.verify_status}，禁止迁移至 DELIVERED。&quot;</span>
         self.status = <span class="tok-str">&quot;DELIVERED&quot;</span>

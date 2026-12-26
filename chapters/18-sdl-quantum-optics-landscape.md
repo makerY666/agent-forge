@@ -5,7 +5,9 @@ subtitle: Instrument Abstractions for Zero-Optics Builders, VISA/SCPI, PyTheus /
 intro: 本篇专面向没有任何量子光学实验基础、目标是搭建“量子实验自主智能体”的读者。我们不陷入深奥的光学物理推导，而是严格站在智能体与仪器软件工程视角，建立实验台抽象模型、梳理 VISA/SCPI 与 Bluesky 仪器控制与数据流生态，并拆解 PyTheus 与 AI-Mandel 的工具编排范式。
 tldr_pain: 没有任何光学实验背景的同学面对满屋仪器名词容易望而却步，也容易陷入“让大模型直接输出硬件电压”或“拿脆弱串口脚本拼单份 CSV”的工程误区。
 tldr_idea: 对智能体开发者而言，量子光学实验台不过是一组“受限参数执行器 + 黑盒物理映射 + 带噪有限量程传感器 + 独立硬件急停开关”。通过四层分工栈、VISA/SCPI 与 Bluesky/Ophyd/Tiled 标准接口，即可无缝复用前 17 章全部通用智能体能力。
-tldr_gain: 零光学基础看懂实验台仪器接口契约与软硬件分工边界，掌握 VISA/SCPI 与 Bluesky 四文档事件流校验方法，并理解如何把 PyTheus 等专用科学求解器封装为 MCP 工具。
+tldr_gain: 零光学基础看懂实验台仪器接口契约与软硬件分工边界，掌握 VISA/SCPI 与 Bluesky 四文档事件流校验方法，了解 2026 Qiushi / k-agents / OpticsLab / RealQ-Bench 前沿进展，并理解如何把 PyTheus 等专用科学求解器封装为 MCP 工具。
+lab: false
+workbench: false
 ---
 
 ## 18.1 零光学基础的心智模型：把实验台看成五类软件接口
@@ -27,10 +29,10 @@ tldr_gain: 零光学基础看懂实验台仪器接口契约与软硬件分工边
 
 | 物理学家口中的实验需求 | 智能体开发者对应的代码逻辑 |
 | :--- | :--- |
-| “这个半波片（HWP）转 1 度，偏振方向会转 2 度” | 在工具 `description` 明确注明 `2x` 比例关系，防止大模型少转一半或转过头 |
+| “这个半波片（HWP）转 1 度，偏振方向会转 2 度” | **偏振（Polarization）**就像光波这根绳子“上下抖还是左右抖”的朝向，波片就是扭转朝向的旋钮；在工具 `description` 明确注明 `2x` 比例关系，防止大模型少转一半或转过头 |
 | “探测器每 100 毫秒数一次单光子脉冲” | 接口返回非负整数 `counts: int`，并把采样时长 `integration_ms` 暴露为工具参数 |
-| “干涉条纹对比度（Visibility）要调到 0.97 以上” | 客观标量目标函数 $V = (I_{\max}-I_{\min})/(I_{\max}+I_{\min}) \in [0, 1]$，写成确定性验证器 |
-| “屋里空调一开，相位就会慢慢飘（温漂）” | 后台异步心跳监控指标，跌破门槛自动触发慢回路重锁任务 |
+| “干涉条纹对比度（Visibility）要调到 0.97 以上” | **对比度（Visibility）**衡量最亮与最暗条纹的反差有多清晰（`1.0` 为极亮配全黑、`0` 为糊成一片）；写为客观标量目标 $V = (I_{\max}-I_{\min})/(I_{\max}+I_{\min}) \in [0, 1]$ |
+| “屋里空调一开，相位就会慢慢飘（温漂）” | **相位（Phase）**就像两束同步出发的波浪“步调有没有错位半步”（光路微米级热胀冷缩就会让波峰错成波谷）；靠后台异步心跳监测并在跌破门槛时重锁 |
 | “关掉激光时探测器也还有几十个暗计数” | 开机先采底噪基线并扣除，同时在终止条件里避开物理不可达的 `1.000` |
 | “强光直射会烧坏单光子探测器” | `<10 ms` 本地快回路硬件光闸互锁 + `saturated: true` 标志，严禁串进 LLM 调用链 |
 :::
@@ -44,7 +46,7 @@ tldr_gain: 零光学基础看懂实验台仪器接口契约与软硬件分工边
 | **仪器驱动与基础设施** | 提供仪器说明书、通信地址（串口/网口）与常见故障案例 | 封装 VISA/SCPI 或 Ophyd 驱动、统一双后端 HAL、MCP 工具、异步事件总线与 RAG |
 | **仿真与评测回归** | 确认数字孪生噪声参数的大致数量级 | 搭建域随机化压力套件、`pass^k` 回归基准、计算卸载管线与全链路 Trace |
 
-![自驱量子光学实验室四层技术栈架构图](../assets/diagrams/17-quantum-optics-sdl-stack.svg)
+![自驱量子光学实验室四层技术栈架构图](../assets/diagrams/18-quantum-optics-sdl-stack.svg)
 
 ## 18.2 自驱实验室（SDL）四层技术栈：各层用最擅长的引擎
 
@@ -155,13 +157,21 @@ def validate_bluesky_run(docs: List[Dict]) -> dict:
 }
 ```
 
-### 2. *AI-Mandel*（Arlt, Gu & Krenn, 2025, `arXiv:2511.11752`）与顶刊科研智能体对比
-**AI-Mandel** 正是在 `PyTheus` 之上搭建的多智能体科研工作流——完全复用了本书第 04、14 章的架构：多个职责分离的 LLM 角色（文献调研员、新颖性审查员、协调者）提出探索目标 → 翻译成结构化配置调用 `PyTheus` 确定性求解 → 仅把通过客观保真度门槛的方案连同随机种子归档入长期记忆。
+### 2. *AI-Mandel*（`arXiv:2511.11752`）与 2026 量子科研智能体及基准生态
+**AI-Mandel**（Arlt, Gu & Krenn, 2025）正是在 `PyTheus` 之上搭建的多智能体科研工作流——完全复用了本书第 04、14 章的架构：多个职责分离的 LLM 角色（文献调研员、新颖性审查员、协调者）提出探索目标 → 翻译成结构化配置调用 `PyTheus` 确定性求解 → 仅把通过客观**保真度（Fidelity，0 到 1 的相似度打分，衡量实际产出的量子态或光路效果与理想目标态有多贴近）**门槛的方案连同随机种子归档入长期记忆。
 
-| 系统名称（发表） | 领域定位 | 工具与外部世界连接方式 | 对智能体工程师的核心启发 |
+进入 2026 年，量子与光学实验自动化进一步涌现出一批强调“真实硬件约束与科学发现闭环”的新代表：
+- **[`Qiushi Discovery Engine`（`arXiv:2604.27092`）](https://arxiv.org/abs/2604.27092)**：面向科学发现闭环的自主研究引擎，将文献假设推理、符号/数值工具调用与客观实验验证串联为可迭代工作流；
+- **牛津 `k-agents`**：牛津大学团队针对量子硬件与实验调控提出的多智能体协作框架，把器件标定、系统辨识与异常恢复拆分为独立可控的专精角色；
+- **[`OpticsLab`（`arXiv:2612.13082`）](https://arxiv.org/abs/2612.13082)**：面向复杂光学系统设计、仿真调试与智能体工具链的标准化评测环境；
+- **[`RealQ-Bench`（`arXiv:2612.34082`）](https://arxiv.org/abs/2612.34082)**：重点考核真实量子实验台在噪声漂移、仪器约束与安全红线条件下的端到端智能体表现。
+
+| 系统 / 基准名称（发表） | 领域定位 | 工具与外部世界连接方式 | 对智能体工程师的核心启发 |
 | :--- | :--- | :--- | :--- |
 | **PyTheus**（*Quantum* 2023） | 量子光学构型设计 | 彩色图数学映射 + 可微优化器 | 把硬核约束求解器封装为确定性 MCP/CLI 工具供 LLM 调用 |
 | **AI-Mandel**（`2511.11752`, 2025） | 量子物理科研探索 | 多角色 LLM 文献评审 + 调用 PyTheus | 假说发散与确定性可行性验证彻底分离 |
+| **Qiushi Discovery Engine**（`2604.27092`, 2026） | 自主科学发现闭环 | 多阶段假设生成 + 工具执行与客观检验 | 用可验证科学计算收据驱动开放科研探索 |
+| **牛津 `k-agents` / `OpticsLab` / `RealQ-Bench`**（2026） | 量子实验多智能体与基准 | 硬件/仿真受控接口 + 真实约束评测集 | 用统一标准化基准检验跨噪声与安全互锁稳定性 |
 | **Coscientist**（CMU, *Nature* 2023） | 化学自动化实验 | 搜索 + 代码执行 + 真实液体工作站 API | 打通“规划 → 真实设备执行 → 读数 → 重规划”完整闭环 |
 | **ChemCrow**（*Nat. Mach. Intell.* 2024） | 化学合成规划 | 18 个专业计算化学工具 + 安全检查 | 专精工具集显著压低领域参数与高危操作幻觉 |
 | **AI co-scientist**（Google, 2025） | 生物医学假说演化 | 多角色辩论与锦标赛排序（非直接控硬件） | 适合开放式假说筛选，最终仍须客观实验收据检验 |
@@ -173,7 +183,7 @@ def validate_bluesky_run(docs: List[Dict]) -> dict:
 4. **断连安全态（Fail-Safe）**：程序崩溃或网络断连超过多少秒时，设备应保持原位还是自动闭合光闸？
 
 :::tip 把物理团队给的仿真/计算脚本包装成 Agent 工具的 3 道守恒自检（无需懂物理推导）
-当物理学家把一段基于 `QuTiP` 或 `SciPy` 的数值模拟函数交给你封装成 Agent 工具时，你可以在外层包装器里自动附带三项通用自检：
+当物理学家把一段基于 **`QuTiP`（Quantum Toolbox in Python，量子物理界最常用的开源 Python 数值仿真库，相当于专门算量子光学矩阵演化的 NumPy/SciPy）** 或 `SciPy` 的数值模拟函数交给你封装成 Agent 工具时，你可以在外层包装器里自动附带三项通用自检：
 1. **能量/概率归一化自检**：两路互补输出光强之和满足 $I_1 + I_2 \le I_{\text{in}} \cdot (1 + 10^{-3})$（不凭空多出能量）；
 2. **数值有限与非负性**：所有计数与光强必须 `math.isfinite(v)` 且 `v >= 0`；
 3. **显式真值来源标签**：在返回 JSON 中写死 `"source": "sim_predicted"` 与随机种子 `seed`，从数据结构上杜绝它与真机实测的 `"hardware_verified"` 收据混淆。
@@ -208,4 +218,4 @@ def validate_bluesky_run(docs: List[Dict]) -> dict:
 - **SDL 四层分工与求解器工具化**：LLM 负责战略规划与诊断，专用求解器（如 *PyTheus*, *Quantum* 2023）与 BO/PID 分别负责离散构型和连续微调，硬件互锁永远独立运行。
 :::
 
-延伸阅读：[PyTheus (Ruiz-Gonzalez et al., Quantum 2023)](https://arxiv.org/abs/2210.09980)、[AI-Mandel (Arlt, Gu & Krenn, 2025)](https://arxiv.org/abs/2511.11752)、[Bluesky / Ophyd / Tiled 官方文档](https://blueskyproject.io/)、[PyVISA 文档](https://pyvisa.readthedocs.io/)、[QCoDeS 文档](https://microsoft.github.io/Qcodes/)。
+延伸阅读：[PyTheus (Ruiz-Gonzalez et al., Quantum 2023)](https://arxiv.org/abs/2210.09980)、[AI-Mandel (Arlt, Gu & Krenn, 2025)](https://arxiv.org/abs/2511.11752)、[Qiushi Discovery Engine (2026)](https://arxiv.org/abs/2604.27092)、[OpticsLab (2026)](https://arxiv.org/abs/2612.13082)、[RealQ-Bench (2026)](https://arxiv.org/abs/2612.34082)、[Bluesky / Ophyd / Tiled 官方文档](https://blueskyproject.io/)、[PyVISA 文档](https://pyvisa.readthedocs.io/)、[QCoDeS 文档](https://microsoft.github.io/Qcodes/)。

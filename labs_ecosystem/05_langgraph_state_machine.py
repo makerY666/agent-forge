@@ -1,4 +1,4 @@
-"""主流生态对照 S05：使用官方 LangGraph (StateGraph + MemorySaver + interrupt) 构建双哈希验收与人类审批状态机。
+"""主流生态对照 S05：使用官方 LangGraph (StateGraph + InMemorySaver + interrupt) 构建双哈希验收与人类审批状态机。
 
 安装与运行：
     uv sync
@@ -6,7 +6,7 @@
 
 对照 labs/05_state_machine_harness.py（纯标准库手写状态机）：
 - 使用 TypedDict + Annotated[list, operator.add] 定义显式状态与归约器（Reducer）
-- 编译为 Pregel Super-step 运行时 + MemorySaver 检查点持久化（thread_id 断点续跑）
+- 编译为 Pregel Super-step 运行时 + InMemorySaver 检查点持久化（thread_id 断点续跑）
 - 在最终交付前通过动态 interrupt() 暂停并等待人工确认，由 Command(resume=...) 恢复执行
 """
 
@@ -20,7 +20,7 @@ import tempfile
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
-from langgraph.checkpoint.memory import MemorySaver
+from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
@@ -74,11 +74,11 @@ def verify_node(state: HarnessGraphState) -> dict:
     }
 
 
-def route_after_verify(state: HarnessGraphState) -> Literal["commit_patch", "human_approval", END]:
+def route_after_verify(state: HarnessGraphState) -> Literal["commit_patch", "human_approval", "__end__"]:
     if state["verify_status"] == "passed":
         return "human_approval"
     if state["attempt"] >= 3:
-        return END
+        return "__end__"
     return "commit_patch"
 
 
@@ -104,7 +104,7 @@ def build_harness_graph():
     builder.add_edge("commit_patch", "verify")
     builder.add_conditional_edges("verify", route_after_verify)
     builder.add_edge("human_approval", END)
-    return builder.compile(checkpointer=MemorySaver())
+    return builder.compile(checkpointer=InMemorySaver())
 
 
 if __name__ == "__main__":
