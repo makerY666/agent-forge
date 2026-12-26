@@ -71,12 +71,13 @@ module.exports = function cover() {
   return `<section class="book-cover" aria-labelledby="cover-title">
     <div class="af-cover-copy">
       <h1 id="cover-title">自主智能体工程</h1>
-      <p>从几行 Python 开始，学会让 Agent 调用工具、根据反馈决定下一步。再到模拟实验室里，写一个能核对数据、排查异常的实验助手。</p>
+      <p><span>用 Python 写出第一个智能体。</span><span>接入工具、记录证据、处理断线，</span><span>再用 SDK 让同事复核你的实验报告。</span></p>
       <div class="af-cover-actions">
         <a id="resume-reading" href="chapters/00-engineering-launchpad.html">从第 00 章开始</a>
-        <a href="#curriculum">浏览目录</a>
+        <a href="#journey">看六次交付</a>
       </div>
       <span id="resume-note" hidden></span>
+      <span class="start-note">Python 3.11 及以上 · 首课离线运行，无需密钥</span>
     </div>
     <div class="af-loop-stage">
       ${loopArt()}

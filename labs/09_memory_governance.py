@@ -10,7 +10,7 @@ import sys
 import time
 from typing import Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import MemoryRecord, StageResult, canonical_json
 
 
@@ -145,7 +145,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     log = []
     accepted = False
     try:
-        patch = json.loads(response.content)
+        patch = json_object(response.content)
         if not isinstance(patch, dict) or patch.get("topic") != topic or patch.get("op") != "ADD":
             raise ValueError("本题仅允许对本次事件新增候选")
         apply_patch(records, patch, {key: claim}, log)
@@ -165,6 +165,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                   "detail": log[-1] + " → " + canonical_json(states)})
 
     result = StageResult(
+        client=client,
         stage_id="stage-09", title="四层记忆、ACE 增量演化与血缘撤回",
         mode="live" if client.is_live else "offline", model=client.model,
         passed=accepted and lineage_ok and after > 0.35 > before,
@@ -179,4 +180,4 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
 
 if __name__ == "__main__":
-    sys.exit(0 if run_demo(live="--live" in sys.argv).passed else 1)
+    sys.exit(0 if run_demo(live="--live" in sys.argv and "--offline" not in sys.argv).passed else 1)

@@ -1,10 +1,10 @@
-"""主流生态对照 S05：使用官方 LangGraph (StateGraph + InMemorySaver + interrupt) 构建双哈希验收与人类审批状态机。
+"""S05 · 增加审批：使用官方 LangGraph (StateGraph + InMemorySaver + interrupt) 构建双哈希验收与人类审批状态机。
 
 安装与运行：
-    uv sync
-    uv run python labs_ecosystem/05_langgraph_state_machine.py
+    uv sync --locked --active --inexact
+    python labs_ecosystem/05_langgraph_state_machine.py
 
-对照 labs/05_state_machine_harness.py（纯标准库手写状态机）：
+增加审批时保留原有的版本验收：
 - 使用 TypedDict + Annotated[list, operator.add] 定义显式状态与归约器（Reducer）
 - 编译为 Pregel Super-step 运行时 + InMemorySaver 进程内检查点（按 thread_id 续跑，重启会丢失）
 - 在最终交付前通过动态 interrupt() 暂停并等待人工确认，由 Command(resume=...) 恢复执行
@@ -72,6 +72,7 @@ def verify_node(state: HarnessGraphState) -> dict:
     verdict: Literal["passed", "failed"] = "passed" if ok else "failed"
     return {
         "verify_status": verdict,
+        "delivery_status": "FAILED_VERIFICATION" if not ok and state.get("attempt", 0) >= 3 else "RUNNING",
         "audit_log": [f"[verify] artifact={state['artifact_hash'][:19]} suite={state['test_suite_hash'][:19]} -> {verdict}"],
     }
 
@@ -88,15 +89,26 @@ def human_approval_node(state: HarnessGraphState) -> dict:
     """LangGraph 动态 interrupt()：在发布高风险变更前暂停 Super-step，持久化检查点等待人工放行。"""
     if state["verify_status"] != "passed" or verify_node(state)["verify_status"] != "passed":
         return {"delivery_status": "INVALID_RECEIPT", "audit_log": ["恢复审批时收据失效。"]}
-    decision = interrupt({
-        "question": "双哈希单测已通过，是否批准交付上线？",
-        "artifact_hash": state["artifact_hash"][:19],
-    })
-    approved = str(decision).lower() in ("approve", "yes", "true")
+    pairs = {key: state[key] for key in ("artifact_hash", "test_suite_hash")}
+    # 仅作课堂观察。这里会打印两次，不能在这里发布报告。
+    print("[enter] human_approval", pairs["artifact_hash"], pairs["test_suite_hash"])
+    decision = interrupt({"question": "这一版通过了这套测试，同意交付吗？", **pairs})
+    if not isinstance(decision, dict) or decision.get("vote") not in ("approve", "decline") or any(
+            decision.get(key) != digest_value for key, digest_value in pairs.items()):
+        return {"delivery_status": "INVALID_APPROVAL", "audit_log": ["决定缺失，或审批对象已变。"]}
     return {
-        "delivery_status": "DELIVERED" if approved else "REJECTED_BY_HUMAN",
-        "audit_log": [f"[human_gate] decision={decision}"],
+        "delivery_status": "DELIVERED" if decision["vote"] == "approve" else "REJECTED_BY_HUMAN",
+        "audit_log": [f"[human_gate] decision={decision['vote']}"],
     }
+
+
+def resume_approval(graph, config, pause_id, artifact_hash, test_suite_hash, vote):
+    """调用方交回审批时看到的完整指纹及中断 ID，不从新版本重新抄一份。"""
+    waiting = graph.get_state(config).interrupts
+    if len(waiting) != 1 or waiting[0].id != pause_id:
+        raise ValueError("这次审批已失效或不属于该线程。")
+    decision = {"vote": vote, "artifact_hash": artifact_hash, "test_suite_hash": test_suite_hash}
+    return graph.invoke(Command(resume={pause_id: decision}), config=config)
 
 
 def build_harness_graph():
@@ -127,8 +139,12 @@ if __name__ == "__main__":
     paused = graph.invoke(init_state, config=cfg)
     print("触发人工审批中断（检查点保存在本进程内存）：", paused.get("__interrupt__"))
 
-    # 第 2 段恢复：传入 Command(resume="approve") 从同一 thread_id 检查点无缝续跑
-    final_state = graph.invoke(Command(resume="approve"), config=cfg)
+    # 模拟审批者根据暂停时看到的两个完整指纹决定。修改最后一项可试验拒绝。
+    if not paused.get("__interrupt__"):
+        raise SystemExit("未进入审批，终态为 " + paused["delivery_status"])
+    request = paused["__interrupt__"][0]
+    final_state = resume_approval(graph, cfg, request.id, request.value["artifact_hash"],
+                                  request.value["test_suite_hash"], "approve")
     print("最终交付状态：", final_state["delivery_status"])
     for line in final_state["audit_log"]:
         print(" ", line)

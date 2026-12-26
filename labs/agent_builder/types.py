@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """Core strongly typed contracts shared across all 12 progressive agent stages.
 
-Python 3.8+ standard library only.
+Python 3.11+ standard library only.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import InitVar, dataclass, field
 import hashlib
 import json
 import time
@@ -190,10 +190,23 @@ class StageResult:
     summary: Dict[str, Any]
     steps: List[Dict[str, Any]]
     total_latency_ms: float
-    prompt_tokens: int = 0
-    completion_tokens: int = 0
-    cache_hit_tokens: int = 0
+    prompt_tokens: int | None = 0
+    completion_tokens: int | None = 0
+    cache_hit_tokens: int | None = 0
     final_answer: str = ""
+    client: InitVar[Any] = None
+    usage_complete: bool | None = None
+    usage_known: dict = field(default_factory=dict)
+    usage_attempts: int = 0
+    cache_write_tokens: int | None = None
+
+    def __post_init__(self, client):
+        meter = getattr(client, "meter", None)
+        if self.mode == "live" and meter is not None:
+            # 一次实验可能既有普通请求，也有流式请求和没收到用量的重试。
+            for key, value in meter.snapshot().items():
+                setattr(self, key, value)
+            print("已返回的用量（未报告项为 None）", meter.snapshot())
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -209,4 +222,8 @@ class StageResult:
             "completion_tokens": self.completion_tokens,
             "cache_hit_tokens": self.cache_hit_tokens,
             "final_answer": self.final_answer,
+            "usage_complete": self.usage_complete,
+            "usage_attempts": self.usage_attempts,
+            "usage_known": self.usage_known,
+            "cache_write_tokens": self.cache_write_tokens,
         }

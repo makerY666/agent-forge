@@ -16,6 +16,8 @@ const glyphs = {
   chapters: '<path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/>',
   directory: '<path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/>',
   loop: '<path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/>',
+  station: '<circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/>',
+  handoff: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/>',
   manual: '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/>',
   transfer: '<path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/>',
   glossary: '<path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/>',
@@ -33,7 +35,9 @@ module.exports = function navigation({assetPrefix, activeNav, title}) {
   const home = activeNav === 'home';
   const chapter = assetPrefix === '../';
   const projects = [
-    ['loop', 'loop.html', '完整项目 · 补查记录'],
+    ['station', 'station.html', '双站实验助手 · 贯穿工程'],
+    ['handoff', 'station.html#handoff', '为报告接入 SDK 审批'],
+    ['loop', 'loop.html', '工具循环 · 补查记录'],
     ['manual', 'practicum.html', '编程手册 · 分步练习'],
     ['transfer', 'loop.html#transfer', '迁移练习 · 找自习室'],
   ];
@@ -46,7 +50,7 @@ module.exports = function navigation({assetPrefix, activeNav, title}) {
   const current = chapter
     ? (/^17\b/.test(title) ? 'source' : /^18\b/.test(title) ? 'lab' : '')
     : activeNav;
-  const inProject = activeNav === 'loop' || activeNav === 'manual';
+  const inProject = ['station','loop','manual'].includes(activeNav);
   const linkList = items => items.map(([name, path, label]) =>
     `<a data-place="${name}" href="${assetPrefix}${path}"${current === name ? ' aria-current="page"' : ''}>${icon(name)}${label}</a>`
   ).join('');
@@ -70,12 +74,13 @@ module.exports = function navigation({assetPrefix, activeNav, title}) {
       ${chapter ? `<button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar">${icon('chapters')}${icon('close')}</button>` : ''}
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)">${icon('search')}<span>搜索</span><kbd>/</kbd></button>
       ${home ? '' : `<details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>`}
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>

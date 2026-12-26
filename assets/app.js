@@ -25,6 +25,16 @@
     }
   };
 
+  // One preference for chapter examples and lab source. Preserve the button's
+  // viewport position while the blocks before it gain or lose wrapped lines.
+  window.afSetCodeWrap = (active,trigger) => {
+    const y=trigger.getBoundingClientRect().top;
+    store.set('af_wrap',active?'yes':'no');
+    document.dispatchEvent(new CustomEvent('af-code-wrap',{detail:active}));
+    const delta=trigger.getBoundingClientRect().top-y;
+    if(Math.abs(delta)>1)scrollBy({top:delta,behavior:'instant'});
+  };
+
   function getDoneSet() {
     try {
       var arr = JSON.parse(store.get('af_done', '[]'));
@@ -80,8 +90,13 @@
   }
   if(decBtn && incBtn){
     applyFont(fontSize);
-    decBtn.onclick=()=>applyFont(fontSize-1);
-    incBtn.onclick=()=>applyFont(fontSize+1);
+    const adjust = delta => {
+      const action = ()=>applyFont(fontSize+delta);
+      if(window.afReflow)window.afReflow(action);
+      else action();
+    };
+    decBtn.onclick=()=>adjust(-1);
+    incBtn.onclick=()=>adjust(1);
   }
 
   const filters=document.getElementById('part-filters');
@@ -151,7 +166,7 @@
   const chapter=markDoneBtn?.dataset.chapter;
   const pathName=location.pathname.split('/').pop();
   const readingPage=chapter?'chapters/'+chapter+'.html':
-    (['loop.html','practicum.html'].includes(pathName)?pathName:null);
+    (['loop.html','practicum.html','station.html'].includes(pathName)?pathName:null);
   const resumeLink=document.getElementById('resume-reading');
   const resumeNote=document.getElementById('resume-note');
   const resumeKey='af_resume';
@@ -159,10 +174,10 @@
     if(!resumeLink)return;
     let saved;
     try{saved=JSON.parse(store.get(resumeKey,'null'));}catch(_){return;}
-    if(!saved || !/^(chapters\/\d{2}-[\w-]+|practicum|loop)\.html$/.test(saved.page))return;
+    if(!saved || !/^(chapters\/\d{2}-[\w-]+|practicum|loop|station)\.html$/.test(saved.page))return;
     const entry=document.querySelector('.chapter-row[href="'+saved.page+'"]');
     if(saved.page.startsWith('chapters/')&&!entry)return;
-    const title=entry?.querySelector('.row-title')?.textContent || (saved.page==='loop.html'?'完整项目':'编程练习');
+    const title=entry?.querySelector('.row-title')?.textContent || (saved.page==='loop.html'?'工具循环':saved.page==='station.html'?'双站工程':'编程练习');
     const num=entry?.dataset.chapter.slice(0,2);
     const anchor=typeof saved.section==='string' ? saved.section:'';
     resumeLink.href=saved.page+(anchor?'#'+encodeURIComponent(anchor):'');
@@ -183,9 +198,23 @@
   const topButton=document.getElementById('back-top');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   let savedPosition='',activeLink,scheduled=false,pending;
+  const experiments=[...document.querySelectorAll(
+    '[data-workbench][id],[data-widget][id],[data-explore][id],#demo,#bench,#gradient,#export-demo,#review-task,#replay,#phase-comparison'
+  )];
   function savePlace(){
     if(!readingPage)return;
-    const place=JSON.stringify({page:readingPage,section:activeLink?.node.id||'',label:activeLink?.link.textContent.trim()||''});
+    let section=activeLink?.node.id||'',label=activeLink?.link.textContent.trim()||'';
+    const edge=(document.querySelector('.site-header')?.offsetHeight||0) + (innerWidth<=1200||document.documentElement.classList.contains('focus-reading')?44:0);
+    const selected=experiments.find(el=>{
+      if(el.closest('details:not([open])')||!el.getClientRects().length)return false;
+      const rect=el.getBoundingClientRect();
+      return rect.top<edge+140 && rect.bottom>edge+80;
+    });
+    if(selected){
+      section=selected.id;
+      label=selected.querySelector('h2,h3,.offline-fallback strong')?.textContent.trim()||label;
+    }
+    const place=JSON.stringify({page:readingPage,section,label});
     if(place!==savedPosition){
       store.set(resumeKey,place);
       savedPosition=place;
@@ -201,7 +230,8 @@
       topButton.tabIndex=y>500?0:-1;
     }
     if(!readingPage)return;
-    const edge=(document.querySelector('.site-header')?.offsetHeight||0) + (innerWidth<=1200?44:0) + Math.min(150,innerHeight*.2);
+    const folded=innerWidth<=1200||document.documentElement.classList.contains('focus-reading');
+    const edge=(document.querySelector('.site-header')?.offsetHeight||0) + (folded?44:0) + Math.min(150,innerHeight*.2);
     let section;
     for (const item of positions) {
       if(item.node.closest('details:not([open])')||!item.node.getClientRects().length)continue;
@@ -216,7 +246,7 @@
         const target=activeLink.link;
         target.classList.add('active');
         target.setAttribute('aria-current','location');
-        if(toc?.open && innerWidth>1200){
+        if(toc?.open && !folded){
           const bounds=toc.getBoundingClientRect(),line=target.getBoundingClientRect();
           if(line.top<bounds.top+46||line.bottom>bounds.bottom)toc.scrollTop+=line.top-bounds.top-bounds.height*.4;
         }
@@ -259,6 +289,7 @@
   addEventListener('pageshow',()=>{syncProgressUI();updateResume();schedule()});
   addEventListener('storage',e=>{if(e.key==='af_done')syncProgressUI();if(e.key===resumeKey)updateResume()});
   document.addEventListener('click',e=>{
+    if(e.defaultPrevented)return;
     const link=e.target.closest('a[href^="#"]');
     if(link?.hash && link.hash===location.hash)restoreTarget();
   });
@@ -273,7 +304,7 @@
 
   // Copying can be denied in a local file or a background tab.
   window.afCopy = async function (btn, text) {
-    const label = btn.textContent;
+    const label = btn.dataset.copyLabel ??= btn.textContent;
     let copied = false;
     if (navigator.clipboard && navigator.clipboard.writeText) {
       try {
@@ -292,7 +323,8 @@
       btn.focus({preventScroll:true});
     }
     btn.textContent = copied ? '已复制' : '请手动选择复制';
-    setTimeout(()=>{btn.textContent=label;},1500);
+    window.clearTimeout(btn.copyTimer);
+    btn.copyTimer=window.setTimeout(()=>{btn.textContent=label;},1500);
   };
   document.addEventListener('click', function (e) {
     const btn = e.target.closest('.copy-btn');
@@ -317,7 +349,12 @@
     }
     if (open) {
       var firstLink = sidebar.querySelector('[aria-current="page"]') || sidebar.querySelector('a');
-      if (firstLink) firstLink.focus();
+      if (firstLink) requestAnimationFrame(()=>{
+        if(!sidebar.classList.contains('open'))return;
+        firstLink.focus({preventScroll:true});
+        const y=firstLink.getBoundingClientRect().top-sidebar.getBoundingClientRect().top;
+        sidebar.scrollTop+=y-sidebar.clientHeight*.38;
+      });
     }
   }
   if (menuBtn && sidebar) {
@@ -331,6 +368,21 @@
     });
     document.addEventListener('focusin',e=>{
       if(sidebar.classList.contains('open')&&!sidebar.contains(e.target)&&!menuBtn.contains(e.target))setSidebar(false,false);
+    });
+    document.addEventListener('keydown', e=>{
+      if(!sidebar.classList.contains('open')||e.metaKey||e.altKey||e.ctrlKey)return;
+      const items=[menuBtn,...sidebar.querySelectorAll('a')];
+      const index=items.indexOf(document.activeElement);
+      if(index<0)return;
+      if(e.key==='Tab'){
+        e.preventDefault();
+        items[(index+(e.shiftKey?-1:1)+items.length)%items.length].focus();
+      }else if(['ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+        e.preventDefault();
+        const n=e.key==='Home'?1:e.key==='End'?items.length-1:
+          Math.max(1,Math.min(items.length-1,index+(e.key==='ArrowUp'?-1:1)));
+        items[n].focus();
+      }
     });
     window.addEventListener('resize',updateSidebar);
     menuBtn.addEventListener('click', function () {
@@ -372,7 +424,8 @@
       e.preventDefault();
       var img = stage.querySelector('img');
       if (!img) return;
-      opener = stage;
+      const trigger=stage.closest('figure')?.querySelector('button.diagram-zoom-hint');
+      opener = trigger && document.activeElement===trigger?trigger:stage;
       lightboxImg.src = img.src;
       lightboxImg.alt = img.alt;
       lightboxCap.textContent = img.alt;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="如果助手手里只有一张填错单位的实验表，让模型多想一会儿有用吗？我们先看它该在什么时候停笔查资料，再从“午饭去哪家餐厅吃”出发，亲手算一轮树搜索，看看一个只试过一次的方案为什么值得再试。">
+<meta name="description" content="两种诊断方案的平均分相同，一种试过六次，另一种只试过一次。多出来的一次测试机会该给谁？用一棵小树记录选择、结果和下一轮计划。">
 <title>11 推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
 <script>
@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,13 +35,15 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -66,7 +69,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -77,12 +80,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -91,7 +95,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -104,48 +108,48 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html" aria-current="page"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#11-1-模型已经会自己推理了-为什么还要另写一份计划">11.1 模型已经会自己推理了，为什么还要另写一份计划？</a><a class="toc-link is-h3" href="#试着把-检查这批实验数据-写成助手能执行的计划">试着把“检查这批实验数据”写成助手能执行的计划</a><a class="toc-link is-h3" href="#用同一任务比较四种组织方式">用同一任务比较四种组织方式</a><a class="toc-link" href="#11-2-lats-mcts-树搜索-从-选餐厅-看懂-uct-探索与利用">11.2 LATS / MCTS 树搜索：从“选餐厅”看懂 UCT 探索与利用</a><a class="toc-link is-h3" href="#公式里为什么要开平方-取对数">公式里为什么要开平方、取对数？</a><a class="toc-link is-h3" href="#进阶回读-让两个分支从同一份状态独立出发">进阶回读：让两个分支从同一份状态独立出发</a><a class="toc-link" href="#11-3-reflexion-复盘怎样改变下一次行动">11.3 Reflexion：复盘怎样改变下一次行动</a><a class="toc-link" href="#11-4-分层计划-何时需要重新规划">11.4 分层计划：何时需要重新规划</a><a class="toc-link is-h3" href="#进阶回读-多给一笔推理预算-花在哪里">进阶回读：多给一笔推理预算，花在哪里？</a><a class="toc-link is-h3" href="#把计划交给自己的实验助手">把计划交给自己的实验助手</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 11 章</span></div><h1>推理与规划：<wbr>从 ReAct 到 Reflexion，<wbr>再到树搜索<wbr> LATS</h1><p class="chapter-subtitle">Reasoning Models, Plan-and-Execute, Verbal Reinforcement, and MCTS</p><p class="chapter-lead">如果助手手里只有一张填错单位的实验表，让模型多想一会儿有用吗？我们先看它该在什么时候停笔查资料，再从“午饭去哪家餐厅吃”出发，亲手算一轮树搜索，看看一个只试过一次的方案为什么值得再试。</p><div class="chapter-meta-row"><span>正文约 44 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>一路追着当前分数最高的方案走，可能错过更好的选择。把每种方案都试个遍，测量次数又不够用。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先写清楚每次试验想看到什么，再结合已有结果和尝试次数，决定下一次机会分给谁。结果出乎意料时，就停下来调整计划。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你能手算一次分支选择，跟着一次试验的得分沿树往回走，看懂它如何影响下一次选择，也能为失败的尝试写一份有用的复盘。</span></div></div></details><div class="prose"><h2 id="11-1-模型已经会自己推理了-为什么还要另写一份计划">11.1 模型已经会自己推理了，为什么还要另写一份计划？<a class="heading-anchor" href="#11-1-模型已经会自己推理了-为什么还要另写一份计划" aria-label="本节链接">#</a></h2>
-<p>回想一下第 09 章的 <code>integration=100</code>。假如助手不知道采集软件的版本，你愿意多花一些费用，让推理模型仔仔细细把这道除法题再算十遍，还是让它先去读一行文件头？</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html" aria-current="page"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#11-1-模型已经会自己推理了-为什么还要另写一份计划">11.1 模型已经会自己推理了，为什么还要另写一份计划？</a><a class="toc-link is-h3" href="#试着把-检查这批实验数据-写成助手能执行的计划">试着把“检查这批实验数据”写成助手能执行的计划</a><a class="toc-link is-h3" href="#用同一任务比较四种组织方式">用同一任务比较四种组织方式</a><a class="toc-link" href="#11-2-三条诊断路线-怎样用-uct-分配模拟机会">11.2 三条诊断路线，怎样用 UCT 分配模拟机会？</a><a class="toc-link is-h3" href="#公式里为什么要开平方-取对数">公式里为什么要开平方、取对数？</a><a class="toc-link is-h3" href="#进阶回读-让两个分支从同一份状态独立出发">进阶回读：让两个分支从同一份状态独立出发</a><a class="toc-link" href="#11-3-reflexion-复盘怎样改变下一次行动">11.3 Reflexion：复盘怎样改变下一次行动</a><a class="toc-link" href="#11-4-分层计划-何时需要重新规划">11.4 分层计划：何时需要重新规划</a><a class="toc-link is-h3" href="#进阶回读-多给一笔推理预算-花在哪里">进阶回读：多给一笔推理预算，花在哪里？</a><a class="toc-link is-h3" href="#把计划交给自己的实验助手">把计划交给自己的实验助手</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 11 章</span></div><h1><span class="title-unit">推理与规划：</span><wbr><span class="title-unit">从 ReAct</span> <wbr><span class="title-unit">到 Reflexion，</span><wbr><span class="title-unit">再到树搜索 LATS</span></h1><p class="chapter-lead">两种诊断方案的平均分相同，一种试过六次，另一种只试过一次。多出来的一次测试机会该给谁？用一棵小树记录选择、结果和下一轮计划。</p><div class="chapter-meta-row"><span>正文约 32 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#apply" class="apply-jump">项目 · 溯源</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>一路追着当前分数最高的方案走，可能错过更好的选择。把每种方案都试个遍，测量次数又不够用。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先写清楚每次试验想看到什么，再结合已有结果和尝试次数，决定下一次机会分给谁。结果出乎意料时，就停下来调整计划。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你能手算一次分支选择，跟着一次试验的得分沿树往回走，看懂它如何影响下一次选择，也能为失败的尝试写一份有用的复盘。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Reasoning Models, Plan-and-Execute, Verbal Reinforcement, and MCTS</span></div></div></details><div class="prose"><h2 id="11-1-模型已经会自己推理了-为什么还要另写一份计划">11.1 模型已经会自己推理了，为什么还要另写一份计划？<a class="heading-anchor" href="#11-1-模型已经会自己推理了-为什么还要另写一份计划" aria-label="本节链接">#</a></h2>
+<p>回想一下第 09 章的 <code>integration=100</code>。假如助手不知道采集软件的版本，再算十遍也得不到时长的单位。下一步应该先查什么？</p>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">两道题，什么时候该多想，什么时候该去查？</span></div><p><strong>第一道</strong>　已知探测器在 100 毫秒里记录了 20 次信号。求每秒计数。所有已知条件都在题干里。你拿张草稿纸，先把毫秒换成秒，再验算一遍，确实能减少犯错的机会。</p>
 <p><strong>第二道</strong>　同样是 20 次信号，采集时长却只写了 100。你把草稿纸写满，也推不出采集软件当时用的是秒还是毫秒。先查软件版本，再翻那一版手册，接下来的计算就和第一道题一样简单。</p>
 </aside>
 <p>我们希望助手也能分得清这两种情况。决定先查什么、拿到哪种结果后怎么走、什么情况下该停下来，这就是<strong>规划（Planning）</strong>。把检索、计算等步骤交给工具，拿到结果后再接着推理，叫作<strong>工具集成推理（TIR）</strong>。模型能在几次工具调用之间继续思考，也就有了第 02 章提到的<strong>交错思考</strong>。</p>
 <h3 id="试着把-检查这批实验数据-写成助手能执行的计划">试着把“检查这批实验数据”写成助手能执行的计划<a class="heading-anchor" href="#试着把-检查这批实验数据-写成助手能执行的计划" aria-label="本节链接">#</a></h3>
 <p>光写“读文件、算数值、出报告”够不够？假如第二个探测器少记了一行，程序是照常出报告，还是先停下来标出缺测的位置？实验员告诉你，调节旋钮改变两束光的相位差后，预期一路读数升高，另一路降低。若两路一起升高，就要先核对采样时间和单位。有了这些规则，我们就能给每一步补上两栏。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>现在要做什么</th>
-<th>预期观测</th>
-<th>不符合预期怎么办</th>
+<th scope="col">现在要做什么</th>
+<th scope="col">预期观测</th>
+<th scope="col">不符合预期怎么办</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>对照文件头和版本手册</td>
-<td>采集时长、单位唯一</td>
-<td>标记版本不明，停止换算</td>
+<td><span class="cell-key" aria-hidden="true">预期观测</span>采集时长、单位唯一</td>
+<td><span class="cell-key" aria-hidden="true">不符合预期怎么办</span>标记版本不明，停止换算</td>
 </tr>
 <tr>
 <td>检查两个端口是否同步</td>
-<td>时间戳属于同一次采样，均未饱和</td>
-<td>暂停估计，列出缺测或失效的行</td>
+<td><span class="cell-key" aria-hidden="true">预期观测</span>时间戳属于同一次采样，均未饱和</td>
+<td><span class="cell-key" aria-hidden="true">不符合预期怎么办</span>暂停估计，列出缺测或失效的行</td>
 </tr>
 <tr>
 <td>重新算归一化差分</td>
-<td>两路和为正，可以计算差除以和</td>
-<td>分母接近零时报告证据不足</td>
+<td><span class="cell-key" aria-hidden="true">预期观测</span>两路和为正，可以计算差除以和</td>
+<td><span class="cell-key" aria-hidden="true">不符合预期怎么办</span>分母接近零时报告证据不足</td>
 </tr>
 <tr>
 <td>比较相位变化前后的读数</td>
-<td>一路升高，另一路降低</td>
-<td>先查是否探测到同一时段和相同单位的数据</td>
+<td><span class="cell-key" aria-hidden="true">预期观测</span>一路升高，另一路降低</td>
+<td><span class="cell-key" aria-hidden="true">不符合预期怎么办</span>先查是否探测到同一时段和相同单位的数据</td>
 </tr>
 </tbody>
 </table></div>
 <p>对着这张表再想一步。助手在第二步检查到一半，电脑突然重启了。重新启动以后，它怎么知道哪一份文件已经检查过，哪一次采集已经执行过，哪项审批还在等人确认？</p>
 <p>这就用到了第 06 章的检查点。<code>plan.md</code> 可以留给人读，真正恢复任务还要靠程序保存的文件版本、已执行动作、回执和审批状态。若约定先在只读模式下拟定计划（Plan Mode），执行层也要把写入权限收起来。</p>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">初读先沿这条主线走</span></div><p>读懂计划表以后，可以先看 11.2 节的餐厅例子，手算一次探索分数，接着试试 11.3 节的失败复盘。若想亲手实现一棵搜索树，再回头读 11.2 节的代码。11.4 节的后半部分留给想比较不同推理预算的同学。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">初读先沿这条主线走</span></div><p>读懂计划表以后，可以先看 11.2 节的三条诊断路线，手算一次探索分数，接着试试 11.3 节的失败复盘。若想亲手实现一棵搜索树，再回头读 11.2 节的代码。11.4 节的后半部分留给想比较不同推理预算的同学。</p>
 </aside>
 <aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">2026 年 12 月接口示例</span></div><p><a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3 Astra 的官方说明</a>区分固定推理档位和持续推理。选择持续推理时省略固定 effort。让模型在多轮工具调用间持续处理目标，不代表它知道一条未收到回执的动作是否已经生效。恢复时必须先查状态，避免重复提交。其他模型与端点要分别核对。</p>
 </aside>
@@ -153,77 +157,87 @@
 <h3 id="用同一任务比较四种组织方式">用同一任务比较四种组织方式<a class="heading-anchor" href="#用同一任务比较四种组织方式" aria-label="本节链接">#</a></h3>
 <p>还是这批数据，假设在检查时发现通道 2 的读数偏低。你可以查一条线索，见招拆招。也可以先列一份检查表，逐项执行。如果已经失败过一回，下次还能带着复盘重新来过。要是在可以随时恢复的模拟器里，更可以同时保留几套假设，分头试一试。</p>
 <p>请在图里找找这四条路线。每多画出一个分支，程序就可能要多调一次工具、多做一次测量。下面把它们各自适合的场合放在一起比较。</p>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-dense">
 <thead>
 <tr>
-<th style="text-align:left">规划范式</th>
-<th style="text-align:left">主要开销</th>
-<th style="text-align:left">环境要求</th>
-<th style="text-align:left">在上例怎么用</th>
-<th style="text-align:left">主要局限</th>
+<th scope="col" style="text-align:left">规划范式</th>
+<th scope="col" style="text-align:left">主要开销</th>
+<th scope="col" style="text-align:left">环境要求</th>
+<th scope="col" style="text-align:left">在上例怎么用</th>
+<th scope="col" style="text-align:left">主要局限</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>ReAct</strong>（推理、行动、观察）</td>
-<td style="text-align:left">每轮根据反馈重新判断</td>
-<td style="text-align:left">能取得观测</td>
-<td style="text-align:left">读文件头后再选择手册</td>
-<td style="text-align:left">多轮后可能忽略早先的限制</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要开销</span>每轮根据反馈重新判断</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">环境要求</span>能取得观测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在上例怎么用</span>读文件头后再选择手册</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要局限</span>多轮后可能忽略早先的限制</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Plan-and-Execute</strong>（先计划再执行）</td>
-<td style="text-align:left">拟定计划，偏离时重拟</td>
-<td style="text-align:left">各步骤可验收</td>
-<td style="text-align:left">先列版本、同步、估计、复测四项</td>
-<td style="text-align:left">缺证据时不能机械执行下一步</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要开销</span>拟定计划，偏离时重拟</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">环境要求</span>各步骤可验收</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在上例怎么用</span>先列版本、同步、估计、复测四项</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要局限</span>缺证据时不能机械执行下一步</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Reflexion</strong>（跨局反思）</td>
-<td style="text-align:left">评估一局并复盘，再用新一局检验</td>
-<td style="text-align:left">能重开且有可靠判分</td>
-<td style="text-align:left">记下漏检单位，下一局先查版本</td>
-<td style="text-align:left">错误归因会传到下一局</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要开销</span>评估一局并复盘，再用新一局检验</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">环境要求</span>能重开且有可靠判分</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在上例怎么用</span>记下漏检单位，下一局先查版本</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要局限</span>错误归因会传到下一局</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>LATS / MCTS</strong>（树搜索）</td>
-<td style="text-align:left">每条分支需要模拟和评价</td>
-<td style="text-align:left">有独立副本或可重建状态</td>
-<td style="text-align:left">分别试验不同诊断策略</td>
-<td style="text-align:left">不能把实物设备当成可复制的状态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要开销</span>每条分支需要模拟和评价</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">环境要求</span>有独立副本或可重建状态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在上例怎么用</span>分别试验不同诊断策略</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要局限</span>不能把实物设备当成可复制的状态</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">实景轨迹对照：同一道排障任务，ReAct 与 Plan-and-Execute 究竟差在哪？</span></div><p>假设任务是：“修复服务启动时偶发连接超时，并确认所有单元测试通过。”</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同样的工具，怎样安排两步检查</span></div><p>助手观察到通道 2 读数偏低。允许它查软件版本、读手册、核对两路时间戳。</p>
 <ul>
-<li><strong>一次没有先查证据的 ReAct 尝试</strong>：
-<ul>
-<li>Step 1：模型先猜测要改 <code>timeout=30</code>，直接修改代码；</li>
-<li>Step 2：运行测试发现配置文件路径写错，调整阈值没有解决问题；</li>
-<li>Step 3：模型顺手改了路径，但忘记撤销 Step 1 改坏的超时默认值，最终埋下隐蔽回归缺陷。</li>
+<li>边走边判断。先看文件头，发现没有版本号，转去查测量日志。</li>
+<li>先列计划。写下“查版本 → 选手册 → 换单位 → 比较两路”。第一步没有找到版本号，原计划需要插入“查测量日志”。</li>
 </ul>
-</li>
-<li><strong>Plan-and-Execute（先拟清单 + 预期观测 + 重规划门）</strong>：
-<ul>
-<li>规划阶段（Planner）：先输出 3 步显式清单：① 只读采集报错堆栈与配置路径（预期：定位真实报错模块）；② 针对单一根因打最小补丁；③ 运行全量单测并核验回归；</li>
-<li>执行阶段（Executor）：第 1 步只读即查明路径错配，直接跳过盲目改超时；若第 2 步修完后出现意料之外的新报错，触发重规划（Replan）。</li>
-</ul>
-</li>
-</ul>
-<p>这次差异来自是否先读证据、是否核验了改动范围。ReAct 同样可以先查路径，列过计划也可能漏查。要评估两种方法的作用，需给它们相同的起点、工具与预算，再用独立测试检查最终结果。</p>
+<p>两者都能发现信息不足。比较这两种做法时，先统一起点、可用工具和预算，再检查遇到计划外的结果时谁能调整路径。若一组能看日志，另一组不能，得分差就很难解释。</p>
 </aside>
-<h2 id="11-2-lats-mcts-树搜索-从-选餐厅-看懂-uct-探索与利用">11.2 LATS / MCTS 树搜索：从“选餐厅”看懂 UCT 探索与利用<a class="heading-anchor" href="#11-2-lats-mcts-树搜索-从-选餐厅-看懂-uct-探索与利用" aria-label="本节链接">#</a></h2>
-<p>假如今天中午你约了同学去学校附近吃饭，翻开手机上的记录，发现自己在三家店里一共吃过 12 顿。满分是 1 分，你给它们打过这样的分数。</p>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">明明 A 的平均分最高，为什么还想去 B？</span></div><ul>
-<li><strong>餐厅 A</strong>　吃过 6 次，平均 0.80 分。点哪两个菜不容易失手，你已经心里有数。</li>
-<li><strong>餐厅 B</strong>　只去过 1 次，那天给了 0.70 分。也许正巧没点到它的招牌菜，下次会有惊喜。</li>
-<li><strong>餐厅 C</strong>　吃过 5 次，平均 0.30 分。你愿意给它机会，可它已经有过五次机会了。</li>
-</ul>
-<p>要是今天吃完就毕业离校，挑 A 很自然。可假如以后还有上百顿午饭要在这儿解决呢？花一顿饭的代价去 B 再尝一尝，就有可能让以后的许多顿饭吃得更满意。</p>
-<p>挑已经知道不错的店，叫作<strong>利用（Exploitation）</strong>。为了让以后选得更好，今天拿出一次机会去了解不熟悉的店，叫作<strong>探索（Exploration）</strong>。两件事都值得做，怎样把它们放在同一把尺子上衡量？</p>
-</aside>
-<p>我们给每家店的历史平均分添一笔“好奇心加分”。吃过的次数越少，得到的加分就越多。等你又去了几次 B，这笔额外的分数会逐渐缩小。到那时，它得靠真正的菜品得分来吸引你了。</p>
-<p>现在把餐厅换成模拟实验的三个诊断方案。若每个方案下面还可以继续选不同的测试方法，把这些选择连起来，就得到一棵树。</p>
+<h2 id="11-2-三条诊断路线-怎样用-uct-分配模拟机会">11.2 三条诊断路线，怎样用 UCT 分配模拟机会？<a class="heading-anchor" href="#11-2-三条诊断路线-怎样用-uct-分配模拟机会" aria-label="本节链接">#</a></h2>
+<p>假设有三种诊断方案。A 先查单位，B 先核对时间，C 先查背景。每次都在同一套可重置的模拟环境里试验，以通过的检查比例打分。历史分数如下。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
+<thead>
+<tr>
+<th scope="col">方案</th>
+<th scope="col" style="text-align:right">次数</th>
+<th scope="col" style="text-align:right">累计得分</th>
+<th scope="col" style="text-align:right">均分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">次数</span>6</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">累计得分</span>4.2</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">均分</span>0.70</td>
+</tr>
+<tr>
+<td>B</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">次数</span>5</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">累计得分</span>2.5</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">均分</span>0.50</td>
+</tr>
+<tr>
+<td>C</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">次数</span>1</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">累计得分</span>0.7</td>
+<td style="text-align:right"><span class="cell-key" aria-hidden="true">均分</span>0.70</td>
+</tr>
+</tbody>
+</table></div>
+<p>A 与 C 的均分相同，C 却只有一次记录。多给 C 一次机会，能检验上次高分是否碰巧。依靠已知的高分选路线叫<strong>利用</strong>，专门花一次机会了解较少尝试的路线叫<strong>探索</strong>。如果每种方案下还要选择具体测试，画出每个选择和它的后续步骤，就得到一棵树。</p>
 <p><strong>蒙特卡洛树搜索（MCTS）</strong>把一串动作画成树，根是当前局面，子节点是尝试一个动作后的新局面。用有限次模拟的平均结果估计各分支价值。<a href="https://arxiv.org/abs/2310.04406">LATS（Language Agent Tree Search）</a>还结合了语言模型估值、自我反思和环境反馈。下面先实现其中的搜索部分。假设有多个分支可试，环境支持低成本快照恢复，算法反复执行以下四个阶段。</p>
 <ol>
 <li><strong>Selection（选择）</strong>：从根节点出发，在每一层沿 <strong>UCT 分数最高</strong>的子节点下行，直至抵达尚未完全展开的叶子节点。</li>
@@ -231,7 +245,7 @@
 <li><strong>Evaluation（评估）</strong>：结合环境客观反馈（例如通过测试比例、仿真指标改善量）与辅助评估打分，为每个新节点赋予奖励 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">r \in [0, 1]</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span>。</li>
 <li><strong>Backpropagation（反向回传）</strong>：沿着父节点链条一路回溯至根节点，对每个祖先节点同步更新访问次数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>v</mi></msub><mo>←</mo><msub><mi>n</mi><mi>v</mi></msub><mo>+</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">n_v \leftarrow n_v + 1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 与累计得分 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>v</mi></msub><mo>←</mo><msub><mi>W</mi><mi>v</mi></msub><mo>+</mo><mi>r</mi></mrow><annotation encoding="application/x-tex">W_v \leftarrow W_v + r</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">←</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span></span></span></span>。</li>
 </ol>
-<p>平衡“深挖已知优解”与“探索冷门潜力分支”的核心公式是 <strong>UCT（Upper Confidence Bound applied to Trees）</strong>：</p>
+<p>怎样同时比较均分和尝试次数？本例采用 <strong>UCT（Upper Confidence Bound applied to Trees）</strong>：</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>UCT</mtext><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo><mo>=</mo><munder><munder><mfrac><msub><mi>W</mi><mi>v</mi></msub><msub><mi>n</mi><mi>v</mi></msub></mfrac><mo stretchy="true">⏟</mo></munder><mrow><msub><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mi>v</mi></msub><mtext>：利用均分</mtext></mrow></munder><mtext>  </mtext><mo>+</mo><mtext>  </mtext><munder><munder><mrow><mi>c</mi><msqrt><mfrac><mrow><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><msub><mi>n</mi><mi>v</mi></msub></mfrac></msqrt></mrow><mo stretchy="true">⏟</mo></munder><mtext>探索加成</mtext></munder></mrow><annotation encoding="application/x-tex">\text{UCT}(v) = \underbrace{\frac{W_v}{n_v}}_{\bar{X}_v\text{：利用均分}} \;+\; \underbrace{c \sqrt{\frac{\ln N}{n_v}}}_{\text{探索加成}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">UCT</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.7185em;vertical-align:-2.3582em;"></span><span class="minner munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-1.1023em;"><span class="pstrut" style="height:3.3603em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord accent mtight"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-2.7em;"><span class="pstrut" style="height:2.7em;"></span><span class="mord mathnormal mtight" style="margin-right:0.0785em;">X</span></span><span style="top:-2.9523em;"><span class="pstrut" style="height:2.7em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord mtight">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1645em;"><span style="top:-2.357em;margin-left:-0.0785em;margin-right:0.0714em;"><span class="pstrut" style="height:2.5em;"></span><span class="sizing reset-size3 size1 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.143em;"><span></span></span></span></span></span></span><span class="mord text mtight"><span class="mord cjk_fallback mtight">：利用均分</span></span></span></span></span><span style="top:-3.3603em;"><span class="pstrut" style="height:3.3603em;"></span><span class="minner munder"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span class="svg-align" style="top:-1.8763em;"><span class="pstrut" style="height:3.3603em;"></span><span class="stretchy" style="height:0.548em;min-width:1.6em;"><span class="brace-left" style="height:0.548em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="0.548em" viewBox="0 0 400000 548" preserveAspectRatio="xMinYMin slice"><path d="M0 6l6-6h17c12.688 0 19.313.3 20 1 4 4 7.313 8.3 10 13
  35.313 51.3 80.813 93.8 136.5 127.5 55.688 33.7 117.188 55.8 184.5 66.5.688
  0 2 .3 4 1 18.688 2.7 76 4.3 172 5h399450v120H429l-6-1c-124.688-8-235-61.7
@@ -286,8 +300,9 @@ H400000v40H845.2724
 s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
 M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>，它拿到的正好是前者的两倍。</p>
-<p>这和我们平常做重复测量的经验很接近。假设同样的测量每次都有些随机波动，单次的标准差是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span>，方差就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。测量彼此独立时，做 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 次再求和，方差会相加，得到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">n\sigma^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">n</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。我们要的是平均值，还得把这个和除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>。标准差跟着除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>，方差便跟着除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">n^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。于是</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>n</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow><msup><mi>n</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><msup><mi>σ</mi><mn>2</mn></msup><mi>n</mi></mfrac><mo separator="true">,</mo><mspace width="2em"/><mi mathvariant="normal">SD</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mi>σ</mi><msqrt><mi>n</mi></msqrt></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\operatorname{Var}(\bar X)=\frac{n\sigma^2}{n^2}=\frac{\sigma^2}{n},\qquad \operatorname{SD}(\bar X)=\frac{\sigma}{\sqrt n}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0701em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mord mathrm">SD</span></span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0376em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.3097em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8003em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="padding-left:0.833em;">n</span></span><span style="top:-2.7603em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+<p>这和我们平常做重复测量的经验很接近。假设同样的测量每次都有些随机波动。先用两个数练习。读数 8 和 12 的均值是 10，各自偏离 −2 和 2。直接求平均会抵消。把两个偏差平方后取平均得到 4，这就是这组等概率结果的方差。开平方得到标准差 2，单位又与原读数相同。</p>
+<p>假设单次的标准差是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi></mrow><annotation encoding="application/x-tex">\sigma</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span>，方差就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">\sigma^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。测量彼此独立时，做 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span> 次再求和，方差会相加，得到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">n\sigma^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord mathnormal">n</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。我们要的是平均值，还得把这个和除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>。标准差跟着除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi></mrow><annotation encoding="application/x-tex">n</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span></span></span></span>，方差便跟着除以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>n</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">n^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。于是</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">Var</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>n</mi><msup><mi>σ</mi><mn>2</mn></msup></mrow><msup><mi>n</mi><mn>2</mn></msup></mfrac><mo>=</mo><mfrac><msup><mi>σ</mi><mn>2</mn></msup><mi>n</mi></mfrac><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">\operatorname{Var}(\bar X)=\frac{n\sigma^2}{n^2}=\frac{\sigma^2}{n},</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0701em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">Var</span></span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.7401em;"><span style="top:-2.989em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1771em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.4911em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">n</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi mathvariant="normal">SD</mi><mo>⁡</mo><mo stretchy="false">(</mo><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mo stretchy="false">)</mo><mo>=</mo><mfrac><mi>σ</mi><msqrt><mi>n</mi></msqrt></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\operatorname{SD}(\bar X)=\frac{\sigma}{\sqrt n}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0701em;vertical-align:-0.25em;"></span><span class="mop"><span class="mord mathrm">SD</span></span><span class="mopen">(</span><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0376em;vertical-align:-0.93em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.1076em;"><span style="top:-2.3097em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8003em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="padding-left:0.833em;">n</span></span><span style="top:-2.7603em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -301,7 +316,7 @@ c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
 M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2397em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></div>
 <p>这也解释了为什么想让平均值的随机波动缩小一半，往往得把测量次数增加到四倍。这里借测量来理解平方根项。树上的策略会随着反馈变化，回报未必独立，<strong>不能把 UCT 奖励当成实验误差条</strong>。</p>
 <p>再看分子里的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">\ln N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>。假如很久没试过 B，B 的访问数停在原地，父节点的访问数却一直增加。这个增长很慢的对数项，就会一点一点把 B 的探索奖励抬起来，让它有机会再被选中。对于从来没试过的分支，程序会先安排一次试验，避免除以零。</p>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">完整推演一轮 UCT 选点与反向回传</span></div><p>假设根节点当前总访问次数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">N = 12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span>（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mn>12</mn><mo>≈</mo><mn>2.485</mn></mrow><annotation encoding="application/x-tex">\ln 12 \approx 2.485</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">12</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.485</span></span></span></span>），取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">c = 1.4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.4</span></span></span></span>。这里换一组模拟观测，A、B、C 三个分支中 A 与 C 的<strong>历史平均分相同</strong>，B 的统计为 5 次合计 2.5 分：</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">完整推演一轮 UCT 选点与反向回传</span></div><p>假设根节点当前总访问次数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">N = 12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span>（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mn>12</mn><mo>≈</mo><mn>2.485</mn></mrow><annotation encoding="application/x-tex">\ln 12 \approx 2.485</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">12</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.485</span></span></span></span>），取 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>=</mo><mn>1.4</mn></mrow><annotation encoding="application/x-tex">c = 1.4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.4</span></span></span></span>。沿用上表， A 与 C 的<strong>历史平均分相同</strong>，B 的统计为 5 次合计 2.5 分：</p>
 <ul>
 <li><strong>节点 A（已访问 6 次）</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>A</mi></msub><mo>=</mo><mn>4.2</mn><mo separator="true">,</mo><msub><mi>n</mi><mi>A</mi></msub><mo>=</mo><mn>6</mn><mtext>  </mtext><mo>⟹</mo><mtext>  </mtext><msub><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mi>A</mi></msub><mo>=</mo><mn>0.70</mn></mrow><annotation encoding="application/x-tex">W_A = 4.2, n_A = 6 \implies \bar{X}_A = 0.70</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">4.2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6684em;vertical-align:-0.024em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟹</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.9701em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.70</span></span></span></span></li>
 </ul>
@@ -358,131 +373,135 @@ c-10,12,-21,25,-33,39s-32,39,-32,39c-6,-5.3,-15,-14,-27,-26s25,-30,25,-30
 c26.7,-32.7,52,-63,76,-91s52,-60,52,-60s208,722,208,722
 c56,-175.3,126.3,-397.3,211,-666c84.7,-268.7,153.8,-488.2,207.5,-658.5
 c53.7,-170.3,84.5,-266.8,92.5,-289.5z
-M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.5874em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.04</span></span></span></span>。若后续试探依然表现不佳，算法会自动把预算交回更稳健的节点 A。</p>
+M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.5874em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.04</span></span></span></span>。要知道什么时候轮到 A，还需重新比较三个分数。</p>
 <p>已经失败了一次，怎么还是 C 排在前面？往下再算两轮，看看它的历史均分和探索奖励各自怎样变化。</p>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<div class="table-wrap" tabindex="0"><table class="matrix table-dense">
 <thead>
 <tr>
-<th style="text-align:left">搜索阶段</th>
-<th style="text-align:left">父节点 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></th>
-<th style="text-align:left">分支 A（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>A</mi></msub><mo separator="true">,</mo><msub><mi>n</mi><mi>A</mi></msub><mo>→</mo><mtext>UCT</mtext></mrow><annotation encoding="application/x-tex">W_A, n_A \to \text{UCT}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">UCT</span></span></span></span></span>）</th>
-<th style="text-align:left">分支 B（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>B</mi></msub><mo separator="true">,</mo><msub><mi>n</mi><mi>B</mi></msub><mo>→</mo><mtext>UCT</mtext></mrow><annotation encoding="application/x-tex">W_B, n_B \to \text{UCT}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">UCT</span></span></span></span></span>）</th>
-<th style="text-align:left">分支 C（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>W</mi><mi>C</mi></msub><mo separator="true">,</mo><msub><mi>n</mi><mi>C</mi></msub><mo>→</mo><mtext>UCT</mtext></mrow><annotation encoding="application/x-tex">W_C, n_C \to \text{UCT}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">→</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord">UCT</span></span></span></span></span>）</th>
-<th style="text-align:left">本轮决策与客观回传</th>
+<th scope="col" style="text-align:right">父节点访问次数</th>
+<th scope="col" style="text-align:right">A 的 UCT</th>
+<th scope="col" style="text-align:right">B 的 UCT</th>
+<th scope="col" style="text-align:right">C 的 UCT</th>
+<th scope="col">下一步</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>第 1 轮选点前</strong></td>
-<td style="text-align:left"><code>12</code></td>
-<td style="text-align:left"><code>4.2, 6</code> → <code>0.70 + 0.90 = 1.60</code></td>
-<td style="text-align:left"><code>2.5, 5</code> → <code>0.50 + 0.99 = 1.49</code></td>
-<td style="text-align:left"><code>0.7, 1</code> → <code>0.70 + 2.21 = 2.91</code></td>
-<td style="text-align:left"><strong>选中 C</strong>，隔离执行得 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>r</mi><mo>=</mo><mn>0.20</mn></mrow><annotation encoding="application/x-tex">r = 0.20</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">r</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.20</span></span></span></span></td>
+<td style="text-align:right">12</td>
+<td style="text-align:right">1.60</td>
+<td style="text-align:right">1.49</td>
+<td style="text-align:right">2.91</td>
+<td>C 得 0.20</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>第 2 轮选点前</strong></td>
-<td style="text-align:left"><code>13</code></td>
-<td style="text-align:left"><code>4.2, 6</code> → <code>0.70 + 0.92 = 1.62</code></td>
-<td style="text-align:left"><code>2.5, 5</code> → <code>0.50 + 1.00 = 1.50</code></td>
-<td style="text-align:left"><code>0.9, 2</code> → <code>0.45 + 1.59 = 2.04</code></td>
-<td style="text-align:left">再次核验 C，若再得低分 <code>0.15</code></td>
+<td style="text-align:right">13</td>
+<td style="text-align:right">1.62</td>
+<td style="text-align:right">1.50</td>
+<td style="text-align:right">2.04</td>
+<td>C 得 0.15</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>第 3 轮选点前</strong></td>
-<td style="text-align:left"><code>14</code></td>
-<td style="text-align:left"><code>4.2, 6</code> → <code>1.63</code></td>
-<td style="text-align:left"><code>2.5, 5</code> → <code>1.52</code></td>
-<td style="text-align:left"><code>1.05, 3</code> → <strong><code>0.35 + 1.31 = 1.66</code></strong></td>
-<td style="text-align:left">C 仍略高于 A（<code>1.66 &gt; 1.63</code>）再复验一次；若第 3 次仍得低分 <code>0.15</code>，第 4 轮 C 降至 <code>1.45</code>，预算随即自然回归稳健的 A（<code>1.64</code>）</td>
+<td style="text-align:right">14</td>
+<td style="text-align:right">1.63</td>
+<td style="text-align:right">1.52</td>
+<td style="text-align:right">1.66</td>
+<td>C 得 0.15</td>
+</tr>
+<tr>
+<td style="text-align:right">15</td>
+<td style="text-align:right">1.64</td>
+<td style="text-align:right">1.53</td>
+<td style="text-align:right">1.45</td>
+<td>改选 A</td>
 </tr>
 </tbody>
 </table></div>
+<p>以第三行的 C 为例。累计得分为 0.70 + 0.20 + 0.15 = 1.05，访问过 3 次。均分 0.35 加上约 1.31 的探索加成，得到 1.66。再试一次后，均分降至 0.30，探索加成也降到了约 1.15。</p>
 </aside>
-<p>拖动下面的探索系数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 并连续点击「模拟扩展一次」，直观观察 UCT 如何随访问次数动态收敛：</p>
+<p>先把探索系数保留在 1.4，连续点三次“模拟扩展一次”，核对第四行。再重置，把 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 调为 0，哪一项最先改变？</p>
 <div id="demo" class="lab-card" data-widget="uct-tree" data-reveal><div class="offline-fallback"><strong>再给哪条路线一次机会？</strong><p>平均分相同的两条路线，试过 1 次的路线比试过 6 次的路线有更大的探索加分。新结果还会改变下一轮的选择。</p><small class="fallback-note">静态示例</small></div></div>
 <h3 id="进阶回读-让两个分支从同一份状态独立出发">进阶回读：让两个分支从同一份状态独立出发<a class="heading-anchor" href="#进阶回读-让两个分支从同一份状态独立出发" aria-label="本节链接">#</a></h3>
 <p>先设想一个容易忽略的错误。你让分支 A 把模拟相机的曝光时间改成 50 毫秒，分支 B 原本想保留 100 毫秒作对照。如果两份方案拿的是同一个字典，A 刚一改动，B 看见的也是 50。两组结果完全相同，究竟能说明什么？</p>
 <p>下面用 <code>deepcopy</code> 连字典里的列表也一起复制。只改新副本，再回头查旧记录，就能判断两个分支有没有互相干扰。建议先看代码最后的 <code>chosen</code>、<code>leaf</code> 和 <code>backpropagate</code> 三行，它们正对应刚算过的选 C、增加测试、把 0.2 分记回去。再向上找这三个函数的实现。</p>
 <p>这里复制的只是内存对象。<code>deepcopy</code> 不会撤销磁盘写入、网络请求或仪器动作。代码仓库可用 <code>git worktree</code> 隔开工作文件，外部资源和共享依赖仍需另行隔离。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> copy, math
-<span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
-<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, List, Optional
-
-<span class="tok-dec">@dataclass</span>
-<span class="tok-kw">class</span> TreeNode:
-    state_snapshot: Any          <span class="tok-com"># 该节点独占的不可变状态快照（绝不与兄弟分支共享引用）</span>
-    parent: Optional[<span class="tok-str">&quot;TreeNode&quot;</span>] = <span class="tok-kw">None</span>
-    visits: int = <span class="tok-num">0</span>
-    total_reward: float = <span class="tok-num">0.0</span>
-    children: List[<span class="tok-str">&quot;TreeNode&quot;</span>] = field(default_factory=list)
-
-    <span class="tok-kw">def</span> uct_score(self, c: float = <span class="tok-num">1.414</span>) -&gt; float:
-        <span class="tok-kw">if</span> self.visits == <span class="tok-num">0</span>:
-            <span class="tok-kw">return</span> float(<span class="tok-str">&quot;inf&quot;</span>)  <span class="tok-com"># 未探索过的新分支优先至少试一次</span>
-        parent_n = max(<span class="tok-num">1</span>, self.parent.visits <span class="tok-kw">if</span> self.parent <span class="tok-kw">else</span> <span class="tok-num">1</span>)
-        <span class="tok-kw">return</span> (self.total_reward / self.visits) + c * math.sqrt(math.log(parent_n) / self.visits)
-
-<span class="tok-kw">def</span> expand_isolated(node: TreeNode, action, apply_fn) -&gt; TreeNode:
-    <span class="tok-com"># copy.deepcopy 深拷贝：完整复制嵌套字典/列表，避免兄弟分支共享同一内存对象互相串改</span>
-    isolated_state = copy.deepcopy(node.state_snapshot)
-    next_state = apply_fn(isolated_state, action)
-    child = TreeNode(state_snapshot=next_state, parent=node)
-    node.children.append(child)
-    <span class="tok-kw">return</span> child
-
-<span class="tok-kw">def</span> select_leaf(root: TreeNode, c: float = <span class="tok-num">1.414</span>) -&gt; TreeNode:
-    <span class="tok-str">&quot;&quot;&quot;选择阶段：从根节点一路向下挑选 UCT 最高的子节点，直到抵达叶子节点。&quot;&quot;&quot;</span>
-    cur = root
-    <span class="tok-kw">while</span> cur.children:
-        cur = max(cur.children, key=<span class="tok-kw">lambda</span> ch: ch.uct_score(c))
-    <span class="tok-kw">return</span> cur
-
-<span class="tok-kw">def</span> backpropagate(node: TreeNode, reward: float) -&gt; <span class="tok-kw">None</span>:
-    <span class="tok-str">&quot;&quot;&quot;回传阶段：沿 parent 链条一路向上累加访问次数与奖励，更新整条祖先路径统计。&quot;&quot;&quot;</span>
-    cur: Optional[TreeNode] = node
-    <span class="tok-kw">while</span> cur <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span>:
-        cur.visits += <span class="tok-num">1</span>
-        cur.total_reward += reward
-        cur = cur.parent
-
-<span class="tok-kw">def</span> run_mcts(root_state: Any, propose_actions_fn, apply_fn, eval_fn, rounds: int = <span class="tok-num">12</span>, c: float = <span class="tok-num">1.4</span>) -&gt; TreeNode:
-    <span class="tok-str">&quot;&quot;&quot;完整 4 步外层 MCTS 主循环：Selection -&gt; Expansion -&gt; Evaluation -&gt; Backpropagation。&quot;&quot;&quot;</span>
-    root = TreeNode(state_snapshot=copy.deepcopy(root_state))
-    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(rounds):
-        <span class="tok-com"># 1. Selection：沿 UCT 最高路径下行到叶子节点</span>
-        leaf = select_leaf(root, c=c)
-        <span class="tok-com"># 2. Expansion：为叶子生成候选动作，在各自独立深拷贝快照中展开子节点</span>
-        actions = propose_actions_fn(leaf.state_snapshot)
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> actions:
-            backpropagate(leaf, eval_fn(leaf.state_snapshot))
-            <span class="tok-kw">continue</span>
-        children = [expand_isolated(leaf, act, apply_fn) <span class="tok-kw">for</span> act <span class="tok-kw">in</span> actions]
-        <span class="tok-com"># 3. Evaluation &amp; 4. Backpropagation：评估每个新展开子节点并逐个回传更新祖先统计</span>
-        <span class="tok-kw">for</span> child <span class="tok-kw">in</span> children:
-            reward = eval_fn(child.state_snapshot)
-            backpropagate(child, reward)
-    <span class="tok-kw">return</span> max(root.children, key=<span class="tok-kw">lambda</span> ch: ch.total_reward / max(<span class="tok-num">1</span>, ch.visits)) <span class="tok-kw">if</span> root.children <span class="tok-kw">else</span> root
-
-<span class="tok-com"># 重建上表第 1 轮的树，根节点记录所有分支的访问总数。</span>
-root = TreeNode({<span class="tok-str">&quot;history&quot;</span>: []}, visits=<span class="tok-num">12</span>, total_reward=<span class="tok-num">7.4</span>)
-<span class="tok-kw">for</span> name, n, w <span class="tok-kw">in</span> [(<span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">6</span>, <span class="tok-num">4.2</span>), (<span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">5</span>, <span class="tok-num">2.5</span>), (<span class="tok-str">&quot;C&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">0.7</span>)]:
-    child = TreeNode({<span class="tok-str">&quot;history&quot;</span>: [name]}, parent=root, visits=n, total_reward=w)
-    root.children.append(child)
-
-<span class="tok-kw">def</span> act(state, label):
-    state[<span class="tok-str">&quot;history&quot;</span>].append(label)
-    <span class="tok-kw">return</span> state
-
-chosen = select_leaf(root, <span class="tok-num">1.4</span>)
-leaf = expand_isolated(chosen, <span class="tok-str">&quot;read_five&quot;</span>, act)
-readings = [<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>]  <span class="tok-com"># 五次模拟检查中只有一次通过</span>
-backpropagate(leaf, sum(readings) / len(readings))
-<span class="tok-kw">assert</span> root.visits == sum(c.visits <span class="tok-kw">for</span> c <span class="tok-kw">in</span> root.children) == <span class="tok-num">13</span>
-<span class="tok-kw">assert</span> root.children[<span class="tok-num">0</span>].state_snapshot[<span class="tok-str">&quot;history&quot;</span>] == [<span class="tok-str">&quot;A&quot;</span>]
-<span class="tok-kw">assert</span> chosen.state_snapshot[<span class="tok-str">&quot;history&quot;</span>] == [<span class="tok-str">&quot;C&quot;</span>]
-print(leaf.state_snapshot[<span class="tok-str">&quot;history&quot;</span>], round(chosen.total_reward / chosen.visits, <span class="tok-num">2</span>))
-print(select_leaf(root, <span class="tok-num">1.4</span>).state_snapshot[<span class="tok-str">&quot;history&quot;</span>])</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> copy, math
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+</span><span class="source-line" data-line="3"><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, List, Optional
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5"><span class="tok-dec">@dataclass</span>
+</span><span class="source-line" data-line="6"><span class="tok-kw">class</span> TreeNode:
+</span><span class="source-line" data-line="7">    state_snapshot: Any          <span class="tok-com"># 该节点独占的不可变状态快照（绝不与兄弟分支共享引用）</span>
+</span><span class="source-line" data-line="8">    parent: Optional[<span class="tok-str">&quot;TreeNode&quot;</span>] = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="9">    visits: int = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="10">    total_reward: float = <span class="tok-num">0.0</span>
+</span><span class="source-line" data-line="11">    children: List[<span class="tok-str">&quot;TreeNode&quot;</span>] = field(default_factory=list)
+</span><span class="source-line" data-line="12">
+</span><span class="source-line" data-line="13">    <span class="tok-kw">def</span> uct_score(self, c: float = <span class="tok-num">1.414</span>) -&gt; float:
+</span><span class="source-line" data-line="14">        <span class="tok-kw">if</span> self.visits == <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="15">            <span class="tok-kw">return</span> float(<span class="tok-str">&quot;inf&quot;</span>)  <span class="tok-com"># 未探索过的新分支优先至少试一次</span>
+</span><span class="source-line" data-line="16">        parent_n = max(<span class="tok-num">1</span>, self.parent.visits <span class="tok-kw">if</span> self.parent <span class="tok-kw">else</span> <span class="tok-num">1</span>)
+</span><span class="source-line" data-line="17">        <span class="tok-kw">return</span> (self.total_reward / self.visits) + c * math.sqrt(math.log(parent_n) / self.visits)
+</span><span class="source-line" data-line="18">
+</span><span class="source-line" data-line="19"><span class="tok-kw">def</span> expand_isolated(node: TreeNode, action, apply_fn) -&gt; TreeNode:
+</span><span class="source-line" data-line="20">    <span class="tok-com"># copy.deepcopy 深拷贝：完整复制嵌套字典/列表，避免兄弟分支共享同一内存对象互相串改</span>
+</span><span class="source-line" data-line="21">    isolated_state = copy.deepcopy(node.state_snapshot)
+</span><span class="source-line" data-line="22">    next_state = apply_fn(isolated_state, action)
+</span><span class="source-line" data-line="23">    child = TreeNode(state_snapshot=next_state, parent=node)
+</span><span class="source-line" data-line="24">    node.children.append(child)
+</span><span class="source-line" data-line="25">    <span class="tok-kw">return</span> child
+</span><span class="source-line" data-line="26">
+</span><span class="source-line" data-line="27"><span class="tok-kw">def</span> select_leaf(root: TreeNode, c: float = <span class="tok-num">1.414</span>) -&gt; TreeNode:
+</span><span class="source-line" data-line="28">    <span class="tok-str">&quot;&quot;&quot;选择阶段：从根节点一路向下挑选 UCT 最高的子节点，直到抵达叶子节点。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="29">    cur = root
+</span><span class="source-line" data-line="30">    <span class="tok-kw">while</span> cur.children:
+</span><span class="source-line" data-line="31">        cur = max(cur.children, key=<span class="tok-kw">lambda</span> ch: ch.uct_score(c))
+</span><span class="source-line" data-line="32">    <span class="tok-kw">return</span> cur
+</span><span class="source-line" data-line="33">
+</span><span class="source-line" data-line="34"><span class="tok-kw">def</span> backpropagate(node: TreeNode, reward: float) -&gt; <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="35">    <span class="tok-str">&quot;&quot;&quot;回传阶段：沿 parent 链条一路向上累加访问次数与奖励，更新整条祖先路径统计。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="36">    cur: Optional[TreeNode] = node
+</span><span class="source-line" data-line="37">    <span class="tok-kw">while</span> cur <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="38">        cur.visits += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="39">        cur.total_reward += reward
+</span><span class="source-line" data-line="40">        cur = cur.parent
+</span><span class="source-line" data-line="41">
+</span><span class="source-line" data-line="42"><span class="tok-kw">def</span> run_mcts(root_state: Any, propose_actions_fn, apply_fn, eval_fn, rounds: int = <span class="tok-num">12</span>, c: float = <span class="tok-num">1.4</span>) -&gt; TreeNode:
+</span><span class="source-line" data-line="43">    <span class="tok-str">&quot;&quot;&quot;完整 4 步外层 MCTS 主循环：Selection -&gt; Expansion -&gt; Evaluation -&gt; Backpropagation。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="44">    root = TreeNode(state_snapshot=copy.deepcopy(root_state))
+</span><span class="source-line" data-line="45">    <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(rounds):
+</span><span class="source-line" data-line="46">        <span class="tok-com"># 1. Selection：沿 UCT 最高路径下行到叶子节点</span>
+</span><span class="source-line" data-line="47">        leaf = select_leaf(root, c=c)
+</span><span class="source-line" data-line="48">        <span class="tok-com"># 2. Expansion：为叶子生成候选动作，在各自独立深拷贝快照中展开子节点</span>
+</span><span class="source-line" data-line="49">        actions = propose_actions_fn(leaf.state_snapshot)
+</span><span class="source-line" data-line="50">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> actions:
+</span><span class="source-line" data-line="51">            backpropagate(leaf, eval_fn(leaf.state_snapshot))
+</span><span class="source-line" data-line="52">            <span class="tok-kw">continue</span>
+</span><span class="source-line" data-line="53">        children = [expand_isolated(leaf, act, apply_fn) <span class="tok-kw">for</span> act <span class="tok-kw">in</span> actions]
+</span><span class="source-line" data-line="54">        <span class="tok-com"># 3. Evaluation &amp; 4. Backpropagation：评估每个新展开子节点并逐个回传更新祖先统计</span>
+</span><span class="source-line" data-line="55">        <span class="tok-kw">for</span> child <span class="tok-kw">in</span> children:
+</span><span class="source-line" data-line="56">            reward = eval_fn(child.state_snapshot)
+</span><span class="source-line" data-line="57">            backpropagate(child, reward)
+</span><span class="source-line" data-line="58">    <span class="tok-kw">return</span> max(root.children, key=<span class="tok-kw">lambda</span> ch: ch.total_reward / max(<span class="tok-num">1</span>, ch.visits)) <span class="tok-kw">if</span> root.children <span class="tok-kw">else</span> root
+</span><span class="source-line" data-line="59">
+</span><span class="source-line" data-line="60"><span class="tok-com"># 重建上表第 1 轮的树，根节点记录所有分支的访问总数。</span>
+</span><span class="source-line" data-line="61">root = TreeNode({<span class="tok-str">&quot;history&quot;</span>: []}, visits=<span class="tok-num">12</span>, total_reward=<span class="tok-num">7.4</span>)
+</span><span class="source-line" data-line="62"><span class="tok-kw">for</span> name, n, w <span class="tok-kw">in</span> [(<span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">6</span>, <span class="tok-num">4.2</span>), (<span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">5</span>, <span class="tok-num">2.5</span>), (<span class="tok-str">&quot;C&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">0.7</span>)]:
+</span><span class="source-line" data-line="63">    child = TreeNode({<span class="tok-str">&quot;history&quot;</span>: [name]}, parent=root, visits=n, total_reward=w)
+</span><span class="source-line" data-line="64">    root.children.append(child)
+</span><span class="source-line" data-line="65">
+</span><span class="source-line" data-line="66"><span class="tok-kw">def</span> act(state, label):
+</span><span class="source-line" data-line="67">    state[<span class="tok-str">&quot;history&quot;</span>].append(label)
+</span><span class="source-line" data-line="68">    <span class="tok-kw">return</span> state
+</span><span class="source-line" data-line="69">
+</span><span class="source-line" data-line="70">chosen = select_leaf(root, <span class="tok-num">1.4</span>)
+</span><span class="source-line" data-line="71">leaf = expand_isolated(chosen, <span class="tok-str">&quot;read_five&quot;</span>, act)
+</span><span class="source-line" data-line="72">readings = [<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>]  <span class="tok-com"># 五次模拟检查中只有一次通过</span>
+</span><span class="source-line" data-line="73">backpropagate(leaf, sum(readings) / len(readings))
+</span><span class="source-line" data-line="74"><span class="tok-kw">assert</span> root.visits == sum(c.visits <span class="tok-kw">for</span> c <span class="tok-kw">in</span> root.children) == <span class="tok-num">13</span>
+</span><span class="source-line" data-line="75"><span class="tok-kw">assert</span> root.children[<span class="tok-num">0</span>].state_snapshot[<span class="tok-str">&quot;history&quot;</span>] == [<span class="tok-str">&quot;A&quot;</span>]
+</span><span class="source-line" data-line="76"><span class="tok-kw">assert</span> chosen.state_snapshot[<span class="tok-str">&quot;history&quot;</span>] == [<span class="tok-str">&quot;C&quot;</span>]
+</span><span class="source-line" data-line="77">print(leaf.state_snapshot[<span class="tok-str">&quot;history&quot;</span>], round(chosen.total_reward / chosen.visits, <span class="tok-num">2</span>))
+</span><span class="source-line" data-line="78">print(select_leaf(root, <span class="tok-num">1.4</span>).state_snapshot[<span class="tok-str">&quot;history&quot;</span>])</span></code></pre></div>
 <p>应先看到 <code>[&#39;C&#39;, &#39;read_five&#39;] 0.45</code>，再看到同一路径。第二次从根节点出发时，C 的 UCT 仍最高，沿着 C 继续往下就到了它唯一的孩子。父节点 C 还保留了一次旧评价，所以 C 的次数比新孩子多 1。根的总分从 7.4 加到 7.6。若把 <code>deepcopy</code> 换成只复制字典外壳，旧 C 的 <code>history</code> 也会多出一项，断言能发现这一点。</p>
 <p><strong>练习</strong>　把通过记录改为五个 1，先算新均分再运行。答案应为 0.85。接着看 <code>run_mcts</code>，它每轮把叶子的候选动作一起展开，分别评价、回传。这里的一轮意味着一次扩展机会，每次扩展可能消耗多次评估。若预算按测量次数计算，需要在每个候选执行前扣除预算。最后挑均分最高的根分支是示例规则，不一定等于下一次 UCT 最想探索的分支。</p>
 <h2 id="11-3-reflexion-复盘怎样改变下一次行动">11.3 Reflexion：复盘怎样改变下一次行动<a class="heading-anchor" href="#11-3-reflexion-复盘怎样改变下一次行动" aria-label="本节链接">#</a></h2>
@@ -517,67 +536,67 @@ print(select_leaf(root, <span class="tok-num">1.4</span>).state_snapshot[<span c
 <li><strong>Escalation Trigger（升级触发器）</strong>：由确定性代码监控——一旦连续 2 步观测偏离预期、命中未登记错误码，或消耗预算达到 50% 且进度分数低于 0.25，暂停执行并上报精简快照。所有阈值都是教学示例。若出现饱和等保护信号，优先进入独立保护流程，不能等待规划模型处理。</li>
 </ul>
 <p>下面是一份可直接嵌入规划循环的 <strong>Replan 触发器与阶段清单数据结构</strong>：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass
-
-<span class="tok-dec">@dataclass</span>
-<span class="tok-kw">class</span> PlanStep:
-    step_id: int
-    action_goal: str
-    expected_signal: str   <span class="tok-com"># 例如 &quot;http_status == 200 且 error_count == 0&quot;</span>
-    fallback_hint: str
-
-<span class="tok-kw">def</span> should_escalate_replan(
-    consecutive_deviations: int,
-    unknown_error_code: bool,
-    budget_ratio_used: float,
-    progress_score: float,
-) -&gt; bool:
-    <span class="tok-kw">if</span> unknown_error_code:
-        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-    <span class="tok-kw">if</span> consecutive_deviations &gt;= <span class="tok-num">2</span>:
-        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-    <span class="tok-kw">if</span> budget_ratio_used &gt;= <span class="tok-num">0.5</span> <span class="tok-kw">and</span> progress_score &lt; <span class="tok-num">0.25</span>:
-        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-    <span class="tok-kw">return</span> <span class="tok-kw">False</span>
-
-<span class="tok-kw">assert</span> should_escalate_replan(<span class="tok-num">2</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.2</span>, <span class="tok-num">0.5</span>)
-<span class="tok-kw">assert</span> should_escalate_replan(<span class="tok-num">0</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.6</span>, <span class="tok-num">0.1</span>)
-<span class="tok-kw">assert</span> <span class="tok-kw">not</span> should_escalate_replan(<span class="tok-num">0</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.6</span>, <span class="tok-num">0.8</span>)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-dec">@dataclass</span>
+</span><span class="source-line" data-line="4"><span class="tok-kw">class</span> PlanStep:
+</span><span class="source-line" data-line="5">    step_id: int
+</span><span class="source-line" data-line="6">    action_goal: str
+</span><span class="source-line" data-line="7">    expected_signal: str   <span class="tok-com"># 例如 &quot;http_status == 200 且 error_count == 0&quot;</span>
+</span><span class="source-line" data-line="8">    fallback_hint: str
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10"><span class="tok-kw">def</span> should_escalate_replan(
+</span><span class="source-line" data-line="11">    consecutive_deviations: int,
+</span><span class="source-line" data-line="12">    unknown_error_code: bool,
+</span><span class="source-line" data-line="13">    budget_ratio_used: float,
+</span><span class="source-line" data-line="14">    progress_score: float,
+</span><span class="source-line" data-line="15">) -&gt; bool:
+</span><span class="source-line" data-line="16">    <span class="tok-kw">if</span> unknown_error_code:
+</span><span class="source-line" data-line="17">        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="18">    <span class="tok-kw">if</span> consecutive_deviations &gt;= <span class="tok-num">2</span>:
+</span><span class="source-line" data-line="19">        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="20">    <span class="tok-kw">if</span> budget_ratio_used &gt;= <span class="tok-num">0.5</span> <span class="tok-kw">and</span> progress_score &lt; <span class="tok-num">0.25</span>:
+</span><span class="source-line" data-line="21">        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="22">    <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="23">
+</span><span class="source-line" data-line="24"><span class="tok-kw">assert</span> should_escalate_replan(<span class="tok-num">2</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.2</span>, <span class="tok-num">0.5</span>)
+</span><span class="source-line" data-line="25"><span class="tok-kw">assert</span> should_escalate_replan(<span class="tok-num">0</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.6</span>, <span class="tok-num">0.1</span>)
+</span><span class="source-line" data-line="26"><span class="tok-kw">assert</span> <span class="tok-kw">not</span> should_escalate_replan(<span class="tok-num">0</span>, <span class="tok-kw">False</span>, <span class="tok-num">0.6</span>, <span class="tok-num">0.8</span>)</span></code></pre></div>
 <h3 id="进阶回读-多给一笔推理预算-花在哪里">进阶回读：多给一笔推理预算，花在哪里？<a class="heading-anchor" href="#进阶回读-多给一笔推理预算-花在哪里" aria-label="本节链接">#</a></h3>
 <p>在推理阶段追加计算，可能用在同一条解答上，也可能用在并行候选上。<strong>结果奖励模型（ORM）</strong>评价最终答案，<strong>过程奖励模型（PRM）</strong>给中间步骤评分。设想在阅卷时，一位老师只看最终数值，另一位老师也检查每一步的单位转换。后者有机会定位第一次换算错误，但若评分器自己误判，就可能提前放弃正确路线。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">测试时扩展技术</th>
-<th style="text-align:left">核心做法</th>
-<th style="text-align:left">最适用场景</th>
-<th style="text-align:left">典型代价</th>
+<th scope="col" style="text-align:left">测试时扩展技术</th>
+<th scope="col" style="text-align:left">核心做法</th>
+<th scope="col" style="text-align:left">最适用场景</th>
+<th scope="col" style="text-align:left">典型代价</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Budget Forcing（<a href="https://arxiv.org/abs/2501.19393">s1</a>，2025）</strong></td>
-<td style="text-align:left">模型想提前结束思考时插入 <code>&quot;Wait&quot;</code> 迫使复查；超预算时按该模型的结束标记终止思考。只适用于可直接控制解码的场景</td>
-<td style="text-align:left">开源推理模型精细控制单步思考时长</td>
-<td style="text-align:left">过长思考可能陷入反复怀疑（Overthinking）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心做法</span>模型想提前结束思考时插入 <code>&quot;Wait&quot;</code> 迫使复查；超预算时按该模型的结束标记终止思考。只适用于可直接控制解码的场景</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">最适用场景</span>开源推理模型精细控制单步思考时长</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型代价</span>过长思考可能陷入反复怀疑（Overthinking）</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Best-of-N + ORM（结果裁判）</strong></td>
-<td style="text-align:left">并行采样 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 条候选解，用单测/结果奖励模型挑出最终胜者</td>
-<td style="text-align:left">有廉价确定性验收器的代码/数学题</td>
-<td style="text-align:left">等长且不复用时约 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo></mrow><annotation encoding="application/x-tex">N\times</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord">×</span></span></span></span> 生成量</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心做法</span>并行采样 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 条候选解，用单测/结果奖励模型挑出最终胜者</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">最适用场景</span>有廉价确定性验收器的代码/数学题</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型代价</span>等长且不复用时约 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>×</mo></mrow><annotation encoding="application/x-tex">N\times</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord">×</span></span></span></span> 生成量</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>PRM（过程奖励模型）</strong></td>
-<td style="text-align:left">对每条推理/工具中间步逐一打分，提前剪枝走歪分支</td>
-<td style="text-align:left">终态反馈极稀疏的超长链推理</td>
-<td style="text-align:left">训练高质量过程裁判成本高</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心做法</span>对每条推理/工具中间步逐一打分，提前剪枝走歪分支</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">最适用场景</span>终态反馈极稀疏的超长链推理</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型代价</span>训练高质量过程裁判成本高</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>并行 DAG 规划（ReWOO / LLMCompiler）</strong></td>
-<td style="text-align:left">先把互不依赖的多个工具调用编成有向无环图一次性并发派发</td>
-<td style="text-align:left">多源信息聚合与低延迟只读调研</td>
-<td style="text-align:left">不适合后续步骤高度依赖前一步未知报错的探索</td>
+<td style="text-align:left"><a href="https://arxiv.org/abs/2305.18323">ReWOO</a> 与 <a href="https://arxiv.org/abs/2312.04511">LLMCompiler</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心做法</span>ReWOO 先生成引用证据编号的计划。LLMCompiler 按依赖是否满足派发，可边规划边执行或重规划</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">最适用场景</span>A、B 两份读数能同时查，比较两者的程序要等它们都回来</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型代价</span>先画出依赖关系，不能把整张图的动作一起发出</td>
 </tr>
 </tbody>
 </table></div>
@@ -588,68 +607,68 @@ print(select_leaf(root, <span class="tok-num">1.4</span>).state_snapshot[<span c
 <li><strong>强 Planner（2 次）+ 快 Executor（10 次）</strong>：总耗时 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><mn>6.0</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>1.2</mn><mo>=</mo><mrow><mn mathvariant="bold">24.0</mn><mtext> s</mtext></mrow></mrow><annotation encoding="application/x-tex">2 \times 6.0 + 10 \times 1.2 = \mathbf{24.0\text{ s}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6.0</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.2</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord"><span class="mord mathbf">24.0</span><span class="mord text"><span class="mord"> s</span></span></span></span></span></span>（<strong>提速 3 倍</strong>），总花费 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><mn>10</mn><mo>+</mo><mn>10</mn><mo>×</mo><mn>1</mn><mo>=</mo><mn mathvariant="bold">30</mn></mrow><annotation encoding="application/x-tex">2 \times 10 + 10 \times 1 = \mathbf{30}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord"><span class="mord mathbf">30</span></span></span></span></span> 单位（<strong>省费 75%</strong>），这里假设串行且没有额外重试。若快执行器经常漏掉异常，就需要把返工成本和最终通过率一起计入。</li>
 </ul>
 </aside>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">维度</th>
-<th style="text-align:left">2026 模型内部交错思考（Interleaved Thinking）</th>
-<th style="text-align:left">外部显式规划框架（Plan Mode / LangGraph / MCTS）</th>
+<th scope="col" style="text-align:left">维度</th>
+<th scope="col" style="text-align:left">2026 模型内部交错思考（Interleaved Thinking）</th>
+<th scope="col" style="text-align:left">外部显式规划框架（Plan Mode / LangGraph / MCTS）</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>作用区间</strong></td>
-<td style="text-align:left">可跨多轮工具调用连续推理（如接口要求，应保留推理项和签名，见第 02 章）</td>
-<td style="text-align:left">跨多阶段任务、跨进程重启与多智能体协同生命周期</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">2026 模型内部交错思考（Interleaved Thinking）</span>可跨多轮工具调用连续推理（如接口要求，应保留推理项和签名，见第 02 章）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">外部显式规划框架（Plan Mode / LangGraph / MCTS）</span>跨多阶段任务、跨进程重启与多智能体协同生命周期</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>可否观测外部新信息</strong></td>
-<td style="text-align:left"><strong>可以</strong>（每收到工具返回后可再次进入内部思考验算，已突破 2024 初代 <code>o1</code> 限制）</td>
-<td style="text-align:left"><strong>可以</strong>，且能基于确定性规则自动拦截越界或触发异常升级</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">2026 模型内部交错思考（Interleaved Thinking）</span><strong>可以</strong>（每收到工具返回后可再次进入内部思考验算，已突破 2024 初代 <code>o1</code> 限制）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">外部显式规划框架（Plan Mode / LangGraph / MCTS）</span><strong>可以</strong>，且能基于确定性规则自动拦截越界或触发异常升级</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>可否持久化 / 人工审批</strong></td>
-<td style="text-align:left"><strong>否</strong>（不能只靠内部思考保证跨会话状态或审批，服务端续接能力因接口而异）</td>
-<td style="text-align:left"><strong>是</strong>（支持 <code>plan.md</code>、数据库检查点冻结、人工 <code>interrupt</code> 挂起与回滚）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">2026 模型内部交错思考（Interleaved Thinking）</span><strong>否</strong>（不能只靠内部思考保证跨会话状态或审批，服务端续接能力因接口而异）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">外部显式规划框架（Plan Mode / LangGraph / MCTS）</span><strong>是</strong>（支持 <code>plan.md</code>、数据库检查点冻结、人工 <code>interrupt</code> 挂起与回滚）</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>最佳配合方式</strong></td>
-<td style="text-align:left">控制单步 <code>reasoning_effort</code> 做深度根因分析与代码草拟</td>
-<td style="text-align:left">管住 Plan Mode 只读审批、全局预算、物理可逆性与隔离快照</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">2026 模型内部交错思考（Interleaved Thinking）</span>控制单步 <code>reasoning_effort</code> 做深度根因分析与代码草拟</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">外部显式规划框架（Plan Mode / LangGraph / MCTS）</span>管住 Plan Mode 只读审批、全局预算、物理可逆性与隔离快照</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="把计划交给自己的实验助手">把计划交给自己的实验助手<a class="heading-anchor" href="#把计划交给自己的实验助手" aria-label="本节链接">#</a></h3>
 <p>到这里，我们已经知道怎样列计划，怎样根据新结果改计划。现在只给助手三次扫描的机会，看它能不能分清该再测一次、该报告结果，还是该停下来。</p>
-<p>先在仓库根目录运行 <code>python practicum/run.py --task 10</code>。这是参考实现。先看其中的 <code>lost</code> 一行。固定扫描两次的方案少了一份可用读数，给不出结论。能按证据调整计划的参考策略又测了一次，凑齐两份有效读数，才提交报告。</p>
+<p>打开<a href="../practicum.html#task-10">手册任务 10</a>，在仓库根目录运行 <code>python practicum/run.py --task 10</code>。这是参考实现。先看其中的 <code>lost</code> 一行。固定扫描两次的方案少了一份可用读数，给不出结论。能按证据调整计划的参考策略又测了一次，凑齐两份有效读数，才提交报告。</p>
 <p>要让助手照你的计划办，打开 <code>practicum/student.py</code>，找到 <code>policy(history, remaining)</code>。<code>history</code> 是过去的观测列表，<code>remaining</code> 是还能扫描几次。每次调用这个函数，程序只问一句：“下一步怎么办？”</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">眼前的证据</th>
-<th style="text-align:left">应返回的动作</th>
+<th scope="col" style="text-align:left">眼前的证据</th>
+<th scope="col" style="text-align:left">应返回的动作</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">任何一次观测出现 <code>HALT</code></td>
-<td style="text-align:left"><code>STOP</code>，先处理报警</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应返回的动作</span><code>STOP</code>，先处理报警</td>
 </tr>
 <tr>
 <td style="text-align:left">有两次有效读数，且最近两次的可见度之差超过允许范围</td>
-<td style="text-align:left"><code>DRIFT</code>，报告漂移</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应返回的动作</span><code>DRIFT</code>，报告漂移</td>
 </tr>
 <tr>
 <td style="text-align:left">有两次有效读数，最近两次的差在允许范围内</td>
-<td style="text-align:left"><code>REPORT</code>，报告结果</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应返回的动作</span><code>REPORT</code>，报告结果</td>
 </tr>
 <tr>
 <td style="text-align:left">有效读数不足两次，还能扫描</td>
-<td style="text-align:left"><code>SCAN</code>，再测一次</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应返回的动作</span><code>SCAN</code>，再测一次</td>
 </tr>
 <tr>
 <td style="text-align:left">有效读数不足两次，预算已用尽</td>
-<td style="text-align:left"><code>ABSTAIN</code>，说明证据不足</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应返回的动作</span><code>ABSTAIN</code>，说明证据不足</td>
 </tr>
 </tbody>
 </table></div>
@@ -657,7 +676,7 @@ print(select_leaf(root, <span class="tok-num">1.4</span>).state_snapshot[<span c
 <p>试着在纸上算算。两次分别是 0.95 和 0.82，相差 0.13，超过本题约定的 0.08，返回 <code>DRIFT</code>。换成 0.95 和 0.94，两次只差 0.01，返回 <code>REPORT</code>。再试试恰好相差 0.08 的 0.81 和 0.73。Python 的浮点减法可能多出一点尾数，所以测试约定用 <code>abs(v1 - v2) &gt; 0.08 + 1e-12</code> 判断超限，比较前别把读数四舍五入。</p>
 <p>写好函数并保存，运行 <code>python practicum/run.py --task 10 --student</code>。现在 <code>adaptive</code> 这一组才用你的策略，<code>fixed</code> 仍是供比较的固定方案。先看哪些场景通过，再看一共扫了几次。等你能解释为什么有时一次额外扫描值得，有时却应该放弃，就掌握了这份计划最关键的部分。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量反推）：在 UCT 公式中，节点 A（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>A</mi></msub><mo>=</mo><mn>16</mn><mo separator="true">,</mo><msub><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mi>A</mi></msub><mo>=</mo><mn>0.85</mn></mrow><annotation encoding="application/x-tex">n_A = 16, \bar{X}_A = 0.85</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0145em;vertical-align:-0.1944em;"></span><span class="mord">16</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.85</span></span></span></span>）与节点 B（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mi>B</mi></msub><mo>=</mo><mn>4</mn><mo separator="true">,</mo><msub><mover accent="true"><mi>X</mi><mo>ˉ</mo></mover><mi>B</mi></msub><mo>=</mo><mn>0.65</mn></mrow><annotation encoding="application/x-tex">n_B = 4, \bar{X}_B = 0.65</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0145em;vertical-align:-0.1944em;"></span><span class="mord">4</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8201em;"><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mathnormal" style="margin-right:0.0785em;">X</span></span><span style="top:-3.2523em;"><span class="pstrut" style="height:3em;"></span><span class="accent-body" style="left:-0.1667em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.65</span></span></span></span>），父节点总访问 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">N = 20</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">20</span></span></span></span>（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ln</mi><mo>⁡</mo><mn>20</mn><mo>≈</mo><mn>2.996</mn></mrow><annotation encoding="application/x-tex">\ln 20 \approx 2.996</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">20</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.996</span></span></span></span>，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msqrt><mn>2.996</mn></msqrt><mo>≈</mo><mn>1.731</mn></mrow><annotation encoding="application/x-tex">\sqrt{2.996} \approx 1.731</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.04em;vertical-align:-0.1328em;"></span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2.996</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · A 访问 16 次，均分 0.85。B 访问 4 次，均分 0.65。父节点访问 20 次，ln 20 约为 2.996。并列时选 A。探索系数超过多少，下一次才会选 B？</span></summary><div class="exercise-body"><p>B 的探索加成比 A 多 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><msqrt><mrow><mi>ln</mi><mo>⁡</mo><mn>20</mn></mrow></msqrt><mo stretchy="false">(</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>2</mn><mo>−</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>4</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">c\sqrt{\ln 20}(1/2-1/4)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1822em;vertical-align:-0.25em;"></span><span class="mord mathnormal">c</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">20</span></span></span><span style="top:-2.8922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -668,29 +687,7 @@ c5.3,-9.3,12,-14,20,-14
 H400000v40H845.2724
 s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
-M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.731</span></span></span></span>）。探索系数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 至少须大于多少，算法才会把下一次探索机会分配给当前落后的 B？</span></summary><div class="exercise-body"><p>解不等式 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mtext>UCT</mtext><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo>&gt;</mo><mtext>UCT</mtext><mo stretchy="false">(</mo><mi>A</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\text{UCT}(B) &gt; \text{UCT}(A)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">UCT</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">UCT</span></span><span class="mopen">(</span><span class="mord mathnormal">A</span><span class="mclose">)</span></span></span></span>：</p>
-<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>0.65</mn><mo>+</mo><mi>c</mi><msqrt><mfrac><mn>2.996</mn><mn>4</mn></mfrac></msqrt><mo>&gt;</mo><mn>0.85</mn><mo>+</mo><mi>c</mi><msqrt><mfrac><mn>2.996</mn><mn>16</mn></mfrac></msqrt></mrow><annotation encoding="application/x-tex">0.65 + c\sqrt{\frac{2.996}{4}} &gt; 0.85 + c\sqrt{\frac{2.996}{16}}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.65</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.44em;vertical-align:-0.7884em;"></span><span class="mord mathnormal">c</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6516em;"><span class="svg-align" style="top:-4.4em;"><span class="pstrut" style="height:4.4em;"></span><span class="mord" style="padding-left:1em;"><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">4</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2.996</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span><span style="top:-3.6116em;"><span class="pstrut" style="height:4.4em;"></span><span class="hide-tail" style="min-width:1.02em;height:2.48em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="2.48em" viewBox="0 0 400000 2592" preserveAspectRatio="xMinYMin slice"><path d="M424,2478
-c-1.3,-0.7,-38.5,-172,-111.5,-514c-73,-342,-109.8,-513.3,-110.5,-514
-c0,-2,-10.7,14.3,-32,49c-4.7,7.3,-9.8,15.7,-15.5,25c-5.7,9.3,-9.8,16,-12.5,20
-s-5,7,-5,7c-4,-3.3,-8.3,-7.7,-13,-13s-13,-13,-13,-13s76,-122,76,-122s77,-121,77,-121
-s209,968,209,968c0,-2,84.7,-361.7,254,-1079c169.3,-717.3,254.7,-1077.7,256,-1081
-l0 -0c4,-6.7,10,-10,18,-10 H400000
-v40H1014.6
-s-87.3,378.7,-272.6,1166c-185.3,787.3,-279.3,1182.3,-282,1185
-c-2,6,-10,9,-24,9
-c-8,0,-12,-0.7,-12,-2z M1001 80
-h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7884em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.85</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.44em;vertical-align:-0.7884em;"></span><span class="mord mathnormal">c</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6516em;"><span class="svg-align" style="top:-4.4em;"><span class="pstrut" style="height:4.4em;"></span><span class="mord" style="padding-left:1em;"><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">16</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2.996</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span><span style="top:-3.6116em;"><span class="pstrut" style="height:4.4em;"></span><span class="hide-tail" style="min-width:1.02em;height:2.48em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="2.48em" viewBox="0 0 400000 2592" preserveAspectRatio="xMinYMin slice"><path d="M424,2478
-c-1.3,-0.7,-38.5,-172,-111.5,-514c-73,-342,-109.8,-513.3,-110.5,-514
-c0,-2,-10.7,14.3,-32,49c-4.7,7.3,-9.8,15.7,-15.5,25c-5.7,9.3,-9.8,16,-12.5,20
-s-5,7,-5,7c-4,-3.3,-8.3,-7.7,-13,-13s-13,-13,-13,-13s76,-122,76,-122s77,-121,77,-121
-s209,968,209,968c0,-2,84.7,-361.7,254,-1079c169.3,-717.3,254.7,-1077.7,256,-1081
-l0 -0c4,-6.7,10,-10,18,-10 H400000
-v40H1014.6
-s-87.3,378.7,-272.6,1166c-185.3,787.3,-279.3,1182.3,-282,1185
-c-2,6,-10,9,-24,9
-c-8,0,-12,-0.7,-12,-2z M1001 80
-h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7884em;"><span></span></span></span></span></span></span></span></span></span></div></p>
-<p>注意到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mfrac><mn>1</mn><msqrt><mn>4</mn></msqrt></mfrac><mo>−</mo><mfrac><mn>1</mn><msqrt><mn>16</mn></msqrt></mfrac><mo>=</mo><mn>0.5</mn><mo>−</mo><mn>0.25</mn><mo>=</mo><mn>0.25</mn></mrow><annotation encoding="application/x-tex">\frac{1}{\sqrt{4}} - \frac{1}{\sqrt{16}} = 0.5 - 0.25 = 0.25</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3831em;vertical-align:-0.538em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.551em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord sqrt mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9128em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mtight" style="padding-left:0.833em;"><span class="mord mtight">4</span></span></span><span style="top:-2.8728em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail mtight" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1078em;"><span></span></span></span></span></span><span class="mopen">(</span><span class="mord">1/2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/4</span><span class="mclose">)</span></span></span></span>。要补过均分差 0.20，需 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi><mo>&gt;</mo><mn>0.8</mn><mi mathvariant="normal">/</mi><msqrt><mrow><mi>ln</mi><mo>⁡</mo><mn>20</mn></mrow></msqrt><mo>≈</mo><mn>0.4622</mn></mrow><annotation encoding="application/x-tex">c&gt;0.8/\sqrt{\ln 20}\approx0.4622</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1822em;vertical-align:-0.25em;"></span><span class="mord">0.8/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9322em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">20</span></span></span><span style="top:-2.8922em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -701,38 +698,81 @@ c5.3,-9.3,12,-14,20,-14
 H400000v40H845.2724
 s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
-M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1272em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.538em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.3831em;vertical-align:-0.538em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8451em;"><span style="top:-2.551em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord sqrt mtight"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9128em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord mtight" style="padding-left:0.833em;"><span class="mord mtight">16</span></span></span><span style="top:-2.8728em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail mtight" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
-c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
-c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
-c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
-s173,378,173,378c0.7,0,35.3,-71,104,-213c68.7,-142,137.5,-285,206.5,-429
-c69,-144,104.5,-217.7,106.5,-221
-l0 -0
-c5.3,-9.3,12,-14,20,-14
-H400000v40H845.2724
-s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
-c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
-M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1272em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.394em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.538em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.25</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.25</span></span></span></span>，整理得：</p>
-<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>c</mi><mo>×</mo><mn>1.731</mn><mo>×</mo><mn>0.25</mn><mo>&gt;</mo><mn>0.20</mn><mtext>  </mtext><mo>⟹</mo><mtext>  </mtext><mi>c</mi><mo>&gt;</mo><mfrac><mn>0.20</mn><mn>0.43275</mn></mfrac><mo>≈</mo><mn>0.462</mn></mrow><annotation encoding="application/x-tex">c \times 1.731 \times 0.25 &gt; 0.20 \implies c &gt; \frac{0.20}{0.43275} \approx 0.462</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1.731</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6835em;vertical-align:-0.0391em;"></span><span class="mord">0.25</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6684em;vertical-align:-0.024em;"></span><span class="mord">0.20</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟹</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.5782em;vertical-align:-0.0391em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&gt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0.43275</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0.20</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.462</span></span></span></span></span></div></p>
-<p>即便 B 的平均得分比 A 低了 <code>0.20</code>，只要探索系数高于约 <code>0.46</code>（仍远小于常见默认值 <code>1.4</code>），UCT 依然会因 B 的样本量较少而给予补测机会；而若将 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 设为 <code>0.1</code>，搜索则基本退化为短视贪心。</p>
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1078em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.4622</span></span></span></span>。等于精确临界值时两者并列，按题意选 A。用 0.46 和 0.47 各试一次。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（隐蔽架构缺陷）：某工程师在代码修复智能体中实现 LATS 树搜索，并行展开了 4 个分支，但这 4 个分支<strong>共享了磁盘上同一个 <code>/workspace</code> 目录</strong>（未使用 <code>git worktree</code> 或独立容器快照隔离）。请推演这会导致怎样的结果失真？</span></summary><div class="exercise-body"><p>将引发严重的<strong>跨分支状态污染（Cross-Branch Contamination）</strong>：分支 1 修改了文件 A 的第 10 行，紧接着分支 2 在同一目录修改了文件 B 并运行测试，分支 2 得到的客观奖励其实对应“分支 1 + 分支 2”混合后的状态，而非分支 2 本身；更糟的是，当算法随后回溯到历史高分分支 1 时，工作目录早已被分支 3、4 覆盖得面目全非。<strong>可隔离的不可变状态快照是 LATS/MCTS 正确运行的前提条件。</strong></p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 两条分支各自深拷贝了内存状态，却共用同一份磁盘配置。初值为 1，甲写 2，乙读后加 1 再写，最后甲读。写出每次读到的数，说明甲的评分还能归因给谁。</span></summary><div class="exercise-body"><p>乙读到 2，写回 3，甲最后读到 3。若隔离，乙应该从 1 开始，甲应读到自己写的 2。此时甲的成绩来自两条路径共同造成的状态。对文件也需要独立工作区，并在评分前检查输入版本。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（现实权衡）：面对一个<strong>不可回滚、单次采样耗时较长且有安全风险的真实生产/物理系统</strong>，为什么不宜直接把 LATS 树搜索连上去执行？怎样设计“双阶段”替代方案？</span></summary><div class="exercise-body"><p>真实生产/物理环境无法像内存对象或 Git 分支那样零成本回滚到上一状态，一次探索性激进试错可能造成难以恢复的副作用、高额资源损耗乃至安全风险；同时树搜索需要成倍的模型调用与交互步数。</p>
-<p>合理方案是<strong>先在可快照回滚的离线仿真环境（或数字孪生，详见第 19 章）中低成本搜索并筛选出 2–3 条稳健候选策略</strong>，再将候选方案提炼为带检查点、限幅保护与异常升级触发器的 <strong>Plan-and-Execute</strong> 计划，交由实验室授权人员复核。课程模拟结果不能替代装置实测和独立的硬件保护验证。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 两条诊断计划在模拟器里都通过了。换成实验团队提供的新设备接口，哪些假设还需要复核？写一个不产生真实动作的验证步骤。</span></summary><div class="exercise-body"><p>先比较接口契约、可回读字段、计量单位、误差和授权范围。取一组实验团队已批准分享的归档记录，只读重放，让两条计划各提出下一步，由独立评审检查。离线结果只能说明在这些记录上的表现，不能推出真实动作可以回滚。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>内隐与外显协同</strong>：2026 推理模型负责单步深度思考与假设筛查，外部显式规划框架负责环境可逆性、检查点与预算约束。</li>
-<li><strong>四大范式选型</strong>：ReAct（短链快响应）、Plan-and-Execute（多阶段 + Replan）、Reflexion（允许重开局的跨局错题改进）、LATS/MCTS（<strong>仅限可快照隔离回滚</strong>的高难度探索）。</li>
-<li><strong>UCT 与三要素反思</strong>：利用均分 + 探索加成自适应平衡搜索预算；结构化反思严格分离证据、待验假设与下一步最小实验。</li>
-<li><strong>分层方案</strong>：强推理 Planner 负责开局与异常重规划，快速 Executor 负责稳态执行。</li>
-</ul>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">离开这棵树之前</span></div><p>先说明能否从同一状态独立试验，再决定要不要分叉。UCT 用历史均分和探索加成选下一条路，最终报告仍要交给独立测试。复盘时留下错误证据、待验证的原因和下一步实验。如果三条路线的前十二步完全相同，还要把这十二步做三遍吗？</p>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2210.03629">ReAct (Yao et al., 2022)</a>、<a href="https://arxiv.org/abs/2303.11366">Reflexion (Shinn et al., 2023)</a>、<a href="https://arxiv.org/abs/2310.04406">LATS (Zhou et al., 2024)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>两个分支均分相同，探索系数为正且父节点访问数大于 1。优先试哪条？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">访问较少的分支</button><button type="button" data-answer="false">访问较多的分支</button></div>
-    <p role="status" data-reason="UCT 的探索项随子节点访问数增加而减小。这里两个分支都已访问过。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>访问较少的分支。UCT 的探索项随子节点访问数增加而减小。这里两个分支都已访问过。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="11-reasoning-planning" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="10-long-horizon-memory.html"><small>← 上一章 · 10</small><strong>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</strong></a><a class="adj-link is-next" href="12-autonomous-exploration.html"><small>下一章 · 12 →</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">04</span><div>双站实验助手 · 第四站<strong>追溯证据</strong></div>
+    <span class="apply-fn">report</span></div>
+    <p>A 与 B 都缺一个编号。画出“查存档”和“重新测”各自要花的预算，删掉没有获得许可的路径。</p>
+    <div class="apply-links"><a href="../station.html#step-4">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="11" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">下一次该试哪条路线</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">父节点访问 16 次，A 访问 12 次均分 0.8，B 访问 4 次均分 0.6。UCT 取均分加 c√(ln16/n)，ln16≈2.77。c 从 0 调到 1，首选怎么变？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="A 均分更高，但 B 的探索加成更大。把两项都相加后再比较。">
+            <span>始终是 A</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="c 为 0 时最先看的是均分，B 的 0.6 低于 A 的 0.8。">
+            <span>从 B 变为 A</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>从 A 变为 B</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">把均分和探索加成分开算。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>c 为 0 只比均分。c 为 1 时 A 约 1.28，B 约 1.43。探索加成补偿了样本少的分支。</p>
+          <a href="#11-2-三条诊断路线-怎样用-uct-分配模拟机会" class="review-link">回看 11.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>从 A 变为 B</strong><p>c 为 0 只比均分。c 为 1 时 A 约 1.28，B 约 1.43。探索加成补偿了样本少的分支。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">这次给 B 的回报为 0.1。更新后改用 c=0，你会选哪个分支？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="旧均分来自四次记录，不能和新的一次等权平均。">
+            <span>B 的均分为 0.35，选 A</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="true" data-note="">
+            <span>B 的均分为 0.50，选 A</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="把 c 设为 0 后，访问较少不会带来额外加成。">
+            <span>B 的均分为 0.50，选 B</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>B 的累计分从 2.4 变成 2.5，访问 5 次。只比均分，0.50 低于 0.80。</p>
+          <a href="#11-2-三条诊断路线-怎样用-uct-分配模拟机会" class="review-link">回看 11.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>B 的均分为 0.50，选 A</strong><p>B 的累计分从 2.4 变成 2.5，访问 5 次。只比均分，0.50 低于 0.80。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>若 B 的探索分更高却从未通过独立验收，A 已满足交付条件，下一次模拟和本次正式交付分别选谁？</p>
+      <details><summary>对照推理要点</summary><p>按当前探索分，下一次模拟可以选 B。若交付必须通过独立验收，本次只能交 A。不能拿探索加成替代测试结果。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="11-reasoning-planning" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="10-long-horizon-memory.html"><small>← 上一章 · 10</small><strong>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</strong></a><a class="adj-link is-next" href="12-autonomous-exploration.html"><small>下一章 · 12 →</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -740,7 +780,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -778,12 +819,13 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/labs.js?v=090f51350774e0a4"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650" width="900" height="650" role="img" aria-label="同组全对或全错时，优势项为零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 650" width="900" height="650" role="img" aria-label="同组奖励相等时，组内优势按约定取零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.4s linear 2; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -108,5 +108,5 @@
   <text x="781.0" y="514.0" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">mask = 1</text>
   <text x="450.0" y="562.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">观察会影响接下来的决策，但不要求模型学习生成仪器返回的读数。</text>
   <path d="M 30.00 592.00 L 870.00 592.00" fill="none" stroke="#C3D3E8" stroke-width="1.5" stroke-dasharray="none"/>
-  <text x="450.0" y="625.0" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">同组全对或全错时，优势项为零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。</text>
+  <text x="450.0" y="625.0" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">同组奖励相等时，组内优势按约定取零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。</text>
 </svg>

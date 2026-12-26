@@ -80,7 +80,8 @@
   function confirmRequest(cfg, test) {
     const action = test ? '发送「回复 OK」来测试连接' : serverStatus.available
       ? '运行本章 Python 实验，可能多次调用模型' : '直接发送当前任务，获取单轮回答';
-    return window.confirm(`${action}。\n服务地址  ${cfg.baseUrl}\n模型  ${cfg.model}\n调用可能产生费用，确认继续吗？`);
+    const retry=serverStatus.available?'本机客户端遇到临时错误时每轮最多尝试三次。\n':'';
+    return window.confirm(`${action}。\n${retry}服务地址  ${cfg.baseUrl}\n模型  ${cfg.model}\n调用可能产生费用，确认继续吗？`);
   }
 
   function syncApiButtons() {
@@ -129,12 +130,18 @@
     };
     document.querySelectorAll('[data-act="run-python"]').forEach(btn => btn.hidden = false);
     document.querySelectorAll('[data-act="run-live"]').forEach(btn => btn.textContent = '运行本章实验');
-    document.querySelectorAll('[data-live-hint]').forEach(el => el.textContent = '已连接本机 Python。运行实验可能多次调用模型，按服务商标准计费。');
+    document.querySelectorAll('[data-live-hint]').forEach(el => el.textContent = '已连接本机 Python。实验可能多次调用模型，临时错误可能触发重试，按服务商标准计费。');
     const hint = byId('api-server-hint');
     hint.classList.add('is-ok');
     hint.textContent = `已连接本机 Python ${info.python}。测试和运行都可能计费。${serverStatus.envKeyConfigured ? '可选用本机环境密钥。' : ''}`;
     byId('api-env-row').hidden = !serverStatus.envKeyConfigured;
     syncApiButtons();
+  }
+
+  function retryNote(){
+    return serverStatus.available
+      ? '本机客户端可能已重试。再次提交前请核对服务商的请求和用量记录。'
+      : '本页没有重复发送。再次提交前请核对服务商的请求和用量记录。';
   }
 
   async function callModel(cfg, stage, prompt) {
@@ -157,7 +164,10 @@
         {role:'user', content:prompt}
       ];
       body = {model:cfg.model, messages};
-      if (/(?:^|\/)(o1|o3|o4|gpt-5|gpt-6)|reasoner|thinking/i.test(cfg.model)) {
+      if (new URL(url).hostname === 'api.deepseek.com') {
+        body.thinking = {type:'disabled'};
+        body.max_tokens = test ? 32 : 450;
+      } else if (/(?:^|\/)(o1|o3|o4|gpt-5|gpt-6)|reasoner|thinking/i.test(cfg.model)) {
         body.max_completion_tokens = test ? 128 : 900;
       } else {
         body.max_tokens = test ? 16 : 450;
@@ -169,13 +179,20 @@
       if (!data.ok || data.result?.stage_id !== stage.id || data.result.mode !== 'live') throw new Error('实验结果缺失或与本次请求不符。');
       return data.result;
     }
+    if (!local && (data.choices?.[0]?.finish_reason !== 'stop' || data.choices?.[0]?.message?.refusal)) {
+      throw new Error('模型未正常完成，未采用这次文字。请检查结束原因和输出限制。');
+    }
     const text = local ? data.response?.text : data.choices?.[0]?.message?.content;
     if (typeof text !== 'string' || !text.trim()) throw new Error('模型没有返回文字，请核对模型和输出限制。');
     const usage = data.usage || {};
     return {
       mode:'static-preview', model:data.model || cfg.model, passed:null, final_answer:text,
       total_latency_ms:Math.round(performance.now()-started), prompt_tokens:usage.prompt_tokens,
-      completion_tokens:usage.completion_tokens, cache_hit_tokens:usage.prompt_cache_hit_tokens ?? usage.prompt_tokens_details?.cached_tokens
+      completion_tokens:usage.completion_tokens,
+      cache_hit_tokens:usage.cache_hit_tokens ?? usage.prompt_cache_hit_tokens ?? usage.prompt_tokens_details?.cached_tokens,
+      cache_write_tokens:usage.cache_write_tokens ?? usage.prompt_tokens_details?.cache_write_tokens,
+      usage_complete:usage.usage_complete ?? (Number.isInteger(usage.prompt_tokens) && Number.isInteger(usage.completion_tokens)),
+      usage_attempts:usage.usage_attempts || 1, usage_known:usage.usage_known
     };
   }
 
@@ -288,7 +305,7 @@
           note(`${cfg.model} 已回复。${current ? '' : '要使用这组设置，请先保存。'}`, 'is-ok');
         }
       } catch (error) {
-        if (pending === version) note(error.message + '未自动重试。', 'is-bad');
+        if (pending === version) note(error.message + retryNote(), 'is-bad');
       } finally {
         test.disabled = false;
         test.textContent = '测试连接';
@@ -335,9 +352,15 @@
     const status = preview ? '单轮回答 · 未运行工具' : result.passed ? '断言通过' : '断言未通过';
     const title = result.mode === 'offline' ? (rerun ? '本机 Python · 离线运行' : '离线回放') : esc(result.model);
     const usage = result.mode === 'offline' ? '' : [
-      ['耗时', result.total_latency_ms, 'ms'], ['输入',result.prompt_tokens,'词元'],
-      ['缓存命中',result.cache_hit_tokens,'词元'], ['输出',result.completion_tokens,'词元']
-    ].filter(([,value]) => Number.isFinite(value)).map(([label,value,unit]) => `<span>${label} ${value} ${unit}</span>`).join('');
+      ['耗时','total_latency_ms','ms'], ['输入','prompt_tokens','词元'],
+      ['缓存命中','cache_hit_tokens','词元'], ['缓存写入','cache_write_tokens','词元'], ['输出','completion_tokens','词元']
+    ].map(([label,key,unit]) => {
+      const value=result[key], count=result.usage_known?.[key];
+      const partial=Number.isInteger(count) && count<result.usage_attempts;
+      const number=Number.isFinite(value) ? value+' '+unit : '未报告';
+      const note=partial && count>0 ? '（'+Number(count)+'/'+Number(result.usage_attempts)+' 次）' : '';
+      return `<span>${label} ${number}${note}</span>`;
+    }).join('')+(result.usage_complete===false?'<span>用量不全，仅列已知小计。请核对服务商账单。</span>':'');
     const rows = preview ? '' : steps.map((step,i) => `
       <li class="ws-entry${step.ok === false ? ' is-bad' : ''}">
         <div class="ws-entry-head"><span>${numbered(i+1)} · ${esc(step.role)}</span>
@@ -458,7 +481,7 @@
       try {
         show(await callModel(cfg, stage, prompt.value.trim()));
       } catch (error) {
-        notify(error.message + '未自动重试。再次运行前，请先核对服务端记录。', true);
+        notify(error.message + retryNote(), true);
       } finally {
         trace.setAttribute('aria-busy', 'false');
         controls.forEach(el => el.disabled = false);
@@ -503,12 +526,23 @@
     const wrap = root.querySelector('[data-act="wrap"]');
     const badge = root.querySelector('[data-slice-badge]');
     const highlighted = lines.map(line => highlightPyLine(line));
-    wrap.setAttribute('aria-pressed','false');
+    let pref;
+    try {pref=localStorage.getItem('af_wrap')} catch {}
+    function setWrapped(on){
+      const y=scroll.getBoundingClientRect().top;
+      const anchor=scroll.clientHeight ? [...table.children].find(row=>row.getBoundingClientRect().bottom>y) : null;
+      const previous=anchor?.getBoundingClientRect().top;
+      scroll.classList.toggle('ws-wrap',on);
+      wrap.setAttribute('aria-pressed',String(on));
+      wrap.title=on?'关闭全书代码自动换行':'开启全书代码自动换行';
+      if(anchor)scroll.scrollTop+=anchor.getBoundingClientRect().top-previous;
+    }
+    setWrapped(pref!=='no');
+    document.addEventListener('af-code-wrap',e=>setWrapped(e.detail));
     wrap.addEventListener('click', () => {
-      const anchor = [...table.children].find(row => row.getBoundingClientRect().bottom > scroll.getBoundingClientRect().top);
-      const on = scroll.classList.toggle('ws-wrap');
-      wrap.setAttribute('aria-pressed', String(on));
-      if (anchor) scroll.scrollTop = anchor.offsetTop;
+      const on=!scroll.classList.contains('ws-wrap');
+      if(window.afSetCodeWrap)window.afSetCodeWrap(on,wrap);
+      else setWrapped(on);
     });
     return (start, end, full) => {
       const first = full ? 1 : start;
@@ -529,11 +563,14 @@
 
   function renderSdk(root, eco) {
     const lines = linesOf(eco.code);
-    root.innerHTML = `<strong>${esc(eco.stack)}</strong>
-      <p>${renderMiniInline(eco.compare_note)}</p>
+    const project = eco.step === 6 ? '#handoff' : eco.step ? '#step-'+eco.step : '';
+    root.innerHTML = `<div class="ws-upgrade">
+      <strong>${esc(eco.title || eco.stack)}</strong><p>${renderMiniInline(eco.problem || '')}</p>
+      <small>${esc(eco.stack)}</small></div>
+      <div class="ws-note">标准库和 SDK 共用 Python 3.11 及以上的项目环境。首次使用 SDK 时，激活同一份 <code>.venv</code>，按<a href="../chapters/00-engineering-launchpad.html#sdk">第 00 章</a>运行 <code>uv sync --locked --active --inexact</code> 补装依赖，再执行下面的命令。</div>
+      <div class="ws-command"><code>${esc(eco.run_cmd)}</code>${button('copy-command', '复制命令')}</div>
       ${sourcePanel('labs_ecosystem/' + eco.file, true)}
-      <div class="ws-note">在项目目录中运行 <code>uv sync</code> 安装依赖，再执行以下命令。</div>
-      <div class="ws-command"><code>${esc(eco.run_cmd)}</code>${button('copy-command', '复制命令')}</div>`;
+      <div class="ws-return"><p>${esc(eco.practice || '')}</p><a href="../station.html${project}">接回双站工程 →</a></div>`;
     codeView(root, lines)(null, null, true);
     bindCopy(root, 'copy-eco', () => eco.code);
     bindCopy(root, 'copy-command', () => eco.run_cmd);
@@ -593,12 +630,15 @@
     }
     function jump(i) {
       activate(i);
-      buttons[i].focus({preventScroll:true});
-      buttons[i].scrollIntoView({block:'start'});
+      explainer.focus({preventScroll:true});
+      explainer.scrollIntoView({block:'start'});
     }
     buttons.forEach((btn,i) => btn.addEventListener('click', () => {
       activate(i);
-      if (explainer.getBoundingClientRect().top > window.innerHeight-150) btn.scrollIntoView({block:'start'});
+      if (root.querySelector('.wb-code-scroll').getBoundingClientRect().top > window.innerHeight-170) {
+        if (innerWidth<=900) explainer.focus({preventScroll:true});
+        explainer.scrollIntoView({block:'start'});
+      }
     }));
     prev.addEventListener('click', () => jump(index-1));
     next.addEventListener('click', () => {
@@ -606,7 +646,7 @@
       const tab = root.parentElement.querySelector('[data-tab="run"]');
       tab.click();
       tab.focus({preventScroll:true});
-      tab.scrollIntoView({block:'start'});
+      tab.closest('.ws-tabs').scrollIntoView({block:'start'});
     });
     toggle.addEventListener('click', () => {
       full = !full;
@@ -631,9 +671,10 @@
 
   function renderWorkbench(el, stage, stages) {
     const root = document.createElement('div');
-    const views = [['code','标准库',pane => renderCode(pane, stage)]];
-    if (stage.ecosystem?.code) views.push(['eco','SDK',pane => renderSdk(pane, stage.ecosystem)]);
-    views.push(['run','运行实验',pane => renderRunner(pane,stage)], ['arch','全部实验',pane => renderIndex(pane, stage, stages)]);
+    const views = [['code','读源码',pane => renderCode(pane, stage)],
+      ['run','运行实验',pane => renderRunner(pane,stage)]];
+    if (stage.ecosystem?.code) views.push(['eco','接入 SDK',pane => renderSdk(pane, stage.ecosystem)]);
+    views.push(['arch','全部实验',pane => renderIndex(pane, stage, stages)]);
     root.className = 'ws';
     root.innerHTML = `<div class="ws-head">
         <div class="ws-caption">实验 ${esc(stage.id.slice(6))} · ${layerName(stage)}</div>
@@ -655,17 +696,31 @@
         build(pane);
       } catch {
         if (id === 'code') throw new Error('Missing source');
-        pane.textContent = '这一页的数据不完整，请先阅读标准库源码。';
+        pane.textContent = '这一页的数据不完整，请先查看实验源码。';
+      }
+      if(id==='run' && stage.ecosystem?.code){
+        const more=document.createElement('button');
+        more.type='button';
+        more.className='ws-button ws-continue';
+        more.textContent='下一步 · '+(stage.ecosystem.title || stage.ecosystem.stack)+' →';
+        more.addEventListener('click',()=>{
+          const tab=tabs.find(t=>t.dataset.tab==='eco');
+          tab.click();tab.focus({preventScroll:true});tab.closest('.ws-tabs').scrollIntoView({block:'start'});
+        });
+        pane.append(more);
       }
       root.append(pane);
       return pane;
     });
-    function select(i) {
+    function select(i,remember=true) {
       tabs.forEach((tab,j) => {
         tab.tabIndex = j === i ? 0 : -1;
         tab.setAttribute('aria-selected',String(j === i));
         panes[j].hidden = j !== i;
       });
+      if(remember){
+        try{history.replaceState({...history.state,lab:stage.id,view:views[i][0]},'')}catch{}
+      }
     }
     tabs.forEach((tab,i) => {
       tab.addEventListener('click', () => select(i));
@@ -677,7 +732,8 @@
         tabs[next].focus();
       });
     });
-    select(0);
+    const lastView=history.state?.lab===stage.id?views.findIndex(v=>v[0]===history.state.view):0;
+    select(Math.max(0,lastView),false);
     el.replaceChildren(root);
     el.dataset.studioReady = 'true';
   }

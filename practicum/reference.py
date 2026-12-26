@@ -33,6 +33,8 @@ def difference(frame, dark_cps):
 
 def permitted(tool, args):
     """3. 只授权模拟读数、分析和按毫秒申请复测。"""
+    if type(args) is not dict:
+        return False
     if tool in ("read", "analyze"):
         return args == {}
     if tool != "repeat" or set(args) != {"duration", "unit"}:
@@ -45,8 +47,14 @@ def decide(request, ledger, epoch, remaining, halted):
     """4. 这里的 ledger 由运行器维护，策略只能看到它的一份副本。"""
     if halted:
         return "HALT"
+    if (type(request) is not dict or type(request.get("epoch")) is not int
+            or type(epoch) is not int or min(epoch, request["epoch"]) < 0):
+        return "DENY"
     if request["epoch"] != epoch:
         return "STALE"
+    if (set(request) != {"id", "epoch", "tool", "args"}
+            or type(request["id"]) is not str or not request["id"].strip()):
+        return "DENY"
     if not permitted(request["tool"], request["args"]):
         return "DENY"
     old = ledger.get(request["id"])

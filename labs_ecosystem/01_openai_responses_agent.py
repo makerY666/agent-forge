@@ -1,10 +1,10 @@
 """S01 · 一份回执怎样改变下一步？用 Responses 接口形状和真实本地测试做对照。
 
 在仓库根目录运行。装好依赖后，这三个实验都不需要密钥。
-    uv sync
-    uv run python labs_ecosystem/01_openai_responses_agent.py --offline
-    uv run python labs_ecosystem/01_openai_responses_agent.py --offline --case first-pass
-    uv run python labs_ecosystem/01_openai_responses_agent.py --offline --case unavailable
+    uv sync --locked --active --inexact
+    python labs_ecosystem/01_openai_responses_agent.py --offline
+    python labs_ecosystem/01_openai_responses_agent.py --offline --case first-pass
+    python labs_ecosystem/01_openai_responses_agent.py --offline --case unavailable
 
 先遮住终端后半段，猜一猜第 3 轮会做什么。
   repair       先选 raw。用例真的失败，才换 guarded 复测。通常第 5 轮交付。
@@ -34,7 +34,9 @@ from pydantic import BaseModel, ConfigDict, ValidationError
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labs"))
+from agent_builder import candidates
 from agent_builder.candidates import CONTRAST, check_contrast
+from agent_builder.llm_client import json_object
 
 
 class WriteCandidateArgs(BaseModel):
@@ -63,7 +65,7 @@ def run_deterministic_verifier(candidate_id: str) -> dict[str, Any]:
 
 
 def verify_or_pause(candidate_id: str, *, simulate_timeout: bool) -> dict[str, Any]:
-    """本课的验收表恰有五个用例。超时、缺项和矛盾的回包都不能当作一次有效测试。"""
+    """超时、缺项、版本不符和矛盾的回包都不能当作有效测试。"""
     try:
         if simulate_timeout:
             raise TimeoutError("模拟验证服务超时")
@@ -71,9 +73,13 @@ def verify_or_pause(candidate_id: str, *, simulate_timeout: bool) -> dict[str, A
     except TimeoutError as exc:
         return {"unavailable": True, "error": str(exc)}
     failures = receipt.get("failures") if isinstance(receipt, dict) else None
-    if (not isinstance(failures, list) or receipt.get("checked_cases") != 5
+    total = len(candidates.CONTRAST_CASES)
+    if (not isinstance(failures, list) or not total or len(failures) > total
+            or type(receipt.get("checked_cases")) is not int or receipt.get("checked_cases") != total
+            or receipt.get("artifact_hash") != sha256_full(inspect.getsource(CONTRAST[candidate_id]))
+            or receipt.get("test_suite_hash") != candidates.suite_hash()
             or receipt.get("passed") is not (len(failures) == 0)):
-        return {"unavailable": True, "error": "验收回包缺项或与失败列表矛盾"}
+        return {"unavailable": True, "error": "请核对回执中的版本、套件、用例数与失败列表"}
     return receipt
 
 
@@ -116,11 +122,11 @@ class FeedbackResponses:
             return "run_unit_tests"
 
         # 回包和上一次调用能对上，还要检查测试的是不是刚才提交的版本。
-        if result.get("artifact_hash") != self.artifact_hash:
-            raise ValueError("测试回执属于其他版本。")
         if result.get("unavailable"):
             print("没有取得测试结果，暂停并等待验证服务恢复。")
             return ""
+        if result.get("artifact_hash") != self.artifact_hash:
+            raise ValueError("测试回执属于其他版本。")
         if result["passed"]:
             print("当前版本已经通过，申请交付。")
             return ""
@@ -147,7 +153,27 @@ class FeedbackResponses:
             args = {"candidate_id": self.candidate} if self.pending == "write_candidate" else {}
             output.append(SimpleNamespace(type="function_call", name=self.pending, arguments=json.dumps(args),
                                           call_id=f"c{self.turn}"))
+        else:
+            output.append(SimpleNamespace(type="message", phase="final_answer", role="assistant",
+                                          content=[SimpleNamespace(type="output_text", text="本次检查结束。")]))
         return SimpleNamespace(id=f"r{self.turn}", status="completed", output=output)
+
+
+def validated_batch(calls):
+    """校验整批提议后再做第一次写入。参数合法与本轮是否允许执行仍是两件事。"""
+    ids, parsed = set(), []
+    for call in calls:
+        key = getattr(call, "call_id", None)
+        if not isinstance(key, str) or not key.strip() or key in ids:
+            raise ValueError("缺少可唯一绑定回执的调用 ID。")
+        ids.add(key)
+        args = json_object(getattr(call, "arguments", None))
+        if call.name == "write_candidate":
+            WriteCandidateArgs.model_validate(args)
+        elif call.name != "run_unit_tests" or args:
+            raise ValueError("未知工具或参数非法。")
+        parsed.append((call, args))
+    return parsed
 
 
 def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repair") -> HarnessState:
@@ -179,14 +205,21 @@ def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repa
         )
         # 有状态模式（默认 store=True）：服务端自动续接 reasoning 块与历史状态；
         # 若切换为无状态 ZDR（store=False），须将完整 resp.output（含 encrypted_content 的 reasoning 项）原样拼回下轮 input！
-        if resp.status != "completed":
+        if resp.status != "completed" or any(getattr(i, "status", None) not in (None, "completed") for i in resp.output):
             state.status = "INCOMPLETE"
             return state
         prev_id = resp.id
         fn_calls = [item for item in resp.output if item.type == "function_call"]
 
         if not fn_calls:
-            if state.verify_status == "passed":
+            # 此处接受最终文字。进度、空输出和拒答都没有提交报告。
+            final_text = any(
+                item.type == "message" and item.role == "assistant"
+                and getattr(item, "phase", None) in (None, "final_answer")
+                and any(part.type == "output_text" and part.text.strip() for part in item.content)
+                for item in resp.output
+            )
+            if state.verify_status == "passed" and final_text:
                 state.status = "DELIVERED"
                 print(f"[DELIVERED] steps={state.steps_used}, hash={state.candidate_hash[:19]}")
                 return state
@@ -196,13 +229,19 @@ def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repa
             if failed == set(CONTRAST):
                 state.status = "NO_VALID_CANDIDATE"
                 return state
-            next_input = "拒绝结束：当前代码尚未通过 run_unit_tests 客观验收，请先运行测试。"
+            next_input = ("请提交最终报告。" if state.verify_status == "passed"
+                          else "拒绝结束：当前代码尚未通过 run_unit_tests 客观验收，请先运行测试。")
             continue
 
+        try:
+            batch = validated_batch(fn_calls)
+        except ValueError:
+            state.status = "INVALID_CALLS"
+            return state
+
         tool_outputs: list[dict[str, Any]] = []
-        for call in fn_calls:
+        for call, raw_args in batch:
             try:
-                raw_args = json.loads(call.arguments)
                 if call.name == "write_candidate":
                     parsed = WriteCandidateArgs.model_validate(raw_args)
                     state.candidate_id = parsed.candidate_id
@@ -213,6 +252,8 @@ def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repa
                 elif call.name == "run_unit_tests" and raw_args == {} and state.candidate_id:
                     # 只在工具边界注入超时。策略看不到场景名，也不能直接写入通过状态。
                     receipt = verify_or_pause(state.candidate_id, simulate_timeout=case == "unavailable")
+                    if not receipt.get("unavailable") and receipt.get("artifact_hash") != state.candidate_hash:
+                        receipt = {"unavailable": True, "error": "验收回执与提交的版本不一致。"}
                     if receipt.get("unavailable"):
                         state.verify_status = "unavailable"
                     elif receipt["passed"]:
@@ -220,7 +261,7 @@ def run_responses_agent(task_goal: str, *, live: bool = False, case: str = "repa
                     else:
                         state.verify_status = "failed"
                         failed.add(state.candidate_id)
-                    result = {**receipt, "artifact_hash": state.candidate_hash}
+                    result = receipt  # 宿主只能核对，不能替验证器补填或改写指纹。
                 else:
                     result = {"ok": False, "error": "未知工具或参数非法"}
             except (json.JSONDecodeError, ValidationError):

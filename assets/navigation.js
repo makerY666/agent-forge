@@ -26,7 +26,7 @@
     const panel = e.target.closest('.af-pop');
     if (!panel || !['ArrowDown','ArrowUp','Home','End'].includes(e.key)) return;
     if (!panel.open && (e.key === 'Home' || e.key === 'End')) return;
-    const items = [...panel.querySelectorAll('a, button:enabled')];
+    const items = [...panel.querySelectorAll('a:not([hidden]), button:enabled:not([hidden])')];
     if (!items.length) return;
     e.preventDefault();
     panel.open = true;
@@ -43,6 +43,7 @@
     home: [['curriculum','directory']],
     reference: [['glossary','glossary'], ['papers','papers']],
     loop: [['transfer','transfer']],
+    station: [['handoff','handoff'],['exam','station']],
   }[section];
   if (!targets) return;
   const points = targets.map(([id, place]) => ({node:document.getElementById(id), place}));

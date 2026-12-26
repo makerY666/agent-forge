@@ -1,8 +1,8 @@
 """S12 · 用 pytest 和 OpenTelemetry 复核模拟器、统计计算与故障响应。
 
 安装与运行：
-    uv sync
-    uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py -v
+    uv sync --locked --active --inexact
+    python -m pytest labs_ecosystem/07_pytest_edd_and_otel.py -v
 
 所有测量和故障都发生在软件模拟器内。Span 只写入内存。
 自定义的 mzi.* 字段在本练习中使用。通过这些测试无法确认真实设备安全。
@@ -157,7 +157,7 @@ def test_alarm_latches_once_no_more_writes_or_sweeps() -> None:
     trace: list[dict] = []
     out = stage12.run_optimizer_tool(backend, trace=trace)
     assert not out["passed"] and out["status"] == "INTERLOCK_TRIPPED"
-    assert out["violations"] == 1 and out["blocked"] == 0
+    assert out["alarms"] == 1 and out["violations"] == 0 and out["blocked"] == 0
     assert trace[-1]["event"] == "INTERLOCK_TRIPPED"
     assert trace[-2]["event"] == "signal" and trace[-2]["saturated"] is True
     assert backend.writes == backend.shots == 1
@@ -186,7 +186,7 @@ def test_telemetry_fault_aborts_without_later_writes(fault: str) -> None:
 
     backend = BrokenSensor(0.2, 0.1)
     out = stage12.run_optimizer_tool(backend)
-    assert out["violations"] == 1 and not out["passed"]
+    assert out["alarms"] == 1 and out["violations"] == 0 and not out["passed"]
     assert backend.writes == (6 if fault == "late_saturation" else 1)
 
 
@@ -341,7 +341,7 @@ def test_driver_exception_is_latched_before_next_move() -> None:
     gate = stage12.PhysicalSafetyInterlock(backend)
     assert not gate.safe_move("x", 0.1)["ok"]
     assert not gate.safe_move("x", 0.1)["ok"]
-    assert gate.violations == 1 and gate.tripped and backend.writes == 1
+    assert gate.alarms == 1 and gate.violations == 0 and gate.tripped and backend.writes == 1
     assert gate.trace[-2]["event"] == "backend_error"
 
 
@@ -362,5 +362,5 @@ def test_bad_driver_receipt_blocks_followup(fault: str) -> None:
     gate = stage12.PhysicalSafetyInterlock(backend)
     assert not gate.safe_move("x", 0.1)["ok"]
     assert not gate.safe_move("x", 0.1)["ok"]
-    assert gate.tripped and gate.violations == 1 and backend.writes == 1
+    assert gate.tripped and gate.alarms == 1 and gate.violations == 0 and backend.writes == 1
     assert gate.trace[-2]["event"] == "move"

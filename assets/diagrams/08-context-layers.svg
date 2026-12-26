@@ -98,7 +98,7 @@
   <path d="M254 395L636 395" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
   <text x="448.0" y="384.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="500">只委派版本和字段</text>
   <path class="flow-dash" d="M636 443L254 443" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <text x="446.0" y="432.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="500">返回单位 ms、版本和原文位置</text>
+  <text x="446.0" y="432.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="500">返回执位 ms、版本和原文位置</text>
   <path d="M30 494H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
   <text x="450.0" y="526.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">前缀在首个变动词元处中断。后面的工具记录即使相同，也不属于这段共同前缀。</text>
 </svg>

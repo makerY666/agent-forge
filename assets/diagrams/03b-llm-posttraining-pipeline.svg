@@ -67,7 +67,7 @@
   <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">训练目标 · 模型根据什么信号调整权重？</text>
   <rect x="48.00" y="179.00" width="182.00" height="74.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
   <text x="139.0" y="208.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">预训练</text>
-  <text x="139.0" y="235.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">预测下一个词片</text>
+  <text x="139.0" y="235.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">预测下一个词元</text>
   <rect x="281.00" y="179.00" width="198.00" height="74.00" rx="10" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.2"/>
   <text x="380.0" y="208.8" font-size="17.0" fill="#08688C" text-anchor="middle" font-weight="700">监督微调 SFT</text>
   <text x="380.0" y="235.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">模仿工具调用示范</text>

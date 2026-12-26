@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""AST whitelist + isolated subprocess (-I) code runner (Python 3.8+ stdlib only).
+"""AST whitelist + isolated subprocess (-I) code runner (Python 3.11+ stdlib only).
 
 Only for known teaching fixtures. Do not execute untrusted model output here.
 Python -I changes Python import paths, not OS access to files, networking or memory.
@@ -171,15 +171,8 @@ def _build_allowed_ast_nodes() -> Tuple[type, ...]:
         "comprehension",
         "JoinedStr",
         "FormattedValue",
-        # Literals (modern + Python 3.8 legacy nodes)
+        # Python 3.11+ represents literals as Constant.
         "Constant",
-        "Num",
-        "Str",
-        "Bytes",
-        "NameConstant",
-        "Ellipsis",
-        "Index",
-        "ExtSlice",
     ]
     resolved = []  # type: List[type]
     for name in names:

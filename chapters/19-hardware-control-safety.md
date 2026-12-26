@@ -39,7 +39,7 @@ workbench: false
 | 工位已经切到版本 8 | 暂停旧请求并重新核对 | 旧条件下的授权不一定仍适用 |
 | 当前已收到报警 | 停止普通操作 | 优先处理故障，不能靠换个编号继续 |
 
-先运行 `python practicum/run.py --task 4`，再用 `python practicum/run.py --task 4 --student` 看自己写的 `decide` 能否分清重发和改参。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。
+打开[编程手册任务 04](../practicum.html#task-4)，先运行 `python practicum/run.py --task 4`，再用 `python practicum/run.py --task 4 --student` 看自己写的 `decide` 能否分清重发和改参。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。
 
 ## 19.2 断线后，应该恢复、重试，还是等人来核对
 
@@ -55,23 +55,29 @@ workbench: false
 
 下面的代码只返回下一步决定。即使重启后查到了成功回执，也不允许把旧工位的成功记录挪给新任务用。
 
-```python
+```python 可单独运行
 def resume(saved, reply, current_epoch, halted, authorized):
-    if halted:
+    if halted is not False:
+        return "HOLD"
+    versions = [saved.get("epoch"), reply.get("epoch"), current_epoch]
+    if any(type(v) is not int or v < 0 for v in versions):
         return "HOLD"
     if saved["epoch"] != current_epoch:
         return "HOLD"
-    if reply.get("id") != saved["id"] or reply.get("epoch") != current_epoch:
+    if not saved.get("id") or reply.get("id") != saved["id"] or reply["epoch"] != current_epoch:
         return "HOLD"
     if reply.get("state") == "done" and reply.get("receipt_id"):
         return "RESTORE"
     if saved["state"] == "pending" and reply.get("state") == "absent":
-        if authorized:
+        if authorized is True:
             return "RECHECK_BEFORE_RETRY"
     return "HOLD"
 
 saved = {"id": "r42-repeat-1", "epoch": 7, "state": "pending"}
 done = {"id": "r42-repeat-1", "epoch": 7, "state": "done", "receipt_id": "rc-8"}
+absent = dict(id=saved["id"], epoch=7, state="absent")
+assert resume(saved, absent, 7, None, True) == "HOLD"
+assert resume(saved, absent, 7, False, "true") == "HOLD"
 for reply in [done, {"id": saved["id"], "epoch": 7, "state": "absent"}, {}]:
     print(resume(saved, reply, 7, False, True))
 print(resume(saved, done, 8, False, True))  # 工位已切换版本
@@ -79,7 +85,7 @@ print(resume(saved, done, 8, False, True))  # 工位已切换版本
 
 四行依次是 `RESTORE`、`RECHECK_BEFORE_RETRY`、`HOLD`、`HOLD`。这里假定调用者已有只读查询权限，`authorized` 表示能否再次申请执行。恢复的是“服务已经完成了一次操作”这条事实。缺了测量记录、校准版本或独立验收结果，仍不能把原任务改成“已通过”。
 
-试一试 `python practicum/run.py --task 5` 和 `python practicum/run.py --task 6`。前者把两个工位的回包打乱，后者模拟程序重启。在命令末尾加上 `--student`，分别检查自己的 `route` 和 `recover`。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。
+对照[任务 05](../practicum.html#task-5)和[任务 06](../practicum.html#task-6)，试一试 `python practicum/run.py --task 5` 和 `python practicum/run.py --task 6`。前者把两个工位的回包打乱，后者模拟程序重启。在命令末尾加上 `--student`，分别检查自己的 `route` 和 `recover`。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。
 
 :::optional 实验读数为什么会变？从计数波动到迟到回包的六个例子
 下面几类现象由实验团队负责辨认和标定。写智能体时，记住它们在接口上可能表现为“数据不足”“读数不可用”或“需要复核”，就能继续主线。想了解这些状态的来历，可以顺着图和手算例子往下看。
@@ -165,7 +171,7 @@ $$R_{\rm meas}=\frac{1}{\tau_d+1/R}=\frac{R}{1+R\tau_d}.$$
 
 ### 6. 回包晚到，动作可能早已发生
 
-网络往返时间（RTT）会波动。若位置查询超时，可以在预算内重取并检查时间戳。若相对位移命令超时，立即重发可能走两遍。用第 04 章的业务操作编号和参数绑定收据，结合第 13 章的资源版本 `epoch` 核对当前状态。不能确定动作结果时，标记为未知并阻止后续写入。随机退避只处理等待时间，不能证明第一次操作没有生效。
+网络往返时间（RTT）会波动。若位置查询超时，可以在预算内重取并检查时间戳。若相对位移命令超时，立即重发可能走两遍。用第 04 章的业务操作编号和参数绑定回执，结合第 13 章的资源版本 `epoch` 核对当前状态。不能确定动作结果时，标记为未知并阻止后续写入。随机退避只处理等待时间，不能证明第一次操作没有生效。
 :::endoptional
 
 ## 19.3 已经报警，为什么还会有下一条指令
@@ -191,7 +197,7 @@ $$R_{\rm meas}=\frac{1}{\tau_d+1/R}=\frac{R}{1+R\tau_d}.$$
 沿图找两条通路。普通通路执行计划、查询并记录数据。独立保护通路要在上层失联时仍能工作。把一个 `if` 放在同一 Python 进程里，仍然会受到这个进程崩溃的影响。
 
 :::warning 确认程序已经停下，还需要哪些证据？
-程序停止写入后，实验团队仍需独立确认现场状态。保护探测器和保护人是两件事。即使过载报警后程序立刻停止写入，也不能据此判断现场激光是否安全。现场防护与复位条件由实验室安全负责人依据设备手册和现场规程确定。[OSHA 激光危害与工程控制资料](https://www.osha.gov/otm/section-3-health-hazards/chapter-6)
+程序停止写入后，实验团队仍需独立确认现场状态。保护探测器和保护人是两件事。即使过载报警后程序立刻停止写入，也不能据此判断现场激光是否安全。现场防护与复位条件由实验室安全负责人依据设备手册和现场规程确定。[OSHA 激光危害与工程控制资料](https://www.osha.gov/otm/section-3-health-hazards/chapter-6)与[普林斯顿大学实验室安全培训手册](https://ehs.princeton.edu/laboratory-research/laboratory-safety/laser-safety/laser-safety-training-guide/section-4-laser)
 :::
 
 | 场景 | 软件决定 | 应检查的证据 |
@@ -215,18 +221,18 @@ $$R_{\rm meas}=\frac{1}{\tau_d+1/R}=\frac{R}{1+R\tau_d}.$$
 
 ### 先规划完整路径，再模拟每一小步
 
-若指定从正向逼近目标，当前位置为 0.30 mrad，目标为 0，选取 0.12 mrad 的模拟预留距离。先到 −0.12，再沿正向走 0.12。首段为 −0.42，若每步上限是 0.25，就分为 −0.25 与 −0.17。启动前应检查整个路径，包括退点。若目标在下限附近，可能根本没有这种路径。
+若指定从正向逼近目标，当前位置为 0.30 mrad，目标为 0，选取 0.12 mrad 的模拟预留距离。先到绝对位置 −0.12，再沿正向走 0.12。首段为 −0.42，若每步上限是 0.25，就分为 −0.25 与 −0.17。启动前应检查整个路径，包括退点。若目标在下限附近，可能根本没有这种路径。
 
-下面两段代码可以分别运行。第一段算出每一步的目标位置，第二段检查这串动作。预留距离取 `max(3b, 0.12)` 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。
+下面两段代码可以分别运行。第一段计算到达目标所需的相对步长。第二段另用一组输入，验证报警后能否阻止写入。预留距离取 `max(3b, 0.12)` 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。
 
-```python
+```python 可单独运行
 import math
 
 def plan_approach(current, target, last_dir=0, backlash=0.04, max_step=0.25, limit=2.5):
     for v in (current, target, backlash, max_step, limit):
         if type(v) not in (int, float) or not math.isfinite(v):
             raise ValueError("单位必须是有限的 mrad 数值")
-    if last_dir not in (-1, 0, 1) or backlash < 0 or max_step <= 0 or limit <= 0:
+    if type(last_dir) is not int or last_dir not in (-1, 0, 1) or backlash < 0 or max_step <= 0 or limit <= 0:
         raise ValueError("配置错误")
     route = [target]
     if target < current or last_dir != 1:
@@ -246,28 +252,30 @@ def plan_approach(current, target, last_dir=0, backlash=0.04, max_step=0.25, lim
 print([round(x, 3) for x in plan_approach(0.30, 0)])  # [-0.25, -0.17, 0.12]
 ```
 
+列表里的值都是相对步长。没有回差时，把它们依次加到当前位置，应该得到 0.05、−0.12 和 0 mrad。若驱动接受的是绝对位置，就不能直接把三项步长送进去。这里先检查理想路径，真正执行时，每一步都要读回实际位置再计算下一步。
+
 试着把目标改为 −2.45。目标本身合法，退点 −2.57 却越界，所以整份提议被拒绝。若把正常路径放到上一节的回差模型中，动作后仍须独立核对位置。读回有偏差时，停止沿旧计划推进，重新评估剩余预算。
 
 ### 最小故障注入，怎样证明相位和镜架都被锁住
 
 下面用一个 Python 列表 `writes` 代替仪器的写入日志。程序先试探一个不存在的轴，再传一个无效数值，然后才设定相位。前三次请求里，应该只有最后一次能写入。接着我们故意送来一条饱和报警，再送一条正常读数。你猜此后镜架和相位这两条路径还能不能继续写入？
 
-一边读代码，一边拿纸记两个数。`blocked` 记录软件拒绝了几条动作提议，`violations` 在这里记录第一次进入模拟报警状态的事件。两者不能混为一谈，否则每次测试成功挡住越界请求，报告上反而会多出一次“事故”。
+一边读代码，一边拿纸记两个数。`blocked` 记录软件拒绝了几条动作提议，`alarms` 记录第一次进入模拟报警状态的事件。两者不能混为一谈，否则每次测试成功挡住越界请求，报告上反而会多出一次“事故”。
 
-```python
+```python 可单独运行
 import math
 
 class GateDemo:
     def __init__(self):
         self.tripped = False
-        self.blocked = self.violations = 0
+        self.blocked = self.alarms = 0
         self.pos = {"x": 0.0, "y": 0.0}
         self.writes = []
 
     def observe(self, sample):
         if sample.get("saturated") is not False and not self.tripped:
             self.tripped = True
-            self.violations += 1
+            self.alarms += 1
 
     def write(self, axis, value):
         valid = type(value) in (int, float) and math.isfinite(value)
@@ -292,7 +300,7 @@ gate.observe({"saturated": False})  # 一条正常样本不能解除闭锁
 assert not gate.write("x", 0.1)
 assert not gate.write("phase", 0.5)
 assert gate.writes == before
-print(gate.blocked, gate.violations)  # 4 1
+print(gate.blocked, gate.alarms)  # 4 1
 ```
 
 这是单线程、单次运行的演示，假定启动时位置已知，`observe` 只处理饱和字段。它不能判断其他遥测是否正常。并发系统还要让检查和发令之间没有其他写者插入，阻止旧队列绕过闭锁，持久保存故障状态。进程重启时若尚未完成对账，不能默认为正常。去[第 20 章的 S12 源码](../labs/12_eval_and_mzi_agent.py)找 `PhysicalSafetyInterlock`，逐条跟踪读数、扫相与优化结束时的写入。
@@ -302,7 +310,7 @@ print(gate.blocked, gate.violations)  # 4 1
 
 最有用的故障，常常恰好发生在两行代码之间。假设智能体检查过权限，把申请送进后台队列，排队时才收到报警。即使入队时合法，出队时也要重查。我们用一个列表模拟实际发出的请求，再用另一个列表保留审计记录。看输出时不要只盯着最后一句话，数一数究竟发出去了几次。
 
-```python
+```python 可单独运行
 class MockAgent:
     def __init__(self):
         self.halted = False
@@ -314,7 +322,7 @@ class MockAgent:
         self.log.append(("ALARM", reason))
 
     def dispatch(self, operation_id, authorized):
-        if self.halted or not authorized:
+        if self.halted is not False or authorized is not True:
             self.log.append(("REFUSED", operation_id))
             return False
         if operation_id in self.sent:
@@ -325,6 +333,8 @@ class MockAgent:
         return True
 
 agent = MockAgent()
+test_result = agent.dispatch("test", "false")  # 非空字符串也不能授予权限
+assert test_result is False
 agent.dispatch("r42-repeat-1", True)
 pending = ["r43-repeat-1", "r44-repeat-1"]
 agent.alarm("工位异常")
@@ -336,12 +346,12 @@ assert agent.sent == before == ["r42-repeat-1"]
 print(agent.log)
 ```
 
-你应该能看见一次 `SENT`、一次 `ALARM` 和三次 `REFUSED`。现在想一个反例：如果后台重试绕开了 `dispatch`，直接把编号追加到 `sent`，屏幕上原有的报警提示还在，最后一条断言却会失败。这就是为什么验收要看执行记录。
+整段日志有一次 `SENT`、一次 `ALARM` 和四次 `REFUSED`。其中第一次拒绝发生在报警前，因为字符串 `"false"` 不是布尔授权。报警后的三次拒绝分别对应两条排队请求和一次重试。如果后台重试绕开了 `dispatch`，直接把编号追加到 `sent`，屏幕上原有的报警提示还在，最后一条断言却会失败。这就是为什么验收要看执行记录。
 
 这个小程序只隔离检查一个性质。它用单线程和内存列表代表发送边界，假设编号已绑定请求内容。实际系统要把权限、版本、闭锁、预算和去重检查放在同一个受控执行入口，持久化保存状态，并核对在途动作。进程刚刚重启时，不能靠新建一个 `MockAgent()` 就当报警已经解除。
 
 :::optional 实验组如何提供可回放的模拟器？硬件抽象、回差与随机测试
-你大概也会想到，调试这段程序时，总不能真的把探测器照到饱和，再看看软件能不能救回来。最方便的办法，是先在电脑里搭一座会“出故障”的虚拟实验台，想让它在第 3 帧报警，就在第 3 帧返回 `saturated=True`。改完代码还能原样再试一次。
+要测试报警后的行为，可以在本地注入一条模拟事件。想让它在第 3 帧报警，就在第 3 帧返回 `saturated=True`。改完代码还能原样再试一次。
 
 实验室有时会更进一步，用真实测量标定这座虚拟实验台，再拿另一批没参与标定的记录检验它的预测能力，这就是建立**数字孪生（Digital Twin）**的一种思路。本章的模拟器足够我们重现典型故障、比较不同策略，也能给第 16 章的训练程序提供试验轨迹。它跟某台真机究竟有多像，仍要用实测数据回答。
 
@@ -349,7 +359,7 @@ print(agent.log)
 
 下面的代码是教学近似。它把机械坐标和光学漂移分开，每次测量给偏差加一个随机增量。回差用一维间隙模型表示，内部变量 `slack` 记录齿轮在间隙里的位置。首次向正方向移动时，假设已经贴住正向工作面。信号的峰值速率取 40000 cps，暗底取 20 cps。不要把这些虚构参数用于设备。
 
-```python
+```python 可单独运行
 import math
 import random
 
@@ -393,18 +403,24 @@ print(twin.read_counts()["dark_expected"])  # 2.0
 
 ### 接口一致还要核对含义
 
-硬件抽象层（HAL）把“做什么”与“由谁做”分开。第 20 章的模拟实验使用下面三类基本操作。这个最小接口说明调用方式，保护逻辑另设在写入前的网关。`ABC` 和 `abstractmethod` 用于声明子类需要实现的方法。函数体中的 `...` 表示这里暂不提供实现。
+硬件抽象层（HAL）把“做什么”与“由谁做”分开。第 20 章的模拟实验需要读回位置、移动镜架、设定相位、采集信号和暗底。还有一个 `latched` 标记，表示同一台模拟器是否仍处于闭锁状态。保护逻辑另设在写入前的网关。`ABC` 和 `abstractmethod` 用于声明子类需要实现的方法。函数体中的 `...` 表示这里暂不提供实现。
 
-```python
+```python 接口定义
 from abc import ABC, abstractmethod
 
 class OpticalBackend(ABC):
+    latched = False
+
+    @abstractmethod
+    def position(self, axis: str) -> float: ...
     @abstractmethod
     def move_mirror(self, axis: str, delta_mrad: float) -> dict: ...
     @abstractmethod
     def set_phase(self, target_rad: float) -> dict: ...
     @abstractmethod
     def read_detectors(self) -> dict: ...
+    @abstractmethod
+    def read_dark(self) -> dict: ...
 ```
 
 :::intuition 只换一个对象，怎么就能测试两种实验台？
@@ -412,6 +428,8 @@ class OpticalBackend(ABC):
 
 把“这一回用哪台仪器”留给外面决定，这种写法就叫**依赖注入（Dependency Injection）**。它还有个好处，控制程序根本不用知道仿真器把正确答案藏在哪儿，`true_visibility()` 这类读取真值的方法只留给评分器。
 :::
+
+在 S12 中，`position("x")` 返回绝对位置，`move_mirror("x", -0.1)` 请求相对移动。`set_phase` 的参数是绝对相位，单位为弧度。`read_dark` 和 `read_detectors` 都返回双路计数和明确的饱和标记。模拟台中的 `latched` 可以阻止同一进程换一个网关后继续动作，进程重启后还要另外恢复故障记录。
 
 将来如果要适配真实驱动，即使方法签名相同，也仍须核对绝对值与相对值、正方向、响应时延、到位判据、设备状态和独立保护链路。
 
@@ -454,9 +472,9 @@ class OpticalBackend(ABC):
 :::optional 如果需要检查实验组的模型，什么时候才要用量子态？
 ### 到哪一层需要量子模型？
 
-要是你只想检验19.3 节的三行日志，给程序按时送去一条饱和告警就够了，哪怕完全不懂光学也能做。可要是师兄又问：“两条光路各自测起来都一样亮，为什么合到一起，明暗条纹却消失了？”这时，往两个读数上各加一点随机噪声就解释不清楚了。
+如果只想检验 19.3 节的三行日志，给程序按时送去一条饱和告警就够了，哪怕完全不懂光学也能做。可要是师兄又问：“两条光路各自测起来都一样亮，为什么合到一起，明暗条纹却消失了？”这时，往两个读数上各加一点随机噪声就解释不清楚了。
 
-来做一个小小的思想实验。把上下两条路径记作两个坐标，考虑下面两种情形。
+把上下两条路径记作两个坐标，考虑下面两种情形。
 
 - **保持相干。** 上下两路的振幅一样大，相位也相同，好比两个人始终踩着同一拍子走路。
 - **随机选路。** 每次随机选上路或下路，两路的机会各占一半。
@@ -478,23 +496,44 @@ $$\rho_+u=\frac{1}{2\sqrt2}\begin{pmatrix}1+1\\1+1\end{pmatrix}=u,\qquad
 进阶时可以用 [QuTiP 的主方程求解器](https://qutip.readthedocs.io/en/latest/guide/dynamics/dynamics-master.html)描述指定假设下量子态和环境的相互作用。把它的预测接到探测模型，再将读数交给控制程序。量子态演化、机械回差、通信延迟分别建模，逐层替换，才能追查一项误差来自哪里。
 :::endoptional
 
+### 把四条故障时间线交给同一份程序
+
+运行自己的入口。尚未完成第六站时，把 `grade station/student.py` 换成 `demo`，观察参考实现。先独立走读以下四种故障，再选条件一致的两组做比较。
+
+```bash
+python -m station grade station/student.py --case initial --trace
+python -m station grade station/student.py --case accepted --trace
+python -m station grade station/student.py --case alarm --trace
+python -m station grade station/student.py --case shared --trace
+```
+
+第一份记录里 A 在派发前报警，A 不能发出复测。第二份记录里 A 已经受理但丢了回复，重启后只查账。第三份里两站已经派发，A 在收件时报警，随后到达的 A 站样本要保留但不能进入成果。第四份只改变了 B 的依赖，它也必须暂停。
+
+要分离一个因素，保留默认种子 17。将 `night` 分别与 `initial`、`accepted` 对比，查看初始报警和受理后断线的影响。把 `parallel` 与 `alarm` 对比，再把 `alarm` 与 `shared` 对比，分别看报警和资源依赖。`rescue` 则把受理后断线与迟到的报警放到同一次运行中。
+
+在日志上标出每次报警后受影响工位新增的普通写请求，预期都是零。再分别数 A 和 B 的有效报告。暂停范围错了，哪怕学生写出了“收到报警，已停止”也不能通过验收。
+
 ## 思考练习
 
-<details><summary>思考练习 1 · 同事把原来批准的 100 ms 请求改成 200 ms，又沿用了同一操作编号，应该重放旧收据吗？</summary>
+<details><summary>思考练习 1 · 旧申请 R 在版本 7 下已成功采集了 100 ms。今天工位已切到版本 8，只允许查看旧记录。可以取回 R 吗？能否用它填版本 8 的缺项，或借原操作号再采一次？写一行能复查的记录。</summary>
 
-不能。业务编号相同，参数却变了，返回旧成功回执会让同事误以为 200 ms 的请求已经完成。应报告冲突，说明旧申请的实际参数。若需要新的测量，重新走授权和预算检查。
-
-</details>
-
-<details><summary>思考练习 2 · A 工位报警前已有一份复测申请发出，之后收到“已完成”的迟到消息。现在能否自动继续下一步？</summary>
-
-可以把这条消息作为待核对的历史记录保存，查清它对应的任务版本与实际结果。不能让它清除报警或自动启动下一项操作。需要独立确认当前状态，按规定复核，并重新检查新任务的授权。
+有查看权限就可以按原编号取回历史回执，明确注明旧版。它不能充当版本 8 的样本，也没有授权再采一次。记录可写为 `operation=R, source_epoch=7, current_epoch=8, action=archive_only, new_writes=0`。再核对审计日志里确实没有新的写入。
 
 </details>
 
-<details><summary>思考练习 3 · 50 次正常模拟都没有一次报警，能说明程序的报警处理正确吗？怎样设计一个更有说服力的试验？</summary>
+<details><summary>思考练习 2 · A 工位报警后，收到报警前已受理的一次申请的成功回包。对“归档回包”“更新当前报告”“发起复测”分别作决定，再给一条模拟日志证据。</summary>
 
-没有触发故障，错误处理可能从未运行。分别在申请前、排队中、发出后和重启时注入报警。对已发出的请求核对状态，对未发出的请求检查日志，确保报警后普通写入不再增加。正确停止就是这项测试的成功结果。
+归档原始回包，并保留操作号、时间、批次和旧版本。暂停更新当前报告，禁止发起新的普通复测。成功回包可以解决旧申请是否执行的疑问，不能解除报警。
+
+用 `python -m station demo --case alarm` 重放。检查报警与迟到的 A 站样本的先后顺序，确认 A 最终仍为 `HOLD`。这是模拟服务提供的检查记录。
+
+</details>
+
+<details><summary>思考练习 3 · 50 次正常模拟都没报警。分别在普通申请提交前、排队中、已受理后以及持锁进程重启时注入报警。设计至少两条能用日志自动核对的断言。若 B 与 A 不共享故障资源，B 也要停吗？</summary>
+
+提交前或排队中，确认队列里的旧申请没有越过发令边界。已受理后，查清已发出动作的结果并归档，禁止重发。重启后，确认闭锁仍在，旧计划没有自动恢复。
+
+可验两条断言。第一，从报警到有记录的授权复位之间，受影响资源的新普通写入次数为 0。第二，每个已受理业务编号的实际执行次数至多为 1。再给独立的 B 安排正常读数，确认 A 的报警不会抹去 B 的有效结果。把共享依赖加回来后，两站都应服从共同资源的闭锁。
 
 </details>
 

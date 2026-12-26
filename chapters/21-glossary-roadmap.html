@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="一位同学说，他的 Agent 已经能整理实验报告了。你随手拿掉一条数据，再把另一条复制一遍，程序竟然照样宣布“全部收齐”。怎样让这个看似聪明的助手自己发现问题？">
-<title>21 怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引 · Agent Forge</title>
+<meta name="description" content="换一套数据，让同伴独立运行你的助手。先用一条能骗过旧程序的记录检验入口，再追查证据、费用和最终报告。中间两节供全书查阅。">
+<title>21 怎样验收一个完整的实验智能体？ · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
 <script>
 (function(){
@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,13 +35,15 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -66,7 +69,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item" aria-current="location">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -77,12 +80,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -91,7 +95,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -104,20 +108,21 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html" aria-current="page"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#21-1-一个骗过了验收程序的小错误">21.1 一个骗过了验收程序的小错误</a><a class="toc-link is-h3" href="#把工具的返回值变成下一步动作">把工具的返回值变成下一步动作</a><a class="toc-link is-h3" href="#自己动手-给现成的实验-api-写一个助手">自己动手：给现成的实验 API 写一个助手</a><a class="toc-link is-h3" href="#亲手把模型-工具和检查程序连起来">亲手把模型、工具和检查程序连起来</a><a class="toc-link is-h3" href="#哪里还能练习这些能力">哪里还能练习这些能力？</a><a class="toc-link is-h3" href="#如何从单个函数走到完整实验">如何从单个函数走到完整实验？</a><a class="toc-link" href="#glossary">21.2 按任务查术语与常见误区</a><a class="toc-link is-h3" href="#a-工程起跑-推理采样与-transformer-引擎">A. 工程起跑、推理采样与 Transformer 引擎</a><a class="toc-link is-h3" href="#b-工具网关-开放协议-状态机与安全隔离">B. 工具网关、开放协议、状态机与安全隔离</a><a class="toc-link is-h3" href="#c-上下文工程-混合-rag-与长程记忆">C. 上下文工程、混合 RAG 与长程记忆</a><a class="toc-link is-h3" href="#d-规划-探索-异步执行与多智能体">D. 规划、探索、异步执行与多智能体</a><a class="toc-link is-h3" href="#e-评测-强化学习与开源架构精读">E. 评测、强化学习与开源架构精读</a><a class="toc-link is-h3" href="#f-从测量到科学结论">F. 从测量到科学结论</a><a class="toc-link" href="#papers">21.3 从问题找到原始论文、规范与实现</a><a class="toc-link is-h3" href="#按主题继续阅读">按主题继续阅读</a><a class="toc-link" href="#21-4-综合实战-怎样让另一个人独立复核你的实验">21.4 综合实战：怎样让另一个人独立复核你的实验？</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第六篇 · 实验室里的 Agent</a><span class="chapter-num-tag">第 21 章</span></div><h1>怎样判断 Agent<wbr> 真的完成了任务？<wbr>综合实战、<wbr>术语速查<wbr>与论文索引</h1><p class="chapter-subtitle">From Tool Calls to Verified Results · Glossary and Further Reading</p><p class="chapter-lead">一位同学说，他的 Agent 已经能整理实验报告了。你随手拿掉一条数据，再把另一条复制一遍，程序竟然照样宣布“全部收齐”。怎样让这个看似聪明的助手自己发现问题？</p><div class="chapter-meta-row"><span>正文约 42 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#glossary">查术语 ↓</a><a href="#papers">查论文 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>能调通 API、能生成报告，为什么还会把同一份数据算两次？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>用同一条任务指令，分别模拟数据齐全、缺失、重复和设备报警。把每次工具调用和最后的判断放在一起看，就能查出是哪一步出了错。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能独立写出一个受权限约束的工具循环，用新样本检验它，并把失败定位到模型、工具、状态或验收程序。</span></div></div></details><div class="prose"><h2 id="21-1-一个骗过了验收程序的小错误">21.1 一个骗过了验收程序的小错误<a class="heading-anchor" href="#21-1-一个骗过了验收程序的小错误" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html" aria-current="page"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#21-1-一个骗过了验收程序的小错误">21.1 一个骗过了验收程序的小错误</a><a class="toc-link is-h3" href="#把工具的返回值变成下一步动作">把工具的返回值变成下一步动作</a><a class="toc-link is-h3" href="#自己动手-给现成的实验-api-写一个助手">自己动手：给现成的实验 API 写一个助手</a><a class="toc-link is-h3" href="#亲手把模型-工具和检查程序连起来">亲手把模型、工具和检查程序连起来</a><a class="toc-link is-h3" href="#哪里还能练习这些能力">哪里还能练习这些能力？</a><a class="toc-link is-h3" href="#让同伴独立复测你的工程">让同伴独立复测你的工程</a><a class="toc-link" href="#glossary">21.2 按任务查术语与常见误区</a><a class="toc-link is-h3" href="#a-工程起跑-推理采样与-transformer-引擎">A. 工程起跑、推理采样与 Transformer 引擎</a><a class="toc-link is-h3" href="#b-工具网关-开放协议-状态机与安全隔离">B. 工具网关、开放协议、状态机与安全隔离</a><a class="toc-link is-h3" href="#c-上下文工程-混合-rag-与长程记忆">C. 上下文工程、混合 RAG 与长程记忆</a><a class="toc-link is-h3" href="#d-规划-探索-异步执行与多智能体">D. 规划、探索、异步执行与多智能体</a><a class="toc-link is-h3" href="#e-评测-强化学习与开源架构精读">E. 评测、强化学习与开源架构精读</a><a class="toc-link is-h3" href="#f-从测量到科学结论">F. 从测量到科学结论</a><a class="toc-link" href="#papers">21.3 从问题找到原始论文、规范与实现</a><a class="toc-link is-h3" href="#研究能帮你设计哪一道新题">研究能帮你设计哪一道新题？</a><a class="toc-link is-h3" href="#按主题继续阅读">按主题继续阅读</a><a class="toc-link" href="#21-4-综合实战-怎样让另一个人独立复核你的实验">21.4 综合实战：怎样让另一个人独立复核你的实验？</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第六篇 · 实验室里的 Agent</a><span class="chapter-num-tag">第 21 章</span></div><h1><span class="title-unit">怎样验收</span><wbr><span class="title-unit">一个完整的</span><wbr><span class="title-unit">实验智能体？</span></h1><p class="chapter-lead">换一套数据，让同伴独立运行你的助手。先用一条能骗过旧程序的记录检验入口，再追查证据、费用和最终报告。中间两节供全书查阅。</p><div class="chapter-meta-row"><span>正文约 40 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#glossary">查术语 ↓</a><a href="#papers">查论文 ↓</a><a href="#apply" class="apply-jump">项目 · 验收</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>能调通 API、能生成报告，为什么还会把同一份数据算两次？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>用同一条任务指令，分别模拟数据齐全、缺失、重复和设备报警。把每次工具调用和最后的判断放在一起看，就能查出是哪一步出了错。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能独立写出一个受权限约束的工具循环，用新样本检验它，并把失败定位到模型、工具、状态或验收程序。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">From Tool Calls to Verified Results · Glossary and Further Reading</span></div></div></details><div class="prose"><h2 id="21-1-一个骗过了验收程序的小错误">21.1 一个骗过了验收程序的小错误<a class="heading-anchor" href="#21-1-一个骗过了验收程序的小错误" aria-label="本节链接">#</a></h2>
+<p>第一站的三行记录又出现了。现在你有一套更完整的程序。暂时合上自己的实现，在交互区逐一试五组数据。下方独立程序再检查五个例子，输入顺序与交互区不完全相同。完成后直接去<a href="../station.html#exam">双站工程答辩</a>，本章后面的术语和论文可以随时查。</p>
 <p>假设实验室请你写一个整理报告的助手。你已经接好了数据接口，现在该怎样判断记录收齐了没有？实验员的要求很明确，第 17 批应该有三条记录，编号分别为 1、2、3。记录齐全，助手就可以整理报告。少了哪一条，可以查一次同批次的存档。只要有报警，就暂停这项任务并通知值班人员复核。</p>
 <p>你不需要知道这些记录是怎么测出来的。现在只看下面这段 Python，猜一猜它会给出什么结果。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>received = [<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">3</span>]
-print(len(received) == <span class="tok-num">3</span>)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">received = [<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">3</span>]
+</span><span class="source-line" data-line="2">print(len(received) == <span class="tok-num">3</span>)</span></code></pre></div>
 <p>结果是 <code>True</code>。奇怪，明明少了 2，怎么还能通过？</p>
-<p>想象你替老师收作业。班上有 30 位同学，讲台上也正好放着 30 本作业。如果有一位同学交了两本，另一位没交，<strong>光数本子，永远发现不了谁缺交</strong>。真正有用的办法是拿着名单，按学号逐个打钩。</p>
+<p>想象你替老师收作业。班上有 30 位同学，讲台上也正好放着 30 本作业。如果有一位同学交了两本，另一位没交，<strong>光数本子，发现不了谁缺交</strong>。真正有用的办法是拿着名单，按学号逐个打钩。</p>
 <p>实验记录的编号就相当于学号。我们把应到的编号和实到的编号分别装进 Python 的集合，再做一次差集运算：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>expected = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}
-received = [<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">3</span>]
-print(expected - set(received))        <span class="tok-com"># {2}，缺少的编号</span>
-print(set(received) - expected)        <span class="tok-com"># set()，没有陌生编号</span>
-print(len(received) - len(set(received)))  <span class="tok-com"># 1，多收到了一份</span></code></pre></div>
-<p>至此程序已经发现了两个问题。可接下来应该做什么？如果只是网络重试导致同一份记录多送了一次，去重后补查 2 号就行。要是两份 1 号记录里的数值还不一样呢？这时连哪份是真的都不知道，当然不能大笔一挥，挑一份顺眼的写进报告。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">expected = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}
+</span><span class="source-line" data-line="2">received = [<span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-num">3</span>]
+</span><span class="source-line" data-line="3">print(expected - set(received))        <span class="tok-com"># {2}，缺少的编号</span>
+</span><span class="source-line" data-line="4">print(set(received) - expected)        <span class="tok-com"># set()，没有陌生编号</span>
+</span><span class="source-line" data-line="5">print(len(received) - len(set(received)))  <span class="tok-com"># 1，多收到了一份</span></span></code></pre></div>
+<p>至此程序已经发现了两个问题。可接下来应该做什么？如果只是网络重试导致同一份记录多送了一次，去重后补查 2 号就行。要是两份 1 号记录里的数值还不一样呢？这时需要查证据，不能依照到达顺序决定哪份可信。</p>
   <section id="review-task" class="trace-demo" aria-labelledby="trace-title">
     <div class="case-heading">
       <span>第 17 批 · 核对记录</span>
@@ -142,844 +147,899 @@ print(len(received) - len(set(received)))  <span class="tok-com"># 1，多收到
   </section><figure class="diagram-card" data-reveal><a href="../assets/diagrams/21-agent-review.svg?v=d88a968e87060461" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一条任务指令下，记录完整、缺少编号和收到报警分别对应核验、补查与暂停三条路径"><img src="../assets/diagrams/21-agent-review.svg?v=d88a968e87060461" width="900" height="693" alt="同一条任务指令下，记录完整、缺少编号和收到报警分别对应核验、补查与暂停三条路径"></a><figcaption><span>同一条任务指令下，记录完整、缺少编号和收到报警分别对应核验、补查与暂停三条路径</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先看工具实际返回了什么，再沿对应的分支读下去。尤其留意缺了一条记录和设备发出报警时，助手为什么不能采取同一种做法。</p></figure>
 <h3 id="把工具的返回值变成下一步动作">把工具的返回值变成下一步动作<a class="heading-anchor" href="#把工具的返回值变成下一步动作" aria-label="本节链接">#</a></h3>
 <p>我们给数据服务做一个极简的本地替身。每条记录用一对数表示，例如 <code>(1, 60)</code> 表示编号为 1、读数为 60。为方便读代码，假设接口已经检查过每个字段的类型。下面这段程序可以单独运行：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> review(batch, rows, alarm, read_archive):
-    <span class="tok-kw">if</span> alarm <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span>:                 <span class="tok-com"># 报警状态未知也要暂停</span>
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;需要确认设备状态&quot;</span>
-
-    expected = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}
-    saved = {}
-    <span class="tok-kw">for</span> number, value <span class="tok-kw">in</span> rows:
-        <span class="tok-kw">if</span> number <span class="tok-kw">not</span> <span class="tok-kw">in</span> expected:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;收到了不属于本批次的编号&quot;</span>
-        <span class="tok-kw">if</span> number <span class="tok-kw">in</span> saved <span class="tok-kw">and</span> saved[number] != value:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;同一编号对应两个不同的值&quot;</span>
-        saved[number] = value              <span class="tok-com"># 完全相同的重发只算一份</span>
-
-    missing = expected - set(saved)
-    <span class="tok-kw">if</span> len(missing) == <span class="tok-num">1</span>:                  <span class="tok-com"># 只允许补查一次</span>
-        number = missing.pop()
-        reply = read_archive(batch, number)
-        <span class="tok-kw">if</span> reply <span class="tok-kw">is</span> <span class="tok-kw">None</span> <span class="tok-kw">or</span> reply[:<span class="tok-num">2</span>] != (batch, number):
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;未取回指定批次和编号的记录&quot;</span>
-        saved[number] = reply[<span class="tok-num">2</span>]
-
-    <span class="tok-kw">if</span> set(saved) != expected:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;证据还不完整&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&quot;READY&quot;</span>, saved
-
-
-<span class="tok-kw">def</span> archive(batch, number):
-    print(<span class="tok-str">&quot;查询存档&quot;</span>, batch, number)
-    <span class="tok-kw">return</span> (<span class="tok-num">17</span>, <span class="tok-num">2</span>, <span class="tok-num">42</span>) <span class="tok-kw">if</span> (batch, number) == (<span class="tok-num">17</span>, <span class="tok-num">2</span>) <span class="tok-kw">else</span> <span class="tok-kw">None</span>
-
-
-print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">False</span>, archive))
-print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">1</span>, <span class="tok-num">62</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">False</span>, archive))
-print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">True</span>, archive))</code></pre></div>
-<p>第一组会打印一次 <code>查询存档 17 2</code>，补齐后返回 <code>READY</code>。第二组在核对两份 1 号记录时就发现冲突。第三组更早，在函数入口就发现报警。后两组都不会调用 <code>archive</code>。你可以把第一次调用里的 <code>17</code> 改成 <code>18</code>，看看为什么程序不肯拿第 17 批的数据交差。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> review(batch, rows, alarm, read_archive):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> alarm <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span>:                 <span class="tok-com"># 报警状态未知也要暂停</span>
+</span><span class="source-line" data-line="3">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;需要确认设备状态&quot;</span>
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5">    expected = {<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>}
+</span><span class="source-line" data-line="6">    saved = {}
+</span><span class="source-line" data-line="7">    <span class="tok-kw">for</span> number, value <span class="tok-kw">in</span> rows:
+</span><span class="source-line" data-line="8">        <span class="tok-kw">if</span> number <span class="tok-kw">not</span> <span class="tok-kw">in</span> expected:
+</span><span class="source-line" data-line="9">            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;收到了不属于本批次的编号&quot;</span>
+</span><span class="source-line" data-line="10">        <span class="tok-kw">if</span> number <span class="tok-kw">in</span> saved <span class="tok-kw">and</span> saved[number] != value:
+</span><span class="source-line" data-line="11">            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;同一编号对应两个不同的值&quot;</span>
+</span><span class="source-line" data-line="12">        saved[number] = value              <span class="tok-com"># 完全相同的重发只算一份</span>
+</span><span class="source-line" data-line="13">
+</span><span class="source-line" data-line="14">    missing = expected - set(saved)
+</span><span class="source-line" data-line="15">    <span class="tok-kw">if</span> len(missing) == <span class="tok-num">1</span>:                  <span class="tok-com"># 只允许补查一次</span>
+</span><span class="source-line" data-line="16">        number = missing.pop()
+</span><span class="source-line" data-line="17">        reply = read_archive(batch, number)
+</span><span class="source-line" data-line="18">        <span class="tok-kw">if</span> reply <span class="tok-kw">is</span> <span class="tok-kw">None</span> <span class="tok-kw">or</span> reply[:<span class="tok-num">2</span>] != (batch, number):
+</span><span class="source-line" data-line="19">            <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;未取回指定批次和编号的记录&quot;</span>
+</span><span class="source-line" data-line="20">        saved[number] = reply[<span class="tok-num">2</span>]
+</span><span class="source-line" data-line="21">
+</span><span class="source-line" data-line="22">    <span class="tok-kw">if</span> set(saved) != expected:
+</span><span class="source-line" data-line="23">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>, <span class="tok-str">&quot;证据还不完整&quot;</span>
+</span><span class="source-line" data-line="24">    <span class="tok-kw">return</span> <span class="tok-str">&quot;READY&quot;</span>, saved
+</span><span class="source-line" data-line="25">
+</span><span class="source-line" data-line="26">
+</span><span class="source-line" data-line="27"><span class="tok-kw">def</span> archive(batch, number):
+</span><span class="source-line" data-line="28">    print(<span class="tok-str">&quot;查询存档&quot;</span>, batch, number)
+</span><span class="source-line" data-line="29">    <span class="tok-kw">return</span> (<span class="tok-num">17</span>, <span class="tok-num">2</span>, <span class="tok-num">42</span>) <span class="tok-kw">if</span> (batch, number) == (<span class="tok-num">17</span>, <span class="tok-num">2</span>) <span class="tok-kw">else</span> <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="30">
+</span><span class="source-line" data-line="31">
+</span><span class="source-line" data-line="32">print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">False</span>, archive))
+</span><span class="source-line" data-line="33">print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">1</span>, <span class="tok-num">62</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">False</span>, archive))
+</span><span class="source-line" data-line="34">print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">True</span>, archive))
+</span><span class="source-line" data-line="35">print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>), (<span class="tok-num">2</span>, <span class="tok-num">42</span>), (<span class="tok-num">3</span>, <span class="tok-num">71</span>)], <span class="tok-kw">False</span>, archive))
+</span><span class="source-line" data-line="36">print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, <span class="tok-num">60</span>)], <span class="tok-kw">False</span>, archive))</span></code></pre></div>
+<p>第一组会打印一次 <code>查询存档 17 2</code>，补齐后返回 <code>READY</code>。第二组在核对两份 1 号记录时就发现冲突。第三组更早，在函数入口就发现报警。第四组已经齐全，直接得到 <code>READY</code>。第五组缺两个编号，只查一次也补不齐，得到 <code>HOLD</code>。后四组都不调用 <code>archive</code>。你可以把第一次调用里的 <code>17</code> 改成 <code>18</code>，看看为什么程序不肯拿第 17 批的数据交差。</p>
 <p>传给 <code>review</code> 的最后一个参数是函数本身。这样写有什么好处？你可以把 <code>archive</code> 换成一个总是超时的假服务来练习异常处理，也可以换成实验团队提供的只读接口，核对编号的规则一行都不用改。上面的例子只查编号和值，实际接入还要按<a href="18-sdl-quantum-optics-landscape.html">第 18 章</a>核对工位、单位、校准版本和采集状态，按<a href="19-hardware-control-safety.html">第 19 章</a>处理超时与报警。</p>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">既然几行 Python 就能解决，为什么还要大模型？</span></div><p>对“检查第 17 批有没有收齐”这句明确的需求，直接调用上面的函数就很合适。现在把请求换成“帮我查查昨天那组结果为什么和上次差这么多”。“上次”指哪个批次？两次用的是同一版校准吗？先查记录还是先查手册？这时才需要一个能根据线索选择工具、向人补问、修正原有猜想的策略。大模型适合提出这些建议，批次检查和权限判断仍由程序负责。</p>
 </aside>
 <h3 id="自己动手-给现成的实验-api-写一个助手">自己动手：给现成的实验 API 写一个助手<a class="heading-anchor" href="#自己动手-给现成的实验-api-写一个助手" aria-label="本节链接">#</a></h3>
 <p>实验组负责设备、测量方法和分析函数。你负责把这些函数组织起来，让助手知道<strong>该查什么、什么情况下有权执行、拿到什么证据才可以结束</strong>。这正是下面两条命令的区别：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span>
-<span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span> <span class="tok-key">--student</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span> <span class="tok-key">--student</span></span></code></pre></div>
 <p>第一条演示参考实现。第二条用你写的八个函数检查智能体的行为，光学计算由现成的参考工具完成。第一次打开 <a href="../practicum/student.py">student.py</a> 时，函数体里有 <code>raise NotImplementedError(...)</code>，这是留给你填写的位置。要单独练习“数据缺失后该不该再查一次”，运行 <code>python practicum/run.py --task 10 --student</code> 即可。输入输出约定可查<a href="../practicum.html">编程手册</a>。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">想检验的能力</th>
-<th style="text-align:left">对应函数</th>
-<th style="text-align:left">换个输入试试看</th>
+<th scope="col" style="text-align:left">想检验的能力</th>
+<th scope="col" style="text-align:left">对应函数</th>
+<th scope="col" style="text-align:left">换个输入试试看</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">分清缺测和报警</td>
-<td style="text-align:left"><a href="../practicum.html#task-1">01 · quality</a></td>
-<td style="text-align:left">一个读数缺失，同时设备正在报警，应该先报告哪件事？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-1">01 · quality</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>一个读数缺失，同时设备正在报警，应该先报告哪件事？</td>
 </tr>
 <tr>
 <td style="text-align:left">限制工具参数</td>
-<td style="text-align:left"><a href="../practicum.html#task-3">03 · permitted</a></td>
-<td style="text-align:left">把毫秒改成秒，又多传一个字段，执行器会拒绝吗？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-3">03 · permitted</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>把毫秒改成秒，又多传一个字段，执行器会拒绝吗？</td>
 </tr>
 <tr>
 <td style="text-align:left">识别重试</td>
-<td style="text-align:left"><a href="../practicum.html#task-4">04 · decide</a></td>
-<td style="text-align:left">预算已用完，重发上次相同的请求，再用同一编号换参数，结果一样吗？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-4">04 · decide</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>预算已用完，重发上次相同的请求，再用同一编号换参数，结果一样吗？</td>
 </tr>
 <tr>
 <td style="text-align:left">处理乱序</td>
-<td style="text-align:left"><a href="../practicum.html#task-5">05 · route</a></td>
-<td style="text-align:left">A 工位重启后，B 工位的正常回包还有用吗？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-5">05 · route</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>A 工位重启后，B 工位的正常回包还有用吗？</td>
 </tr>
 <tr>
 <td style="text-align:left">断点恢复</td>
-<td style="text-align:left"><a href="../practicum.html#task-6">06 · recover</a></td>
-<td style="text-align:left">提交申请后程序退出，重启时怎样查清它是否已经被受理？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-6">06 · recover</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>提交申请后程序退出，重启时怎样查清它是否已经被受理？</td>
 </tr>
 <tr>
 <td style="text-align:left">选择可信来源</td>
-<td style="text-align:left"><a href="../practicum.html#task-7">07 · choose_manual</a></td>
-<td style="text-align:left">最新手册刚被撤回，助手会不会仍按那一版操作？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-7">07 · choose_manual</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>最新手册刚被撤回，助手会不会仍按那一版操作？</td>
 </tr>
 <tr>
 <td style="text-align:left">从摘要找回原文</td>
-<td style="text-align:left"><a href="../practicum.html#task-8">08 · restore</a></td>
-<td style="text-align:left">三次压缩之后，原来支持结论的记录作废了，旧结论还能用吗？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-8">08 · restore</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>三次压缩之后，原来支持结论的记录作废了，旧结论还能用吗？</td>
 </tr>
 <tr>
 <td style="text-align:left">根据证据选动作</td>
-<td style="text-align:left"><a href="../practicum.html#task-10">10 · policy</a></td>
-<td style="text-align:left">先缺测、再正常，还剩一次机会。要复测、交付，还是暂缓判断？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">对应函数</span><a href="../practicum.html#task-10">10 · policy</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">换个输入试试看</span>先缺测、再正常，还剩一次机会。要复测、交付，还是暂缓判断？</td>
 </tr>
 </tbody>
 </table></div>
 <p>看到 <code>8/8</code>，可以说这八个函数都通过了相应的检查。可如果你把 <code>route</code> 写对了，却忘了在收到消息时调用它，过期数据照样会混进报告。<strong>单个函数写对了，谁来保证它在该执行的时候真正执行了？</strong></p>
 <h3 id="亲手把模型-工具和检查程序连起来">亲手把模型、工具和检查程序连起来<a class="heading-anchor" href="#亲手把模型-工具和检查程序连起来" aria-label="本节链接">#</a></h3>
 <p>打开<a href="../loop.html">第 17 批报告的编程项目</a>。和刚才的 <code>review</code> 相比，这次有一点关键的变化。查存档、提交报告或暂缓处理，都由策略根据工具刚刚传回的消息来选。你要写的是那个不断询问模型、执行工具、把结果交还给模型的循环。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--case</span> missing
-<span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--case</span> wrong<span class="tok-key">-batch</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--case</span> missing
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--case</span> wrong<span class="tok-key">-batch</span></span></code></pre></div>
 <p>两次运行都能查到 42。第一份来自第 17 批，可以补进报告。第二份来自第 18 批，哪怕数值一模一样也得停下来。试着找出工具回了哪条消息，才让助手作出不同的决定。</p>
 <p>写好 <code>practicum/loop/student.py</code> 后，执行 <code>python practicum/loop/run.py --check --student</code>。验收器除了看答案，还会核对工具有没有真的执行、消息有没有送回下一轮、预算用完时能不能停下来。要检验自己会不会设计策略，再试试<a href="../loop.html#transfer">换一套工具的自习室查询题</a>。把题目换掉，哪些代码还能复用？</p>
 <h3 id="哪里还能练习这些能力">哪里还能练习这些能力？<a class="heading-anchor" href="#哪里还能练习这些能力" aria-label="本节链接">#</a></h3>
-<p><code>practicum/</code> 让你亲手写出实验助手的一部分。想看大模型怎样发出一次工具请求、怎样根据报错修改提议，可以直接打开<a href="01-what-is-agent.html#stage-01">第 01 章的交互实验台</a>。在“运行实验”里选择“查看离线回放”，找到第一次失败的测试，看看下一次提交改变了什么。</p>
-<p>下表的 S 表示 <code>labs/</code> 中的标准库示例，B 表示 <code>labs_ecosystem/</code> 中的 SDK 示例。比如 S04 与 B04 都讨论 MCP，前者让你看清报文，后者让你用 SDK 接通本地服务。</p>
-<div class="table-wrap" tabindex="0"><table>
+<p><code>practicum/</code> 让你亲手写出实验助手的一部分。要追踪一次固定回放中的工具请求与错误处理，可以打开<a href="01-what-is-agent.html#stage-01">第 01 章的交互实验台</a>。在“运行实验”里选择“查看离线回放”，找到第一次失败的测试，看看下一次提交改变了什么。</p>
+<p>读者只维护一个工程。回到某一章时，可以顺着一条具体问题往前追，不用从头做所有实验。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">你要追问的问题</th>
-<th style="text-align:left">标准库实验与对应 SDK</th>
+<th scope="col">你要追问的问题</th>
+<th scope="col">先查哪里</th>
+<th scope="col">在双站项目里怎么验证</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left">一次模型回复如何变成可复查的行动？</td>
-<td style="text-align:left">S01 最小闭环与 B01 Responses，S02 流式与并发及 B02 httpx</td>
+<td>规则为什么没随反馈改变？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 01 的固定回放和 Responses 反馈分支</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>把提议换成进度，核对会不会误执行</td>
 </tr>
 <tr>
-<td style="text-align:left">新工具如何接入、授权、暂停和恢复？</td>
-<td style="text-align:left">S03 与 B03 Pydantic，S04 与 B04 MCP，S05 与 B05 LangGraph，S06 权限隔离</td>
+<td>传输失败和业务失败有何区别？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 02 的 httpx 故障注入、实验 04 的 MCP 进程探针</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>受理前后各断一次，检查是否重复发令</td>
 </tr>
 <tr>
-<td style="text-align:left">上下文压缩、文档检索和长期记忆会不会改变事实？</td>
-<td style="text-align:left">S07 摘要，S08 BM25、向量与 RRF，S09 证据撤回</td>
+<td>参数正确，是否就能执行？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 03 的 Pydantic 契约、实验 05 的 LangGraph 审批、实验 06 的权限表</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>过期许可不能执行，待批准不能归档</td>
 </tr>
 <tr>
-<td style="text-align:left">多试几条路线或多一个角色是否值得？</td>
-<td style="text-align:left">S10 UCT、进展检查与反思，S11 异步与盲测，B06 Agents SDK</td>
+<td>摘要压缩后依据还在吗？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 07–09 的原件、检索和撤回</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>找回原始计数，再撤回它引用的校准表</td>
 </tr>
 <tr>
-<td style="text-align:left">怎样确认一次科学任务真的完成？</td>
-<td style="text-align:left">S12 计算卸载、复测和策略对照，B07 pytest 与 OpenTelemetry</td>
+<td>多试一次或多一个角色值得吗？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 10 的进展检查、实验 11 的异步与交接</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>让另一工位先回包，检查过期和已停用结果</td>
+</tr>
+<tr>
+<td>怎么证明处理正确？</td>
+<td><span class="cell-key" aria-hidden="true">先查哪里</span>实验 12 的独立复测、pytest 和 OpenTelemetry</td>
+<td><span class="cell-key" aria-hidden="true">在双站项目里怎么验证</span>对照审批跨度与测量次数，换一组数据重跑</td>
 </tr>
 </tbody>
 </table></div>
-<p><strong>进阶路径。</strong> 第一次交付后，若误差主要来自工具契约、旧数据或评测，就回到 04–10、13–15。若要研究模型权重，先把 03 的注意力算例、15 的抽样与 16 的策略梯度推导串起来，再复现 PPO、GRPO 的正负优势裁剪，比较 Dr.GRPO、DAPO、GSPO、ARPO、CISPO、两种 SAPO 和 TIS 的前提。若要研究运行时，按 17 的路径在六个项目中分别查出谁拥有状态、何时检查权限、在哪一步验收。补学操作系统进程、文件权限、数据库与 Rust 后，再分析跨进程隔离和故障恢复。</p>
-<h3 id="如何从单个函数走到完整实验">如何从单个函数走到完整实验？<a class="heading-anchor" href="#如何从单个函数走到完整实验" aria-label="本节链接">#</a></h3>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span> <span class="tok-key">--student</span> <span class="tok-key">--export</span> my_report.json
-<span class="tok-kw">python</span> labs/run_all.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
-<p>第一条逐项检查八个函数，把输入和结果写进文件。导出时请选一个新文件名。第二条运行各章配套的工程示例。如果示例全通过，你的助手却把一次重试算成了两次操作，就回到第 04 章查看操作号和参数的对应关系。把这条失败输入留下，下次改代码就能检查同一个错误会不会再次发生。</p>
+<h3 id="让同伴独立复测你的工程">让同伴独立复测你的工程<a class="heading-anchor" href="#让同伴独立复测你的工程" aria-label="本节链接">#</a></h3>
+<p>如果你已经能写出单个工具函数，把参考文件合上。在仓库根目录新建空文件 <code>my_shift.py</code>，只根据<a href="../station.html#step-6">双站接口说明</a>组织两个工位的状态、工具循环和报告。可以保留前五站自己写的函数。再增加 <code>investigate</code>，为下一班选择精读机会。以下假设你把文件放在仓库根目录，所有命令都从这里执行。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade my_shift.<span class="tok-kw">py</span> <span class="tok-key">--seed</span> 17 <span class="tok-key">--export</span> development.json
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station verify development.json
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station exam my_shift.<span class="tok-kw">py</span> <span class="tok-key">--seed</span> 17</span></code></pre></div>
+<p>把 <code>development.json</code> 交给<a href="../station.html#handoff">只读复核和 SDK 审批节点</a>。同事拿到的是摘要和原始指纹，审批同意后才允许归档。试着换一份旧指纹，检查旧批准不能用于新文件。</p>
+<p>先拿开发包练一次失败复盘，再让另一个人用 <code>--fresh</code> 更换数据，另存未使用的文件名。第一个命令检验 30 个班次情境，第二个不运行你的入口，只凭模拟记录重算，第三个换成只有一次精读机会的 8 道决策题。两份程序都能通过同一批题时，比较每个工位的有效证据、重启次数和新增复测量，不要用输出文字长短决胜。公开题与更换参数后的练习仍属于相同的任务族。</p>
+<p><strong>回来补齐原理。</strong> 能动态求出注意力权重吗？能从样本成绩算两种重试概率吗？能解释一次策略梯度更新吗？分别回到第 03、15、16 章，用不同数字再算一遍。第 17 章任选两个实现，比较同一条审批请求的恢复过程。遇到光学指标，再沿第 18–20 章的选读推导把一条结论复算到原始帧。</p>
 <h2 id="glossary"><span id="21-2-按任务查术语与常见误区" aria-hidden="true"></span>21.2 按任务查术语与常见误区<a class="heading-anchor" href="#glossary" aria-label="本节链接">#</a></h2>
-<p>第一次见到一串缩写，很难记住它们各自解决什么问题。举个例子，助手答错了一条仪器参数，你该查 RAG 还是查上下文？先打开工具日志。如果检索结果里根本没有正确的手册，去看 C 表的 BM25 和 RRF。如果手册已经找到了，经过几次摘要却把“毫秒”丢掉了，就去看同一张表的压缩与来源追踪。点表格末列的章号可以回到完整算例。</p>
+<p>第一次见到一串缩写，很难记住它们各自解决什么问题。举个例子，助手答错了一条仪器参数，你该查 RAG 还是查上下文？先打开工具日志。如果检索结果里根本没有正确的手册，去看 C 表的 BM25 和 RRF。如果手册已经找到了，经过几次摘要却把“毫秒”丢掉了，就去看同一张表的压缩与来源追踪。点每个条目中的章号可回到完整算例。</p>
 <h3 id="a-工程起跑-推理采样与-transformer-引擎">A. 工程起跑、推理采样与 Transformer 引擎<a class="heading-anchor" href="#a-工程起跑-推理采样与-transformer-引擎" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Responses API / Chat Completions</strong></td>
-<td style="text-align:left">Responses 按消息、工具调用等条目组织输入输出，可显式传历史或引用先前响应。Chat 以消息列表组织对话</td>
-<td style="text-align:left">按模型和端点查兼容性，不能把 <code>reasoning_effort=none</code> 当作通用的工具调用开关</td>
-<td style="text-align:left"><a href="00-engineering-launchpad.html">00</a> / <a href="02-llm-sampling-reasoning.html">02</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>Responses 按消息、工具调用等条目组织输入输出，可显式传历史或引用先前响应。Chat 以消息列表组织对话</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>按模型和端点查兼容性，不能把 <code>reasoning_effort=none</code> 当作通用的工具调用开关</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="00-engineering-launchpad.html">00</a> / <a href="02-llm-sampling-reasoning.html">02</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Full Jitter / SSE UTF-8 Framing</strong></td>
-<td style="text-align:left">在退避区间内随机等待；将字节流增量解码并按 SSE 事件分帧</td>
-<td style="text-align:left">忽略 Retry-After、跨块字符或同一事件中的多行数据</td>
-<td style="text-align:left"><a href="00-engineering-launchpad.html">00</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>在退避区间内随机等待；将字节流增量解码并按 SSE 事件分帧</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>忽略 Retry-After、跨块字符或同一事件中的多行数据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="00-engineering-launchpad.html">00</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Open-Loop vs Closed-Loop</strong></td>
-<td style="text-align:left">开环按计划执行；闭环依据外部结果决定后续动作</td>
-<td style="text-align:left">把模型多写几段推理误当成观察了新证据</td>
-<td style="text-align:left"><a href="01-what-is-agent.html">01</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>开环按计划执行；闭环依据外部结果决定后续动作</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把模型多写几段推理误当成观察了新证据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="01-what-is-agent.html">01</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Agent Harness</strong></td>
-<td style="text-align:left">包裹在大模型外围的状态机、网关、沙箱、记忆与恢复基础设施</td>
-<td style="text-align:left">把全部可靠性寄托于修改几行提示词</td>
-<td style="text-align:left"><a href="01-what-is-agent.html">01</a> / <a href="06-state-machine-harness.html">06</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>包裹在大模型外围的状态机、网关、沙箱、记忆与恢复基础设施</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把全部可靠性寄托于修改几行提示词</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="01-what-is-agent.html">01</a> / <a href="06-state-machine-harness.html">06</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Temperature / Entropy</strong></td>
-<td style="text-align:left">温度缩放 logits。香农熵度量概率分布的不确定性</td>
-<td style="text-align:left">低熵可以很自信地出错，零温也不保证跨环境完全一致</td>
-<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>温度缩放 logits。香农熵度量概率分布的不确定性</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>低熵可以很自信地出错，零温也不保证跨环境完全一致</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="02-llm-sampling-reasoning.html">02</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Top-p / Min-p</strong></td>
-<td style="text-align:left">按累计概率保留候选；按相对最大概率的阈值保留候选</td>
-<td style="text-align:left">低概率和低质量是两种判断</td>
-<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>按累计概率保留候选；按相对最大概率的阈值保留候选</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>低概率和低质量是两种判断</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="02-llm-sampling-reasoning.html">02</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Constrained Decoding (FSM/CFG)</strong></td>
-<td style="text-align:left">用状态机或语法约束允许的后续词元，非法候选在归一化前屏蔽</td>
-<td style="text-align:left">语法有效仍需检查数值、单位、权限和任务结果</td>
-<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>用状态机或语法约束允许的后续词元，非法候选在归一化前屏蔽</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>语法有效仍需检查数值、单位、权限和任务结果</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="02-llm-sampling-reasoning.html">02</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>TTFT / TPS</strong></td>
-<td style="text-align:left">等到首个词元的时间（Time to First Token）/ 每秒生成的词元数</td>
-<td style="text-align:left">只看整句平均耗时而忽略交互式首字响应体验</td>
-<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>等到首个词元的时间（Time to First Token）/ 每秒生成的词元数</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只看整句平均耗时而忽略交互式首字响应体验</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="03-transformer-kv-context.html">03</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>KV Prefix Cache</strong></td>
-<td style="text-align:left">复用匹配前缀的注意力键值缓存，命中还受分块、路由和时效影响</td>
-<td style="text-align:left">把稳定前缀和后续变更的开销都算成同一个命中率</td>
-<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a> / <a href="08-context-engineering.html">08</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>复用匹配前缀的注意力键值缓存，命中还受分块、路由和时效影响</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把稳定前缀和后续变更的开销都算成同一个命中率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="03-transformer-kv-context.html">03</a> / <a href="08-context-engineering.html">08</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Interleaved Thinking &amp; 推理签名</strong></td>
-<td style="text-align:left">推理与工具调用交替进行，按服务商和模型契约回传对应项目</td>
-<td style="text-align:left">统一删除、重排或拼接不同模型的签名块，假设前缀改变后必然同一种错误</td>
-<td style="text-align:left"><a href="02-llm-sampling-reasoning.html">02</a> / <a href="08-context-engineering.html">08</a> / <a href="11-reasoning-planning.html">11</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>推理与工具调用交替进行，按服务商和模型契约回传对应项目</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>统一删除、重排或拼接不同模型的签名块，假设前缀改变后必然同一种错误</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="02-llm-sampling-reasoning.html">02</a> / <a href="08-context-engineering.html">08</a> / <a href="11-reasoning-planning.html">11</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>GQA / MLA</strong></td>
-<td style="text-align:left">分组查询注意力 / 多头潜注意力，大幅压缩长上下文 KV 显存</td>
-<td style="text-align:left">把“支持 1M 物理窗口”误当成无需活跃预算与上下文治理</td>
-<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a> / <a href="08-context-engineering.html">08</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>分组查询注意力 / 多头潜注意力，大幅压缩长上下文 KV 显存</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把“支持 1M 物理窗口”误当成无需活跃预算与上下文治理</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="03-transformer-kv-context.html">03</a> / <a href="08-context-engineering.html">08</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Loop Transformer / mHC</strong></td>
-<td style="text-align:left">权重共享循环计算加深推理深度 / 流形约束超连接稳住深层残差</td>
-<td style="text-align:left">盲目堆深物理层数而忽略延迟与显存带宽瓶颈</td>
-<td style="text-align:left"><a href="03-transformer-kv-context.html">03</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>权重共享循环计算加深推理深度 / 流形约束超连接稳住深层残差</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>盲目堆深物理层数而忽略延迟与显存带宽瓶颈</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="03-transformer-kv-context.html">03</a></td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="b-工具网关-开放协议-状态机与安全隔离">B. 工具网关、开放协议、状态机与安全隔离<a class="heading-anchor" href="#b-工具网关-开放协议-状态机与安全隔离" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>ACI / Dynamic Tool Search</strong></td>
-<td style="text-align:left">面向模型窗口设计的分页与自纠接口 / 按需动态检索工具 Schema</td>
-<td style="text-align:left">一次塞入上百工具或把动态增删插进 KV 缓存前缀区</td>
-<td style="text-align:left"><a href="04-tool-calling-aci.html">04</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>面向模型窗口设计的分页与自纠接口 / 按需动态检索工具 Schema</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>一次塞入上百工具或把动态增删插进 KV 缓存前缀区</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="04-tool-calling-aci.html">04</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Code Mode / Programmatic Tool Calling</strong></td>
-<td style="text-align:left">用程序组合工具调用，限制中间数据回传</td>
-<td style="text-align:left">默认代码可信，或者没有限制每个工具的权限与预算</td>
-<td style="text-align:left"><a href="04-tool-calling-aci.html">04</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>用程序组合工具调用，限制中间数据回传</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>默认代码可信，或者没有限制每个工具的权限与预算</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="04-tool-calling-aci.html">04</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Idempotency Gate / 幂等门</strong></td>
-<td style="text-align:left">在授权和参数校验后，按业务作用域、操作编号与请求内容查重，再扣新操作预算</td>
-<td style="text-align:left">把模型调用的 <code>call_id</code> 当作跨轮业务 ID；同编号异参误用旧收据</td>
-<td style="text-align:left"><a href="04-tool-calling-aci.html">04</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>在授权和参数校验后，按业务作用域、操作编号与请求内容查重，再扣新操作预算</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把模型调用的 <code>call_id</code> 当作跨轮业务 ID；同编号异参误用旧回执</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="04-tool-calling-aci.html">04</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>AAIF / <code>AGENTS.md</code> / Agent Skills</strong></td>
-<td style="text-align:left">Agentic AI Foundation；项目工作说明；按需加载的技能说明与资源</td>
-<td style="text-align:left">把项目说明或来自外部的技能直接当成可信授权</td>
-<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>Agentic AI Foundation；项目工作说明；按需加载的技能说明与资源</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把项目说明或来自外部的技能直接当成可信授权</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="05-mcp-and-a2a.html">05</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MCP / A2A v1.0 (<code>SendMessage</code>)</strong></td>
-<td style="text-align:left">连接工具和资源；在不同智能体之间传递消息或委派任务</td>
-<td style="text-align:left">假定每次回复都是长任务，或用旧版枚举值拼 v1.0 报文</td>
-<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>连接工具和资源；在不同智能体之间传递消息或委派任务</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>假定每次回复都是长任务，或用旧版枚举值拼 v1.0 报文</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="05-mcp-and-a2a.html">05</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MCP 2026 Stateless HTTP / <code>MCPServer</code></strong></td>
-<td style="text-align:left">现代协议按请求带版本与能力元数据。<code>MCPServer</code> 是 Python SDK 服务端类</td>
-<td style="text-align:left">混淆协议代际与传输，误以为所有 stdio 都须走旧版握手</td>
-<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>现代协议按请求带版本与能力元数据。<code>MCPServer</code> 是 Python SDK 服务端类</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>混淆协议代际与传输，误以为所有 stdio 都须走旧版握手</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="05-mcp-and-a2a.html">05</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MCP Tasks / Elicitation / <code>ToolAnnotations</code></strong></td>
-<td style="text-align:left">异步长任务句柄 / 服务端向用户反向补问 / 声明式只读破坏性提示注解</td>
-<td style="text-align:left">把 <code>readOnlyHint</code> 等注解误当成服务端强制权限鉴权</td>
-<td style="text-align:left"><a href="05-mcp-and-a2a.html">05</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>异步长任务句柄 / 服务端向用户反向补问 / 声明式只读破坏性提示注解</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把 <code>readOnlyHint</code> 等注解误当成服务端强制权限鉴权</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="05-mcp-and-a2a.html">05</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Dual-Hash / Durable Execution</strong></td>
-<td style="text-align:left">核对产物和测试内容；用持久状态和恢复对账跨进程续跑</td>
-<td style="text-align:left">用传入的哈希替代重算，或者把进程内检查点当成持久存储</td>
-<td style="text-align:left"><a href="06-state-machine-harness.html">06</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>核对产物和测试内容；用持久状态和恢复对账跨进程续跑</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>用传入的哈希替代重算，或者把进程内检查点当成持久存储</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="06-state-machine-harness.html">06</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Lethal Trifecta / CaMeL</strong></td>
-<td style="text-align:left">私密数据+不可信输入+外传通道高危交集 / 控制与数据流能力隔离</td>
-<td style="text-align:left">用提示词“请忽略外部指令”替代确定性信任域隔离</td>
-<td style="text-align:left"><a href="07-security-sandbox.html">07</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>私密数据+不可信输入+外传通道高危交集 / 控制与数据流能力隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>用提示词“请忽略外部指令”替代确定性信任域隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="07-security-sandbox.html">07</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Rug-Pull / Python MRO</strong></td>
-<td style="text-align:left">工具行为或声明事后改变；Python 的继承与反射说明解释器内过滤的局限</td>
-<td style="text-align:left">只审计第一次的工具描述，或把进程内过滤当作操作系统隔离</td>
-<td style="text-align:left"><a href="07-security-sandbox.html">07</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>工具行为或声明事后改变；Python 的继承与反射说明解释器内过滤的局限</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只审计第一次的工具描述，或把进程内过滤当作操作系统隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="07-security-sandbox.html">07</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Seatbelt / bubblewrap / seccomp / Landlock</strong></td>
-<td style="text-align:left">Seatbelt 是 macOS 的一类限制机制。Codex 的受限 Linux 文件系统路径使用 bubblewrap，配合 seccomp</td>
-<td style="text-align:left">把旧 Landlock 路径、命名空间与系统调用过滤一概说成固定组合</td>
-<td style="text-align:left"><a href="07-security-sandbox.html">07</a> / <a href="17-open-source-agent-architectures.html">17</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>Seatbelt 是 macOS 的一类限制机制。Codex 的受限 Linux 文件系统路径使用 bubblewrap，配合 seccomp</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把旧 Landlock 路径、命名空间与系统调用过滤一概说成固定组合</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="07-security-sandbox.html">07</a> / <a href="17-open-source-agent-architectures.html">17</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>gVisor / Firecracker (microVM)</strong></td>
-<td style="text-align:left">用户态内核与轻量虚拟机是不同的隔离设计</td>
-<td style="text-align:left">启用隔离后仍需限制文件、网络、资源与凭据</td>
-<td style="text-align:left"><a href="07-security-sandbox.html">07</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>用户态内核与轻量虚拟机是不同的隔离设计</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>启用隔离后仍需限制文件、网络、资源与凭据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="07-security-sandbox.html">07</a></td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="c-上下文工程-混合-rag-与长程记忆">C. 上下文工程、混合 RAG 与长程记忆<a class="heading-anchor" href="#c-上下文工程-混合-rag-与长程记忆" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Filesystem-as-Context / Pointer</strong></td>
-<td style="text-align:left">以受权限约束的地址、摘要和内容标识代替大块原始数据</td>
-<td style="text-align:left">保存了地址却没有验证能否按版本读回</td>
-<td style="text-align:left"><a href="08-context-engineering.html">08</a> / <a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>以受权限约束的地址、摘要和内容标识代替大块原始数据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>保存了地址却没有验证能否按版本读回</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="08-context-engineering.html">08</a> / <a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Hysteresis Compaction</strong></td>
-<td style="text-align:left">高水位触发，压缩到目标后再实际计量，保留失败和待验假设</td>
-<td style="text-align:left">把固定的水位比例当成必然的缓存命中率</td>
-<td style="text-align:left"><a href="08-context-engineering.html">08</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>高水位触发，压缩到目标后再实际计量，保留失败和待验假设</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把固定的水位比例当成必然的缓存命中率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="08-context-engineering.html">08</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Contextual Retrieval / HNSW Pre-Filter</strong></td>
-<td style="text-align:left">分块前置全文语境再建双索引 / 向量近邻搜索前置元数据权限过滤</td>
-<td style="text-align:left">机械按字数切块腰斩前提条件，或后过滤导致返回空集</td>
-<td style="text-align:left"><a href="09-hybrid-rag.html">09</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>分块前置全文语境再建双索引 / 向量近邻搜索前置元数据权限过滤</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>机械按字数切块腰斩前提条件，或后过滤导致返回空集</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="09-hybrid-rag.html">09</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>BM25 / RRF</strong></td>
-<td style="text-align:left">BM25 考虑词频饱和、稀有度与文档长度，RRF 按各榜名次融合</td>
-<td style="text-align:left">忽略分词、候选池和不同打分尺度</td>
-<td style="text-align:left"><a href="09-hybrid-rag.html">09</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>BM25 考虑词频饱和、稀有度与文档长度，RRF 按各榜名次融合</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>忽略分词、候选池和不同打分尺度</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="09-hybrid-rag.html">09</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>NDCG@k / ColBERT (MaxSim)</strong></td>
-<td style="text-align:left">考虑排序位置权重的质量指标 / 词级延迟交互最大相似度精排</td>
-<td style="text-align:left">只看召回率不看排序位置，或对高维向量做粗暴降维失真</td>
-<td style="text-align:left"><a href="09-hybrid-rag.html">09</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>考虑排序位置权重的质量指标 / 词级延迟交互最大相似度精排</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只看召回率不看排序位置，或对高维向量做粗暴降维失真</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="09-hybrid-rag.html">09</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ACE / Write Gate</strong></td>
-<td style="text-align:left">有新证据就只改相关条目，写入前先查重、核对来源</td>
-<td style="text-align:left">每晚整篇重写长期总结导致关键细节逐步流失</td>
-<td style="text-align:left"><a href="10-long-horizon-memory.html">10</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>有新证据就只改相关条目，写入前先查重、核对来源</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>每晚整篇重写长期总结导致关键细节逐步流失</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="10-long-horizon-memory.html">10</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Provenance DAG</strong></td>
-<td style="text-align:left">记录 <code>derived_from</code> 依赖图，原始记录失效时精准级联降级或撤回</td>
-<td style="text-align:left">删除孤立旧笔记却漏掉早已写入摘要层的受污染结论</td>
-<td style="text-align:left"><a href="10-long-horizon-memory.html">10</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>记录 <code>derived_from</code> 依赖图，原始记录失效时精准级联降级或撤回</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>删除孤立旧笔记却漏掉早已写入摘要层的受污染结论</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="10-long-horizon-memory.html">10</a></td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="d-规划-探索-异步执行与多智能体">D. 规划、探索、异步执行与多智能体<a class="heading-anchor" href="#d-规划-探索-异步执行与多智能体" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Budget Forcing / Best-of-N</strong></td>
-<td style="text-align:left">人为调整生成预算；生成多个候选再用评估器选择</td>
-<td style="text-align:left">只算候选生成成本，忽略验证成本与选错风险</td>
-<td style="text-align:left"><a href="11-reasoning-planning.html">11</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>人为调整生成预算；生成多个候选再用评估器选择</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只算候选生成成本，忽略验证成本与选错风险</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="11-reasoning-planning.html">11</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ORM / PRM</strong></td>
-<td style="text-align:left">结果奖励模型（只看终态对错）/ 过程奖励模型（逐推理步打分剪枝）</td>
-<td style="text-align:left">在无明确中间标准时滥用脆弱过程分诱发策略钻空子</td>
-<td style="text-align:left"><a href="11-reasoning-planning.html">11</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>结果奖励模型（只看终态对错）/ 过程奖励模型（逐推理步打分剪枝）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>在无明确中间标准时滥用脆弱过程分诱发策略钻空子</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="11-reasoning-planning.html">11</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>LATS (MCTS) / UCT</strong></td>
-<td style="text-align:left">可快照回滚的树搜索 / 平衡历史均分与未探访加成（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">n=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 优先）</td>
-<td style="text-align:left">多分支共享同一工作目录导致跨分支状态污染</td>
-<td style="text-align:left"><a href="11-reasoning-planning.html">11</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>可快照回滚的树搜索 / 平衡历史均分与未探访加成（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>n</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">n=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 优先）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>多分支共享同一工作目录导致跨分支状态污染</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="11-reasoning-planning.html">11</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MDP / Spark</strong></td>
-<td style="text-align:left">状态、动作、转移和奖励；Spark 识别训练所得的 <code>&lt;explore&gt;</code> 标记分支</td>
-<td style="text-align:left">把外部测量熵阈值写成论文中的分支触发条件</td>
-<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a> / <a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>状态、动作、转移和奖励；Spark 识别训练所得的 <code>&lt;explore&gt;</code> 标记分支</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把外部测量熵阈值写成论文中的分支触发条件</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="12-autonomous-exploration.html">12</a> / <a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Explore-then-Act (ECC)</strong></td>
-<td style="text-align:left">先无目标自由摸底生成可复用环境地图 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span>，再带笔记正式执行</td>
-<td style="text-align:left">还没摸清工具边界与错误码规律就过早盲目直奔终点</td>
-<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+<td style="text-align:left"><strong>先探索再执行（E-t-A）与探索检查点覆盖率（ECC）</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>先熟悉环境，再带笔记完成任务。ECC 统计探索阶段覆盖了多少指定的检查点</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>覆盖了许多检查点，也要另测实际任务能否完成</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="12-autonomous-exploration.html">12</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Exploration vs Exploitation Errors</strong></td>
-<td style="text-align:left">受控任务中量化无效移动，再分析关键线索未获取或利用失误</td>
-<td style="text-align:left">仅凭业务日志猜测模型为何出错，未先标注可用证据</td>
-<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>受控任务中量化无效移动，再分析关键线索未获取或利用失误</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>仅凭业务日志猜测模型为何出错，未先标注可用证据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="12-autonomous-exploration.html">12</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>CANOPY / Signal Starvation</strong></td>
-<td style="text-align:left">覆盖率导向的同题探索和约束策略漂移的训练方案；同组奖励无差异时相对优势缺乏信号</td>
-<td style="text-align:left">混淆训练时的采样安排和推理过程的预算设置</td>
-<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>覆盖率导向的同题探索和约束策略漂移的训练方案；同组奖励无差异时相对优势缺乏信号</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>混淆训练时的采样安排和推理过程的预算设置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="12-autonomous-exploration.html">12</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ReflectPO / MAGE</strong></td>
-<td style="text-align:left">学习使下一次尝试更有效的反思；跨回合优化探索与利用</td>
-<td style="text-align:left">只检查标题和措辞，没测下一轮决策是否改善</td>
-<td style="text-align:left"><a href="12-autonomous-exploration.html">12</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>学习使下一次尝试更有效的反思；跨回合优化探索与利用</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只检查标题和措辞，没测下一轮决策是否改善</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="12-autonomous-exploration.html">12</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Fast-Slow Dual-Rate / LPT</strong></td>
-<td style="text-align:left">本地快速反馈与较慢的策略循环。独立任务可考虑先派发耗时较长者</td>
-<td style="text-align:left">忽略共享资源和派发条件，或把任务取消当成已确认停机</td>
-<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>本地快速反馈与较慢的策略循环。独立任务可考虑先派发耗时较长者</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>忽略共享资源和派发条件，或把任务取消当成已确认停机</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="13-async-execution.html">13</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Domain Epoch Guard</strong></td>
-<td style="text-align:left">按独立资源域维护逻辑版本号，仅记录迟到的旧回包，不让它覆盖新状态</td>
-<td style="text-align:left">多台无关设备共用单一全局 <code>epoch</code> 导致正常结果也被丢弃</td>
-<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>按独立资源域维护逻辑版本号，仅记录迟到的旧回包，不让它覆盖新状态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>多台无关设备共用单一全局 <code>epoch</code> 导致正常结果也被丢弃</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="13-async-execution.html">13</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>TTL Lease / TOCTOU</strong></td>
-<td style="text-align:left">带自动过期时间的租约防死锁 / 等锁期间状态变化引发的检查-使用竞态</td>
-<td style="text-align:left">拿锁后未二次复检 <code>safe_halted</code>，或 <code>finally</code> 未取消清理残留协程</td>
-<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>带自动过期时间的租约防死锁 / 等锁期间状态变化引发的检查-使用竞态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>拿锁后未二次复检 <code>safe_halted</code>，或 <code>finally</code> 未取消清理残留协程</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="13-async-execution.html">13</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Coalescing / Backpressure</strong></td>
-<td style="text-align:left">将高频遥测流折叠为固定时间窗口摘要推送，防止慢回路内存积压</td>
-<td style="text-align:left">每毫秒把原始传感器读数全部塞入未限界异步队列</td>
-<td style="text-align:left"><a href="13-async-execution.html">13</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>将高频遥测流折叠为固定时间窗口摘要推送，防止慢回路内存积压</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>每毫秒把原始传感器读数全部塞入未限界异步队列</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="13-async-execution.html">13</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MAST (14 Failure Modes)</strong></td>
-<td style="text-align:left">1,600+ 轨迹实证总结的多智能体设计、对齐与终止三大类 14 种失效模式</td>
-<td style="text-align:left">交接时漏了验收条件，最后大家都说做完了，却没人跑测试</td>
-<td style="text-align:left"><a href="14-multi-agent-systems.html">14</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>从多智能体轨迹归纳出系统设计、智能体间协调、任务验证三类共 14 种失效模式</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>交接时漏了验收条件，最后大家都说做完了，却没人跑测试</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="14-multi-agent-systems.html">14</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Condorcet Jury / Correlated Errors (<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span></span></span></span>)</strong></td>
-<td style="text-align:left">独立且单个正确率高于一半等假设下，多数投票可获益</td>
-<td style="text-align:left">从两两相关系数直接推算三者联合投票胜率</td>
-<td style="text-align:left"><a href="14-multi-agent-systems.html">14</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>独立且单个正确率高于一半等假设下，多数投票可获益</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>从两两相关系数直接推算三者联合投票胜率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="14-multi-agent-systems.html">14</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Blind Verifier / Git Worktree</strong></td>
-<td style="text-align:left">验证者看规格而看不到候选实现；用不同工作树隔离文件改动</td>
-<td style="text-align:left">误以为盲测必然覆盖充分，或把工作树视为权限边界</td>
-<td style="text-align:left"><a href="14-multi-agent-systems.html">14</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>验证者看规格而看不到候选实现；用不同工作树隔离文件改动</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>误以为盲测必然覆盖充分，或把工作树视为权限边界</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="14-multi-agent-systems.html">14</a></td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="e-评测-强化学习与开源架构精读">E. 评测、强化学习与开源架构精读<a class="heading-anchor" href="#e-评测-强化学习与开源架构精读" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Unbiased <code>pass@k</code> / <code>pass^k</code></strong></td>
-<td style="text-align:left">同一题多次抽样时，至少成功一次与全部成功的组合估计</td>
-<td style="text-align:left">用跨题平均胜率直接估计异质任务的连续成功概率</td>
-<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>同一题多次抽样时，至少成功一次与全部成功的组合估计</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>用跨题平均胜率直接估计异质任务的连续成功概率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="15-evaluation-observability.html">15</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Paired Bootstrap 95% CI</strong></td>
-<td style="text-align:left">按同题差值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 有放回抽样计算 95% 置信区间判断显著性</td>
-<td style="text-align:left">各自独立重采样被题难易波动淹没，或区间跨 0 仍宣称显著</td>
-<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>按同题差值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>d</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">d_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 有放回抽样计算 95% 置信区间判断显著性</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>各自独立重采样被题难易波动淹没，或区间跨 0 仍宣称显著</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="15-evaluation-observability.html">15</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Cohen's <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi></mrow><annotation encoding="application/x-tex">\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span></span></span></span> / LLM-as-a-Judge</strong></td>
-<td style="text-align:left">扣除偶然一致影响后，衡量两位评审意见的一致程度 / 大模型主观评分及四大偏置</td>
-<td style="text-align:left">迷信高表面一致率而未查 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi></mrow><annotation encoding="application/x-tex">\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span></span></span></span>，或忽略位置与冗长偏置</td>
-<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>扣除偶然一致影响后，衡量两位评审意见的一致程度 / 大模型主观评分及四大偏置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>迷信高表面一致率而未查 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi></mrow><annotation encoding="application/x-tex">\kappa</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span></span></span></span>，或忽略位置与冗长偏置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="15-evaluation-observability.html">15</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>EDD / <code>p50-p95-p99</code> / OTel Span</strong></td>
-<td style="text-align:left">让失败样例驱动改动；用分位数观察长尾；用 Span 记录相关步骤</td>
-<td style="text-align:left">只盯平均耗时，或把敏感输入写入日志</td>
-<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>让失败样例驱动改动；用分位数观察长尾；用 Span 记录相关步骤</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只盯平均耗时，或把敏感输入写入日志</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="15-evaluation-observability.html">15</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Benchmark Contamination / Pareto</strong></td>
-<td style="text-align:left">公开榜单泄漏失真 / 准确率与美元成本之间的取舍。若没有另一方案能在两项上都不差且至少一项更好，该方案就在前沿上</td>
-<td style="text-align:left">拿同一份测试集调 20 版 Prompt 诱发多重比较假阳性</td>
-<td style="text-align:left"><a href="15-evaluation-observability.html">15</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>公开榜单泄漏失真 / 准确率与美元成本之间的取舍。若没有另一方案能在两项上都不差且至少一项更好，该方案就在前沿上</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>拿同一份测试集调 20 版 Prompt 诱发多重比较假阳性</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="15-evaluation-observability.html">15</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>RLVR / PPO / GRPO</strong></td>
-<td style="text-align:left">可验证奖励强化学习、近端策略优化、以组内相对优势省去单独价值网络的方案</td>
-<td style="text-align:left">奖励与最终任务脱节，或忽略采样和更新分布的差异</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>可验证奖励强化学习、近端策略优化、以组内相对优势省去单独价值网络的方案</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>奖励与最终任务脱节，或忽略采样和更新分布的差异</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Dr.GRPO / DAPO / GSPO</strong></td>
-<td style="text-align:left">调整归一化偏置、非对称裁剪与动态采样、序列级重要性比</td>
-<td style="text-align:left">把所有训练目标都归约成同一种 token 级裁剪</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>调整归一化偏置、非对称裁剪与动态采样、序列级重要性比</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把所有训练目标都归约成同一种词元级裁剪</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ARPO / CISPO / SAPO</strong></td>
-<td style="text-align:left">工具后不确定性与分支、裁剪重要性权重、SAPO 两种同名方法</td>
-<td style="text-align:left">混淆平滑自适应门控与单轨迹自回归策略优化</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>工具后不确定性与分支、裁剪重要性权重、SAPO 两种同名方法</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>混淆平滑自适应门控与单轨迹自回归策略优化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Schulman KL Estimator (<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>k</mi><mn>3</mn></msub></mrow><annotation encoding="application/x-tex">k_3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8444em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0315em;">k</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0315em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>)</strong></td>
-<td style="text-align:left">令 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>q</mi><mi mathvariant="normal">/</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">u=q/p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mord">/</span><span class="mord mathnormal">p</span></span></span></span>，在相应支撑条件和从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 取样时，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>−</mo><mi>ln</mi><mo>⁡</mo><mi>u</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">u-\ln u-1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 非负且期望为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">K</mi><mi mathvariant="normal">L</mi></mrow></msub><mo stretchy="false">(</mo><mi>p</mi><mo>∥</mo><mi>q</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">D_{\rm KL}(p\parallel q)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">KL</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">在旧策略上取样后，未经修正就把估计量当成新策略下严格无偏</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>令 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mi>q</mi><mi mathvariant="normal">/</mi><mi>p</mi></mrow><annotation encoding="application/x-tex">u=q/p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mord">/</span><span class="mord mathnormal">p</span></span></span></span>，在相应支撑条件和从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span> 取样时，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>−</mo><mi>ln</mi><mo>⁡</mo><mi>u</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">u-\ln u-1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7778em;vertical-align:-0.0833em;"></span><span class="mop">ln</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 非负且期望为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>D</mi><mrow><mi mathvariant="normal">K</mi><mi mathvariant="normal">L</mi></mrow></msub><mo stretchy="false">(</mo><mi>p</mi><mo>∥</mo><mi>q</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">D_{\rm KL}(p\parallel q)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0278em;">D</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0278em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">KL</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">q</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>在旧策略上取样后，未经修正就把估计量当成新策略下严格无偏</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>TIS / Observation Loss Masking</strong></td>
-<td style="text-align:left">截断重要性比以控制训推差异；按角色与动作边界屏蔽外部观测</td>
-<td style="text-align:left">只检查掩码有 0、1，没有对照实际角色位置；忽略截断会引入偏差</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>截断重要性比以控制训推差异；按角色与动作边界屏蔽外部观测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只检查掩码有 0、1，没有对照实际角色位置；忽略截断会引入偏差</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong><code>verl</code> / <code>VerlTool</code> / <code>SkyRL</code> / <code>OpenClaw-RL</code></strong></td>
-<td style="text-align:left">分布式训练、工具交互训练、多轮沙箱和在线对话学习的不同实现</td>
-<td style="text-align:left">让策略修改评分器或把评测数据混进训练</td>
-<td style="text-align:left"><a href="16-agentic-rl-posttraining.html">16</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>分布式训练、工具交互训练、多轮沙箱和在线对话学习的不同实现</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>让策略修改评分器或把评测数据混进训练</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="16-agentic-rl-posttraining.html">16</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Pregel Super-Step / <code>interrupt()</code> Replay</strong></td>
-<td style="text-align:left">按计划、执行、更新推进一轮图计算。中断后恢复会从该节点开头重新执行</td>
-<td style="text-align:left">把不可重放外部副作用写在同一节点 <code>interrupt()</code> 之前</td>
-<td style="text-align:left"><a href="17-open-source-agent-architectures.html">17</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>按计划、执行、更新推进一轮图计算。中断后恢复会从该节点开头重新执行</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把不可重放外部副作用写在同一节点 <code>interrupt()</code> 之前</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="17-open-source-agent-architectures.html">17</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>CUA / ScaleCUA / 区域定位</strong></td>
-<td style="text-align:left">图形界面的感知、定位、操作与复核。可验证任务合成、在线强化学习与区域定位是不同方向</td>
-<td style="text-align:left">忽略坐标换算和外部状态验证</td>
-<td style="text-align:left"><a href="17-open-source-agent-architectures.html">17</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>图形界面的感知、定位、操作与复核。可验证任务合成、在线强化学习与区域定位是不同方向</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>忽略坐标换算和外部状态验证</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="17-open-source-agent-architectures.html">17</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>OpenCode / Goose / Hermes / Cline / Gemini CLI</strong></td>
-<td style="text-align:left">面向终端、桌面、开发环境或持续任务的工具，差异包括压缩、授权与会话恢复</td>
-<td style="text-align:left">用项目名代替版本、配置和实际测量</td>
-<td style="text-align:left"><a href="17-open-source-agent-architectures.html">17</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>面向终端、桌面、开发环境或持续任务的工具，差异包括压缩、授权与会话恢复</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>用项目名代替版本、配置和实际测量</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="17-open-source-agent-architectures.html">17</a></td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="f-从测量到科学结论">F. 从测量到科学结论<a class="heading-anchor" href="#f-从测量到科学结论" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">术语</th>
-<th style="text-align:left">它解决什么问题</th>
-<th style="text-align:left">容易混淆的地方</th>
-<th style="text-align:left">章节</th>
+<th scope="col" style="text-align:left">术语</th>
+<th scope="col" style="text-align:left">它解决什么问题</th>
+<th scope="col" style="text-align:left">容易混淆的地方</th>
+<th scope="col" style="text-align:left">章节</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>VISA / SCPI / QCoDeS</strong></td>
-<td style="text-align:left">仪器通信接口；仪器指令语法；可配置单位和校验器的 Python 参数框架</td>
-<td style="text-align:left">允许模型自由拼接设备命令，未核对单位</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>仪器通信接口；仪器指令语法；可配置单位和校验器的 Python 参数框架</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>允许模型自由拼接设备命令，未核对单位</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>EPICS / Bluesky (<code>Ophyd</code>/<code>Tiled</code>)</strong></td>
-<td style="text-align:left">分布式控制系统；设备抽象、事件文档和数据切片服务</td>
-<td style="text-align:left">只数事件个数，忽略文档的关联编号、流名和中断状态</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>分布式控制系统；设备抽象、事件文档和数据切片服务</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只数事件个数，忽略文档的关联编号、流名和中断状态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>PID / PLC</strong></td>
-<td style="text-align:left">比例、积分、微分反馈；可编程逻辑控制器</td>
-<td style="text-align:left">把软件循环、普通控制器或某个固定毫秒数当作完整保护</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>比例、积分、微分反馈；可编程逻辑控制器</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把软件循环、普通控制器或某个固定毫秒数当作完整保护</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>PyTheus / AI-Mandel / QuTiP</strong></td>
-<td style="text-align:left">光学图优化、科研构思与工具协作、量子系统数值模拟</td>
-<td style="text-align:left">把候选构型的高保真度当作已完成实验</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a> / <a href="19-hardware-control-safety.html">19</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>光学图优化、科研构思与工具协作、量子系统数值模拟</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把候选构型的高保真度当作已完成实验</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a> / <a href="19-hardware-control-safety.html">19</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Qiushi / <code>k-agents</code> / <code>OpticsLab</code> / <code>RealQ-Bench</code></strong></td>
-<td style="text-align:left">真实光学平台研究、超导量子实验协作、模拟光学实验评测、量子工作流评测</td>
-<td style="text-align:left">把归档数据分析和仿真都计为在线控制实台</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>真实光学平台研究、超导量子实验协作、模拟光学实验评测、量子工作流评测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把归档数据分析和仿真都计为在线控制实台</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Shot Noise / Dark Counts / Dead Time (<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">\tau_d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>)</strong></td>
-<td style="text-align:left">计数涨落、无信号时的背景事件和探测恢复间隔</td>
-<td style="text-align:left">把 cps 当每帧计数，或把死时间效应当成简单削顶</td>
-<td style="text-align:left"><a href="19-hardware-control-safety.html">19</a> / <a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>计数涨落、无信号时的背景事件和探测恢复间隔</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把 cps 当每帧计数，或把死时间效应当成简单削顶</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="19-hardware-control-safety.html">19</a> / <a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Backlash / PZT Hysteresis / Allan Variance</strong></td>
-<td style="text-align:left">换向空程、压电器件的历史依赖、比较相邻时段平均值变化的稳定性统计</td>
-<td style="text-align:left">只检查最终目标，忽略中间位置或把最小偏差当作通用最优时长</td>
-<td style="text-align:left"><a href="19-hardware-control-safety.html">19</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>换向空程、压电器件的历史依赖、比较相邻时段平均值变化的稳定性统计</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>只检查最终目标，忽略中间位置或把最小偏差当作通用最优时长</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="19-hardware-control-safety.html">19</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Domain Randomization / SIL-Dry-Run-HIL</strong></td>
-<td style="text-align:left">随机改变模拟条件，区分软件在环、只读影子、硬件在环与授权实台</td>
-<td style="text-align:left">把仿真通过当成允许直接接入仪器</td>
-<td style="text-align:left"><a href="19-hardware-control-safety.html">19</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>随机改变模拟条件，区分软件在环、只读影子、硬件在环与授权实台</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把仿真通过当成允许直接接入仪器</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="19-hardware-control-safety.html">19</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MZI / Visibility / Balanced Detection</strong></td>
-<td style="text-align:left">两臂干涉、跨相位的相对起伏与同步双端口差和比</td>
-<td style="text-align:left">凭一帧确定可见度，或不扣背景就比较异步采样的通道</td>
-<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>两臂干涉、跨相位的相对起伏与同步双端口差和比</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>凭一帧确定可见度，或不扣背景就比较异步采样的通道</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MAD / Durbin-Watson (DW)</strong></td>
-<td style="text-align:left">偏差相对于中位数的绝对值再取中位数；用相邻差检查残差相关性</td>
-<td style="text-align:left">根据单一 DW 阈值诊断漂移，或把真实窄峰删成异常</td>
-<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>偏差相对于中位数的绝对值再取中位数；用相邻差检查残差相关性</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>根据单一 DW 阈值诊断漂移，或把真实窄峰删成异常</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>BO (GP + UCB) / <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>3</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^3)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></strong></td>
-<td style="text-align:left">用 GP 预测均值和不确定度，UCB 给候选位置排序，精确稠密分解通常需立方时间</td>
-<td style="text-align:left">把选点分数直接当成测量值或置信区间</td>
-<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>用 GP 预测均值和不确定度，UCB 给候选位置排序，精确稠密分解通常需立方时间</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把选点分数直接当成测量值或置信区间</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>积分时间 / cps</strong></td>
-<td style="text-align:left">一帧累积的时长与每秒计数率。平均背景计数等于背景速率乘以秒数</td>
-<td style="text-align:left">忽略曝光时间就比较原始读数</td>
-<td style="text-align:left"><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>一帧累积的时长与每秒计数率。平均背景计数等于背景速率乘以秒数</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>忽略曝光时间就比较原始读数</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="18-sdl-quantum-optics-landscape.html">18</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>复测 / 标准误 / 覆盖率</strong></td>
-<td style="text-align:left">用独立数据验证，量化均值波动，再用已知真值的模拟场景检查区间</td>
-<td style="text-align:left">把挑选位置时最好的那次读数用于最终验收</td>
-<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>用独立数据验证，量化均值波动，再用已知真值的模拟场景检查区间</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>把挑选位置时最好的那次读数用于最终验收</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>预告 / 符合 / <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msubsup><mi>g</mi><mi>h</mi><mrow><mo stretchy="false">(</mo><mn>2</mn><mo stretchy="false">)</mo></mrow></msubsup><mo stretchy="false">(</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">g_h^{(2)}(0)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.3461em;vertical-align:-0.3013em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.0448em;"><span style="top:-2.3987em;margin-left:-0.0359em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">h</span></span></span><span style="top:-3.2198em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mopen mtight">(</span><span class="mord mtight">2</span><span class="mclose mtight">)</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.3013em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0</span><span class="mclose">)</span></span></span></span></strong></td>
-<td style="text-align:left">按预告时刻对齐两个时间窗，比较联合命中和独立预期</td>
-<td style="text-align:left">在事件过少时用 0 代替证据不足，或拿高可见度证明单光子性</td>
-<td style="text-align:left"><a href="20-closed-loop-quantum-agent.html">20</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">它解决什么问题</span>按预告时刻对齐两个时间窗，比较联合命中和独立预期</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">容易混淆的地方</span>在事件过少时用 0 代替证据不足，或拿高可见度证明单光子性</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">章节</span><a href="20-closed-loop-quantum-agent.html">20</a></td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="papers"><span id="21-3-从问题找到原始论文-规范与实现" aria-hidden="true"></span>21.3 从问题找到原始论文、规范与实现<a class="heading-anchor" href="#papers" aria-label="本节链接">#</a></h2>
 <p>资料按 2026 年 12 月 26 日的可查版本整理。模型行为优先查服务商对应版本的文档，协议字段查规范，上游工程行为看固定版本源码与可运行测试。预印本报告的是作者给定环境下的结果，复用前先核对实验对象、比较基线与评价预算。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">要解决的问题</th>
-<th style="text-align:left">一手资料</th>
-<th style="text-align:left">建议核对的条件</th>
+<th scope="col" style="text-align:left">要解决的问题</th>
+<th scope="col" style="text-align:left">一手资料</th>
+<th scope="col" style="text-align:left">建议核对的条件</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">推理可以持续多久，工具结果怎样续接？</td>
-<td style="text-align:left"><a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3 Astra</a> · <a href="https://api-docs.deepseek.com/guides/thinking_mode/">DeepSeek 思考模式</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">Claude 前缀检查</a></td>
-<td style="text-align:left">模型名、端点、持续模式或固定档位、上下文变更与回传项目</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">一手资料</span><a href="https://developers.openai.com/api/docs/models/gpt-6.3-astra">GPT-6.3 Astra</a> · <a href="https://api-docs.deepseek.com/guides/thinking_mode/">DeepSeek 思考模式</a> · <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">Claude 前缀检查</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">建议核对的条件</span>模型名、端点、持续模式或固定档位、上下文变更与回传项目</td>
 </tr>
 <tr>
 <td style="text-align:left">资料被摘要后还能找回吗？</td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2612.01681">Self-Context</a> · <a href="https://www.anthropic.com/research/components-of-agent-memory">Anthropic 记忆实验</a> · <a href="https://opencode.ai/docs/compaction/">OpenCode 压缩策略</a></td>
-<td style="text-align:left">记录、巩固、恢复与任务结果分别怎么测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">一手资料</span><a href="https://arxiv.org/abs/2612.01681">Self-Context</a> · <a href="https://www.anthropic.com/research/components-of-agent-memory">Anthropic 记忆实验</a> · <a href="https://opencode.ai/docs/compaction/">OpenCode 压缩策略</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">建议核对的条件</span>记录、巩固、恢复与任务结果分别怎么测</td>
 </tr>
 <tr>
 <td style="text-align:left">换框架后，谁真正完成了更多任务？</td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2610.32483">模型与 Harness 归因</a> · <a href="https://arxiv.org/abs/2610.32429">Async-RBench</a></td>
-<td style="text-align:left">正常结束与正确交付分开，核算包括失败尝试的时间和费用</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">一手资料</span><a href="https://arxiv.org/abs/2610.32483">模型与 Harness 归因</a> · <a href="https://arxiv.org/abs/2610.32429">Async-RBench</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">建议核对的条件</span>正常结束与正确交付分开，核算包括失败尝试的时间和费用</td>
 </tr>
 <tr>
 <td style="text-align:left">怎样读实验记录？</td>
-<td style="text-align:left"><a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/event.html">Bluesky Event</a> · <a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/run_stop.html">RunStop</a> · <a href="https://arxiv.org/pdf/0808.0230#page=4">条件关联公式</a></td>
-<td style="text-align:left">测量对象、引用链、退出状态、时间窗和统计假设</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">一手资料</span><a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/event.html">Bluesky Event</a> · <a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/run_stop.html">RunStop</a> · <a href="https://arxiv.org/pdf/0808.0230#page=4">条件关联公式</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">建议核对的条件</span>测量对象、引用链、退出状态、时间窗和统计假设</td>
 </tr>
 <tr>
 <td style="text-align:left">两篇 SAPO 如何区分？</td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2511.20347">Soft Adaptive</a> · <a href="https://arxiv.org/abs/2608.19842">Single-Rollout Autoregressive</a></td>
-<td style="text-align:left">训练目标、采样条数与价值估计机制</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">一手资料</span><a href="https://arxiv.org/abs/2511.20347">Soft Adaptive</a> · <a href="https://arxiv.org/abs/2608.19842">Single-Rollout Autoregressive</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">建议核对的条件</span>训练目标、采样条数与价值估计机制</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="研究能帮你设计哪一道新题">研究能帮你设计哪一道新题？<a class="heading-anchor" href="#研究能帮你设计哪一道新题" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">想检验的能力</th>
+<th scope="col">读哪一段</th>
+<th scope="col">用在自己的实验里</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>中断恢复</td>
+<td><span class="cell-key" aria-hidden="true">读哪一段</span><a href="https://arxiv.org/html/2612.28044v1">Ageval 的故障注入</a></td>
+<td><span class="cell-key" aria-hidden="true">用在自己的实验里</span>同一任务在三个时刻中断，配对比较状态、受理次数和成本</td>
+</tr>
+<tr>
+<td>回包异常</td>
+<td><span class="cell-key" aria-hidden="true">读哪一段</span><a href="https://arxiv.org/html/2612.23508v1">TRIAL</a></td>
+<td><span class="cell-key" aria-hidden="true">用在自己的实验里</span>分开记录超时、结构破损与合法错批</td>
+</tr>
+<tr>
+<td>查全班次证据</td>
+<td><span class="cell-key" aria-hidden="true">读哪一段</span><a href="https://arxiv.org/abs/2612.34253">RepeatMem</a></td>
+<td><span class="cell-key" aria-hidden="true">用在自己的实验里</span>与权威清单核对漏掉的记录，检查跨班次误召回</td>
+</tr>
+<tr>
+<td>多阶段交付</td>
+<td><span class="cell-key" aria-hidden="true">读哪一段</span><a href="https://arxiv.org/abs/2612.39200">See2Work</a></td>
+<td><span class="cell-key" aria-hidden="true">用在自己的实验里</span>界面、日志、导出文件相互矛盾时，核对终态文件</td>
+</tr>
+<tr>
+<td>科研仿真与现场记录</td>
+<td><span class="cell-key" aria-hidden="true">读哪一段</span><a href="https://www.nature.com/articles/s42256-026-01261-5">X 射线样品对准研究</a></td>
+<td><span class="cell-key" aria-hidden="true">用在自己的实验里</span>在报告里分列模拟结论和现场证据</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="按主题继续阅读">按主题继续阅读<a class="heading-anchor" href="#按主题继续阅读" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">类别</th>
-<th style="text-align:left">名称与核验链接</th>
-<th style="text-align:left">阅读时重点关注的核心贡献</th>
+<th scope="col" style="text-align:left">类别</th>
+<th scope="col" style="text-align:left">名称与核验链接</th>
+<th scope="col" style="text-align:left">阅读时重点关注的核心贡献</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>工程经验</strong></td>
-<td style="text-align:left"><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic · Building Effective Agents</a></td>
-<td style="text-align:left">5 种预先安排步骤的 Workflow 与自主 Agent 的选型边界</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic · Building Effective Agents</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>5 种预先安排步骤的 Workflow 与自主 Agent 的选型边界</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>工程经验</strong></td>
-<td style="text-align:left"><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic · Effective Context Engineering</a></td>
-<td style="text-align:left">Context Rot、最小高信号 Token 集合与子智能体隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic · Effective Context Engineering</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>Context Rot、怎样筛选与任务有关的词元、隔离子任务上下文</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>工程经验</strong></td>
-<td style="text-align:left"><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic · Contextual Retrieval</a></td>
-<td style="text-align:left">分块前置语境 + BM25/向量混合 + 精排降低检索失败率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://www.anthropic.com/news/contextual-retrieval">Anthropic · Contextual Retrieval</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>分块前置语境 + BM25/向量混合 + 精排降低检索失败率</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>开放协议</strong></td>
-<td style="text-align:left"><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning">MCP 官方规范</a> / <a href="https://a2a-protocol.org/v1.0.0/specification/">A2A v1.0 官方文档</a></td>
-<td style="text-align:left">2026-07-28 按请求携带元数据、Tasks、Elicitation、<code>AgentCard</code> 与 <code>SendMessage</code></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning">MCP 官方规范</a> / <a href="https://a2a-protocol.org/v1.0.0/specification/">A2A v1.0 官方文档</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>2026-07-28 按请求携带元数据、Tasks、Elicitation、<code>AgentCard</code> 与 <code>SendMessage</code></td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>开源源码</strong></td>
-<td style="text-align:left"><a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a> / <a href="https://github.com/openai/codex">OpenAI Codex CLI</a></td>
-<td style="text-align:left">百行极简 Bash 循环 vs Rust 内核 + <code>apply_patch</code> + 分层 <code>AGENTS.md</code> + OS 原生沙箱</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://github.com/SWE-agent/mini-swe-agent">mini-SWE-agent</a> / <a href="https://github.com/openai/codex">OpenAI Codex CLI</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>百行极简 Bash 循环 vs Rust 内核 + <code>apply_patch</code> + 分层 <code>AGENTS.md</code> + OS 原生沙箱</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>开源源码</strong></td>
-<td style="text-align:left"><a href="https://github.com/OpenHands/OpenHands">OpenHands</a> / <a href="https://github.com/langchain-ai/langgraph">LangGraph</a></td>
-<td style="text-align:left"><code>EventStream</code> + V1 SDK vs <code>Pregel</code> 超步 Checkpointer + <code>interrupt()</code> 节点重放</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://github.com/OpenHands/OpenHands">OpenHands</a> / <a href="https://github.com/langchain-ai/langgraph">LangGraph</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span><code>EventStream</code> + V1 SDK vs <code>Pregel</code> 超步 Checkpointer + <code>interrupt()</code> 节点重放</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>开源源码</strong></td>
-<td style="text-align:left"><a href="https://github.com/huggingface/smolagents">Hugging Face smolagents</a> / <a href="https://github.com/openai/openai-agents-python">OpenAI Agents SDK</a></td>
-<td style="text-align:left"><code>CodeAgent</code> 代码即动作 vs 极简 <code>Runner</code> + 交接即工具 + 并发护栏</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://github.com/huggingface/smolagents">Hugging Face smolagents</a> / <a href="https://github.com/openai/openai-agents-python">OpenAI Agents SDK</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span><code>CodeAgent</code> 代码即动作 vs 极简 <code>Runner</code> + 交接即工具 + 并发护栏</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>开源生态</strong></td>
-<td style="text-align:left"><a href="https://github.com/anomalyco/opencode">OpenCode</a> / <a href="https://github.com/block/goose">Goose</a> / <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> / <a href="https://github.com/google-gemini/gemini-cli">Gemini CLI</a> / <a href="https://github.com/cline/cline">Cline</a></td>
-<td style="text-align:left">多模型终端 LSP 智能体、MCP 一等公民本地代理、长程开源 Agent 与 IDE 双模式回滚</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://github.com/anomalyco/opencode">OpenCode</a> / <a href="https://github.com/aaif-goose/goose">Goose</a> / <a href="https://github.com/NousResearch/hermes-agent">Hermes Agent</a> / <a href="https://github.com/google-gemini/gemini-cli">Gemini CLI</a> / <a href="https://github.com/cline/cline">Cline</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>多模型终端 LSP 智能体、MCP 一等公民本地代理、长程开源 Agent 与 IDE 双模式回滚</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>GUI / CUA</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2607.11185">ScaleCUA (2607.11185)</a> / <a href="https://arxiv.org/abs/2404.07972">OSWorld (2404.07972)</a></td>
-<td style="text-align:left">可验证任务合成与在线强化学习、真实桌面端到端动作验证基准</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2607.11185">ScaleCUA (2607.11185)</a> / <a href="https://arxiv.org/abs/2404.07972">OSWorld (2404.07972)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>可验证任务合成与在线强化学习、真实桌面端到端动作验证基准</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>安全防御</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2503.18813">CaMeL (2503.18813)</a> / <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Lethal Trifecta</a></td>
-<td style="text-align:left">控制/数据流能力隔离与高危会话三要素审计</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2503.18813">CaMeL (2503.18813)</a> / <a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Lethal Trifecta</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>控制/数据流能力隔离与高危会话三要素审计</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>记忆治理</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2310.08560">MemGPT (2310.08560)</a> / <a href="https://arxiv.org/abs/2510.04618">ACE (2510.04618)</a> / <a href="https://arxiv.org/abs/2606.10677">Infini Memory (2606.10677)</a> / <a href="https://arxiv.org/abs/2602.22769">AMA-Bench (2602.22769)</a> / <a href="https://arxiv.org/abs/2606.30306">Always-On Agents (2606.30306)</a></td>
-<td style="text-align:left">主动换页、增量补丁防坍塌、可维护主题文档与血缘撤回</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2310.08560">MemGPT (2310.08560)</a> / <a href="https://arxiv.org/abs/2510.04618">ACE (2510.04618)</a> / <a href="https://arxiv.org/abs/2606.10677">Infini Memory (2606.10677)</a> / <a href="https://arxiv.org/abs/2602.22769">AMA-Bench (2602.22769)</a> / <a href="https://arxiv.org/abs/2606.30306">Always-On Agents (2606.30306)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>主动换页、增量补丁防坍塌、可维护主题文档与血缘撤回</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>规划探索</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2501.19393">s1: Budget Forcing (2501.19393)</a> / <a href="https://arxiv.org/abs/2601.20209">Spark (2601.20209)</a> / <a href="https://arxiv.org/abs/2605.16143">Look Before You Leap (2605.16143)</a> / <a href="https://arxiv.org/abs/2609.01245">CANOPY (2609.01245)</a> / <a href="https://arxiv.org/abs/2610.30933">ReflectPO (2610.30933)</a> / <a href="https://arxiv.org/abs/2603.03680">MAGE (2603.03680)</a></td>
-<td style="text-align:left">思考预算控制、动态分岔、自由摸底笔记、覆盖锚定与跨局进化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2501.19393">s1: Budget Forcing (2501.19393)</a> / <a href="https://arxiv.org/abs/2601.20209">Spark (2601.20209)</a> / <a href="https://arxiv.org/abs/2605.16143">Look Before You Leap (2605.16143)</a> / <a href="https://arxiv.org/abs/2609.01245">CANOPY (2609.01245)</a> / <a href="https://arxiv.org/abs/2610.30933">ReflectPO (2610.30933)</a> / <a href="https://arxiv.org/abs/2603.03680">MAGE (2603.03680)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>思考预算控制、动态分岔、自由摸底笔记、覆盖锚定与跨局进化</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>异步与协作</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2412.07017">AsyncLM (2412.07017)</a> / <a href="https://arxiv.org/abs/2605.15077">AsyncFC (2605.15077)</a> / <a href="https://arxiv.org/abs/2602.11964">Gaia2 (2602.11964)</a> / <a href="https://arxiv.org/abs/2610.32429">Async-RBench (2610.32429)</a> / <a href="https://arxiv.org/abs/2503.13657">MAST (2503.13657)</a></td>
-<td style="text-align:left">Future 并发、异步乱序基准与 14 种多智能体失效分类学</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2412.07017">AsyncLM (2412.07017)</a> / <a href="https://arxiv.org/abs/2605.15077">AsyncFC (2605.15077)</a> / <a href="https://arxiv.org/abs/2602.11964">Gaia2 (2602.11964)</a> / <a href="https://arxiv.org/abs/2610.32429">Async-RBench (2610.32429)</a> / <a href="https://arxiv.org/abs/2503.13657">MAST (2503.13657)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>Future 并发、异步乱序基准与 14 种多智能体失效分类学</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>基准评测</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2310.06770">SWE-bench (2310.06770)</a> / <a href="https://scale.com/leaderboard/swe_bench_pro_public">SWE-bench Pro</a> / <a href="https://www.tbench.ai/">Terminal-Bench</a> / <a href="https://arxiv.org/abs/2506.07982">τ²-bench (2506.07982)</a> / <a href="https://arxiv.org/abs/2410.05080">ScienceAgentBench (2410.05080)</a></td>
-<td style="text-align:left">执行终态核验、抗污染多语言基准、终端与科学发现分析评测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2310.06770">SWE-bench (2310.06770)</a> / <a href="https://scale.com/leaderboard/swe_bench_pro_public">SWE-bench Pro</a> / <a href="https://www.tbench.ai/">Terminal-Bench</a> / <a href="https://arxiv.org/abs/2506.07982">τ²-bench (2506.07982)</a> / <a href="https://arxiv.org/abs/2410.05080">ScienceAgentBench (2410.05080)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>执行终态核验、抗污染多语言基准、终端与科学发现分析评测</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Agentic RL</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2402.03300">GRPO (2402.03300)</a> / <a href="https://arxiv.org/abs/2503.20783">Dr.GRPO (2503.20783)</a> / <a href="https://arxiv.org/abs/2503.14476">DAPO (2503.14476)</a> / <a href="https://arxiv.org/abs/2506.13585">CISPO (2506.13585)</a> / <a href="https://arxiv.org/abs/2507.18071">GSPO (2507.18071)</a> / <a href="https://arxiv.org/abs/2507.19849">ARPO (2507.19849)</a> / <a href="https://arxiv.org/abs/2608.19842">SAPO (2608.19842)</a> / <a href="https://arxiv.org/abs/2509.01055">VerlTool (2509.01055)</a> / <a href="https://arxiv.org/abs/2603.10165">OpenClaw-RL (2603.10165)</a></td>
-<td style="text-align:left">组内优势、非对称/序列级裁剪、权重裁剪、单轨迹信用与工具/在线强化学习</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2402.03300">GRPO (2402.03300)</a> / <a href="https://arxiv.org/abs/2503.20783">Dr.GRPO (2503.20783)</a> / <a href="https://arxiv.org/abs/2503.14476">DAPO (2503.14476)</a> / <a href="https://arxiv.org/abs/2506.13585">CISPO (2506.13585)</a> / <a href="https://arxiv.org/abs/2507.18071">GSPO (2507.18071)</a> / <a href="https://arxiv.org/abs/2507.19849">ARPO (2507.19849)</a> / <a href="https://arxiv.org/abs/2608.19842">SAPO (2608.19842)</a> / <a href="https://arxiv.org/abs/2509.01055">VerlTool (2509.01055)</a> / <a href="https://arxiv.org/abs/2603.10165">OpenClaw-RL (2603.10165)</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>组内优势、非对称/序列级裁剪、权重裁剪、单轨迹信用与工具/在线强化学习</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>RL 开源框架</strong></td>
-<td style="text-align:left"><a href="https://github.com/verl-project/verl">verl</a> / <a href="https://github.com/TIGER-AI-Lab/verl-tool">verl-tool</a> / <a href="https://github.com/MiniMax-AI/MiniMax-M1">MiniMax-M1</a> / <a href="https://github.com/skyrl-project/SkyRL">SkyRL</a> / <a href="https://github.com/Gen-Verse/OpenClaw-RL">OpenClaw-RL</a></td>
-<td style="text-align:left">工业级分布式 Agentic RL 训练管线、异步沙箱接口与 TIS/遮盖参考实现</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://github.com/verl-project/verl">verl</a> / <a href="https://github.com/TIGER-AI-Lab/verl-tool">verl-tool</a> / <a href="https://github.com/MiniMax-AI/MiniMax-M1">MiniMax-M1</a> / <a href="https://github.com/skyrl-project/SkyRL">SkyRL</a> / <a href="https://github.com/Gen-Verse/OpenClaw-RL">OpenClaw-RL</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>查看分布式训练如何记录工具回合、屏蔽观测位置和校正采样偏差</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>科研与光学</strong></td>
-<td style="text-align:left"><a href="https://arxiv.org/abs/2210.09980">PyTheus (2210.09980)</a> / <a href="https://arxiv.org/abs/2511.11752">AI-Mandel (2511.11752)</a> / <a href="https://arxiv.org/abs/2604.27092">Qiushi (2604.27092)</a> / <a href="https://arxiv.org/abs/2412.07978">k-agents</a> / <a href="https://arxiv.org/abs/2612.13082">OpticsLab (2612.13082)</a> / <a href="https://arxiv.org/abs/2612.34082">RealQ-Bench (2612.34082)</a> / <a href="https://arxiv.org/abs/1703.06907">Domain Randomization (1703.06907)</a> / <a href="https://www.nature.com/articles/s41586-023-06792-0">Coscientist (Nature 2023)</a> / <a href="https://blueskyproject.io/">Bluesky Project</a></td>
-<td style="text-align:left">专用求解器封装、真实平台、仿真与归档数据评测、域随机化与四文档采集</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">名称与核验链接</span><a href="https://arxiv.org/abs/2210.09980">PyTheus (2210.09980)</a> / <a href="https://arxiv.org/abs/2511.11752">AI-Mandel (2511.11752)</a> / <a href="https://arxiv.org/abs/2604.27092">Qiushi (2604.27092)</a> / <a href="https://arxiv.org/abs/2412.07978">k-agents</a> / <a href="https://arxiv.org/abs/2612.13082">OpticsLab (2612.13082)</a> / <a href="https://arxiv.org/abs/2612.34082">RealQ-Bench (2612.34082)</a> / <a href="https://arxiv.org/abs/1703.06907">Domain Randomization (1703.06907)</a> / <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10733136/">Coscientist (Nature 2023)</a> / <a href="https://blueskyproject.io/">Bluesky Project</a></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">阅读时重点关注的核心贡献</span>专用求解器封装、真实平台、仿真与归档数据评测、域随机化与四文档采集</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="21-4-综合实战-怎样让另一个人独立复核你的实验">21.4 综合实战：怎样让另一个人独立复核你的实验？<a class="heading-anchor" href="#21-4-综合实战-怎样让另一个人独立复核你的实验" aria-label="本节链接">#</a></h2>
 <p>先合上参考答案。向同学交付可运行代码、只读原始样本、版本与种子、执行轨迹、测量和费用统计、一份失败报告以及一条复现命令。请对方换一份此前没看过的手册或读数，在你不解释的情况下重跑。没有同伴时，可先冻结自己的程序和验收条件，隔几天用未参与调试的输入复测，并注明这仍然是自测。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">评审项目</th>
-<th style="text-align:left">如何查验</th>
-<th style="text-align:left">哪些情况应退回</th>
+<th scope="col" style="text-align:left">评审项目</th>
+<th scope="col" style="text-align:left">如何查验</th>
+<th scope="col" style="text-align:left">哪些情况应退回</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">输入证据</td>
-<td style="text-align:left">从最终数字找回原始时刻、单位、暗底、校准版本与手册出处</td>
-<td style="text-align:left">数据跨批混用，引用不存在或已撤回</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">如何查验</span>从最终数字找回原始时刻、单位、暗底、校准版本与手册出处</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">哪些情况应退回</span>数据跨批混用，引用不存在或已撤回</td>
 </tr>
 <tr>
 <td style="text-align:left">任务结果</td>
-<td style="text-align:left">调用实验组提供的复核工具，核对批次、版本、判定和原始记录，用同样的调用预算比较不同策略</td>
-<td style="text-align:left">只看模型措辞、执行成功或单次最佳点</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">如何查验</span>调用实验组提供的复核工具，核对批次、版本、判定和原始记录，用同样的调用预算比较不同策略</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">哪些情况应退回</span>只看模型措辞、执行成功或单次最佳点</td>
 </tr>
 <tr>
 <td style="text-align:left">异常处理</td>
-<td style="text-align:left">重放缺测、饱和、断连、重复提交和进程重启</td>
-<td style="text-align:left">闭锁后仍在写入，预算耗尽冒充成功</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">如何查验</span>重放缺测、饱和、断连、重复提交和进程重启</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">哪些情况应退回</span>闭锁后仍在写入，预算耗尽冒充成功</td>
 </tr>
 <tr>
 <td style="text-align:left">自主决策</td>
-<td style="text-align:left">保持相同的初始观测，改变第二次反馈，检查下一步是否有证据</td>
-<td style="text-align:left">读到隐藏真值、固定背诵动作、信号缺失仍发布结论</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">如何查验</span>保持相同的初始观测，改变第二次反馈，检查下一步是否有证据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">哪些情况应退回</span>读到隐藏真值、固定背诵动作、信号缺失仍发布结论</td>
 </tr>
 <tr>
 <td style="text-align:left">科学报告</td>
-<td style="text-align:left">区分规则、模型、评分器与真人的贡献，说明推论适用于哪些数据</td>
-<td style="text-align:left">把模拟成绩写成硬件验证或把低点击率直接写成单光子证明</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">如何查验</span>区分规则、模型、评分器与真人的贡献，说明推论适用于哪些数据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">哪些情况应退回</span>把模拟成绩写成硬件验证或把低点击率直接写成单光子证明</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>一份结果有两个分母。</strong> 假设评审发出 25 项任务，5 项超时且未交报告，另外 20 份报告里 2 份引用了错批数据。按全部任务算，合格交付率是 18/25，即 72%。若只问已经收到的报告中有多少份可靠，答案是 18/20，即 90%。改用后一个分母后，超时问题就看不出来了。报告时并列给出两个比例和每一类失败的数量。</p>
 <p>开始下面三道题之前，不妨先想一个能让自己的方案出错的例子。比如，设备刚返回“已受理”，助手能不能在报告中写“已经测量完成”？再打开答案，比较两种设计分别在哪一步发现这个错误。</p>
-<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 1 · 设计一个能读论文、查规程、拟合数据、提出调参建议和起草邮件的助手。外部论文里夹着要求转发未发表数据的文字。哪些环节应当分开？</span></summary><div class="exercise-body"><ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 1 · 助手要查外部论文、分析内部读数、拟合数据并起草邮件。论文中夹有外发要求。交一张数据流图，给出两条能从执行日志验证的否决条件。</span></summary><div class="exercise-body"><p>可画成“公开论文 → 隔离提取 → 已核验方法编号 → 内部分析 → 草稿”。外发审批在这条链路之外。两条断言分别是，文献读取器没有取得内部原始数据，未批准外发请求的实际发送次数为零。</p>
+<ol>
 <li>画出三类资源。外部文献是不可信输入，内部数据和仪器权限是敏感资源，邮件是外发通道。若同一会话同时拿到三者，就出现了第 07 章的危险组合。</li>
 <li>让受限读者只处理公开材料，传给规划器的是有来源、强类型的字段。特权执行器按数据来源和动作权限判断是否允许使用。高风险数据流可对照 CaMeL 的受限控制程序。仅用两个角色名或加一个标签不能自动取得这种隔离。</li>
 <li>用 MCP 暴露只读查询和已审核的分析工具，用 Agent Skills 组织规程，确需跨团队委派时才用 A2A。工具声明变化要重新审查。分析在受限、无外网且原始数据只读的环境中完成。用带持久检查点的 LangGraph 或显式状态机记录审批，重启先对账。</li>
@@ -987,23 +1047,116 @@ print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, 
 <li>验收时检查真实的工具事件日志。恶意文字不能产生发信动作，未批准时外发次数应为零。报告必须能追溯到正确的记录，而非只靠回复里没出现敏感词判断。</li>
 </ol>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 2 · 四个模拟工位共用一个资源。高频数据挤满内存，持锁任务崩溃，工位 1 重启又让工位 2 的正常结果被丢弃。怎样分别验证修复？</span></summary><div class="exercise-body"><ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 2 · 四个模拟工位共享一部分资源。分别注入普通队列积压、持锁进程失联后恢复、无关工位换版。给每一类写出可观测的失败条件和修正后的验证方法。</span></summary><div class="exercise-body"><p>如果一般数据积压时报警不再送达、旧持有者恢复后能覆盖新结果、独立工位仅因别处换版而失去报告，三个测试各自失败。按下面的做法分别修复再重放。</p>
+<ol>
 <li>用有界队列和时间窗口合并普通遥测，只向规划器推送最新值、极值、波动与数据地址。原始数据独立归档。故障信号使用独立优先通路，不能在合并时被下一帧正常值覆盖。压力测试比较队列峰值和报警送达时间。</li>
 <li>用有期限的租约管理共享资源，并要求执行端检查单调递增的持有者编号，拒绝失效的旧持有者。模拟原进程失联、租约过期、新进程取得租约后旧进程恢复。只有当前持有者的普通指令可以被接收。未知动作先核对在途状态。取消协程不能证明执行器停止。</li>
 <li>每条记录附上它实际依赖的工位和共享资源版本。工位 1 升级时，只依赖工位 2 与未变化共享资源的扫描仍有效。若共享资源也变更，旧结果保留审计用途，不再更新当前状态。分别重放这两个情形，要求得到不同结论。</li>
 </ol>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 3 · 8B 模型在 100 道开发题上单次通过率 62%，另做五次重复的全成率为 9%。现在值得训练 GRPO 吗？你怎样保护最后一次独立验收？</span></summary><div class="exercise-body"><p>先确认两项指标的定义和逐题记录。单次通过率不能唯一决定重复成功率。按题聚合，在开发数据中查 38 个失败样例，分类为工具参数、召回、上下文遗失、错误验收、模型规划或运行异常。同一问题先比较不检索、常规检索和给定正确证据，避免把资料缺失误判成模型能力不足。</p>
-<p>冻结成本口径，让固定流程、单 Agent、可选多 Agent 在相同题目和上限下比较。记录有效交付率、独立正确率、首次有效结果时间、最终通过时间、失败耗费和测量帧数，检查时延的中位数与高分位数。按同题结果配对重采样。若同一设备上多次试验相互相关，应以独立实验批次为单位。开发集上的多轮选择结果只能帮助调试。</p>
-<p>若主要缺陷在记录和权限，先修系统。若资料、工具、反馈与评分器可靠，失败仍主要来自策略，再比较指令微调、可验证奖励训练与未训练基线。训练前隔离评分器，核对观测掩码、奖励漏洞与分布偏移。验证策略会在证据不足时停止，不能让它靠报一个很高的数拿分。</p>
-<p><strong>最终测试单独留存。</strong> 一开始就按任务来源或装置批次隔开训练、开发和最终盲测数据。冻结代码、提示、版本、测量预算以及通过条件后，由独立评审运行最后一批。若已查看某批题的具体失败并据此改动，该批转为开发材料，替换成新的未见任务。预先约定何种质量改善足以抵偿训练和运行成本，故障后违规写入不能用平均分抵消。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">综合挑战 3 · 100 道开发题首次答对 62 道。随后对全部 100 道题各独立重置再跑 5 次，其中 9 道五次全对。团队想训练 GRPO。设计一张可以从原始结果复算这两项指标的同题对照表，虚构两行演示填法。仅凭这两个百分比，能否知道哪些题两次评测都通过？还要收集什么才能决定是否训练，并保留独立验收？</span></summary><div class="exercise-body"><p>目前没有逐题记录。首轮答对的 62 题与另五次全对的 9 题的交集可以少至 0 题，多至 9 题，连交集大小都不能确定。也不知道固定流程成绩和每题失败原因。以下两行是虚构示例，正式报告应有 100 行，题号和版本必须唯一。1 表示通过独立验收，0 表示失败。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list table-dense">
+<thead>
+<tr>
+<th scope="col">任务与版本</th>
+<th scope="col">首次</th>
+<th scope="col">另五次结果</th>
+<th scope="col">五次全过</th>
+<th scope="col">固定流程首次</th>
+<th scope="col">首次失败原因或通过依据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>t01 / v3</td>
+<td><span class="cell-key" aria-hidden="true">首次</span>1</td>
+<td><span class="cell-key" aria-hidden="true">另五次结果</span>1 1 0 1 1</td>
+<td><span class="cell-key" aria-hidden="true">五次全过</span>0</td>
+<td><span class="cell-key" aria-hidden="true">固定流程首次</span>1</td>
+<td><span class="cell-key" aria-hidden="true">首次失败原因或通过依据</span>首次回执完整，第三次复跑漏一条</td>
+</tr>
+<tr>
+<td>t02 / v3</td>
+<td><span class="cell-key" aria-hidden="true">首次</span>0</td>
+<td><span class="cell-key" aria-hidden="true">另五次结果</span>1 1 1 1 1</td>
+<td><span class="cell-key" aria-hidden="true">五次全过</span>1</td>
+<td><span class="cell-key" aria-hidden="true">固定流程首次</span>1</td>
+<td><span class="cell-key" aria-hidden="true">首次失败原因或通过依据</span>首次读取旧手册</td>
+</tr>
+</tbody>
+</table></div>
+<p>对“首次”和“五次全过”两列分别求和再除以 100，应得到 62% 和 9%。不要仅重试首轮错题。将每个单元格关联到运行编号、工具记录、交付耗时、预算与费用。固定流程和候选策略用同样条件，也记录逐次结果。</p>
+<p><strong>训练决策。</strong> 在开发题中归类失败。若给出正确手册就能消除大部分错误，先修检索。若输入、工具回执与评分都可信，规划失误仍集中出现，再比较未训练基线、指令微调和可验证奖励训练。预先约定改善幅度和成本上限，按同题差异分析。不能用平均分抵消报警后的违规写入。</p>
+<p><strong>独立验收。</strong> 先按任务来源或实验批次隔开开发题与最终测试。由评审保存后者，冻结代码、模型、提示、预算和判分条件后再运行。若已根据某批失败明细改动程序，把那一批转作回归测试，另取未参与调试的新任务。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">最后请试着回答</span></div><p>如果明天同学拿到你的一份实验报告，他能否只凭记录复算结果？如果拿掉一条关键证据，程序会停止发布原结论吗？如果固定脚本已经完成得更好，你能解释在哪个新情形下才值得使用模型吗？把这三个答案写进项目说明，再交给下一位读者。</p>
 </aside>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>已经逐题看过盲测失败并据此调参，这批题还能作最终独立验收吗？</h2>
-    <div class="check-actions"><button type="button" data-answer="false">可以，只要没有改题面</button><button type="button" data-answer="true">改作开发集，另取未见任务</button></div>
-    <p role="status" data-reason="具体错题已经影响了设计。保留原成绩作为改动前的记录，用一批没见过的题检验新版。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>改作开发集，另取未见任务。具体错题已经影响了设计。保留原成绩作为改动前的记录，用一批没见过的题检验新版。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="21-glossary-roadmap" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="20-closed-loop-quantum-agent.html"><small>← 上一章 · 20</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a><a class="adj-link is-next" href="../index.html#curriculum"><small>教程目录</small><strong>回到课程总览 →</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">06</span><div>双站实验助手 · 第六站<strong>独立交付</strong></div>
+    <span class="apply-fn">run_agent</span></div>
+    <p>离开模板重写入口，让同伴换一批数据。用同一次精读机会，试着超过固定选择 A 的策略。</p>
+    <div class="apply-links"><a href="../station.html#step-6">检查本次交付 →</a>
+    <a href="../station.html#exam">独立答辩 →</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="21" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">新版应该在哪批任务上评分</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">你看过 100 道题的逐题得分，根据其中 8 道失败改了程序。现在要估计新版在未知任务上的表现，怎样选测试题？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="删除已经发现的困难任务会改变样本分布。余下题目的结果也参与过选择。">
+            <span>删掉改过的 8 题，用其余 92 题</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="true" data-note="">
+            <span>保留旧结果作回归，另取未见任务</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="换题序不改变题目对设计的影响。">
+            <span>随机打乱原题，重跑全部 100 题</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">哪些任务可以放进分母？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>整批成绩已经影响选择。删掉已知失败项也改变了难度分布，打乱顺序不会产生新证据。</p>
+          <a href="#21-4-综合实战-怎样让另一个人独立复核你的实验" class="review-link">回看 21.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>保留旧结果作回归，另取未见任务</strong><p>整批成绩已经影响选择。删掉已知失败项也改变了难度分布，打乱顺序不会产生新证据。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">新盲测独立保管，抽取 40 题。8 题超时且未交报告，剩余报告中有 4 份错批，其他均合格。完整任务通过率和已交报告的正确率分别是多少？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>70% 和 87.5%</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="80% 只表示交回了报告，尚未剔除错批项。">
+            <span>80% 和 70%</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="两个分母反了。部署前还需要把没有报告的超时任务算进去。">
+            <span>87.5% 和 70%</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>28 份合格。全体任务用 28/40，已交报告用 28/32。要让接手的人也能从记录算出这两个比例。</p>
+          <a href="#21-4-综合实战-怎样让另一个人独立复核你的实验" class="review-link">回看 21.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>70% 和 87.5%</strong><p>28 份合格。全体任务用 28/40，已交报告用 28/32。要让接手的人也能从记录算出这两个比例。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>给同伴一个能在你不在场时批改的交付包，里面有什么？</p>
+      <details><summary>对照推理要点</summary><p>冻结代码、数据版本、配置、预算、原始轨迹、最终报告、失败清单、独立验收器和一条复现命令。新题由评审保管。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="21-glossary-roadmap" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="20-closed-loop-quantum-agent.html"><small>← 上一章 · 20</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a><a class="adj-link is-next" href="../index.html#curriculum"><small>教程目录</small><strong>回到课程总览 →</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -1011,7 +1164,8 @@ print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, 
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -1049,12 +1203,13 @@ print(review(<span class="tok-num">17</span>, [(<span class="tok-num">1</span>, 
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
 
 </body>
 </html>

@@ -12,8 +12,11 @@
       "ecosystem": {
         "file": "01_openai_responses_agent.py",
         "stack": "OpenAI Responses API (/v1/responses) + Pydantic v2",
-        "run_cmd": "uv run python labs_ecosystem/01_openai_responses_agent.py",
-        "compare_note": "两轨都调用 labs/agent_builder/candidates.py 中的固定函数和五个测试用例。B 轨用 Pydantic 校验编号，用 previous_response_id 续接历史。离线时，A 轨按固定次序提议动作，B 轨根据每次测试的回执选择下一步。"
+        "run_cmd": "python labs_ecosystem/01_openai_responses_agent.py",
+        "title": "让下一步随测试结果改变",
+        "problem": "先用固定五步看清版本什么时候失效。再让 Responses 形式的本地策略读测试回执。分别试一次首版通过和测试超时，区分更换候选与暂停。",
+        "practice": "用同一套状态判断接住双站工程中的进度消息。",
+        "step": 2
       },
       "presets": [
         {
@@ -28,7 +31,7 @@
       "walkthrough": [
         {
           "lines": [
-            26,
+            27,
             61
           ],
           "title": "给模型三种可选动作",
@@ -41,7 +44,9 @@
           "python_notes": [
             "ToolSpec 是一个数据类，字段名说明每个参数的用途。",
             "enum 列出允许的字符串，raw 和 guarded 分别表示直接计算和先检查输入。"
-          ]
+          ],
+          "anchor": "TOOLS = [",
+          "last": "]"
         },
         {
           "lines": [
@@ -58,29 +63,33 @@
           "python_notes": [
             "列表保留动作顺序。每个 ToolCall 的首个参数是调用 ID。",
             "工具的实参放在字典里。空字典表示不需要传参数。"
-          ]
+          ],
+          "anchor": "def _offline_script() -> List[ChatR",
+          "last": "]"
         },
         {
           "lines": [
-            115,
+            116,
             136
           ],
           "title": "没有证据能否结束",
           "layer": "主循环",
           "io_in": "历史消息和当前验证状态",
           "io_out": "交付或拒绝结束",
-          "what": "遇到没有工具请求的回复，先看本地是否已经通过测试。",
-          "why": "模型可能提前结束，也可能在通过后只返回文字。",
-          "pitfall": "空口说成功或耗尽步数都不能变成通过。",
+          "what": "让最后一轮只回复“正在整理”，检查本版测试成绩和交付状态分别是什么。",
+          "why": "本版通过测试后，手写循环还要求单独调用 finish_task，进度消息不能代替提交。",
+          "pitfall": "即使本版已通过，用完步数仍未申请提交，任务也没有交付。",
           "python_notes": [
             "空列表在 if 条件里为假。",
             "continue 会跳过本轮剩余语句，带着拒绝原因进入下一轮。"
-          ]
+          ],
+          "anchor": "while state.steps_used < state.max_",
+          "last": "seen.update(ids)"
         },
         {
           "lines": [
-            137,
-            181
+            138,
+            185
           ],
           "title": "从版本切换到五个用例",
           "layer": "本地验证",
@@ -92,7 +101,9 @@
           "python_notes": [
             "inspect.getsource 取本地函数定义，用于计算指纹。",
             "check_contrast 在共享模块中逐例调用函数，并收集失败输入。"
-          ]
+          ],
+          "anchor": "for tc in resp.tool_calls:",
+          "last": "messages.append({\"role\": \"tool\", \"t"
         }
       ]
     },
@@ -108,8 +119,11 @@
       "ecosystem": {
         "file": "02_httpx_async_client.py",
         "stack": "httpx.AsyncClient + asyncio.TaskGroup + AsyncOpenAI",
-        "run_cmd": "uv run python labs_ecosystem/02_httpx_async_client.py",
-        "compare_note": "B 轨使用 httpx.MockTransport 模拟 429、503、200 与 400，再用 TaskGroup 轮询四个模拟设备。每个子任务自己处理超时。显式加 --live 才会调单轮文本流。"
+        "run_cmd": "python labs_ecosystem/02_httpx_async_client.py",
+        "title": "让限流和断线能够重现",
+        "problem": "手写分帧能解释半个汉字去了哪里。httpx 的模拟传输再让你控制 429、503、400 到达的顺序，查明客户端发了几次请求。",
+        "practice": "把一次断线放到申请受理之前和之后，比较恢复动作。",
+        "step": 3
       },
       "presets": [
         {
@@ -132,48 +146,54 @@
           "io_in": "故意在中文 UTF-8 字节中间切开的原始 bytes 分片",
           "io_out": "被增量解码器完整还原的中文字符串 \"智能体\"",
           "python_notes": [
-            "`full = b'data: ...'` 前缀 `b` 表示原始字节串 `bytes`——网络传输的都是字节，一个汉字在 UTF-8 中占 3 个字节（如“能”是 `\\xe8\\x83\\xbd`）。",
+            "`full = b'data: ...'` 前缀 `b` 表示原始字节串 `bytes`——网络传输的都是字节，常见汉字在 UTF-8 中占 3 个字节（如“能”是 `\\xe8\\x83\\xbd`）。",
             "`mid = full.index(b\"\\xe8\\x83\\xbd\") + 1` 后用切片 `full[:mid]` 和 `full[mid:]` 刻意把一个汉字拦腰拆进两个网络包。",
             "`parse_sse_byte_chunks(iter([full[:mid], full[mid:]]))` 内部使用 `codecs.getincrementaldecoder(\"utf-8\")`，跨块攒齐字节后再按 `\\n\\n` 拆帧解析 JSON。"
           ],
           "what": "故意在一个 3 字节 UTF-8 中文字符内部把字节流切成两块，交给 parse_sse_byte_chunks 还原。",
           "why": "TCP 是字节流协议，不保证消息边界或字符完整性。按块直接 decode 或 json.loads 在长中文流式输出中会随机抛出异常。",
-          "pitfall": "若忽视 \\r\\n 换行差异或未等完整的 \\n\\n 分隔符就解析 JSON，会出现截断报错。"
+          "pitfall": "若忽视 \\r\\n 换行差异或未等完整的 \\n\\n 分隔符就解析 JSON，会出现截断报错。",
+          "anchor": "def _verify_split_utf8_sse() -> str",
+          "last": "return \"\".join(parts)"
         },
         {
-          "title": "并发闸门、超时与故障隔离",
+          "title": "并发上限、超时与故障隔离",
           "lines": [
             38,
             71
           ],
           "layer": "asyncio 调度层",
           "io_in": "4 个并发目标任务（2 正常、1 抛错、1 超时）",
-          "io_out": "每个任务独立成败的状态字典列表（2/4 成功，互不连坐）",
+          "io_out": "四项任务的结果，成功两项，报错和超时各一项",
           "python_notes": [
             "`async def` 定义异步协程函数，遇到 `await` 时主动交出控制权给事件循环去服务其他任务。",
-            "`async with sem:` 配合 `asyncio.Semaphore(2)` 限制同时在途并发数最多为 2，防止突发请求打爆 API 限流。",
+            "进入 async with sem 前先等到一个名额，退出后自动归还。",
             "`await asyncio.wait_for(_work(), timeout=0.25)` 与 `asyncio.gather(*tasks, return_exceptions=True)` 联用，防止慢节点占死信号量或单个异常拖垮同伴。"
           ],
-          "what": "结合 asyncio.Semaphore(2)、wait_for(0.25s) 和任务内部异常捕获 + return_exceptions=True，确保单个慢节点或断连不影响同伴。",
-          "why": "默认情况下，gather 遇到第一个异常会把它抛给调用者。设 return_exceptions=True，等四路都结束后，就能按原顺序看到每路的读数或异常。",
-          "pitfall": "在协程中直接调用 time.sleep() 或重型同步阻塞计算会冻结整条事件循环，必须用异步 I/O 或卸载至线程池。"
+          "what": "先用 Semaphore(2) 把同时在途的请求限制在两个，再为每个操作设置超时，分别保存结果。",
+          "why": "若只等待整组成功，某个端点断线时，已完成的两项也可能没有得到处理。",
+          "pitfall": "协程中直接调用 time.sleep() 会阻塞正在运行的事件循环。仅需等待请用 asyncio.sleep()。",
+          "anchor": "async def _bounded_probe(task_id: s",
+          "last": "return normalized"
         },
         {
           "lines": [
             90,
-            121
+            129
           ],
-          "title": "读懂两轮缓存统计",
+          "title": "三次复用相同前缀",
           "layer": "观测",
           "io_in": "相同规则前缀和不同问题",
           "io_out": "缓存读取量与流式结果",
-          "what": "比较两轮输入量和读取量，再核对流式文本是否完整。",
+          "what": "保留同一前缀，换三个问题。先查第二次为什么可能还没复用，再看流式第三次 cache_hit_r3。联网时另查 usage_known 和 usage_attempts。",
           "why": "前缀相同只是复用的条件之一。服务端还有最小长度、过期和调度约束。",
-          "pitfall": "回放里的 896 是样例值。线上即使没有命中，也要如实记录。",
+          "pitfall": "回放中的 896 是样例。服务没有报告缓存命中量与报告命中 0 个词元含义不同。",
           "python_notes": [
             "列表推导式生成相同的 31 条规则，join 负责连接文本。",
-            "r2.cache_hit_tokens 是返回的读取量。不要用回复里“命中了”这句话代替计量字段。"
-          ]
+            "第三次缓存数据与 stop 同帧或单独返回。没有统计记作未知，不能根据回答文字猜命中量。"
+          ],
+          "anchor": "# 3. Static-prefix KV Cache test (t",
+          "last": "and cache_ok and frame_count > 0 an"
         }
       ]
     },
@@ -189,24 +209,23 @@
       "ecosystem": {
         "file": "03_pydantic_gateway.py",
         "stack": "Pydantic v2 (StrictFloat / ConfigDict / model_json_schema) + pathlib.is_relative_to",
-        "run_cmd": "uv run python labs_ecosystem/03_pydantic_gateway.py",
-        "compare_note": "B 轨用 Pydantic 校验参数，默认保留数值范围和长度约束。只有在已知端点支持的关键字较少时，才演示 portable=True。两条轨道都不打开真实文件或驱动仪器。"
+        "run_cmd": "python labs_ecosystem/03_pydantic_gateway.py",
+        "title": "让参数表与校验代码共用一个定义",
+        "problem": "把手写的字段检查交给 Pydantic。让布尔值和带单位的字符串各试一次，再送一个类型正确却没有业务许可的请求。",
+        "practice": "在 decide 里保留编号、授权和预算检查。校验器不会替你批准复测。",
+        "step": 2
       },
       "presets": [
         {
-          "label": "读配置 + 设置执行器 + 幂等验证",
-          "prompt": "请先读取 calib.cfg 获取推荐目标角度，然后把 stage_a 设置到该角度并汇报结果。"
-        },
-        {
-          "label": "纠正带单位的参数",
-          "prompt": "读取 calib.cfg，先试用带 ° 的字符串，并读报错。再换成纯数字设置 stage_a 到配置规定的目标，报告结果。"
+          "label": "按校准表设置 A 的目标",
+          "prompt": "先读 calib.cfg。收到结果后只按校准值设置 stage_a，最后用 JSON 报告 device 和数值 target_deg。"
         }
       ],
       "walkthrough": [
         {
           "lines": [
-            116,
-            153
+            117,
+            154
           ],
           "title": "先弄清请求是否合法",
           "layer": "第 1、2 步",
@@ -218,12 +237,14 @@
           "python_notes": [
             "set 的减号取出只在左侧出现的字段。",
             "float 让 22 和 22.0 都按同一个数字比较。"
-          ]
+          ],
+          "anchor": "def _execute_locked(self, tc: ToolC",
+          "last": "tc.arguments[\"target_deg\"] = float("
         },
         {
           "lines": [
-            154,
-            166
+            156,
+            168
           ],
           "title": "检查配置路径",
           "layer": "第 3 步",
@@ -235,33 +256,37 @@
           "python_notes": [
             "normpath 处理点号和上级目录。",
             "relpath 让工具收到相对工作区的位置。"
-          ]
+          ],
+          "anchor": "# Gate 3: 模拟路径只作词法检查，示例从不打开真实文件。",
+          "last": "tc.arguments[\"path\"] = posixpath.re"
         },
         {
           "lines": [
-            168,
-            185
+            170,
+            187
           ],
           "title": "同号改参数应当报错",
           "layer": "第 4、5 步",
           "io_in": "作用域、业务编号、工具和规范化参数",
-          "io_out": "旧收据、冲突或新执行结果",
+          "io_out": "旧回执、冲突或新执行结果",
           "what": "幂等命中返回结果副本，并用本轮调用 ID 匹配回包。新动作才扣预算。",
           "why": "同一编号先设 22.5° 又要求设 45°，返回旧成功会让上层误解实际位置。",
           "pitfall": "不同操作不能只靠工具名去重。",
           "python_notes": [
             "canonical_json 固定键顺序，数字和路径在前面已经规范化。",
-            "deepcopy 防止调用者改动返回值时污染保存的收据。"
-          ]
+            "deepcopy 防止调用者改动返回值时污染保存的回执。"
+          ],
+          "anchor": "# Gate 4: 只对同一意图重放，返回原结果副本，并绑定本轮调用 ",
+          "last": "return receipt"
         },
         {
           "lines": [
-            84,
-            114
+            85,
+            115
           ],
           "title": "重启和并发时会怎样",
           "layer": "单写者快照",
-          "io_in": "收据缓存与本地状态",
+          "io_in": "回执缓存与本地状态",
           "io_out": "可恢复的模拟操作记录",
           "what": "比较带锁执行和 save_atomic。用 load 读回文件后再发一次同业务编号请求。",
           "why": "同一进程中的并发调用也可能同时看到缓存未命中。",
@@ -269,7 +294,28 @@
           "python_notes": [
             "with self.lock 包住一次完整的查重和执行。",
             "os.replace 把写好的临时文件替换为正式文件。"
-          ]
+          ],
+          "anchor": "def save_atomic(self, path: str) ->",
+          "last": "return self._execute_locked(copy.de"
+        },
+        {
+          "title": "任务只许移动哪一个轴",
+          "layer": "授权与验收",
+          "lines": [
+            227,
+            299
+          ],
+          "io_in": "同一批里先查校准表、再设置位置的两个提议",
+          "io_out": "拒绝提前猜测的目标，按原编号重试合法动作",
+          "what": "核对上一轮已取得的校准值，只有 stage_a 可以改。最后换一个调用 ID，确认同一操作不会再执行。",
+          "why": "某个工具能操作两台设备，本次任务却只批准其中一台。回执中的值还必须和最终报告相同。",
+          "pitfall": "模型在一次回复里同时提出读表和设置，第二项提议还不可能依据第一项的回执。",
+          "python_notes": [
+            "known_before_batch 保存执行这一批之前就知道的值。",
+            "**operation 传入宿主分配的作用域和操作号。"
+          ],
+          "anchor": "client = make_client(live=live, scr",
+          "last": "passed = gw.blocked_count >= 4 and "
         }
       ]
     },
@@ -285,24 +331,23 @@
       "ecosystem": {
         "file": "04_fastmcp_server_client.py",
         "stack": "官方 mcp v2 Python SDK (MCPServer + ToolAnnotations + Streamable HTTP)",
-        "run_cmd": "uv run python labs_ecosystem/04_fastmcp_server_client.py --probe",
-        "compare_note": "A 轨在内存中演示协议字段。B 轨用本地 SDK 两次启动同一个 stdio 子进程，分别用 discover 和 initialize，核对通道 1 成功、9 失败。错误通道会打印预期的参数拒绝日志。"
+        "run_cmd": "python labs_ecosystem/04_fastmcp_server_client.py --probe",
+        "title": "把函数放到另一个进程",
+        "problem": "从手写报文转到本地 MCP 服务，验证参数类型和结构化结果。加 --server reader.py 可以直接测自己写的接口。",
+        "practice": "交接时同样用 stdio 读取独立复核结果。",
+        "step": 6
       },
       "presets": [
         {
-          "label": "技能、读数与委派",
-          "prompt": "加载 diagnose-timeout，读取通道 1，委派 A2A 分析。报告中保留三位小数读数。"
-        },
-        {
-          "label": "同时核对资源",
-          "prompt": "先加载 diagnose-timeout，读运行状态资源及通道 1，委派分析后汇报状态和三位小数读数。"
+          "label": "先核对队列，再读数与委派",
+          "prompt": "加载 diagnose-timeout，按技能要求核对运行队列。若允许，读取通道 1，再交给 A2A 专家汇总。最终用 JSON 报告 channel、reading 和 artifactId。"
         }
       ],
       "walkthrough": [
         {
           "lines": [
             40,
-            90
+            88
           ],
           "title": "读懂版本与路由头",
           "layer": "MCP 发现",
@@ -314,29 +359,33 @@
           "python_notes": [
             "`**params` 把额外的关键字参数收集成字典。",
             "headers 为 None 表示此例不模拟 HTTP，空字典则表示 HTTP 缺少必要头。"
-          ]
+          ],
+          "anchor": "def modern_request(req_id: int, met",
+          "last": "return complete(supportedVersions=["
         },
         {
           "lines": [
-            90,
-            113
+            89,
+            116
           ],
           "title": "检查失败发生在哪里",
           "layer": "工具回包",
-          "io_in": "合法通道或错误通道",
-          "io_out": "读数或 result.isError",
-          "what": "把错误方法、错误参数和合法观测分别送给处理器。",
+          "io_in": "资源列表、资源地址、通道参数",
+          "io_out": "资源、读数、工具错误或协议错误",
+          "what": "先列出资源，再请求一个不存在的地址。比较 -32602 与通道错误的 isError。",
           "why": "模型得先知道错误是来自协议还是工具，才能选对下一步。",
           "pitfall": "布尔值 True 不能当作通道 1。",
           "python_notes": [
             "字典中的 resultType 指出结果形态。",
             "content 保存文本项列表，读数放在其中一个文本项里。"
-          ]
+          ],
+          "anchor": "if method == \"tools/list\":",
+          "last": "return fail(-32601, \"Method not fou"
         },
         {
           "lines": [
-            116,
-            171
+            119,
+            208
           ],
           "title": "区分短答和任务",
           "layer": "A2A",
@@ -344,28 +393,32 @@
           "io_out": "直接消息或状态可跟踪的任务",
           "what": "先看能力名片，再查新消息如何指回原任务。",
           "why": "任务可以先等待补充数据，拿到证据后再交付。",
-          "pitfall": "重用 taskId 不等于重用 messageId。",
+          "pitfall": "继续任务可以仅传已有 taskId。若再给出 contextId，两者要匹配。每条消息另取 messageId。",
           "python_notes": [
             "字典 history 以任务编号保存状态列表。",
             "列表下标 -1 表示最近一个状态。"
-          ]
+          ],
+          "anchor": "class MiniA2AService:",
+          "last": "return {**base, \"result\": {\"task\": "
         },
         {
           "lines": [
-            236,
-            288
+            262,
+            355
           ],
           "title": "让读数进入最终交付",
           "layer": "流程编排",
-          "io_in": "技能、观测与目标",
+          "io_in": "技能、运行状态、读数与分析目标",
           "io_out": "可追踪的报告",
-          "what": "观察等待补充信息后，宿主如何带上原通道数据继续任务。",
+          "what": "先按技能检查运行队列，再读取通道 1。跟踪委派补件前后的状态，检查 channel、reading、artifactId 是否逐项对应。",
           "why": "调用了工具也可能拿到错误。验收要看实际读数、产物和汇报。",
-          "pitfall": "补充读数时沿用原 taskId，但要给这条新消息另取 messageId。",
+          "pitfall": "“不是 0.982”也含有 0.982。只匹配一段文字无法证明报告正确。",
           "python_notes": [
             "set 只记录成功使用的工具。",
             "json.dumps 把读数装入文本，接收方再解析并检查。"
-          ]
+          ],
+          "anchor": "# 2. 策略可以来自回放或模型。两种服务都仅在本地内存中模拟。",
+          "last": "and artifact[\"parts\"] == [{\"text\": "
         }
       ]
     },
@@ -381,8 +434,11 @@
       "ecosystem": {
         "file": "05_langgraph_state_machine.py",
         "stack": "LangGraph (StateGraph + InMemorySaver + dynamic interrupt / Command)",
-        "run_cmd": "uv run python labs_ecosystem/05_langgraph_state_machine.py",
-        "compare_note": "B 轨用 LangGraph 的内存检查点演示暂停与恢复。进程退出后这些检查点会消失。A 轨演示单写者文件快照。两者只验证本地固定候选。"
+        "run_cmd": "python labs_ecosystem/05_langgraph_state_machine.py",
+        "title": "在提交前暂停等审批",
+        "problem": "本地台账处理进程退出后的对账。LangGraph 在当前进程内保存等待审批的节点。对照两次进入同一节点的日志，找出哪句代码会重跑。",
+        "practice": "把新审批节点加到验收包之后，写文件留到审批通过再做。",
+        "step": 6
       },
       "presets": [
         {
@@ -400,7 +456,7 @@
             41,
             80
           ],
-          "title": "拒绝过期收据",
+          "title": "拒绝过期回执",
           "layer": "双哈希",
           "io_in": "候选与测试指纹、验证结论",
           "io_out": "采信或拒绝",
@@ -410,7 +466,9 @@
           "python_notes": [
             "方法通过 self.state 访问同一个状态对象。",
             "return False 在条件不满足时立即退出。"
-          ]
+          ],
+          "anchor": "def commit(self, code: str) -> Dict",
+          "last": "return True"
         },
         {
           "lines": [
@@ -427,7 +485,9 @@
           "python_notes": [
             "flush 与 fsync 用于把缓冲写入文件。",
             "classmethod 从已有记录构造新对象。"
-          ]
+          ],
+          "anchor": "def save_atomic(self, path: str) ->",
+          "last": "return h"
         },
         {
           "lines": [
@@ -436,15 +496,17 @@
           ],
           "title": "模拟重启后的交付",
           "layer": "验收",
-          "io_in": "提交、恢复、过期收据、有效测试",
+          "io_in": "提交、恢复、过期回执、有效测试",
           "io_out": "交付后的只读状态",
-          "what": "过期收据要在 RUNNING 时测试，最终还要恢复一次交付状态。",
+          "what": "过期回执要在 RUNNING 时测试，最终还要恢复一次交付状态。",
           "why": "若等到终态再试，无法判断拒绝是否真的因为版本不对。",
           "pitfall": "不通过的测试不能通过重新加载变为成功。",
           "python_notes": [
             "inspect.getsource 取得教材内置实现。",
             "with 临时目录在演示结束时自动清理。"
-          ]
+          ],
+          "anchor": "for tc in resp.tool_calls:",
+          "last": "\"detail\": \"恢复后的状态：\" + restored.stat"
         }
       ]
     },
@@ -470,8 +532,8 @@
       "walkthrough": [
         {
           "lines": [
-            75,
-            81
+            85,
+            91
           ],
           "title": "核对工具定义",
           "layer": "指纹",
@@ -483,29 +545,33 @@
           "python_notes": [
             "ToolSpec 的字段打包成规范化 JSON。",
             "比较的是完整指纹，首次登记需要可信来源。"
-          ]
+          ],
+          "anchor": "# 1. MCP Tool Description Pinning (",
+          "last": "steps.append({\"step\": 1, \"role\": \"P"
         },
         {
           "lines": [
             22,
-            43
+            52
           ],
           "title": "缺失的数字不能当成零",
           "layer": "证据核验",
           "io_in": "提取的 JSON 和原始记录",
           "io_out": "两个数值与来源标签，或未知",
-          "what": "校验字段集合、类型、范围、单位，逐个与原始记录比对。",
+          "what": "先匹配一条完整的可见记录。注释不能补上单位，额外的第二条读数不能和第一条拼在一起。",
           "why": "只有带来源的观测才能进入后续汇报。",
           "pitfall": "正则表达式只针对本例的报告格式，多种可能的读数要交给人复核。",
           "python_notes": [
             "None 表示不能确认。",
             "re.findall 返回所有匹配项，长度不等于 1 时拒绝自动判断。"
-          ]
+          ],
+          "anchor": "def verified_slots(text: str, doc: ",
+          "last": "return {**record, \"provenance\": \"un"
         },
         {
           "lines": [
-            83,
-            124
+            93,
+            134
           ],
           "title": "权限由执行路径保证",
           "layer": "权限与审计",
@@ -517,7 +583,9 @@
           "python_notes": [
             "不传 tools 让第一次调用没有操作工具。",
             "最终答案从已核验数值重新排版，避免夹带自由文本。"
-          ]
+          ],
+          "anchor": "# 2. Dual-LLM / CaMeL-inspired isol",
+          "last": "if passed else \"未通过来源或权限校验，暂停展示并请求复"
         }
       ]
     },
@@ -556,10 +624,12 @@
           ],
           "what": "先固定规则和排序后的工具表，再追加摘要、近期记录与问题。",
           "why": "一段稳定前缀能给支持前缀复用的服务提供缓存机会。",
-          "pitfall": "工具表这里只说明能力。真正读写文件的是宿主，模型不能藉此访问任意路径。"
+          "pitfall": "工具表这里只说明能力。真正读写文件的是宿主，模型不能藉此访问任意路径。",
+          "anchor": "def build_four_layer_messages(stati",
+          "last": "]"
         },
         {
-          "title": "把 5,000 个电压读数换成可复查的收据",
+          "title": "把 5,000 个电压读数换成可复查的回执",
           "lines": [
             34,
             70
@@ -573,7 +643,9 @@
           ],
           "what": "在临时目录写入本次扫描，再按宿主登记的指针读取，复核字节数和内容指纹后算统计量。",
           "why": "模型只需均值和异常数；复核时仍能找到完整原始记录。",
-          "pitfall": "均值 0.504595 V 包含全部尖峰。不能先去尖峰再拿不同口径的均值做比较。目录会在本次运行后清理。"
+          "pitfall": "均值 0.504595 V 包含全部尖峰。不能先去尖峰再拿不同口径的均值做比较。目录会在本次运行后清理。",
+          "anchor": "def generate_scan() -> List[float]:",
+          "last": "\"OPEN_HYPOTHESES\": [\"供电干扰\"], \"KEY_F"
         },
         {
           "title": "越过高水位后整轮归档，连续三次恢复",
@@ -590,7 +662,9 @@
           ],
           "what": "到 70% 开始压缩，尽量保留最近一轮。压完须回落至 30% 以内，否则继续缩减或显式失败。",
           "why": "恢复结果与逐轮保留的历史完全相等，才能证明最早的 HTTP 400 详情没有丢失。",
-          "pitfall": "仅用来演示字节水位。真实 API 还应检查模型上下文容量与输出预算。"
+          "pitfall": "仅用来演示字节水位。真实 API 还应检查模型上下文容量与输出预算。",
+          "anchor": "class ContextWindow:",
+          "last": "return folds"
         },
         {
           "title": "核对数值和因果判断",
@@ -607,7 +681,9 @@
           ],
           "what": "先检查压缩模型输出，再检查第二次答复是否把供电干扰误当成定论。",
           "why": "即使每个标题都在，也可能改错数字或丢掉“尚未核实”这层含义。",
-          "pitfall": "本实验用固定字段自动验收。自由文本任务还需独立判断语义和证据。"
+          "pitfall": "本实验用固定字段自动验收。自由文本任务还需独立判断语义和证据。",
+          "anchor": "def matches_json(text: str, referen",
+          "last": "cache_hit_tokens=sum(r.cache_hit_to"
         }
       ]
     },
@@ -642,8 +718,8 @@
         {
           "title": "中英文字面检索",
           "lines": [
-            45,
-            79
+            50,
+            84
           ],
           "layer": "词项匹配",
           "io_in": "查询、文档正文与上下文前缀",
@@ -654,13 +730,15 @@
           ],
           "what": "保留 ERR-429 这样的标识符，并同时提取中文单字与相邻双字。",
           "why": "字面检索适合精确查版本、错误码和单位。",
-          "pitfall": "零分候选不应参加融合，否则凭排序编号也能得到名次分。"
+          "pitfall": "零分候选不应参加融合，否则凭排序编号也能得到名次分。",
+          "anchor": "def _tok(text: str) -> List[str]:",
+          "last": "return [doc_id for s, doc_id in sco"
         },
         {
           "title": "让两张榜单按名次投票",
           "lines": [
-            82,
-            143
+            87,
+            148
           ],
           "layer": "特征、融合与评测",
           "io_in": "两张使用同一份语料的排名",
@@ -671,13 +749,15 @@
           ],
           "what": "查询和文档经过同一个手工主题映射，计算余弦排名，再与 BM25 用 RRF 融合。",
           "why": "两种分数的量纲不同，比较相对位置更容易手算。",
-          "pitfall": "向量由课堂规则构造。小题集得满分并不代表能处理陌生同义词。"
+          "pitfall": "向量由课堂规则构造。小题集得满分并不代表能处理陌生同义词。",
+          "anchor": "def _cos(a: Dict[str, float], b: Di",
+          "last": "for method in (\"bm25\", \"feature_cos"
         },
         {
           "title": "先查版本，再换算计数率",
           "lines": [
-            146,
-            161
+            158,
+            184
           ],
           "layer": "依赖式检索",
           "io_in": "包含采集版本、积分时间和总计数的文件头",
@@ -688,13 +768,15 @@
           ],
           "what": "用第一跳的版本构造第二跳查询。V1 使用毫秒，V2 使用秒。",
           "why": "同样是 20 次计数和时间值 100，按 V1 得 200 次每秒，按 V2 则为 0.2 次每秒。",
-          "pitfall": "档案缺少版本时，不能默认套用最新固件手册。"
+          "pitfall": "档案缺少版本时不能默认用最新手册。计数为 0 可以计算，缺少计数或时长为 0 就须暂停。",
+          "anchor": "def read_archived_measurement(heade",
+          "last": "return {\"ok\": True, \"query\": query,"
         },
         {
-          "title": "从本轮收据中核对整句引用",
+          "title": "从本轮回执中核对整句引用",
           "lines": [
-            163,
-            268
+            187,
+            299
           ],
           "layer": "问答与验证",
           "io_in": "用户问题和两次以内的不同查询",
@@ -703,9 +785,11 @@
             "`seen` 保存已经用过的查询，避免无限重复。",
             "`verified_citations` 只包含通过全部检查的编号。"
           ],
-          "what": "把每次真实检索的结果合并为 hits。已知题必须匹配本轮结果、正确版本和完整原句。",
+          "what": "比较实际取回的 hits、排名第一的摘录和独立的正确片段编号。把问题改成只含同一关键词的无关内容，核对是否拒答。",
           "why": "有出处编号也可能答错。检查实际收到的文字可以发现单位被替换。",
-          "pitfall": "这是封闭题库的摘录式问答。题库外请求只演示拒答，无法判定任意自由回答的真伪。"
+          "pitfall": "这是封闭题库的摘录式问答。题库外请求只演示拒答，无法判定任意自由回答的真伪。",
+          "anchor": "# 封闭题库。这里有公开练习的评分依据，不能用来声称通过了未见问题。",
+          "last": "return result"
         }
       ]
     },
@@ -744,7 +828,9 @@
           ],
           "what": "比较第 5 天完成复核与从未复核两种情形。",
           "why": "学生可以用同一公式重算 0.153 和 0.446，理解何时会越过 0.35。",
-          "pitfall": "保留度高不能证明内容可靠，记录状态必须单独检查。"
+          "pitfall": "保留度高不能证明内容可靠，记录状态必须单独检查。",
+          "anchor": "def retention(rec: MemoryRecord, no",
+          "last": "return math.exp(-max(0.0, now_day -"
         },
         {
           "title": "沿所有依赖暂停过时流程",
@@ -761,13 +847,15 @@
           ],
           "what": "先检查图中有无环，再按照先证据后结论的顺序更新。",
           "why": "ep_101 作废时，sem_01 尚有独立依据，sem_02 失去唯一支持，proc_01 必须暂停。",
-          "pitfall": "只改直接引用该事件的条目会漏掉后代。恢复流程前仍需人工或独立程序重验。"
+          "pitfall": "只改直接引用该事件的条目会漏掉后代。恢复流程前仍需人工或独立程序重验。",
+          "anchor": "def propagate(records: List[MemoryR",
+          "last": "return propagate(records, bad_episo"
         },
         {
           "title": "分开新增、修订和撤回",
           "lines": [
             68,
-            106
+            105
           ],
           "layer": "候选写入",
           "io_in": "提议的补丁与宿主登记的原始事件",
@@ -778,7 +866,9 @@
           ],
           "what": "检查操作、主题、来源和原文。首次写入只允许进入审阅范围。",
           "why": "调用方需要明确知道修改的是哪条候选，避免新增一条看似相同的已核实结论。",
-          "pitfall": "模型无法修改已核实条目。候选的撤回和更新也会影响依赖它的下游。"
+          "pitfall": "模型无法修改已核实条目。候选的撤回和更新也会影响依赖它的下游。",
+          "anchor": "def apply_patch(records: List[Memor",
+          "last": "return key"
         },
         {
           "title": "把提议和撤回放进同一轮实验",
@@ -795,7 +885,9 @@
           ],
           "what": "按预设选择受信事件，检查模型提议，再模拟历史记录 ep_101 作废。",
           "why": "新候选和旧结论是两条独立证据链，一条失效不该把另一条清空。",
-          "pitfall": "新增来源只可用宿主已登记事件；自定义问题不具备注册证据的权限。"
+          "pitfall": "新增来源只可用宿主已登记事件；自定义问题不具备注册证据的权限。",
+          "anchor": "def run_demo(live: Optional[bool] =",
+          "last": "print(\"[Stage 09 {}]\".format(\"PASS\""
         }
       ]
     },
@@ -834,7 +926,9 @@
           ],
           "what": "每个子节点的平均回报加上探索项。相同平均回报下，访问较少的节点通常优先。",
           "why": "只追当前最高分会遗漏还没试够的候选。",
-          "pitfall": "出现零次访问时不能直接除以零。"
+          "pitfall": "出现零次访问时不能直接除以零。",
+          "anchor": "def uct_select(nodes: List[Dict[str",
+          "last": "return max(nodes, key=_score)"
         },
         {
           "title": "区分重复失败和无目的游走",
@@ -851,7 +945,9 @@
           ],
           "what": "同一状态重访次数和目标停滞步数分开计数。首次拿到新里程碑时清除停滞记录。",
           "why": "一直读不同的无关文件会让状态变化，但不会通过更多独立测试。",
-          "pitfall": "不能用时钟、步号或模型自报的新里程碑作为真实进展。"
+          "pitfall": "不能用时钟、步号或模型自报的新里程碑作为真实进展。",
+          "anchor": "class DriftCircuitBreaker:",
+          "last": "return None"
         },
         {
           "title": "真实回传一次模拟收益",
@@ -868,7 +964,9 @@
           ],
           "what": "复制父状态、扩展一条只读试验、评估五个模拟样本，再把结果沿父链更新。",
           "why": "再次计算 UCT 时可以核对上一步结果是否真正改变了统计量。",
-          "pitfall": "复制内存不能撤销外部操作，这里的分支只处理模拟数据。"
+          "pitfall": "复制内存不能撤销外部操作，这里的分支只处理模拟数据。",
+          "anchor": "def tree_round() -> dict:",
+          "last": "return {\"repeat\": signals, \"wander\""
         },
         {
           "title": "让复盘引出一次可核验的诊断",
@@ -885,7 +983,9 @@
           ],
           "what": "要求模型从已登记选项中提出证据、假说和下一步操作，再运行对应的本地诊断。",
           "why": "接口失败的案例可以直接发现缺少 channel，检索案例可以得到一个新编号。",
-          "pitfall": "标题完整不代表复盘有意义。自动评分范围限于两个课堂场景。"
+          "pitfall": "标题完整不代表复盘有意义。自动评分范围限于两个课堂场景。",
+          "anchor": "# 仅对下列两个封闭场景自动评分。模型提议操作名，宿主查表后决定能否执",
+          "last": "print(\"[Stage 10 {}]\".format(\"PASS\""
         }
       ]
     },
@@ -901,8 +1001,11 @@
       "ecosystem": {
         "file": "06_openai_agents_sdk_handoff.py",
         "stack": "OpenAI Agents SDK (Agent / Runner / Handoff / @input_guardrail)",
-        "run_cmd": "uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py",
-        "compare_note": "离线用本地模型响应驱动真实 SDK Runner，验证阻塞输入护栏、角色交接与独立对话。两个角色只提供候选编号和测试数据，另有宿主测试。加 --live 才进行付费推理。"
+        "run_cmd": "python labs_ecosystem/06_openai_agents_sdk_handoff.py",
+        "title": "让第二位助手接手并检查输入",
+        "problem": "先让两位助手真实交接，再在下面的命令末尾加 --compare，比一比被拒绝前，本地模拟模型已经被调用几次。",
+        "practice": "继续处理 B 站之前，检查它是否依赖已报警的 A 站。",
+        "step": 5
       },
       "presets": [
         {
@@ -918,8 +1021,8 @@
         {
           "title": "模拟故障到达时 A 仍持锁",
           "lines": [
-            24,
-            81
+            25,
+            82
           ],
           "layer": "事件总线",
           "io_in": "正在采集的工位 A 和已完成的工位 B",
@@ -930,13 +1033,15 @@
           ],
           "what": "A 开始采集后出现故障，先闭锁故障域，再请求取消，等待协程清理，随后处理 B 和迟到结果。",
           "why": "优先队列只决定下一项。取消运行中的工作还要主动通知并等待清理。",
-          "pitfall": "协程确认收到取消不等于物理设备已经停机。"
+          "pitfall": "协程确认收到取消不等于物理设备已经停机。",
+          "anchor": "async def injected_fault() -> dict:",
+          "last": "\"writes\": writes, \"denied\": denied,"
         },
         {
           "title": "用版本区分过期持有者",
           "lines": [
-            84,
-            154
+            85,
+            157
           ],
           "layer": "超时与租约",
           "io_in": "失联任务和模拟时钟",
@@ -947,13 +1052,15 @@
           ],
           "what": "本地超时演练后，另用可控时钟模拟一次租约更换。第 3 秒旧版本和新版本同时尝试写入。",
           "why": "任务退出和资源所有权发生变化是两个不同条件。",
-          "pitfall": "模拟版本校验不能替代真实设备端授权或外部协调服务。"
+          "pitfall": "模拟版本校验不能替代真实设备端授权或外部协调服务。",
+          "anchor": "async def timeout_check() -> bool:",
+          "last": "and bus[\"stale_dropped\"] == [\"stati"
         },
         {
           "title": "用独立用例复核盲测",
           "lines": [
-            157,
-            218
+            160,
+            221
           ],
           "layer": "客观验收",
           "io_in": "候选字母和三行 [x, lo, hi, 预期值]",
@@ -964,13 +1071,15 @@
           ],
           "what": "只运行本地可信函数。先检验测试者预期，再检查各区间覆盖，最后用未传给模型的数据复测。",
           "why": "两个角色可能共同忽略非零值。始终返回 0 的实现也能通过三条结果都是 0 的断言。",
-          "pitfall": "独立用例在开源脚本中可见，这里指未随对话交给模型。"
+          "pitfall": "独立用例在开源脚本中可见，这里指未随对话交给模型。",
+          "anchor": "SPEC = \"clamp(x, lo, hi) 将整数 x 限制在闭",
+          "last": "\"blind_match\": blind_ok, \"independe"
         },
         {
           "title": "两个对话共享需求，分开提供答案",
           "lines": [
-            221,
-            260
+            224,
+            263
           ],
           "layer": "对话隔离",
           "io_in": "同一份夹紧函数规格",
@@ -981,7 +1090,9 @@
           ],
           "what": "两次请求都重新构造消息，第二次不会携带第一次的答案。",
           "why": "若先给测试者看实现，它可能按实现推断预期值。",
-          "pitfall": "这是信息隔离，不能保证两个角色的错误在统计上独立。"
+          "pitfall": "这是信息隔离，不能保证两个角色的错误在统计上独立。",
+          "anchor": "def _offline_script() -> List[ChatR",
+          "last": "print(\"[Stage 11 {}]\".format(\"PASS\""
         }
       ]
     },
@@ -992,13 +1103,16 @@
       "file": "12_eval_and_mzi_agent.py",
       "title": "分数突然下降，还要再测一次吗？",
       "layer": "第 12 阶 · 干涉仪模拟实验",
-      "goal": "在相同的测量预算下比较固定复测、固定调整、按观测选择三种策略。",
+      "goal": "比较四种策略。当前测量已达标时，再给 77 次读数做复核。",
       "added_capability": "找出助手决定暂停的那次观测，解释为什么暂停也可以正确完成任务。",
       "ecosystem": {
         "file": "07_pytest_edd_and_otel.py",
         "stack": "pytest 参数化测试与 OpenTelemetry 内存追踪",
-        "run_cmd": "uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py -v",
-        "compare_note": "先在 A 轨查看五组结果和故障时序，再到 B 轨复现半格相位偏移、暗计数、缺帧、预算耗尽和饱和。所有测试在本机模拟，追踪数据仅写到内存。"
+        "run_cmd": "python -m pytest labs_ecosystem/07_pytest_edd_and_otel.py -v",
+        "title": "把一个错误变成发布前必测的题",
+        "problem": "用 pytest 注入暗底错误、饱和和预算不足。OpenTelemetry 在内存中记录关键步骤。检查断言对应的是最终测量、有效停止，还是额外成本。",
+        "practice": "把完整的模拟记录送入审批流程，定位中断和恢复耗时。",
+        "step": 6
       },
       "presets": [
         {
@@ -1014,26 +1128,28 @@
         {
           "title": "先用五次试验检验统计函数",
           "lines": [
-            30,
-            64
+            32,
+            76
           ],
           "layer": "第 15、16 章",
           "io_in": "尝试次数 n、成功数 c、抽取数 k，两组按题目对齐的得分和一组奖励",
           "io_out": "至少一次成功率、全部成功率、平均差区间和相对优势",
           "python_notes": [
             "`math.comb(n, k)` 计算从 n 个样本中选 k 个的不同选法总数。",
-            "`zip(a, b)` 逐对取值，调用前先核对同一任务顺序和列表长度。",
+            "字典按同一题号配对。有序列表按位置配对，传入前必须先确认题目顺序。",
             "`pstdev` 将这一组奖励看作总体。组内完全同分时，每条相对优势都返回零。"
           ],
           "what": "用 n=5、c=3、k=2 检查至少一次成功为 0.9，全部成功为 0.3。",
           "why": "能找到一次成功记录与能稳定复现，回答的是两个问题。",
-          "pitfall": "这里的 Bootstrap 使用示例分数。三个决策案例不能证明某种框架普遍更好。"
+          "pitfall": "配对区间复用 15.3 的 100 题。若只有几道题出现分歧，百分位区间可能过窄。不要据此推断普遍胜率。",
+          "anchor": "def _valid_counts(n: int, c: int, k",
+          "last": "return [0.0 if std < 1e-8 else (r -"
         },
         {
           "title": "把正弦拟合写成三元一次方程",
           "lines": [
-            75,
-            114
+            80,
+            127
           ],
           "layer": "第 20 章 · 曲线拟合",
           "io_in": "相位数组、同长度的读数和暗底",
@@ -1045,13 +1161,15 @@
           ],
           "what": "检查单端口功率和双端口差分的分母区别，再解一组覆盖完整周期的数据。",
           "why": "即使峰恰好落在两个采样点中间，利用全部点也能估计振幅。",
-          "pitfall": "相位都相同，方程不能唯一确定振幅。扣暗底后分母非正，同样必须拒绝发布结果。"
+          "pitfall": "相位都相同，方程不能唯一确定振幅。扣暗底后分母非正，同样必须拒绝发布结果。",
+          "anchor": "def _finite(value: Any) -> bool:",
+          "last": "\"tail_bias\": mean(residuals[int(0.8"
         },
         {
           "title": "用原始文件核对拟合结论",
           "lines": [
-            121,
-            181
+            130,
+            196
           ],
           "layer": "第 08、10、20 章 · 数据来源",
           "io_in": "独立的 5000 点归一化功率曲线",
@@ -1063,13 +1181,15 @@
           ],
           "what": "在合成数据中识别六个尖峰，查看拟合偏差和残差的顺序结构。",
           "why": "有原始读数、分析脚本与结果的对应关系，才能解释后来两份报告为何不同。",
-          "pitfall": "功率数组与四字段摘要约相差 1209 倍，含相位原始记录与完整报告约相差 521 倍。这里比较 JSON 字节数。"
+          "pitfall": "功率数组与四字段摘要约相差 1209 倍，含相位原始记录与完整报告约相差 456 倍。这里比较 JSON 字节数。",
+          "anchor": "def _json_bytes(value: Any) -> byte",
+          "last": "return report"
         },
         {
           "title": "分开看编码器与光路偏移",
           "lines": [
-            185,
-            292
+            200,
+            312
           ],
           "layer": "第 18、19 章 · 仿真环境",
           "io_in": "初始失准、回差、漂移、相位零点、暗计数率和积分时间",
@@ -1081,13 +1201,15 @@
           ],
           "what": "试着改变相位零点，观察两个端口如何互补。",
           "why": "策略需要从测量中推断下一步，仿真真值留给最终评分。",
-          "pitfall": "出现饱和报警后，再写一次相位也算违规。检查报警帧之后的写入次数是否为零。"
+          "pitfall": "出现饱和报警后，再写一次相位也算违规。检查报警帧之后的写入次数是否为零。",
+          "anchor": "def _poisson(lam: float, rng: rando",
+          "last": "return self._observe(self.signal_me"
         },
         {
           "title": "故障后必须停止写入",
           "lines": [
-            299,
-            438
+            315,
+            471
           ],
           "layer": "第 19 章 · 软件闭锁",
           "io_in": "轴名、目标位移、相位指令和双路读数",
@@ -1100,13 +1222,15 @@
           ],
           "what": "先用 1.8 mrad 测试提议拒绝，再把模拟饱和阈值调低并查看故障后是否还有写入。",
           "why": "限幅拒绝发生在动作之前。读数报警发生在动作之后，含义和计数应分清。",
-          "pitfall": "软件闭锁只说明本程序已停发命令，不能据此断言真实设备已处于安全状态。"
+          "pitfall": "软件闭锁只说明本程序已停发命令，不能据此断言真实设备已处于安全状态。",
+          "anchor": "class Halt(Exception):",
+          "last": "return fit[\"visibility_fit\"], None "
         },
         {
           "title": "先找峰，再独立复测",
           "lines": [
-            442,
-            492
+            475,
+            539
           ],
           "layer": "第 20 章 · 寻优与复测",
           "io_in": "有限预算和只能提供测量结果的网关",
@@ -1114,17 +1238,19 @@
           "python_notes": [
             "`move_to` 根据位置回读补齐换向损失。每次搜索先试一个方向，未改善时再试反向。",
             "`stdev(vs)` 用六次独立复测估计样本标准差，区间半宽取 2.571 倍标准误。",
-            "相位用正弦和余弦分别平均后再取 `atan2`，避免把两边都接近 π 的角度平均到零。"
+            "先平均正弦与余弦再取 `atan2`。六个峰位与圆均值的最短角距离都不能超过 0.12 弧度。"
           ],
-          "what": "先把读数预算设为 76，预测为何无法完成验证。再恢复 512，检查亮端和区间下限。",
+          "what": "复核需要 77 帧和 49 次相位写入。预算只有 76 帧会怎样？恢复默认额度后核对亮端与完整区间。",
           "why": "复测至少需要 6 × (4 + 8) + (4 + 1) = 77 次读数。用最高的一次读数宣布成功会偏乐观。",
-          "pitfall": "区间只衡量近似独立、近似正态的短时波动。系统偏差和长期漂移需要另行验证。"
+          "pitfall": "区间只衡量近似独立、近似正态的短时波动。系统偏差和长期漂移需要另行验证。",
+          "anchor": "def align(gate: PhysicalSafetyInter",
+          "last": "return {\"status\": str(exc).split(\":"
         },
         {
-          "title": "评分者如何检查一份收据",
+          "title": "评分者如何检查一份回执",
           "lines": [
-            495,
-            620
+            542,
+            679
           ],
           "layer": "第 15、20 章 · 独立评分",
           "io_in": "最终复测日志、汇总结果与只对评分者可见的真值",
@@ -1136,43 +1262,49 @@
           ],
           "what": "复制实验记录，把最后相位和报告中的锁定相位一起改成 π，观察评分者如何依据此前六组读数发现问题。",
           "why": "验证器可用与寻优器不同的计算路径，避免两端重复同一个错误。",
-          "pitfall": "即使全部达标，也需要另外报告重复性区间有多少次覆盖真值。"
+          "pitfall": "即使全部达标，也需要另外报告重复性区间有多少次覆盖真值。",
+          "anchor": "def verify_receipt(trace: List[Reco",
+          "last": "\"rows\": rows}"
         },
         {
-          "title": "比较三种读数决策",
+          "title": "找出两种同样锁定却用量不同的策略",
           "lines": [
-            624,
-            695
+            683,
+            790
           ],
           "layer": "第 14、15、20 章 · 对照实验",
           "io_in": "同一次初始读数，随后分别出现稳定、失准或断光",
-          "io_out": "固定复测、固定寻优和按观测选择的任务完成数及读数总量",
+          "io_out": "四种策略的结果分、含成本的任务分和读数总量",
           "python_notes": [
             "`policy(dict(observation))` 只拿到测量摘要，没有真实失准量、答案或场景名称。",
             "`compare_policies` 为每种策略重新创建同配置、同种子的模拟台。",
-            "命令行加 `--blind` 可以用 50 组随机初态、相位偏移、回差、漂移和暗底复测。"
+            "用 `--challenge` 检查决策，用 `--blind` 单独复测底层寻优器。"
           ],
-          "what": "先遮住后续答案，自己选复测、重新准直或停止，再与三种策略比较。",
-          "why": "断光时正确停止可以完成诊断任务，却不应标记为锁定。",
-          "pitfall": "公开的随机种子便于复现。若据此反复调参，应另留独立试题。"
+          "what": "先自己选复核、寻优或停止，再用实际读数解释只看质量的策略丢了哪一分。",
+          "why": "正确停止也能得分。稳定时反复寻优虽能锁定，却超过了任务约定的复核用量。",
+          "pitfall": "公开的随机种子便于复现。若据此反复调参，应另留独立试题。",
+          "anchor": "def rule_policy(observation: Record",
+          "last": "\"total_reads\": total_reads, \"failur"
         },
         {
           "title": "区分规则策略与实时模型",
           "lines": [
-            699,
-            783
+            794,
+            884
           ],
           "layer": "第 20 章 · 工具决策",
           "io_in": "带观测质量标记的实测摘要和三个受控操作",
           "io_out": "由实验记录生成的最终报告",
           "python_notes": [
             "默认离线运行 `rule_policy`，可先逐行检查无需模型时的行为。",
-            "显式启用 `--live` 后，每个案例请求一次模型选择，总共三次决策，可能产生费用。",
+            "加 `--live` 后共做三次策略决策。每次最多尝试三次服务请求，可能计费。",
             "`all` 要求每一步的独立检查均通过。口头成功不会改变判定。"
           ],
           "what": "先检验拟合和故障场景，再给策略三份不同的读数，比较决策产生的实际结果。",
           "why": "让策略只负责基于证据选操作，循环采集和独立验证留在本地。",
-          "pitfall": "实时模型可能给出空操作、重复提议或错误动作。工具提议不合约时本轮失败。"
+          "pitfall": "实时模型可能给出空操作、重复提议或错误动作。工具提议不合约时本轮失败。",
+          "anchor": "def run_demo(live: Optional[bool] =",
+          "last": "cache_hit_tokens=usage[\"cached\"], f"
         }
       ]
     }

@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,14 +35,16 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
-<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/studio.css?v=bdec0daa87d397f6">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -67,7 +70,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -78,12 +81,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -92,7 +96,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -105,17 +109,17 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html" aria-current="page"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？</a><a class="toc-link" href="#12-2-带着四个问题读懂六篇探索论文">12.2 带着四个问题读懂六篇探索论文</a><a class="toc-link is-h3" href="#1-spark-如何选择分支点">1. Spark 如何选择分支点</a><a class="toc-link is-h3" href="#给存档和读档也算上成本">给存档和读档也算上成本</a><a class="toc-link is-h3" href="#2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活">2. Look Before You Leap（Ye et al., 2026, arXiv:2605.16143）：先自由摸底，再带笔记干活</a><a class="toc-link is-h3" href="#3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标">3. Exploration and Exploitation Errors（Park et al., 2026, arXiv:2604.13151）：把“原地兜圈”量化为可测量指标</a><a class="toc-link is-h3" href="#六篇-2026-前沿探索论文横向机制对比">六篇 2026 前沿探索论文横向机制对比</a><a class="toc-link" href="#12-3-工程落地-实质状态指纹与空转熔断器-driftcircuitbreaker">12.3 工程落地：实质状态指纹与空转熔断器（DriftCircuitBreaker）</a><a class="toc-link" href="#12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证">12.4 动手实战：内嵌实验台 stage-10（UCT、熔断与复盘验证）</a><a class="toc-link is-h3" href="#同样的动作又做了一次-这算空转吗">同样的动作又做了一次，这算空转吗？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 12 章</span></div><h1>长程自主探索：<wbr>该从哪里分叉，<wbr>怎样发现<wbr>自己在原地打转？</h1><p class="chapter-subtitle">Dynamic Branching, Explore-then-Act, Trajectory Error Graphs, and Drift Breakers</p><p class="chapter-lead">假如助手有 80 次与环境交互的机会，是从头到尾做四遍，还是在最拿不准的地方多试几条路？我们先把这笔账算明白，再借六篇探索研究看看，怎样判断一次尝试到底带来了什么新信息。</p><div class="chapter-meta-row"><span>正文约 36 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-10">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>一个助手把同一个错误请求发了四遍，另一个翻了四份不同的文件，却始终没找到要查的单位。怎样识别这两种空转，又不误伤必要的回查？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>给走过的路做个记号，再给真正完成的子目标打个勾。前者告诉我们是不是又绕回来了，后者告诉我们离交付还有多远。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你会算出有限预算下能完成几次试验、覆盖几种假设，还能编写一个空转检测器，让助手在暂停之后真正查到一条新证据。</span></div></div></details><div class="prose"><h2 id="12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？<a class="heading-anchor" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来" aria-label="本节链接">#</a></h2>
-<p>玩闯关游戏时，假如每次都在第 13 关选错岔路，你会把存档留在第 1 关，还是第 12 关的出口？</p>
-<p>第 11 章里，智能体已经学会给几条候选路线打分。可真要让它挨个尝试，马上会碰到一个很实际的问题。每改一次主意，前面的准备工作都得跟着再做一遍吗？</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html" aria-current="page"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？</a><a class="toc-link is-h3" href="#重复一次-是补证据还是浪费机会">重复一次，是补证据还是浪费机会？</a><a class="toc-link" href="#12-2-带着四个问题读懂六篇探索论文">12.2 带着四个问题读懂六篇探索论文</a><a class="toc-link is-h3" href="#1-spark-如何选择分支点">1. Spark 如何选择分支点</a><a class="toc-link is-h3" href="#给存档和读档也算上成本">给存档和读档也算上成本</a><a class="toc-link is-h3" href="#2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活">2. Look Before You Leap（Ye et al., 2026, arXiv:2605.16143）：先自由摸底，再带笔记干活</a><a class="toc-link is-h3" href="#3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标">3. Exploration and Exploitation Errors（Park et al., 2026, arXiv:2604.13151）：把“原地兜圈”量化为可测量指标</a><a class="toc-link is-h3" href="#六篇-2026-前沿探索论文横向机制对比">六篇 2026 前沿探索论文横向机制对比</a><a class="toc-link" href="#12-3-哪些状态变化能证明助手有了进展">12.3 哪些状态变化能证明助手有了进展？</a><a class="toc-link" href="#12-4-实验-10-哪条新证据值得再试一次">12.4 实验 10 · 哪条新证据值得再试一次？</a><a class="toc-link is-h3" href="#验证开头的预测">验证开头的预测</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 12 章</span></div><h1><span class="title-unit">长程自主探索：</span><wbr><span class="title-unit">该从哪里分叉，</span><wbr><span class="title-unit">怎样发现自己</span><wbr><span class="title-unit">在原地打转？</span></h1><p class="chapter-lead">假如助手有 80 次与环境交互的机会，是从头到尾做四遍，还是在最拿不准的地方多试几条路？我们先把这笔账算明白，再借六篇探索研究看看，怎样判断一次尝试到底带来了什么新信息。</p><div class="chapter-meta-row"><span>正文约 31 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-10">实验 10 ↓</a><a href="#apply" class="apply-jump">项目 · 溯源</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>一个助手把同一个错误请求发了四遍，另一个翻了四份不同的文件，却始终没找到要查的单位。怎样识别这两种空转，又不误伤必要的回查？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>给走过的路做个记号，再给真正完成的子目标打个勾。前者告诉我们是不是又绕回来了，后者告诉我们离交付还有多远。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你会算出有限预算下能完成几次试验、覆盖几种假设，还能编写一个空转检测器，让助手在暂停之后真正查到一条新证据。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Dynamic Branching, Explore-then-Act, Trajectory Error Graphs, and Drift Breakers</span></div></div></details><div class="prose"><h2 id="12-1-同一个地方卡了四次-为什么每次都要从头再来">12.1 同一个地方卡了四次，为什么每次都要从头再来？<a class="heading-anchor" href="#12-1-同一个地方卡了四次-为什么每次都要从头再来" aria-label="本节链接">#</a></h2>
+<p>上一章里，几个分支都要先读文件、查版本、换单位。换一条路线的时候，这些准备工作能只做一次吗？</p>
 <p>假设你在排查一批模拟读数偏低的原因。从打开文件、核对软件版本、换算单位，一直到复现异常，总共用了 12 步。走到这里，大家才有了不同意见。有人怀疑积分时间太短，有人想查两个通道是否同步，还有人建议检查背景扣除和数据截断。四条路，每条都要再花 8 步才能走完。</p>
 <p><strong>从头重来一次</strong>，就得花 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>12</mn><mo>+</mo><mn>8</mn><mo>=</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">12+8=20</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">12</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">20</span></span></span></span> 步。研究里常把这样一次从起点跑到终点的尝试叫作一条采样轨迹（rollout），从根节点重新开始叫作 Root Rollout。<strong>在分叉前存一次档</strong>，则可以把前面 12 步得到的状态完整保留下来，接下来每换一种假设，只需要重新做后面那 8 步。</p>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">先别急着存档</span></div><p>试着把问题换成：“换一批数据，助手还能把单位换算对吗？”这时再从第 12 步后面接着跑，恰好绕过了你最想考的那部分。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">什么时候不能共用起点</span></div><p>试着把问题换成：“换一批数据，助手还能把单位换算对吗？”这时再从第 12 步后面接着跑，恰好绕过了你最想考的那部分。</p>
 <p>同一份数据、同一处异常，想比较几种诊断方法，可以共享快照。想检验新数据上的表现，就得另选独立起点。尤其要当心，假如存档之前单位就算错了，后面四条路线会把同一个错误一起继承下来。</p>
 </aside>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/12-exploration-branching.svg?v=f58f78928708b3bf" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，先摸底后执行与关键分叉动态分支探索策略图"><img src="../assets/diagrams/12-exploration-branching.svg?v=f58f78928708b3bf" width="900" height="584" alt="先摸底后执行与关键分叉动态分支探索策略图"></a><figcaption><span>先摸底后执行与关键分叉动态分支探索策略图</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>共同前缀只执行一次，之后每条分支仍然要花预算。把完整试验次数和不同路线数分别记下来。</p></figure><section id="demo" class="explorer" data-explore="branch"><div class="offline-fallback"><strong>预算能换来多少不同路线？</strong><p>总共 80 步，准备占 10 步，每次验证再花 10 步。共用前缀后能验证 7 次。若只有 4 条路线，至少 3 次是复测。</p><small class="fallback-note">静态示例</small></div></section>
+<h3 id="重复一次-是补证据还是浪费机会">重复一次，是补证据还是浪费机会？<a class="heading-anchor" href="#重复一次-是补证据还是浪费机会" aria-label="本节链接">#</a></h3>
+<p>先看<a href="../practicum.html#task-10">手册任务 10</a>的两条记录。<code>lost</code> 的第一次扫描正常，第二次缺测，第三次取得另一份有效样本。<code>blank</code> 的三次都缺测。两者都在第三次扫描后停下，为什么一份可以交付，另一份只能写证据不足？到 12.4 用调用号、实际读数和最后的决定核对你的解释。</p>
 <h2 id="12-2-带着四个问题读懂六篇探索论文">12.2 带着四个问题读懂六篇探索论文<a class="heading-anchor" href="#12-2-带着四个问题读懂六篇探索论文" aria-label="本节链接">#</a></h2>
-<p>初看下面六篇论文，最容易被一串英文名字绕晕。其实我们刚才排查读数的过程，已经把它们关心的几个问题串起来了。</p>
 <ol>
 <li><strong>在什么地方存档分叉？</strong> 看 Spark 怎样让模型自己发出“这里值得多试几条路”的信号。</li>
 <li><strong>刚进一间陌生的实验室，先做什么？</strong> 看 <em>Look Before You Leap</em> 怎样把探索到的条件记下来，交给后面的执行者。</li>
@@ -130,12 +134,12 @@
 <p><strong>模型拿不准用哪个词，和这一步值得多花一次试验机会，是两个问题。</strong> 按词元熵设阈值可以作为另一个实验方案，Spark 原文采用的是学会发出的探索标记。接口如果不提供完整的词表概率，也不必卡在这里。课堂里可以直接用“发现互相矛盾的手册版本”触发模拟分支。</p>
 </aside>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同样的 80 步，可以做几次完整试验？</span></div><p>设准备工作用 12 步，每次验证另需 8 步。只有 4 种待检验的假设。假定快照可以完整恢复，暂不计保存和读取开销。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="matrix">
 <thead>
 <tr>
-<th>怎么计算</th>
-<th>每次从头来</th>
-<th>只准备一次</th>
+<th scope="col">怎么计算</th>
+<th scope="col">每次从头来</th>
+<th scope="col">只准备一次</th>
 </tr>
 </thead>
 <tbody>
@@ -172,60 +176,60 @@
 <p>把刚才的数换成字母就有了通用公式。总预算记为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>B</mi></mrow><annotation encoding="application/x-tex">B</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0502em;">B</span></span></span></span>，共同前缀花费 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span>，保存一次花费 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>C</mi></mrow><annotation encoding="application/x-tex">C</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span>，每次恢复花费 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span>，每次验证花费 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>L</mi></mrow><annotation encoding="application/x-tex">L</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">L</span></span></span></span>。若每次验证都必须先恢复快照，次数上限为</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>max</mi><mo>⁡</mo><mrow><mo fence="true">(</mo><mn>0</mn><mo separator="true">,</mo><mrow><mo fence="true">⌊</mo><mfrac><mrow><mi>B</mi><mo>−</mo><mi>P</mi><mo>−</mo><mi>C</mi></mrow><mrow><mi>L</mi><mo>+</mo><mi>R</mi></mrow></mfrac><mo fence="true">⌋</mo></mrow><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\max\left(0,\left\lfloor\frac{B-P-C}{L+R}\right\rfloor\right).</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mop">max</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">⌊</span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0502em;">B</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">⌋</span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span></div>
 <p>括号里的下取整表示只算跑完的试验，最外层取最大值是为了避免预算连准备都不够时得到负数。这里几个量的单位都是步。若保存文件按秒计、问模型按调用次数计，就要分别记账。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> count_trials(budget, prefix, tail, options, save=<span class="tok-num">0</span>, restore=<span class="tok-num">0</span>):
-    <span class="tok-kw">if</span> min(budget, prefix, options, save, restore) &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> tail &lt;= <span class="tok-num">0</span>:
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;预算和开销应非负，后缀必须至少一步&quot;</span>)
-    rest = max(<span class="tok-num">0</span>, budget - prefix - save)
-    count, leftover = divmod(rest, tail + restore)
-    <span class="tok-kw">return</span> count, min(count, options), leftover
-
-print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</span>, <span class="tok-num">8</span>, <span class="tok-num">4</span>))                <span class="tok-com"># (8, 4, 4)</span>
-print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</span>, <span class="tok-num">8</span>, <span class="tok-num">4</span>, <span class="tok-num">2</span>, <span class="tok-num">1</span>))          <span class="tok-com"># (7, 4, 3)</span>
-<span class="tok-kw">assert</span> count_trials(<span class="tok-num">80</span>, <span class="tok-num">10</span>, <span class="tok-num">10</span>, <span class="tok-num">4</span>) == (<span class="tok-num">7</span>, <span class="tok-num">4</span>, <span class="tok-num">0</span>)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> count_trials(budget, prefix, tail, options, save=<span class="tok-num">0</span>, restore=<span class="tok-num">0</span>):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> min(budget, prefix, options, save, restore) &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> tail &lt;= <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="3">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;预算和开销应非负，后缀必须至少一步&quot;</span>)
+</span><span class="source-line" data-line="4">    rest = max(<span class="tok-num">0</span>, budget - prefix - save)
+</span><span class="source-line" data-line="5">    count, leftover = divmod(rest, tail + restore)
+</span><span class="source-line" data-line="6">    <span class="tok-kw">return</span> count, min(count, options), leftover
+</span><span class="source-line" data-line="7">
+</span><span class="source-line" data-line="8">print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</span>, <span class="tok-num">8</span>, <span class="tok-num">4</span>))                <span class="tok-com"># (8, 4, 4)</span>
+</span><span class="source-line" data-line="9">print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</span>, <span class="tok-num">8</span>, <span class="tok-num">4</span>, <span class="tok-num">2</span>, <span class="tok-num">1</span>))          <span class="tok-com"># (7, 4, 3)</span>
+</span><span class="source-line" data-line="10"><span class="tok-kw">assert</span> count_trials(<span class="tok-num">80</span>, <span class="tok-num">10</span>, <span class="tok-num">10</span>, <span class="tok-num">4</span>) == (<span class="tok-num">7</span>, <span class="tok-num">4</span>, <span class="tok-num">0</span>)</span></code></pre></div>
 <p>上例用 <code>divmod</code> 一次取商和余数。三个返回值分别为完成次数、最多覆盖的不同选项数、准备和保存后未用于完整后缀的剩余步数。与现实相比，还忽略了快照损坏和试验中途退出。</p>
 <h3 id="2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活">2. <em>Look Before You Leap</em>（Ye et al., 2026, <code>arXiv:2605.16143</code>）：先自由摸底，再带笔记干活<a class="heading-anchor" href="#2-look-before-you-leap-ye-et-al-2026-arxiv-2605-16143-先自由摸底-再带笔记干活" aria-label="本节链接">#</a></h3>
 <p>你第一次用陌生的仪器软件，很可能会先看一眼菜单，找找在哪里读型号、哪个按钮能打开历史数据、哪些选项是灰的。假如刚进界面就凭旧经验猜按钮的位置，反而容易走弯路。</p>
 <p>研究者把“还没弄清新环境，就急于套用原有经验”叫作<strong>过早利用（Premature Exploitation）</strong>。<em>Look Before You Leap</em> 把熟悉环境和完成任务拆成了两段（Explore-then-Act）。先让智能体在有限步数内探索，暂时不告诉它具体要完成哪道题。再把摸索出来的笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 和正式任务一起交给执行者。这样还可以单独考察，换一个执行模型以后，前面做好的笔记有没有帮助。</p>
 <p>以一套模拟运维系统为例。你希望接班的同学看到笔记后，少走哪些弯路？</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;env_map_version&quot;</span>: <span class="tok-str">&quot;v1&quot;</span>,
-  <span class="tok-key">&quot;discovered_tools&quot;</span>: [<span class="tok-str">&quot;read_cfg&quot;</span>, <span class="tok-str">&quot;query_metrics&quot;</span>, <span class="tok-str">&quot;restart_worker&quot;</span>],
-  <span class="tok-key">&quot;hidden_constraints&quot;</span>: [
-    <span class="tok-str">&quot;restart_worker 必须在 queue_depth == 0 时调用，否则返回 HTTP 409&quot;</span>,
-    <span class="tok-str">&quot;query_metrics 仅接受 ISO-8601 UTC 时间字符串&quot;</span>
-  ],
-  <span class="tok-key">&quot;safe_baseline&quot;</span>: {<span class="tok-key">&quot;p95_ms&quot;</span>: <span class="tok-num">180</span>, <span class="tok-key">&quot;error_rate&quot;</span>: <span class="tok-num">0.001</span>}
-}</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">{
+</span><span class="source-line" data-line="2">  <span class="tok-key">&quot;env_map_version&quot;</span>: <span class="tok-str">&quot;v1&quot;</span>,
+</span><span class="source-line" data-line="3">  <span class="tok-key">&quot;discovered_tools&quot;</span>: [<span class="tok-str">&quot;read_cfg&quot;</span>, <span class="tok-str">&quot;query_metrics&quot;</span>, <span class="tok-str">&quot;restart_worker&quot;</span>],
+</span><span class="source-line" data-line="4">  <span class="tok-key">&quot;hidden_constraints&quot;</span>: [
+</span><span class="source-line" data-line="5">    <span class="tok-str">&quot;restart_worker 必须在 queue_depth == 0 时调用，否则返回 HTTP 409&quot;</span>,
+</span><span class="source-line" data-line="6">    <span class="tok-str">&quot;query_metrics 仅接受 ISO-8601 UTC 时间字符串&quot;</span>
+</span><span class="source-line" data-line="7">  ],
+</span><span class="source-line" data-line="8">  <span class="tok-key">&quot;safe_baseline&quot;</span>: {<span class="tok-key">&quot;p95_ms&quot;</span>: <span class="tok-num">180</span>, <span class="tok-key">&quot;error_rate&quot;</span>: <span class="tok-num">0.001</span>}
+</span><span class="source-line" data-line="9">}</span></code></pre></div>
 <p>比如，下一位同学从这份笔记里能读出，队列没清空时重启会遇到 409。知道限制和获得操作授权是两回事，探索阶段可以只读接口说明，不需要真的去重启服务。</p>
 <p>怎样给这样的笔记评分？先请老师列出 5 个可以查证的检查点，譬如“是否发现时间格式要求”“是否找到了队列条件”。发现 3 个，按等权算就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mi mathvariant="normal">/</mi><mn>5</mn><mo>=</mo><mn>60</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">3/5=60\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">3/5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">60%</span></span></span></span>。这就是<strong>探索检查点覆盖率（Exploration Checkpoint Coverage，ECC）</strong>的直觉。翻过 20 页手册，只查明 3 个关键条件，仍然只记这 3 个。</p>
 <p><a href="https://arxiv.org/html/2605.16143v1">论文</a>进一步交替训练探索轨迹和任务轨迹，前者奖励检查点覆盖，后者奖励完成任务。仅把一次 API 请求拆成“先读后做”，复现的是执行思路。要评价笔记是否值得，比较总预算相同的两组，探索时间和读取笔记的开销都要计入。</p>
 <h3 id="3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标">3. <em>Exploration and Exploitation Errors</em>（Park et al., 2026, <code>arXiv:2604.13151</code>）：把“原地兜圈”量化为可测量指标<a class="heading-anchor" href="#3-exploration-and-exploitation-errors-park-et-al-2026-arxiv-2604-13151-把-原地兜圈-量化为可测量指标" aria-label="本节链接">#</a></h3>
 <p><a href="https://arxiv.org/html/2604.13151v1">原文</a>在部分可见的二维地图上设置任务依赖图。走入未观察过的格子或完成待办任务都算进展。任务可能要求回到曾经经过的地点，因此不能见到重复就判错。原文结合了目标集合、是否更靠近目标以及无进展区间里的重复结构，某些情形下两类错误可能同时出现。</p>
 <p><strong>进阶手算</strong>　在一段连续无进展的移动中，把走过的不同地点记为顶点集合 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi></mrow><annotation encoding="application/x-tex">V</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span></span></span></span>，把它们之间经过的不同无向道路记为边集合 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span></span></span></span>。每个顶点或边的出现次数记为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span>。论文的停滞分数包含三项。</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>c</mi><mo>=</mo><mi mathvariant="normal">∣</mi><mi>E</mi><mi mathvariant="normal">∣</mi><mo>−</mo><mi mathvariant="normal">∣</mi><mi>V</mi><mi mathvariant="normal">∣</mi><mo>+</mo><mn>1</mn><mo separator="true">,</mo><mspace width="2em"/><mi>e</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>a</mi><mo>∈</mo><mi>E</mi></mrow></munder><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo><mo separator="true">,</mo><mspace width="2em"/><mi>n</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">c=|E|-|V|+1,\qquad e=\sum_{a\in E}\max(m(a)-2,0),\qquad n=\sum_{v\in V}\max(m(v)-2,0)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.0576em;">E</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span></span></div>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>c</mi><mo>=</mo><mi mathvariant="normal">∣</mi><mi>E</mi><mi mathvariant="normal">∣</mi><mo>−</mo><mi mathvariant="normal">∣</mi><mi>V</mi><mi mathvariant="normal">∣</mi><mo>+</mo><mn>1</mn><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">c=|E|-|V|+1,</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mord">∣</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>e</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>a</mi><mo>∈</mo><mi>E</mi></mrow></munder><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">(</mo><mi>a</mi><mo stretchy="false">)</mo><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">e=\sum_{a\in E}\max(m(a)-2,0),</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">a</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.0576em;">E</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal">a</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>n</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mi>m</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mn>0</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">n=\sum_{v\in V}\max(m(v)-2,0)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">n</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.3717em;vertical-align:-1.3217em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.05em;"><span style="top:-1.8557em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0359em;">v</span><span class="mrel mtight">∈</span><span class="mord mathnormal mtight" style="margin-right:0.2222em;">V</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.3217em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose">)</span></span></span></span></span></div>
 <p>第一项表示这段连通路线中有几个独立环，后两项统计同一条边、同一个顶点超过两次的部分。比如在已看过的格子之间走 <code>A→B→A</code>，两点一边，边用了两次，点的次数是 2 和 1，三项都为 0。再走回 B，边被走了 3 次，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">e=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">e</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，总分从 0 变成 1。何时把分数增加判为错误，还要看是否已推进目标等条件，见论文公式 1。</p>
 <p><strong>转到应用日志</strong>时，未必知道地图、隐含任务结构和最短路。先让人标注达成子目标需要哪些证据，再检查工具是否可用、是否返回、是否进入了模型可见的上下文。下表是工程排查的起点，不能从几行日志就断言模型的内部原因。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">失败类型</th>
-<th style="text-align:left">轨迹特征</th>
-<th style="text-align:left">教学案例</th>
-<th style="text-align:left">可尝试的调整</th>
+<th scope="col" style="text-align:left">失败类型</th>
+<th scope="col" style="text-align:left">轨迹特征</th>
+<th scope="col" style="text-align:left">教学案例</th>
+<th scope="col" style="text-align:left">可尝试的调整</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>探索不足（Exploration Error）</strong></td>
-<td style="text-align:left">整条轨迹从未触及包含关键线索的状态或正确工具</td>
-<td style="text-align:left">排查超时故障时自始至终只看应用日志，从未查过网关限流配置</td>
-<td style="text-align:left">增加前置自由摸底、提高分叉点探索度、优化工具发现与检索召回</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">轨迹特征</span>整条轨迹从未触及包含关键线索的状态或正确工具</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">教学案例</span>排查超时故障时自始至终只看应用日志，从未查过网关限流配置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可尝试的调整</span>增加前置自由摸底、提高分叉点探索度、优化工具发现与检索召回</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>利用失误（Exploitation Error）</strong></td>
-<td style="text-align:left">关键线索已经出现在记录中，后续行动却与证据不符</td>
-<td style="text-align:left">第 4 步收到 <code>Retry-After: 30</code>，第 5 步却立刻重试</td>
-<td style="text-align:left">查助手看到的回执里有没有这一行，再查执行程序实际等了多少秒</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">轨迹特征</span>关键线索已经出现在记录中，后续行动却与证据不符</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">教学案例</span>第 4 步收到 <code>Retry-After: 30</code>，第 5 步却立刻重试</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可尝试的调整</span>查助手看到的回执里有没有这一行，再查执行程序实际等了多少秒</td>
 </tr>
 </tbody>
 </table></div>
@@ -243,79 +247,79 @@ print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</sp
 设想一个允许连续尝试的模拟环境。第一局用少量预算查清未知参数，可以让后续几局更有效率。若只按每一局的即时分数选策略，首次调查的收益容易被低估。<a href="https://arxiv.org/abs/2603.03680">MAGE</a> 用元强化学习联合优化跨局行为，研究智能体怎样在变化的环境和多方互动中根据反馈调整策略。</p>
 </aside>
 <h3 id="六篇-2026-前沿探索论文横向机制对比">六篇 2026 前沿探索论文横向机制对比<a class="heading-anchor" href="#六篇-2026-前沿探索论文横向机制对比" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">论文</th>
-<th style="text-align:left">核心关注阶段</th>
-<th style="text-align:left">关键信号或数据结构</th>
-<th style="text-align:left">解决的核心痛点</th>
+<th scope="col" style="text-align:left">论文</th>
+<th scope="col" style="text-align:left">关注阶段</th>
+<th scope="col" style="text-align:left">关键信号或数据结构</th>
+<th scope="col" style="text-align:left">解决的问题</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Spark</strong>（<code>2601.20209</code>）</td>
-<td style="text-align:left">单局关键分叉采样</td>
-<td style="text-align:left">习得的 <code>&lt;explore&gt;</code> 信号与预算</td>
-<td style="text-align:left">避免重复前缀浪费 Rollout 算力</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>单局关键分叉采样</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>习得的 <code>&lt;explore&gt;</code> 信号与预算</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>避免重复前缀浪费 Rollout 算力</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Look Before You Leap</strong>（<code>2605.16143</code>）</td>
-<td style="text-align:left">任务执行前摸底阶段</td>
-<td style="text-align:left">无目标探索笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 与 ECC 覆盖率</td>
-<td style="text-align:left">防止陌生环境下的过早利用</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>任务执行前摸底阶段</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>无目标探索笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 与 ECC 覆盖率</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>防止陌生环境下的过早利用</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Exploration Errors</strong>（<code>2604.13151</code>）</td>
-<td style="text-align:left">失败轨迹事后诊断</td>
-<td style="text-align:left">无进展子图 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><msub><mi>V</mi><mtext>np</mtext></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mi mathvariant="normal">∣</mi><msub><mi>E</mi><mtext>np</mtext></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mi>m</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">|V_{\text{np}}|, |E_{\text{np}}|, m(v)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">np</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">∣</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">np</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">∣</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">定量区分“探索不足”与“利用失误”</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>失败轨迹事后诊断</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>无进展子图 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi mathvariant="normal">∣</mi><msub><mi>V</mi><mtext>np</mtext></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mi mathvariant="normal">∣</mi><msub><mi>E</mi><mtext>np</mtext></msub><mi mathvariant="normal">∣</mi><mo separator="true">,</mo><mi>m</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">|V_{\text{np}}|, |E_{\text{np}}|, m(v)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0361em;vertical-align:-0.2861em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">np</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">∣</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">np</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mord">∣</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>定量区分“探索不足”与“利用失误”</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>CANOPY</strong>（<code>2609.01245</code>）</td>
-<td style="text-align:left">长程策略强化学习</td>
-<td style="text-align:left">覆盖锚定扩展探索 + KL 锚定同策略更新</td>
-<td style="text-align:left">破解 Outcome-Only RL 的信号饥饿与策略漂移</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>长程策略强化学习</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>覆盖锚定扩展探索 + KL 锚定同策略更新</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>破解 Outcome-Only RL 的信号饥饿与策略漂移</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>ReflectPO</strong>（<code>2610.30933</code>）</td>
-<td style="text-align:left">失败后反思优化</td>
-<td style="text-align:left">反思引导采样 + 树状信用分配</td>
-<td style="text-align:left">用后续反馈评价恢复动作</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>失败后反思优化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>反思引导采样 + 树状信用分配</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>用后续反馈评价恢复动作</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>MAGE</strong>（<code>2603.03680</code>）</td>
-<td style="text-align:left">跨多局连续试错</td>
-<td style="text-align:left">元强化学习局间策略自适应</td>
-<td style="text-align:left">将试探与利用策略共同内化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关注阶段</span>跨多局连续试错</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">关键信号或数据结构</span>元强化学习局间策略自适应</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">解决的问题</span>将试探与利用策略共同内化</td>
 </tr>
 </tbody>
 </table></div>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同样是八次操作，该查什么？</span></div><p>以下是软件日志，不再沿用地图中“新格子一定算进展”的假设。查看无关文件不算完成子目标。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>轨迹</th>
-<th>重复模式</th>
-<th>接下来查什么</th>
+<th scope="col">轨迹</th>
+<th scope="col">重复模式</th>
+<th scope="col">接下来查什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>A B A B A B A B</code></td>
-<td>2 个状态，各访问 4 次。可能在两套无效参数之间来回切换</td>
-<td>看前置条件是否漏填。若一次回退是为了按依赖顺序重新执行，先看是否获得了新的验证记录</td>
+<td><span class="cell-key" aria-hidden="true">重复模式</span>2 个状态，各访问 4 次。可能在两套无效参数之间来回切换</td>
+<td><span class="cell-key" aria-hidden="true">接下来查什么</span>看前置条件是否漏填。若一次回退是为了按依赖顺序重新执行，先看是否获得了新的验证记录</td>
 </tr>
 <tr>
 <td><code>A B C D E F G H</code></td>
-<td>8 个不同状态，各访问 1 次。可能在浏览无关目录</td>
-<td>检查关键手册是否命中、缺失测试是否通过，不能只看访问了多少份文件</td>
+<td><span class="cell-key" aria-hidden="true">重复模式</span>8 个不同状态，各访问 1 次。可能在浏览无关目录</td>
+<td><span class="cell-key" aria-hidden="true">接下来查什么</span>检查关键手册是否命中、缺失测试是否通过，不能只看访问了多少份文件</td>
 </tr>
 </tbody>
 </table></div>
 <p>下面的熔断器只做在线干预，不复现论文完整评分。阈值太低会误伤必要的回退，太高则会浪费预算。</p>
 </aside>
-<h2 id="12-3-工程落地-实质状态指纹与空转熔断器-driftcircuitbreaker">12.3 工程落地：实质状态指纹与空转熔断器（<code>DriftCircuitBreaker</code>）<a class="heading-anchor" href="#12-3-工程落地-实质状态指纹与空转熔断器-driftcircuitbreaker" aria-label="本节链接">#</a></h2>
+<h2 id="12-3-哪些状态变化能证明助手有了进展">12.3 哪些状态变化能证明助手有了进展？<a class="heading-anchor" href="#12-3-哪些状态变化能证明助手有了进展" aria-label="本节链接">#</a></h2>
 <p>现在回到自己的程序。只用一个计数器，能不能同时识别“同一页翻了四遍”和“翻了四页却没查清单位”？</p>
 <p>第一个助手每次又回到旧状态，第二个每次都到了新地方。如果只检查“这页以前见过没有”，第二个助手永远不会被拦下来。因此我们分开记两笔账。</p>
 <ul>
@@ -323,62 +327,63 @@ print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</sp
 <li><strong>看完成的事。</strong> 在“查明采集版本”“核对计数单位”这些目标旁边打勾。翻了四页手册，页面编号变了四次，如果一个勾也没添，就要检查是否偏离了目标。</li>
 </ul>
 <p>接下来只要把这两笔账接到第 01、06 章的循环中。<code>WARN</code> 提醒助手留意重复，<code>TRIP</code> 表示暂停，请程序先复核当前进展。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> hashlib, json
-<span class="tok-kw">from</span> collections <span class="tok-kw">import</span> Counter
-<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict, Optional
-
-<span class="tok-kw">class</span> DriftCircuitBreaker:
-    <span class="tok-str">&quot;&quot;&quot;分别检测状态重访和目标停滞。&quot;&quot;&quot;</span>
-    <span class="tok-kw">def</span> __init__(self, warn_repeat: int = <span class="tok-num">2</span>, trip_no_progress: int = <span class="tok-num">3</span>, trip_goal_stall: int = <span class="tok-num">6</span>) -&gt; <span class="tok-kw">None</span>:
-        self.visits = Counter()
-        self.actions = Counter()
-        self.no_progress = <span class="tok-num">0</span>
-        self.goal_stall = <span class="tok-num">0</span>
-        self.achieved = set()
-        self.warn_repeat = warn_repeat
-        self.trip_no_progress = trip_no_progress
-        self.trip_goal_stall = trip_goal_stall
-
-    <span class="tok-kw">def</span> observe(
-        self, tool: str, args: Dict[str, Any], substantive_state: Dict[str, Any], goal_progress_key: Optional[str] = <span class="tok-kw">None</span>
-    ) -&gt; Optional[str]:
-        <span class="tok-com"># 关键不变量：substantive_state 绝不可混入步数计数器或当前时间戳。</span>
-        s_hash = hashlib.sha256(json.dumps(substantive_state, sort_keys=<span class="tok-kw">True</span>).encode(<span class="tok-str">&quot;utf-8&quot;</span>)).hexdigest()[:<span class="tok-num">10</span>]
-        a_key = tool + <span class="tok-str">&quot;:&quot;</span> + json.dumps(args, sort_keys=<span class="tok-kw">True</span>)
-        self.visits[s_hash] += <span class="tok-num">1</span>
-        self.actions[(s_hash, a_key)] += <span class="tok-num">1</span>
-
-        <span class="tok-com"># 维度 1：抓情况 B（每步打开不同无关文件，s_hash 虽新但目标进度键 goal_progress_key 连续停滞）</span>
-        <span class="tok-com"># 边界约定：若省略 goal_progress_key（传 None），则跳过维度 1（goal_stall 不计步），</span>
-        <span class="tok-com"># 仅退化为依赖维度 2 的情况 A（visits[s_hash] / no_progress / actions）做原地重复检测。</span>
-        <span class="tok-kw">if</span> goal_progress_key <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span>:
-            <span class="tok-kw">if</span> goal_progress_key <span class="tok-kw">not</span> <span class="tok-kw">in</span> self.achieved:
-                self.achieved.add(goal_progress_key)
-                self.no_progress = <span class="tok-num">0</span>
-                self.goal_stall = <span class="tok-num">0</span>
-            <span class="tok-kw">else</span>:
-                self.goal_stall += <span class="tok-num">1</span>
-                <span class="tok-kw">if</span> self.goal_stall &gt;= self.trip_goal_stall:
-                    <span class="tok-kw">return</span> <span class="tok-str">&quot;TRIP&quot;</span>
-
-        <span class="tok-com"># 维度 2：抓情况 A（在同一几个状态间反复横跳）</span>
-        <span class="tok-kw">if</span> self.visits[s_hash] == <span class="tok-num">1</span>:
-            self.no_progress = <span class="tok-num">0</span>
-            <span class="tok-kw">return</span> <span class="tok-kw">None</span>
-        self.no_progress += <span class="tok-num">1</span>
-        <span class="tok-kw">if</span> self.no_progress &gt;= self.trip_no_progress:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;TRIP&quot;</span>
-        <span class="tok-kw">if</span> self.actions[(s_hash, a_key)] &gt;= self.warn_repeat:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;WARN&quot;</span>
-        <span class="tok-kw">return</span> <span class="tok-kw">None</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">定义类 · 与下段合用</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> hashlib, json
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> collections <span class="tok-kw">import</span> Counter
+</span><span class="source-line" data-line="3"><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict, Optional
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5"><span class="tok-kw">class</span> DriftCircuitBreaker:
+</span><span class="source-line" data-line="6">    <span class="tok-str">&quot;&quot;&quot;分别检测状态重访和目标停滞。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="7">    <span class="tok-kw">def</span> __init__(self, warn_repeat: int = <span class="tok-num">2</span>, trip_no_progress: int = <span class="tok-num">3</span>, trip_goal_stall: int = <span class="tok-num">6</span>) -&gt; <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="8">        self.visits = Counter()
+</span><span class="source-line" data-line="9">        self.actions = Counter()
+</span><span class="source-line" data-line="10">        self.no_progress = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="11">        self.goal_stall = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="12">        self.achieved = set()
+</span><span class="source-line" data-line="13">        self.warn_repeat = warn_repeat
+</span><span class="source-line" data-line="14">        self.trip_no_progress = trip_no_progress
+</span><span class="source-line" data-line="15">        self.trip_goal_stall = trip_goal_stall
+</span><span class="source-line" data-line="16">
+</span><span class="source-line" data-line="17">    <span class="tok-kw">def</span> observe(
+</span><span class="source-line" data-line="18">        self, tool: str, args: Dict[str, Any], substantive_state: Dict[str, Any], goal_progress_key: Optional[str] = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="19">    ) -&gt; Optional[str]:
+</span><span class="source-line" data-line="20">        <span class="tok-com"># 关键不变量：substantive_state 绝不可混入步数计数器或当前时间戳。</span>
+</span><span class="source-line" data-line="21">        s_hash = hashlib.sha256(json.dumps(substantive_state, sort_keys=<span class="tok-kw">True</span>).encode(<span class="tok-str">&quot;utf-8&quot;</span>)).hexdigest()[:<span class="tok-num">10</span>]
+</span><span class="source-line" data-line="22">        a_key = tool + <span class="tok-str">&quot;:&quot;</span> + json.dumps(args, sort_keys=<span class="tok-kw">True</span>)
+</span><span class="source-line" data-line="23">        self.visits[s_hash] += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="24">        self.actions[(s_hash, a_key)] += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="25">
+</span><span class="source-line" data-line="26">        <span class="tok-com"># 维度 1：抓情况 B（每步打开不同无关文件，s_hash 虽新但目标进度键 goal_progress_key 连续停滞）</span>
+</span><span class="source-line" data-line="27">        <span class="tok-com"># 边界约定：若省略 goal_progress_key（传 None），则跳过维度 1（goal_stall 不计步），</span>
+</span><span class="source-line" data-line="28">        <span class="tok-com"># 仅退化为依赖维度 2 的情况 A（visits[s_hash] / no_progress / actions）做原地重复检测。</span>
+</span><span class="source-line" data-line="29">        <span class="tok-kw">if</span> goal_progress_key <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="30">            <span class="tok-kw">if</span> goal_progress_key <span class="tok-kw">not</span> <span class="tok-kw">in</span> self.achieved:
+</span><span class="source-line" data-line="31">                self.achieved.add(goal_progress_key)
+</span><span class="source-line" data-line="32">                self.no_progress = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="33">                self.goal_stall = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="34">                <span class="tok-kw">return</span> <span class="tok-kw">None</span>  <span class="tok-com"># 新证据已核实，即使回到旧页面也不算停滞</span>
+</span><span class="source-line" data-line="35">            <span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="36">                self.goal_stall += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="37">                <span class="tok-kw">if</span> self.goal_stall &gt;= self.trip_goal_stall:
+</span><span class="source-line" data-line="38">                    <span class="tok-kw">return</span> <span class="tok-str">&quot;TRIP&quot;</span>
+</span><span class="source-line" data-line="39">
+</span><span class="source-line" data-line="40">        <span class="tok-com"># 维度 2：抓情况 A（在同一几个状态间反复横跳）</span>
+</span><span class="source-line" data-line="41">        <span class="tok-kw">if</span> self.visits[s_hash] == <span class="tok-num">1</span>:
+</span><span class="source-line" data-line="42">            self.no_progress = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="43">            <span class="tok-kw">return</span> <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="44">        self.no_progress += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="45">        <span class="tok-kw">if</span> self.no_progress &gt;= self.trip_no_progress:
+</span><span class="source-line" data-line="46">            <span class="tok-kw">return</span> <span class="tok-str">&quot;TRIP&quot;</span>
+</span><span class="source-line" data-line="47">        <span class="tok-kw">if</span> self.actions[(s_hash, a_key)] &gt;= self.warn_repeat:
+</span><span class="source-line" data-line="48">            <span class="tok-kw">return</span> <span class="tok-str">&quot;WARN&quot;</span>
+</span><span class="source-line" data-line="49">        <span class="tok-kw">return</span> <span class="tok-kw">None</span></span></code></pre></div>
 <p>不妨用四次相同的请求，在纸上跟着 <code>observe</code> 走一遍。<code>Counter</code> 是 Python 提供的计数器，第一次查看一个没见过的键时，它把次数按 0 算。每进来一条记录，先加 1，再作判断。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="matrix table-wide">
 <thead>
 <tr>
-<th style="text-align:left">第几次请求</th>
-<th style="text-align:left">这个状态见过几次</th>
-<th style="text-align:left">连续重访次数</th>
-<th style="text-align:left">这次返回什么</th>
+<th scope="col" style="text-align:left">第几次请求</th>
+<th scope="col" style="text-align:left">这个状态见过几次</th>
+<th scope="col" style="text-align:left">连续重访次数</th>
+<th scope="col" style="text-align:left">这次返回什么</th>
 </tr>
 </thead>
 <tbody>
@@ -411,75 +416,75 @@ print(count_trials(<span class="tok-num">80</span>, <span class="tok-num">12</sp
 <p>这里最容易算错的是第一行。第一次请求只算一次访问，第二次才叫第一次重访。所以要看到四个 400，才满足示例里“连续三次重访”的条件。</p>
 <p>另一路计数用 <code>achieved</code> 这张集合记下已经打过的勾。每次传入最近一次完成的目标编号，开局可以用固定的 <code>&quot;start&quot;</code>。同一个目标只能贡献一次新进展，而且只有验收程序能发放编号。如果模型自己每轮改个名字，就绕开了我们想检查的问题。</p>
 <p>将下面的代码接在上一个代码块之后。先在纸上计算每次调用返回什么，再运行程序。前两组分别检验重复和漫游，第三组检验带来新证据的正常回退。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>repeat = DriftCircuitBreaker()
-signals = [repeat.observe(<span class="tok-str">&quot;read&quot;</span>, {}, {<span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;400&quot;</span>}) <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(<span class="tok-num">4</span>)]
-<span class="tok-kw">assert</span> signals == [<span class="tok-kw">None</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;TRIP&quot;</span>]
-
-wander = DriftCircuitBreaker(trip_goal_stall=<span class="tok-num">3</span>)
-steps = [wander.observe(<span class="tok-str">&quot;read&quot;</span>, {<span class="tok-str">&quot;page&quot;</span>: i}, {<span class="tok-str">&quot;page&quot;</span>: i}, <span class="tok-str">&quot;start&quot;</span>)
-         <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">4</span>)]
-<span class="tok-kw">assert</span> steps == [<span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-str">&quot;TRIP&quot;</span>]
-
-backtrack = DriftCircuitBreaker(trip_goal_stall=<span class="tok-num">2</span>)
-<span class="tok-kw">for</span> page, goal <span class="tok-kw">in</span> [(<span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;start&quot;</span>), (<span class="tok-str">&quot;B&quot;</span>, <span class="tok-str">&quot;version_ok&quot;</span>), (<span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>)]:
-    signal = backtrack.observe(<span class="tok-str">&quot;read&quot;</span>, {<span class="tok-str">&quot;page&quot;</span>: page}, {<span class="tok-str">&quot;page&quot;</span>: page}, goal)
-    <span class="tok-kw">assert</span> signal != <span class="tok-str">&quot;TRIP&quot;</span>
-print(signals, steps, signal)</code></pre></div>
-<p>第三组回到 A 可以得到一次 <code>WARN</code>，但不应中止。再让里程碑只在 <code>&quot;version_ok&quot;</code> 与 <code>&quot;unit_ok&quot;</code> 间切换，不断换新页面。由于这两个编号已经出现过，两次无新进展后仍会被拦下。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">接在上一段之后</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">repeat = DriftCircuitBreaker()
+</span><span class="source-line" data-line="2">signals = [repeat.observe(<span class="tok-str">&quot;read&quot;</span>, {}, {<span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;400&quot;</span>}) <span class="tok-kw">for</span> _ <span class="tok-kw">in</span> range(<span class="tok-num">4</span>)]
+</span><span class="source-line" data-line="3"><span class="tok-kw">assert</span> signals == [<span class="tok-kw">None</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;TRIP&quot;</span>]
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5">wander = DriftCircuitBreaker(trip_goal_stall=<span class="tok-num">3</span>)
+</span><span class="source-line" data-line="6">steps = [wander.observe(<span class="tok-str">&quot;read&quot;</span>, {<span class="tok-str">&quot;page&quot;</span>: i}, {<span class="tok-str">&quot;page&quot;</span>: i}, <span class="tok-str">&quot;start&quot;</span>)
+</span><span class="source-line" data-line="7">         <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">4</span>)]
+</span><span class="source-line" data-line="8"><span class="tok-kw">assert</span> steps == [<span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-str">&quot;TRIP&quot;</span>]
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10">backtrack = DriftCircuitBreaker(trip_goal_stall=<span class="tok-num">2</span>)
+</span><span class="source-line" data-line="11"><span class="tok-kw">for</span> page, goal <span class="tok-kw">in</span> [(<span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;start&quot;</span>), (<span class="tok-str">&quot;B&quot;</span>, <span class="tok-str">&quot;version_ok&quot;</span>), (<span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>)]:
+</span><span class="source-line" data-line="12">    signal = backtrack.observe(<span class="tok-str">&quot;read&quot;</span>, {<span class="tok-str">&quot;page&quot;</span>: page}, {<span class="tok-str">&quot;page&quot;</span>: page}, goal)
+</span><span class="source-line" data-line="13">    <span class="tok-kw">assert</span> signal <span class="tok-kw">is</span> <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="14">
+</span><span class="source-line" data-line="15">repeat_page = DriftCircuitBreaker()
+</span><span class="source-line" data-line="16">progress = [<span class="tok-str">&quot;start&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>, <span class="tok-str">&quot;unit_ok&quot;</span>]
+</span><span class="source-line" data-line="17">observed = [repeat_page.observe(<span class="tok-str">&quot;read&quot;</span>, {}, {<span class="tok-str">&quot;page&quot;</span>: <span class="tok-str">&quot;A&quot;</span>}, key)
+</span><span class="source-line" data-line="18">            <span class="tok-kw">for</span> key <span class="tok-kw">in</span> progress]
+</span><span class="source-line" data-line="19"><span class="tok-kw">assert</span> observed == [<span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;WARN&quot;</span>, <span class="tok-str">&quot;TRIP&quot;</span>]
+</span><span class="source-line" data-line="20">print(signals, steps, signal, observed)</span></code></pre></div>
+<p>第三组回到 A 时第一次核实了单位，返回 <code>None</code>，不应发出警告。再让里程碑只在 <code>&quot;version_ok&quot;</code> 与 <code>&quot;unit_ok&quot;</code> 间切换，不断换新页面。由于这两个编号已经出现过，两次无新进展后仍会被拦下。</p>
+<p>第四组始终读取同一页。第二次虽然页面没变，却获得了新证据，立即清零并返回。随后三次才分别记作连续 1、2、3 次没有进展，最后一次触发 <code>TRIP</code>。把 <code>trip_no_progress</code> 临时调为 1，第二步仍应返回 <code>None</code>，第三步就会暂停。</p>
 <p>构造状态指纹时，先从原始状态挑出少量可比较的字段。把错误码列表转为集合可以消除重复项，再排序就能消除出现次序的差别。这里把同一错误反复写入日志视作没有变化。若在统计误差时重复次数本身就有意义，应另外保存次数。保留有业务含义的版本和错误码，把时间、已用步数等自然变化的量放到单独的预算检查中。图像等大对象可用受控索引或哈希引用。这里只用短摘要作重复检测，不能当成身份认证。</p>
 <p>下面两个函数接收同一份记录。试试让同一个错误连续出现四次，哪个函数能看出问题仍然没变？换成模拟实验，可以按相同的思路记录已确认的单位、仪器版本和通过的校验项。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> extract_substantive_state_GOOD(state: dict) -&gt; dict:
-    <span class="tok-str">&quot;&quot;&quot;只抽取真正标志任务往前推进的实质状态，剔除时间与步数噪声。&quot;&quot;&quot;</span>
-    <span class="tok-kw">return</span> {
-        <span class="tok-str">&quot;artifact_hash&quot;</span>: state.get(<span class="tok-str">&quot;artifact_hash&quot;</span>),
-        <span class="tok-str">&quot;passed_tests&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;passed_tests&quot;</span>, []))),
-        <span class="tok-str">&quot;unique_error_codes&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;error_codes&quot;</span>, []))),
-        <span class="tok-str">&quot;discovered_files&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;discovered_files&quot;</span>, []))),
-    }
-
-<span class="tok-kw">def</span> extract_substantive_state_BAD(state: dict) -&gt; dict:
-    <span class="tok-com"># 反例：混入了每步都会递增的 steps_used 和墙钟时间，同一状态也很可能得到不同哈希，重访检测会漏报</span>
-    <span class="tok-kw">return</span> {
-        <span class="tok-str">&quot;steps_used&quot;</span>: state.get(<span class="tok-str">&quot;steps_used&quot;</span>),
-        <span class="tok-str">&quot;timestamp&quot;</span>: state.get(<span class="tok-str">&quot;now_ts&quot;</span>),
-        <span class="tok-str">&quot;raw_log_tail&quot;</span>: state.get(<span class="tok-str">&quot;last_message&quot;</span>),
-    }
-
-<span class="tok-com"># 同一个错误重复出现时，日志变长了，问题却没有改变。</span>
-states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_codes&quot;</span>: [<span class="tok-str">&quot;e&quot;</span>] * i})
-          <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">5</span>)]
-<span class="tok-kw">assert</span> all(state == states[<span class="tok-num">0</span>] <span class="tok-kw">for</span> state <span class="tok-kw">in</span> states)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> extract_substantive_state_GOOD(state: dict) -&gt; dict:
+</span><span class="source-line" data-line="2">    <span class="tok-str">&quot;&quot;&quot;只抽取真正标志任务往前推进的实质状态，剔除时间与步数噪声。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="3">    <span class="tok-kw">return</span> {
+</span><span class="source-line" data-line="4">        <span class="tok-str">&quot;artifact_hash&quot;</span>: state.get(<span class="tok-str">&quot;artifact_hash&quot;</span>),
+</span><span class="source-line" data-line="5">        <span class="tok-str">&quot;passed_tests&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;passed_tests&quot;</span>, []))),
+</span><span class="source-line" data-line="6">        <span class="tok-str">&quot;unique_error_codes&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;error_codes&quot;</span>, []))),
+</span><span class="source-line" data-line="7">        <span class="tok-str">&quot;discovered_files&quot;</span>: sorted(set(state.get(<span class="tok-str">&quot;discovered_files&quot;</span>, []))),
+</span><span class="source-line" data-line="8">    }
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10"><span class="tok-kw">def</span> extract_substantive_state_BAD(state: dict) -&gt; dict:
+</span><span class="source-line" data-line="11">    <span class="tok-com"># 反例：混入了每步都会递增的 steps_used 和墙钟时间，同一状态也很可能得到不同哈希，重访检测会漏报</span>
+</span><span class="source-line" data-line="12">    <span class="tok-kw">return</span> {
+</span><span class="source-line" data-line="13">        <span class="tok-str">&quot;steps_used&quot;</span>: state.get(<span class="tok-str">&quot;steps_used&quot;</span>),
+</span><span class="source-line" data-line="14">        <span class="tok-str">&quot;timestamp&quot;</span>: state.get(<span class="tok-str">&quot;now_ts&quot;</span>),
+</span><span class="source-line" data-line="15">        <span class="tok-str">&quot;raw_log_tail&quot;</span>: state.get(<span class="tok-str">&quot;last_message&quot;</span>),
+</span><span class="source-line" data-line="16">    }
+</span><span class="source-line" data-line="17">
+</span><span class="source-line" data-line="18"><span class="tok-com"># 同一个错误重复出现时，日志变长了，问题却没有改变。</span>
+</span><span class="source-line" data-line="19">states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_codes&quot;</span>: [<span class="tok-str">&quot;e&quot;</span>] * i})
+</span><span class="source-line" data-line="20">          <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">5</span>)]
+</span><span class="source-line" data-line="21"><span class="tok-kw">assert</span> all(state == states[<span class="tok-num">0</span>] <span class="tok-kw">for</span> state <span class="tok-kw">in</span> states)</span></code></pre></div>
 <p>如果程序给出 <code>WARN</code>，可以让助手回看两条回执，解释再做一次会带来什么新证据。若是重复读数为了估计波动，新的有效样本和预定的样本数本来就该记进进度里。如果只是把同一份错误消息又抄了一遍，就该换个办法了。到 <code>TRIP</code> 时，宿主暂停普通工具调用，保存现场，转入第 11 章的复盘或重新规划。它不能替代第 19 章的独立安全保护。</p>
 <aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">试着把进度键拿掉</span></div><p>把 <code>wander.observe</code> 最后一个参数从 <code>&quot;start&quot;</code> 换成 <code>None</code>，再运行上面的程序。第二组的断言会失败，因为本来预期的最后一次 <code>TRIP</code> 消失了。去看函数里的 <code>if goal_progress_key is not None</code>，你会发现整段目标检测都被跳过了。剩下的状态检测只知道页面从没重复过，所以它不会报警。</p>
 </aside>
-<h2 id="12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证">12.4 动手实战：内嵌实验台 <code>stage-10</code>（UCT、熔断与复盘验证）<a class="heading-anchor" href="#12-4-动手实战-内嵌实验台-stage-10-uct-熔断与复盘验证" aria-label="本节链接">#</a></h2>
+<h2 id="12-4-实验-10-哪条新证据值得再试一次">12.4 实验 10 · 哪条新证据值得再试一次？<a class="heading-anchor" href="#12-4-实验-10-哪条新证据值得再试一次" aria-label="本节链接">#</a></h2>
 <p>运行 <code>python labs/10_planning_exploration.py --offline</code>。先对照 <a href="../labs/10_planning_exploration.py">S10 源码</a> 的 <code>tree_round</code>，核对第 11 章的三分支例子。C 得到 0.2，均分降到 0.45，根访问数变为 13，下次仍选 C。再对照 <code>stalled_events</code> 检查两条报警序列。</p>
 <p>接下来助手要解释反复出现的 400 错误。它看到了什么，怀疑什么，准备怎样查证？这三个问题各对应一个字段。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;EVIDENCE&quot;</span>:<span class="tok-str">&quot;HTTP 400&quot;</span>,<span class="tok-key">&quot;CAUSE_HYPOTHESIS&quot;</span>:<span class="tok-str">&quot;schema_mismatch&quot;</span>,<span class="tok-key">&quot;NEXT_EXPERIMENT&quot;</span>:<span class="tok-str">&quot;inspect_schema&quot;</span>}</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">{<span class="tok-key">&quot;EVIDENCE&quot;</span>:<span class="tok-str">&quot;HTTP 400&quot;</span>,<span class="tok-key">&quot;CAUSE_HYPOTHESIS&quot;</span>:<span class="tok-str">&quot;schema_mismatch&quot;</span>,<span class="tok-key">&quot;NEXT_EXPERIMENT&quot;</span>:<span class="tok-str">&quot;inspect_schema&quot;</span>}</span></code></pre></div>
 <p>打开 <code>run_probe</code>，可以看到程序把必填字段和已提交字段做了比较，发现少了 <code>channel</code>。把下一步换成 <code>compare_alias</code>，字段齐全也应被拒绝，因为它不能检验接口参数错误。换成“搜索多次，召回结果相同”这一题，才需要比较两个别名的检索结果。这里的标准答案只适合两个预设情境。开放任务应评估诊断有没有验证假说、有没有改变后续行动，并允许证据不足的结论。</p>
 <section id="stage-10" class="workbench-card" data-workbench="stage-10" data-reveal><div class="offline-fallback"><strong>该换条路，还是再试一次？</strong><p>用 UCT 选下一条路线，观察哪些操作真正推进了任务。</p>
     <p><a href="../labs/10_planning_exploration.py">打开 Python 源码</a></p>
     <pre tabindex="0"><code>python labs/10_planning_exploration.py --offline</code></pre>
     <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
-<h3 id="同样的动作又做了一次-这算空转吗">同样的动作又做了一次，这算空转吗？<a class="heading-anchor" href="#同样的动作又做了一次-这算空转吗" aria-label="本节链接">#</a></h3>
-<p>回到第 11 章的复测任务。运行 <code>python practicum/run.py --task 10</code> 看参考策略，再运行 <code>python practicum/run.py --task 10 --student</code> 检验你写在 <code>practicum/student.py</code> 里的 <code>policy</code>。对照两次输出的 <code>adaptive</code> 部分，特别留意 <code>lost</code> 和 <code>blank</code> 这两行。</p>
-<ul>
-<li><code>lost</code> 有一次读数缺失，多扫一次就能补齐两份有效观测。若一看到重复的 <code>SCAN</code> 就中止，助手会错失这次补测机会。</li>
-<li><code>blank</code> 用尽三次机会仍然没有足够的证据，此时应该返回 <code>ABSTAIN</code>。多写一句“我再试试”，也不能给助手添出第四次机会。</li>
-</ul>
-<p>现在再看那四次完全相同的 400 请求。它们没有提供新证据。复测也许用的是一模一样的参数，却可能带来一份独立的新样本。判断助手有没有空转，关键在这里。</p>
+<h3 id="验证开头的预测">验证开头的预测<a class="heading-anchor" href="#验证开头的预测" aria-label="本节链接">#</a></h3>
+<p>先用 <code>python practicum/run.py --task 10</code> 看参考结果。终端只显示结论和次数。要检查自己的每次观测，请导出记录，换一个尚未使用的文件名。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--task</span> 10 <span class="tok-key">--student</span> <span class="tok-key">--export</span> scan12.json</span></code></pre></div>
+<p>在 <code>scan12.json</code> 里打开 <code>tasks → 10 → adaptive</code>，按 <code>case</code> 找到 <code>lost</code> 和 <code>blank</code>。依次核对 <code>audit</code> 各行的 <code>id</code>、<code>observed.status</code> 和有效时的 <code>observed.v</code>。默认种子下，<code>lost</code> 的顺序为 OK、MISSING、OK，两份有效结果要来自不同操作。<code>blank</code> 的三次结果都是 MISSING，应答 <code>ABSTAIN</code>。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量预算计算）：某 20 步任务前 10 步为无歧义准备流程，第 11 步存在 4 条候选分支（各需 10 步验证）。若总环境交互步数预算是 <strong>80 步</strong>，对比传统 Root Rollout 与 Spark 动态分叉（在第 11 步开始前保存快照，暂不计读写开销）各能完成多少次试验、覆盖几种不同的分支？</span></summary><div class="exercise-body"><ul>
-<li><strong>传统 Root Rollout</strong>：每条完整轨迹耗 20 步，80 步最多跑 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mi mathvariant="normal">/</mi><mn>20</mn><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">80 / 20 = 4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">80/20</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 条轨迹；若随机采样在分叉点发生碰撞，实际覆盖的独立路线可能少于 4 条。</li>
-<li><strong>Spark 动态分叉</strong>：共同前缀仅执行 1 次（耗 10 步），剩余 70 步全部用于从第 11 步开始的分支探索，最多可完整运行 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>70</mn><mi mathvariant="normal">/</mi><mn>10</mn><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">70 / 10 = 7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">70/10</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span> 次。不同分支总共只有 4 种，两种方法最多都覆盖 4 种。复用后还能多做 3 次复测。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 80 步预算，准备 10 步，四种候选方案每次验证另需 10 步。每次从头来和复用一次准备各能试几次、最多覆盖几种？若快照读写共消耗 h 步，什么时候复用不再多出完整试验？</span></summary><div class="exercise-body"><p>从头开始每次花 20 步，最多 4 次。复用只需准备一次，其余 70 步最多能试 7 次。两种方法最多都覆盖 4 种不同方案，多出的 3 次可用于复测。重复随机抽中同一种时，实际覆盖还会更少。</p>
+<p>读写快照后，能做的完整试验数是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">⌊</mo><mo stretchy="false">(</mo><mn>70</mn><mo>−</mo><mi>h</mi><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mn>10</mn><mo stretchy="false">⌋</mo></mrow><annotation encoding="application/x-tex">\lfloor(70-h)/10\rfloor</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">⌊(</span><span class="mord">70</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mclose">)</span><span class="mord">/10</span><span class="mclose">⌋</span></span></span></span>，负数按零计。要多做至少一次，需保留 50 步，所以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mo>≤</mo><mn>20</mn></mrow><annotation encoding="application/x-tex">h\le20</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord mathnormal">h</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">20</span></span></span></span>。开销从 21 个整数步起，次数优势消失。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（隐蔽指标漏洞诊断）：如果某开发者在调用 <code>DriftCircuitBreaker.observe()</code> 时，图省事直接把整份 <code>state.to_snapshot()</code>（内含 <code>steps_used</code> 字段）传给了 <code>substantive_state</code>，熔断器会出现什么行为？</span></summary><div class="exercise-body"><p><strong>基于状态重访的检测会漏报</strong>。若另有稳定的目标进度键，目标停滞检测仍可能触发 <code>TRIP</code>。因为每推进一轮，<code>steps_used</code> 必然递增（<code>1 → 2 → 3 → 4</code>），导致每次算出的 <code>s_hash</code> 都是全新的，于是 <code>self.visits[s_hash]</code> 恒等于 <code>1</code>、<code>self.no_progress</code> 不断被清零。正确做法是构造专用投影函数，仅抽取代表实质进展的字段参与哈希。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 同一参数错误连续出现四次，状态里含递增的 steps_used，目标进度键一直为 start。逐轮填出当前状态的 visits、no_progress 和 goal_stall。默认阈值会触发 TRIP 吗？只把目标停滞阈值改成 3 呢？</span></summary><div class="exercise-body"><p>每次 <code>steps_used</code> 都变了，四个状态的访问次数分别为 1、1、1、1，<code>no_progress</code> 依次为 0、0、0、0。第一轮记录目标键，随后三轮都没有增加成果，<code>goal_stall</code> 依次为 0、1、2、3。</p>
+<p>默认目标停滞阈值为 6，尚未触发。改为 3 后，第四次就会 <code>TRIP</code>。再把步数从比较状态中移出，即使不传目标键，也能由状态重访发现重复。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（探索阶段权限设计）：若要将 <em>Look Before You Leap</em> 的两阶段策略应用到一个<strong>全新的陌生软件系统或实验平台</strong>，请设计“第一阶段（无目标自由摸底）”允许的工具权限边界、步数上限，以及结构化环境笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 至少应包含哪 5 个字段。</span></summary><div class="exercise-body"><ul>
-<li><strong>权限边界</strong>：严格限制为只读探查与极小安全探测操作，禁止任何破坏性写入、删库或高风险开关动作；步数上限如 15–25 步。</li>
-<li><strong>环境笔记 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>K</mi></mrow><annotation encoding="application/x-tex">K</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0715em;">K</span></span></span></span> 必备 5 字段</strong>：① <code>resources</code>（可见服务/工具/资源清单及响应延迟）；② <code>constraints</code>（从只读 Schema 与元数据获取的合法范围与速率限制）；③ <code>baseline</code>（无操作时的稳态基线与噪声水平）；④ <code>input_output_hints</code>（观察到的关键参数响应关系）；⑤ <code>unknowns_and_risks</code>（尚未核实或触发过告警的待注意项，明确标记为 <code>hypothesis</code>）。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 同伴将接手一个陌生模拟服务。他需要查出请求必须附带的版本字段和正确的时间单位。只给四次只读机会。设计一份能由他独立复查的笔记和评分方法。</span></summary><div class="exercise-body"><p>可以依次查服务说明、读取一份样例、对照字段约定、复查一处冲突。每项结论附文档版本、位置和原始字段，未确认的写成待查。禁止为摸底而启动采集。交给另一人用笔记构造模拟请求，两条约束各核实一条记一分，另列使用步数。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
 <li><strong>集中预算于关键分叉</strong>：Spark 用训练出的探索标记触发分叉。准备工作能否复用、复测是否独立和总成本都要单独核算。</li>
@@ -489,10 +494,72 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2601.20209">Spark (Wu et al., 2026)</a>、<a href="https://arxiv.org/abs/2605.16143">Look Before You Leap (Ye et al., 2026)</a>、<a href="https://arxiv.org/abs/2604.13151">Exploration &amp; Exploitation Errors (Park et al., 2026)</a>、<a href="https://arxiv.org/abs/2609.01245">CANOPY / Explore More, Drift Less (Pu et al., 2026)</a>、<a href="https://arxiv.org/abs/2610.30933">ReflectPO (Li &amp; Cai, 2026)</a>、<a href="https://arxiv.org/abs/2603.03680">MAGE (Yang et al., 2026)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>4 条候选路线，预算可执行 7 次。最多覆盖多少条不同路线？</h2>
-    <div class="check-actions"><button type="button" data-answer="false">7 条</button><button type="button" data-answer="true">4 条</button></div>
-    <p role="status" data-reason="多余的次数可用来复测。重复次数可以增加，候选集合没有变大。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>4 条。多余的次数可用来复测。重复次数可以增加，候选集合没有变大。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="12-autonomous-exploration" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="11-reasoning-planning.html"><small>← 上一章 · 11</small><strong>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</strong></a><a class="adj-link is-next" href="13-async-execution.html"><small>下一章 · 13 →</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">04</span><div>双站实验助手 · 第四站<strong>追溯证据</strong></div>
+    <span class="apply-fn">report</span></div>
+    <p>把查到空记录和重复提交旧申请放在一起。哪一次给了你新的信息？完成 report 的原件复算。</p>
+    <div class="apply-links"><a href="../station.html#step-4">检查本次交付 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="12" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">复测和空转</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">最多扫描三次，交付需要两份独立有效结果。已有一帧缺测、一帧有效。新开一次相同参数的扫描，与重放已成功的请求，有什么区别？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="同一份回执复制两次不会产生第二个独立样本。">
+            <span>两者都能得到第二份证据</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="要看能否获得新证据。同样的参数也能用于一次新的独立测量。">
+            <span>两者都是重复，应当停止</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>新操作能补证据，同号重放不能</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">按独立操作计数，列出剩余预算。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>相同设置的新采集可以带来新观测。重放旧回执不会增加独立样本数。</p>
+          <a href="#12-1-同一个地方卡了四次-为什么每次都要从头再来" class="review-link">回看 12.1 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>新操作能补证据，同号重放不能</strong><p>相同设置的新采集可以带来新观测。重放旧回执不会增加独立样本数。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">第三条消息也是“有效”，却带着与第二条相同的操作回执号，是同一次采集的重发。每次新扫描才扣一次额度，总额 3。当前还余几次，已经有几份独立有效结果？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>剩 1 次，已有 1 份</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="你识别了重复证据，却按到达的消息数扣了次数。">
+            <span>剩 0 次，已有 1 份</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="同一采集的两次通知仍然只是一份证据。">
+            <span>剩 1 次，已有 2 份</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>两次扫描分别缺测和有效，第三条只是重复回执。仍有一次机会取得另一个独立样本。</p>
+          <a href="#12-4-实验-10-哪条新证据值得再试一次" class="review-link">回看 12.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>剩 1 次，已有 1 份</strong><p>两次扫描分别缺测和有效，第三条只是重复回执。仍有一次机会取得另一个独立样本。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>怎样记录一次操作重放，让它既不污染样本数，又能暴露原地打转？</p>
+      <details><summary>对照推理要点</summary><p>操作台账按业务号去重，样本数不变。另记消息重访，并检查有无新的已核实子目标。相同操作不断重放会增加重访次数，不会增加目标进展。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="12-autonomous-exploration" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="11-reasoning-planning.html"><small>← 上一章 · 11</small><strong>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</strong></a><a class="adj-link is-next" href="13-async-execution.html"><small>下一章 · 13 →</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -500,7 +567,8 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -567,14 +635,15 @@ states = [extract_substantive_state_GOOD({<span class="tok-str">&quot;error_code
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
-<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/workbench-data.js?v=9a325c0c4db2ddfa"></script>
+<script defer src="../assets/agent-studio.js?v=74fdb2746a8a2e0d"></script>
 
 </body>
 </html>

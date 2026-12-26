@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Generate 38 publication-grade, overlap-free SVG diagrams for Agent Forge.
 
-Compatible with Python 3.8+. Every diagram uses the Quantum Optics porcelain
+Compatible with Python 3.11+. Every diagram uses the Quantum Optics porcelain
 sky / cobalt / cyan palette, generous gutters, dynamic pill widths, minimum
 14-unit typography, and reserved header/footer bands. Pairwise text overlaps,
 vertical box overflows, accent-bar collisions, and clipping are verified in
@@ -489,7 +489,7 @@ def d02a_constrained_decoding_fsm() -> None:
     p.link(290, 189, 394, 189, CYAN)
     p.link(524, 189, 659, 189, CYAN)
     p.label(590, 215, "负号后必须有数字", CYAN, 15)
-    p.panel(24, 262, 852, 186, "假设每个候选占一个词片，语法屏蔽后再做 Softmax，T = 1", CYAN)
+    p.panel(24, 262, 852, 186, "假设每个候选占一个词元，语法屏蔽后再做 Softmax，T = 1", CYAN)
     scores = [4.2, 3.1, 2.3, -.4]
     masked = [-math.inf] + scores[1:]
     probs = _lesson_softmax(masked)
@@ -546,7 +546,7 @@ def d03a_transformer_kv_arch() -> None:
 def d03b_posttraining_pipeline() -> None:
     p = _Lesson("03b", "模型怎样学会用工具？一条可能的训练路线", 516)
     p.panel(24, 78, 852, 258, "训练目标 · 模型根据什么信号调整权重？")
-    p.node(139, 216, 182, "预训练", BLUE, "预测下一个词片")
+    p.node(139, 216, 182, "预训练", BLUE, "预测下一个词元")
     p.node(380, 216, 198, "监督微调 SFT", CYAN, "模仿工具调用示范")
     p.node(710, 167, 274, "偏好学习", EMERALD, "比较两份报告的优劣")
     p.node(710, 277, 274, "可验证奖励 RLVR", AMBER, "用实验判据为轨迹评分")
@@ -562,7 +562,7 @@ def d03b_posttraining_pipeline() -> None:
 def d04_tool_calling_pipeline() -> None:
     p = _Lesson("04", "一次工具调用，哪些情况无需再执行？", 558)
     # Top row: one tool-calling round trip. The detail panel expands step four.
-    for i, role in enumerate(["声明工具", "传入上下文", "模型提出动作", "执行器检查", "回传收据"]):
+    for i, role in enumerate(["声明工具", "传入上下文", "模型提出动作", "执行器检查", "回传回执"]):
         x = 99+175*i
         p.node(x, 106, 148, role, BLUE, solid=i == 3)
         if i:
@@ -581,13 +581,13 @@ def d04_tool_calling_pipeline() -> None:
     p.label(536, 313, "同键异参", CORAL, 15, True)
     p.link(616, 283, 616, 384, EMERALD)
     p.label(632, 359, "同键同参", EMERALD, 15, True, "start")
-    p.node(592, 407, 161, "重放旧收据", EMERALD)
+    p.node(592, 407, 161, "重放旧回执", EMERALD)
     p.link(782, 283, 782, 384, BLUE)
     p.label(799, 331, "有余额", BLUE, 15, True, "start")
     p.node(782, 407, 144, "执行并记账", BLUE, solid=True)
-    p.label(450, 453, "预算耗尽时拒绝新操作，已有收据仍可查询。", SUB, 16)
+    p.label(450, 453, "预算耗尽时拒绝新操作，已有回执仍可查询。", SUB, 16)
     p.route("M161 407H12V145H449V129", CORAL, True)
-    p.finish("04-tool-calling-pipeline.svg", "查重时用作用域和操作编号定位收据，再比对工具与参数。先做权限检查，避免越权读取旧结果。")
+    p.finish("04-tool-calling-pipeline.svg", "查重时用作用域和操作编号定位回执，再比对工具与参数。先做权限检查，避免越权读取旧结果。")
 
 
 def d04b_aci_comparison() -> None:
@@ -598,7 +598,7 @@ def d04b_aci_comparison() -> None:
     p.label(711, 145, "返回的具体信息", MUTE, 16, True)
     data = [("A   “22.5°”", "类型错误", "去掉引号与单位，传数字", CORAL),
             ("B    22.5", "首次执行", "已设为 22.5°，扣 1 次预算", BLUE),
-            ("B    22.5", "安全重放", "仍为原收据，未再次移动", EMERALD),
+            ("B    22.5", "安全重放", "仍为原回执，未再次移动", EMERALD),
             ("B    45.0", "参数冲突", "换了目标，应新建操作编号", CORAL)]
     for i, (req, outcome, reason, color) in enumerate(data):
         y = 186 + 58*i
@@ -669,17 +669,17 @@ def d06_state_machine() -> None:
     for y, version, hash_id, c, state in [(181, 1, "A", CORAL, "未通过"), (301, 2, "B", EMERALD, "通过")]:
         p.node(137, y, 176, f"提交 v{version}", BLUE, f"代码 {hash_id} · 未验证")
         p.node(364, y, 166, f"测试 v{version}", CYAN, f"绑定 ({hash_id}, T)")
-        p.node(576, y, 151, state, c, f"收据 ({hash_id}, T)")
+        p.node(576, y, 151, state, c, f"回执 ({hash_id}, T)")
         p.link(226, y, 280, y, BLUE)
         p.link(448, y, 499, y, CYAN)
     p.route("M576 219V241H137V263", CORAL, True)
     p.label(750, 232, "按错误信息修改代码", CORAL, 16, True)
     p.link(653, 301, 708, 301, EMERALD)
     p.node(782, 301, 144, "交付 v2", EMERALD, solid=True)
-    p.node(204, 400, 289, "迟到的 v1 收据  (A, T)", AMBER)
+    p.node(204, 400, 289, "迟到的 v1 回执  (A, T)", AMBER)
     p.link(350, 400, 467, 400, CORAL)
-    p.node(644, 400, 350, "拒绝旧收据 · 当前代码是 B", CORAL)
-    p.finish("06-state-machine.svg", "A、B 是代码指纹，T 是测试指纹。两者都要与当前版本一致，还要确认收据来自可信执行器。")
+    p.node(644, 400, 350, "拒绝旧回执 · 当前代码是 B", CORAL)
+    p.finish("06-state-machine.svg", "A、B 是代码指纹，T 是测试指纹。两者都要与当前版本一致，还要确认回执来自可信执行器。")
 
 def d07_control_data_plane() -> None:
     p = _Lesson("07", "外部文档能提出建议，谁能授权？", 512)
@@ -770,7 +770,7 @@ def d08_context_layers() -> None:
     p.link(254, 395, 636, 395)
     p.label(448, 379, "只委派版本和字段", BLUE, 16)
     p.link(636, 443, 254, 443, EMERALD, True)
-    p.label(446, 427, "返回单位 ms、版本和原文位置", EMERALD, 16)
+    p.label(446, 427, "返回执位 ms、版本和原文位置", EMERALD, 16)
     p.finish("08-context-layers.svg", "前缀在首个变动词元处中断。后面的工具记录即使相同，也不属于这段共同前缀。")
 
 
@@ -1263,7 +1263,7 @@ def d16_grpo_rl() -> None:
         b += [group_box(x-74,417,148,118,"",EMERALD_SOFT if val else SLATE_SOFT,CARD_BORDER),
               txt(x,447,label,17,c,weight="700"),txt(x,476,detail,16,SUB),txt(x,514,"mask = "+str(val),17,c,weight="700")]
     b.append(txt(450,562,"观察会影响接下来的决策，但不要求模型学习生成仪器返回的读数。",16,SUB))
-    _study_save("16-grpo-agentic-rl.svg","同组全对或全错时，优势项为零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。",b,650)
+    _study_save("16-grpo-agentic-rl.svg","同组奖励相等时，组内优势按约定取零。若保留 KL 惩罚等其他项，总梯度仍可能不为零。",b,650)
 
 
 def d16b_ppo_grpo_dapo_clipping() -> None:
@@ -1310,7 +1310,7 @@ def d17_oss_agent_architectures() -> None:
         ("mini-SWE-agent","DefaultAgent","消息与上下文","context(self)","按列表执行动作","execute_actions","查观察和调用限额","后端决定隔离方式"),
         ("Codex","codex-rs","会话与历史","含压缩保留项","策略与审批","再交执行环境","Linux 受限文件系统","bubblewrap + seccomp"),
         ("OpenHands V1","LocalConversation","会话状态与事件","检查卡死信号","agent.step","交给工具运行时","核查沙箱配置","本地与远端有区别"),
-        ("LangGraph","StateGraph","图状态与检查点","按线程恢复","节点可重放","interrupt 暂停","核对副作用收据","检查持久化后端"),
+        ("LangGraph","StateGraph","图状态与检查点","按线程恢复","节点可重放","interrupt 暂停","核对副作用回执","检查持久化后端"),
         ("smolagents","CodeAgent","多步记忆","执行器变量","执行代码片段","检查 code_output","本地解释器有限制","高风险需独立隔离"),
         ("Agents SDK","Runner.run","当前角色与输入","可筛选交接信息","工具与角色交接","工具调用可并发","并发检查可能晚到","执行前还要独立授权"),
     ]
@@ -1347,7 +1347,7 @@ def d17b_langgraph_pregel_interrupt() -> None:
         y=508+i*57
         _node(b,157,y,storage,c,212)
         b += [arrow(267,y,301,y,c,"ae" if i else "ar",1.7),txt(318,y+6,desc,17,SUB,"start")]
-    _study_save("17b-langgraph-pregel-interrupt.svg","先获得审批，再执行受控动作。外部动作与检查点之间仍要靠操作编号和收据对账。",b,679)
+    _study_save("17b-langgraph-pregel-interrupt.svg","先获得审批，再执行受控动作。外部动作与检查点之间仍要靠操作编号和回执对账。",b,679)
 
 
 def d18_quantum_optics_sdl() -> None:
@@ -1501,7 +1501,7 @@ def d20_mzi_closed_loop() -> None:
             b.append(f'<rect x="{x-12}" y="{y-12}" width="24" height="24" fill="{CYAN_SOFT}" fill-opacity="0.60" stroke="{CYAN}"/>')
         _line(b,x-13,y+13,x+13,y-13,INK if bs else SUB,2.4 if bs else 5)
     b += [group_box(44,292,60,42,"",SLATE_SOFT,CARD_BORDER),txt(74,319,"光源",16,INK,weight="700"),
-          group_box(196,186,78,36,"",BLUE_SOFT,BLUE_BORDER),txt(235,210,"移相 φ′",16,BLUE,weight="700"),
+          group_box(196,186,78,36,"",BLUE_SOFT,BLUE_BORDER),txt(235,210,"移相 φ",16,BLUE,weight="700"),
           group_box(315,126,56,37,"",EMERALD_SOFT,EMERALD_BORDER),txt(343,151,"D₂",18,EMERALD,weight="700"),
           group_box(377,184,42,40,"",BLUE_SOFT,BLUE_BORDER),txt(398,210,"D₁",18,BLUE,weight="700"),
           txt(144,165,"可调镜 M₁",16,SUB),txt(343,356,"镜 M₂",16,SUB),txt(154,356,"BS₁",16,SUB),
@@ -1523,16 +1523,17 @@ def d20_mzi_closed_loop() -> None:
         pts=[(X(i),Y(.5*(1+sign*.8*math.cos(i*math.pi/50)))) for i in range(101)]
         _plot(b,pts,c,3,dash)
         for i in (0,50,100):_dot(b,*pts[i],c,5)
-    b += [txt(470,144,"功率 (mW)",16,SUB,"start"),txt(659,391,"相位 φ′ (rad)",16,SUB),
+    b += [txt(470,144,"功率 (mW)",16,SUB,"start"),txt(659,391,"相位差 ψ (rad)",16,SUB),
           txt(659,424,"V = (0.9 − 0.1) / (0.9 + 0.1) = 0.8",17,INK,weight="700")]
     _panel(b,26,467,847,242,"改变倾角后，如何判断准直是否改善？")
     for i,name in enumerate(["扫相测量","拟合 V","限幅试探","独立复测","达标锁定"]):
         x=115+168*i
         _node(b,x,551,name,EMERALD if i==4 else BLUE,127)
         if i:b.append(arrow(x-102,551,x-68,551,SUB,"as",1.7))
-    b.append(path_arrow("M 619 571 V 630 H 115 V 575",BLUE,"ab",1.9,"6 5",True))
-    b += [txt(362,615,"未达标且仍可安全测量，更新估计后重试",16,BLUE),
-          txt(450,682,"任何阶段触发保护即停止写入。预算用尽也要停止，并报告未达标。",17,CORAL,weight="600")]
+    b.append(path_arrow("M 451 571 V 630 H 115 V 575",BLUE,"ab",1.9,"6 5",True))
+    b += [txt(282,615,"试探后重测，保留独立复测的预算",16,BLUE),
+          txt(661,615,"复测不通过，报告未确认",16,SUB),
+          txt(450,682,"触发保护时停止写入。预算不足时结束本轮，不能宣称锁定。",17,CORAL,weight="600")]
     _panel(b,26,728,847,103,"离线分析示例    ·    原始数据交给数值程序")
     b.append(txt(450,803,"保存 5,000 点扫描记录  →  局部去尖峰  →  正弦拟合、复查残差  →  交付摘要与证据位置",16,SUB))
     _study_save("20-mzi-closed-loop-agent.svg","只看一个端口的一帧，无法分清相位改变和条纹变浅。要跨相位比较同一端口的极值。",b,905)

@@ -74,7 +74,7 @@ def test_responses_round_trip_includes_unmodified_output_items():
 def test_chat_provider_preserves_history():
     client = api.OpenAICompatClient("offline-test", "https://api.deepseek.com/v1", "deepseek-flash")
     msg = {"role": "assistant", "content": "ok", "reasoning_content": "fixture"}
-    with patch.object(client, "_post_json", return_value={"choices": [{"message": msg}]}) as post:
+    with patch.object(client, "_post_json", return_value={"choices": [{"finish_reason":"stop", "message": msg}]}) as post:
         response = client.chat([{"role": "user", "content": "hello"}])
         assert response.to_assistant_message() == msg
         assert post.call_args.args[0]["thinking"] == {"type": "disabled"}
@@ -204,8 +204,9 @@ def test_a2a_final_result_and_followup():
     payload = json.dumps({"channel": 1, "reading": 0.5})
     final = send("m3", payload, **refs)["task"]
     assert final["status"]["state"] == "TASK_STATE_COMPLETED" and final["artifacts"][0]["artifactId"]
-    with pytest.raises(ValueError):
-        send("m4", payload, **refs)
+    late = {"messageId": "m4", "role": "ROLE_USER", "parts": [{"text": payload}], **refs}
+    assert agent.send_message({"jsonrpc": "2.0", "method": "SendMessage", "id": 4,
+                               "params": {"message": late}})["error"]["code"] == -32004
 
 
 def test_terminal_lock_and_snapshot_consistency(tmp_path):
@@ -255,14 +256,15 @@ def test_streaming_requires_complete_message():
 
     client = api.OpenAICompatClient("offline-test", "https://api.openai.com/v1", "gpt-6.2-sol")
     delta = b'data: {"type":"response.output_text.delta","delta":"one"}\n\n'
-    done = b'data: {"type":"response.completed"}\n\n'
+    done = (b'data: {"type":"response.completed","response":{"status":"completed",'
+            b'"output":[{"type":"message","content":[{"type":"output_text","text":"one"}]}]}}\n\n')
     with patch.object(api.urllib.request, "urlopen", return_value=BytesIO(delta + done)):
         assert client.stream_chat([])[:2] == ("one", 1)
     for bad in [delta, delta + b"data: [DONE]\n\n", delta + b"data: malformed\n\n"]:
         with patch.object(api.urllib.request, "urlopen", return_value=BytesIO(bad)), pytest.raises(RuntimeError):
             client.stream_chat([])
     chat = api.OpenAICompatClient("offline-test", "https://api.deepseek.com/v1", "deepseek-flash")
-    frames = b'data: {"choices":[{"delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n'
+    frames = b'data: {"choices":[{"finish_reason":"stop","delta":{"content":"hello"}}]}\n\ndata: [DONE]\n\n'
     with patch.object(api.urllib.request, "urlopen", return_value=BytesIO(frames)):
         assert chat.stream_chat([])[:2] == ("hello", 1)
 

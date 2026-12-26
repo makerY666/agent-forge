@@ -17,7 +17,7 @@ import server
 def local(monkeypatch):
     monkeypatch.setattr(server, "detect_live_config",
                         lambda: ("example-secret", "https://lab.example/v1", "local-test"))
-    with server.ThreadingHTTPServer(("127.0.0.1", 0), server.WorkbenchHandler) as httpd:
+    with server.WorkbenchServer(("127.0.0.1", 0), server.WorkbenchHandler) as httpd:
         thread = Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         def request(url, body=None):

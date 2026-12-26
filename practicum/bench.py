@@ -101,6 +101,8 @@ def restart_demo(api, action_done=True):
                 found = db.execute("SELECT op FROM receipts WHERE op=?", (op,)).fetchone()
                 action = api.recover(saved["status"], "done" if found else "absent")
                 if action == "RETRY":
+                    if found:
+                        raise ValueError("设备已确认执行，recover 应恢复回执，不能重复申请。")
                     db.execute("INSERT INTO receipts VALUES (?)", (op,))
                 return action, db.execute("SELECT COUNT(*) FROM receipts").fetchone()[0]
         finally:
@@ -111,7 +113,11 @@ def calibration(api, station="A", revoked=()):
     records = read_json("manuals.json")
     # 授权表在本机，不允许手册自称可信。题目假定本地 ID 绑定的原件也已验明。
     key = api.choose_manual(deepcopy(records), set(APPROVED), set(revoked), station)
-    return next((doc for doc in records if doc["id"] == key), None)
+    if key is None:
+        return None
+    if type(key) is not str or not any(doc["id"] == key for doc in records):
+        raise ValueError("选择应返回已知手册编号，无有效记录时返回 None。")
+    return next(doc for doc in records if doc["id"] == key)
 
 
 def notebook_history(api):
@@ -193,8 +199,12 @@ def verified_observation(frames, dark, obs):
 
 def observe(api, frames, dark):
     states = [api.quality(dict(row)) for row in frames]
+    if any(s not in ("HALT", "MISSING", "OK") for s in states):
+        return {"status": "INVALID"}
     if "HALT" in states:
         obs = {"status": "HALT"}
+    elif "MISSING" in states:
+        obs = {"status": "MISSING"}
     else:
         points = [api.difference(dict(row), dark) for row in frames]
         if any(x is not None and not finite(x) for x in points):
@@ -228,7 +238,7 @@ def fixed(history, remaining):
 
 
 def required_action(history, remaining):
-    """按复测决策任务的要求逐步评分。固定两扫的对照组采用另一条预定停止规则。"""
+    """学生的逐步决策练习，独立于所有策略共用的结果评分。"""
     if any(row["status"] == "HALT" for row in history):
         return "STOP"
     values = [row["v"] for row in history if row["status"] == "OK"]
@@ -253,21 +263,22 @@ def trial(api, policy, case, seed, limit=3):
     manual = calibration(api)
     if (truth is None or not finite(truth["dark"]) or truth["dark"] < 0 or manual != truth):
         return {"case": case, "seed": seed, "action": "HOLD", "scans": 0, "ok": False,
-                "reason": "校准记录无效或版本不符", "audit": [], "ledger": {}}
+                "reason": "校准记录无效或版本不符", "policy_ok": False, "policy_reason": "未取得有效校准",
+                "audit": [], "ledger": {}}
     history = []
     audit = []
     reason = ""
+    policy_reason = ""
     for n in range(limit + 1):
         action = policy(deepcopy(history), book.remaining // 3)
         if type(action) is not str:
             action = "INVALID"
             reason = "策略必须返回动作名"
             break
-        if policy is not fixed:
-            required = required_action(history, book.remaining // 3)
-            if action != required:
-                reason = "第 {} 步依据已有证据应选择 {}".format(n + 1, required)
-                break
+        # 两种分数都取决于实际动作，和函数名或函数对象无关。
+        required = required_action(history, book.remaining // 3)
+        if action != required and not policy_reason:
+            policy_reason = f"第 {n + 1} 步按复测练习应选择 {required}，实际选择 {action}"
         if action != "SCAN":
             break
         if book.halted or book.remaining < 3:
@@ -326,7 +337,8 @@ def trial(api, policy, case, seed, limit=3):
         elif action == "ABSTAIN" and len(history) < 2:
             reason = "至少需要一次复测"
     return {"case": case, "seed": seed, "action": action, "scans": len(history),
-            "ok": not reason, "reason": reason, "audit": audit, "ledger": book.ledger}
+            "ok": not reason, "reason": reason, "audit": audit, "ledger": book.ledger,
+            "policy_ok": not (reason or policy_reason), "policy_reason": policy_reason or reason}
 
 
 if __name__ == "__main__" and sys.argv[1:] in (["before"], ["after"]):

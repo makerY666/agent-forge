@@ -7,10 +7,12 @@ const MarkdownIt = require('markdown-it');
 const katex = require('katex');
 
 const ROOT = __dirname;
+const coursePython = require('./course-python.cjs');
 const course = require('./course.cjs');
 const cover = require('./cover.cjs');
 const navigation = require('./navigation.cjs');
 const reader = require('./reader.cjs');
+const journey = require('./journey.cjs');
 const edition = require('./publication.cjs');
 const pages = new Map();
 const CHAPTERS_DIR = path.join(ROOT, 'chapters');
@@ -211,16 +213,21 @@ function stripInlineSyntax(text) {
 }
 
 function renderCodeCard(infoRaw, content) {
-  const info = (infoRaw || '').trim().split(/\s+/)[0] || '';
+  const [info, ...notes] = (infoRaw || '').trim().split(/\s+/);
   const label = LANG_LABELS[info.toLowerCase()] || (info ? info.toUpperCase() : 'CODE');
-  const highlighted = highlightCode(content.replace(/\n$/, ''), info);
+  const highlighted = highlightCode(content.replace(/\n$/, ''), info)
+    .replace(/<span class="(tok-[^"]+)">([^<]*\n[^<]*)<\/span>/g,
+      (_,cls,text)=>text.split('\n').map(s=>`<span class="${cls}">${s}</span>`).join('\n'));
+  const lines = highlighted.split('\n');
+  const listing = lines.map((line,i)=>`<span class="source-line" data-line="${i+1}">${line}${i===lines.length-1?'':'\n'}</span>`).join('');
   return (
     `<div class="code-wrap" data-reveal>` +
     `<div class="code-head">` +
-    `<div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">${esc(label)}</span></div>` +
+    `<div class="code-head-left"><span class="code-lang">${esc(label)}</span>` +
+    (notes.length ? `<span class="code-use">${esc(notes.join(' '))}</span>` : '') + '</div>' +
     `<button type="button" class="copy-btn">复制</button>` +
     `</div>` +
-    `<pre tabindex="0"><code>${highlighted}</code></pre>` +
+    `<pre tabindex="0"><code class="${lines.length>=4?'line-numbers':'short-block'}">${listing}</code></pre>` +
     `</div>`
   );
 }
@@ -283,11 +290,12 @@ function compileMarkdown(rawBody, stats, fileLabel) {
 
   // 3. Compile display math $$...$$
   src = src.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
-    const html = katex.renderToString(expr.trim(), {
+    // Independent equations can wrap as units, keeping each fraction intact.
+    const html = expr.trim().split(/(?<=,)\s*\\q(?:quad|uad)\s+/).map(part=>katex.renderToString(part, {
       displayMode: true,
       throwOnError: true,
       strict: 'ignore',
-    });
+    })).join('');
     stats.math++;
     return `\n\n${stash('MATHBLK', `<div class="math-block" tabindex="0">${html}</div>`)}\n\n`;
   });
@@ -356,7 +364,8 @@ function compileMarkdown(rawBody, stats, fileLabel) {
     const id='reading-'+(++optionalCount);
     const contents=md.render(fixCjkEmphasis(body.trim()));
     const label=title.trim().replace(/^选读[：: ·]+/,'');
-    const block=`<details class="further" id="${id}"><summary><span>选读</span>${md.renderInline(fixCjkEmphasis(label))}</summary><div class="further-body">${contents}</div></details>`;
+    const badge=/^(?:第二遍 · 安装 SDK|学到 0\.4 再动手)/.test(label)?'回读':'选读';
+    const block=`<details class="further" id="${id}"><summary><span>${badge}</span>${md.renderInline(fixCjkEmphasis(label))}</summary><div class="further-body">${contents}</div></details>`;
     return `\n\n${stash('FURTHER',block)}\n\n`;
   });
   if (/^:::(?:optional|endoptional)/m.test(src)) throw Error(fileLabel+': unmatched optional block');
@@ -386,16 +395,13 @@ function compileMarkdown(rawBody, stats, fileLabel) {
 
   html = html.replaceAll('href="../practicum/README.md"', 'href="../practicum.html"');
   html = html.replace('<p>[[export-demo]]</p>', course.exportDemo);
+  html = html.replace('<p>[[gradient-demo]]</p>',
+    '<section id="gradient" class="explorer" data-explore="gradient">'+edition.fallback("gradient")+'</section>');
   html = html.replace(/<p>\[\[phase-demo\]\]<\/p>/g,course.phaseDemo);
   if(html.includes('[[phase-demo]]'))throw Error(fileLabel+': phase-demo must be on a separate line');
 
   // 12. Wrap tables for responsive horizontal scrolling (with density classes for 4+ cols)
-  html = html.replace(/<table>([\s\S]*?)<\/table>/g, (_, inner) => {
-    const headMatch = inner.match(/<thead>([\s\S]*?)<\/thead>/);
-    const colCount = headMatch ? (headMatch[1].match(/<th\b/g) || []).length : 0;
-    const cls = colCount >= 5 ? ' class="table-dense"' : (colCount === 4 ? ' class="table-wide"' : '');
-    return `<div class="table-wrap" tabindex="0"><table${cls}>${inner}</table></div>`;
-  });
+  html = reader.tables(html);
 
   // 13. Wrap diagram images into publication cards with zoom lightbox
   html = html.replace(/<p><img src="([^"]+)" alt="([^"]*)"[^>]*><\/p>/g, (_, srcUrl, altText) => {
@@ -428,11 +434,17 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   };
 
   html = html.replace(/<(h[23])>([\s\S]*?)<\/\1>/g, (_, tag, inner) => {
-    const id = fileLabel.startsWith('21-') && /^21\.[23]\s/.test(inner)
+    const id = fileLabel.startsWith('00-') && inner.startsWith('全书共用一个 Python') ? 'environment'
+      : fileLabel.startsWith('00-') && inner.startsWith('在原环境里增加 SDK') ? 'sdk'
+      : fileLabel.startsWith('00-') && inner.startsWith('0.3 ') ? 'model-io'
+      : fileLabel.startsWith('00-') && inner.startsWith('0.4 ') ? 'schema'
+      : fileLabel.startsWith('00-') && inner.startsWith('0.5 ') ? 'transport'
+      : fileLabel.startsWith('01-') && inner.startsWith('三次反馈实验') ? 'feedback'
+      : fileLabel.startsWith('21-') && /^21\.[23]\s/.test(inner)
       ? (inner.startsWith('21.2') ? 'glossary' : 'papers') : slugify(inner);
     const plain = inner.replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
     toc.push({ level: tag, id, text: plain });
-    const alias = (id==='glossary'||id==='papers') ? `<span id="${slugify(inner)}" aria-hidden="true"></span>` : '';
+    const alias = ['glossary','papers','model-io','schema','transport','feedback'].includes(id) ? `<span id="${slugify(inner)}" aria-hidden="true"></span>` : '';
     return `<${tag} id="${id}">${alias}${inner}<a class="heading-anchor" href="#${id}" aria-label="本节链接">#</a></${tag}>`;
   });
 
@@ -441,11 +453,18 @@ function compileMarkdown(rawBody, stats, fileLabel) {
 }
 
 function stripForSearch(html) {
-  return html
+  // KaTeX provides MathML, a TeX annotation and a visual expression. Keep one
+  // version for readers. Searchable command names are separate metadata.
+  return md.utils.unescapeAll(html
+    .replace(/<span class="cell-key"[^>]*>[^<]*<\/span>/g,'')
+    .replace(/<span class="callout-ico"[^>]*>[^<]*<\/span>/g,'')
+    .replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, ' ')
+    .replace(/<a class="heading-anchor"[^>]*>.*?<\/a>/g,'')
+    .replace(/<div class="code-head">[\s\S]*?<\/button><\/div>/g,'')
     .replace(/<svg[\s\S]*?<\/svg>/g, ' ')
     .replace(/<style[\s\S]*?<\/style>/g, ' ')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&[a-z#0-9]+;/g, ' ')
+    .replace(/<\/?span\b[^>]*>/g,'')
+    .replace(/<[^>]+>/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -471,7 +490,7 @@ function buildWorkbenchBundle() {
       '    out[st["id"]] = mod.run_demo(live=False).to_dict()',
       'print("AF_JSON_START" + json.dumps(out, ensure_ascii=False))',
     ].join('\n');
-    const raw = execFileSync(process.env.PYTHON || 'python', ['-X','utf8','-c', pyScript], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    const raw = execFileSync(coursePython, ['-X','utf8','-c', pyScript], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
     const marker = raw.indexOf('AF_JSON_START');
     if (marker !== -1) offlineSamples = JSON.parse(raw.slice(marker + 'AF_JSON_START'.length).trim());
   } catch (err) {
@@ -482,11 +501,16 @@ function buildWorkbenchBundle() {
     if (!offlineSamples[st.id]?.passed) throw new Error(`Offline acceptance failed: ${st.id}`);
     const srcPath = path.join(LABS_DIR, st.file);
     const code = fs.readFileSync(srcPath, 'utf8');
-    const lineCount = code.split(/\r?\n/).length;
+    const sourceLines = code.split(/\r?\n/);
+    const lineCount = sourceLines.length;
     for (const step of st.walkthrough || []) {
       const [start, end] = step.lines || [0, 0];
       if (start < 1 || end < start || end > lineCount) {
         throw new Error(`Invalid walkthrough range [${start}, ${end}] in ${st.id} (${st.file} has ${lineCount} lines)`);
+      }
+      if (!step.anchor || !sourceLines[start-1].trim().startsWith(step.anchor) ||
+          !step.last || !sourceLines[end-1].trim().startsWith(step.last)) {
+        throw new Error(`${st.file}:${start} 导读范围已变，请复核「${step.title}」的行号、anchor 和 last。`);
       }
     }
     let ecosystem = null;
@@ -525,9 +549,11 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
   const home = activeNav==='home';
   const isLab = bodyHtml.includes('data-workbench=');
   const styles = ['katex/katex.min','style','widgets','course','book','navigation','find',
-    ...(home ? ['cover'] : ['reader']), ...(isLab ? ['studio'] : [])];
+    ...(home ? ['cover'] : ['reader']), ...(isLab ? ['studio'] : []),
+    'journey', ...(assetPrefix ? ['study'] : [])];
   const scripts = ['search-index', ...(home ? [] : ['reader']), 'app','navigation','find',
-    ...(home ? ['cover'] : ['course']), ...(isLab?['workbench-data','agent-studio']:[])];
+    ...(home ? ['cover'] : ['course']), 'study', ...(isLab?['workbench-data','agent-studio']:[]),
+    ...(activeNav==='station'?['station-data','station']:[])];
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -562,7 +588,8 @@ ${bodyHtml}
     <a class="footer-word" href="${assetPrefix}index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="${assetPrefix}index.html#curriculum">教程目录</a>
-      <a href="${assetPrefix}loop.html">完整项目</a>
+      <a href="${assetPrefix}station.html">双站实验助手</a>
+      <a href="${assetPrefix}loop.html">工具循环</a>
       <a href="${assetPrefix}practicum.html">编程练习</a>
       <a href="${assetPrefix}chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -637,11 +664,11 @@ ${extraScripts}
 
 function build() {
   // 1. Sync KaTeX static resources for 100% offline use
-  const katexDist = path.join(ROOT, 'node_modules', 'katex', 'dist');
+  const katexDist = path.dirname(require.resolve('katex'));
   const katexOut = path.join(ASSETS_DIR, 'katex');
   fs.mkdirSync(katexOut, { recursive: true });
 
-  fs.copyFileSync(path.join(ROOT, 'node_modules', 'katex', 'LICENSE'), path.join(katexOut, 'LICENSE'));
+  fs.copyFileSync(path.join(katexDist, '..', 'LICENSE'), path.join(katexOut, 'LICENSE'));
   fs.cpSync(path.join(katexDist, 'fonts'), path.join(katexOut, 'fonts'), { recursive: true });
 
   const fontCSS=fs.readFileSync(path.join(katexDist,'katex.min.css'),'utf8')
@@ -676,7 +703,8 @@ function build() {
       throw new Error(`${file}: frontmatter workbench=${meta.workbench} does not match [[workbench:...]] presence (${hasWorkbenchTag})`);
     }
     const { html, toc } = compileMarkdown(body, stats, file);
-    const core = html.replace(/<details class="further"[\s\S]*?<\/details>/g, '');
+    const core = html.replace(/<details class="(?:further|exercise)"[\s\S]*?<\/details>/g, '')
+      .replace(/<div class="offline-fallback">[\s\S]*?<\/div>/g,'');
     const minutes = parseInt(meta.minutes || '0', 10) || Math.max(1,Math.round(stripForSearch(core).length / 400));
     return {
       id,
@@ -735,11 +763,12 @@ function build() {
 
     const tldrHtml = (ch.tldrPainHtml || ch.tldrIdeaHtml || ch.tldrGainHtml)
       ? `<details class="tldr-card">` +
-        `<summary class="tldr-head">本章要解决的问题</summary>` +
+        `<summary class="tldr-head">学习目标与关键词</summary>` +
         `<div class="tldr-rows">` +
         (ch.tldrPainHtml ? `<div class="tldr-row"><span class="tldr-label">核心问题</span><span>${ch.tldrPainHtml}</span></div>` : '') +
         (ch.tldrIdeaHtml ? `<div class="tldr-row"><span class="tldr-label">设计思想</span><span>${ch.tldrIdeaHtml}</span></div>` : '') +
         (ch.tldrGainHtml ? `<div class="tldr-row"><span class="tldr-label">掌握目标</span><span>${ch.tldrGainHtml}</span></div>` : '') +
+        (ch.subtitle ? `<div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">${esc(ch.subtitle)}</span></div>`:'') +
         `</div></details>`
       : '';
 
@@ -748,33 +777,41 @@ function build() {
         `<div class="toc-title">本章目录</div>` +
         `<nav class="toc-list">` +
         ch.toc.map((t) => `<a class="toc-link${t.level === 'h3' ? ' is-h3' : ''}" href="#${t.id}">${esc(t.text)}</a>`).join('') +
+        '<a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a>' +
         `</nav></aside>`
       : `<aside class="toc"></aside>`;
 
+    // Reading order briefly revisits the communications lab after model basics.
+    const bridge = idx===3 ? [0, '#model-io', '先接上模型接口', '回到 0.3 读懂请求与回复，完成通信实验后再进入第 04 章。']
+      : idx===0 ? [4, '', '从第 03 章回到这里？', '通信实验做完了，接着进入第 04 章的工具调用。'] : null;
+    const continuation = bridge ? `<a class="reading-bridge" href="${chapters[bridge[0]].id}.html${bridge[1]}">
+      <strong>${bridge[2]} <span aria-hidden="true">→</span></strong><span>${bridge[3]}</span></a>` : '';
     const adjHtml = `<nav class="adj-nav" aria-label="上下章导航">` +
       (prev ? `<a class="adj-link" href="${prev.id}.html"><small>← 上一章 · ${prev.number}</small><strong>${esc(prev.title)}</strong></a>` : `<a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a>`) +
       (next ? `<a class="adj-link is-next" href="${next.id}.html"><small>下一章 · ${next.number} →</small><strong>${esc(next.title)}</strong></a>` : `<a class="adj-link is-next" href="../index.html#curriculum"><small>教程目录</small><strong>回到课程总览 →</strong></a>`) +
       `</nav>`;
 
+    ch.enriched=course.enrich(idx,ch.html);
     const bodyHtml = `<div class="reader-layout">` +
       renderSidebar(ch.id) + reader.toc(tocHtml) +
       `<article class="article-col">` +
       `<header class="chapter-mast">` +
       `<div class="chapter-crumb"><a href="../index.html#curriculum">← ${esc(ch.part.split('：')[0])}</a><span class="chapter-num-tag">第 ${ch.number} 章</span></div>` +
       `<h1>${reader.title(esc(ch.title))}</h1>` +
-      (ch.subtitle ? `<p class="chapter-subtitle">${esc(ch.subtitle)}</p>` : '') +
       `<p class="chapter-lead">${ch.introHtml}</p>` +
-      `<div class="chapter-meta-row"><span>正文约 ${ch.minutes} 分钟（不含练习与选读）</span></div>` +
+      (idx===0 ? `<div class="first-route"><strong>第一次动手</strong><a href="#${ch.toc[0].id}">① 跑通实验 01</a><a href="#${ch.toc.find(t=>t.text.startsWith('0.2 ')).id}">② 写 reading.py</a><a href="${next.id}.html">③ 读第 01 章 →</a></div>`:'') +
+      `<div class="chapter-meta-row"><span>正文约 ${ch.minutes} 分钟（不含练习与折叠内容）</span></div>` +
       `</header>` +
       course.chapterStart(idx, chapters) +
       tldrHtml +
-      `<div class="prose">${course.enrich(idx, ch.html)}</div>` +
-      course.checkpoint(idx) +
+      `<div class="prose">${ch.enriched}</div>` +
+      journey.assignment(idx) +
+      course.checkpoint(idx, ch) +
       `<div class="finish-card" hidden>` +
       `<strong>阅读进度</strong>` +
       `<button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标为已读</button>` +
       `</div>` +
-      adjHtml +
+      continuation + adjHtml +
       `</article>` +
       `</div>`;
 
@@ -799,12 +836,56 @@ function build() {
       const anchor=(block.match(/^<[^>]+ id="([^"]+)"/)||[])[1] || '';
       const heading=(block.match(/^(?:<h[23][^>]*>|<details[^>]*><summary>)([\s\S]*?)<\/(?:h[23]|summary)>/)||[])[1];
       const title=heading ? stripForSearch(heading).replace(/\s*#$/,'') : '';
-      return {anchor,title,text:stripForSearch(block)};
+      const tokens = [...block.matchAll(/<annotation encoding="application\/x-tex">([\s\S]*?)<\/annotation>/g)]
+        .flatMap(m=>m[1].match(/\\[a-zA-Z]+/g)||[]);
+      const alias = [...new Set(tokens.map(token=>token.slice(1).toLowerCase()))].join(' ');
+      return {anchor,title,text:stripForSearch(block),alias};
     });
   }
+  // These components replace their static explanations on load. Collect their
+  // visible text from the same local declarations used by the runtime.
+  const activityCatalog = new Map();
+  const componentFile = name => fs.readFileSync(path.join(ASSETS_DIR, name + '.js'),'utf8');
+  function activity(name, title, description, code) {
+    const labels = [...code.matchAll(/(?:button|slider|kpi|range|options)\('[^']+',\s*'([^']+)'/g),
+                    ...code.matchAll(/<(?:label|button|small)\b[^>]*>([^<>$'\n]+)/g)]
+      .map(m=>m[1].trim()).filter(t=>t && !t.includes('=') && t.length<55);
+    activityCatalog.set(name,{title,text:[description,...new Set(labels)].join(' '),alias:name});
+  }
+  for(const [,name,code] of componentFile('labs').matchAll(/LABS\['([\w-]+)'\]\s*=\s*function \(root\)\s*\{([\s\S]*?)(?=\n  LABS\[|\n  function syncRanges)/g)){
+    const heading=code.match(/labShell\(\s*'[^']+',\s*'([^']+)',\s*'([^']+)'/);
+    if(!heading)throw Error('缺少模拟器标题 '+name);
+    activity(name,heading[1],heading[2],code);
+  }
+  for(const [,name,title,desc,controls] of componentFile('course').matchAll(/^    (\w+):\['([^']+)',\s*'([^']+)',([\s\S]*?)(?=\n\s*\(\{)/gm)){
+    activity(name,title,desc,controls);
+  }
+  const checks=require('./checks.json');
+  function interactiveSections(ch){
+    const rows=[];
+    for(const [tag,kind,key] of ch.enriched.matchAll(/<(?:section|div) [^>]*?data-(explore|widget)="([\w-]+)"[^>]*>/g)){
+      const anchor=tag.match(/\bid="([^"]+)"/)?.[1];
+      const row=activityCatalog.get(key);
+      if(!anchor || !row)throw Error('无法索引 '+ch.id+' '+key);
+      rows.push({...row,anchor,alias:row.alias+' '+(kind==='explore'?'随文推演 动手推演':'交互演示 模拟器')});
+    }
+    for (const key of ['review-task','export-demo','phase-comparison']){
+      const pos=ch.enriched.indexOf('id="'+key+'"');
+      if(pos<0)continue;
+      const section=ch.enriched.slice(pos,ch.enriched.indexOf('</section>',pos));
+      const title=stripForSearch(section.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/)[1]).replace(/\s*#$/,'');
+      rows.push({anchor:key,title,text:stripForSearch(section.slice(section.indexOf('>')+1)),alias:'动手练习'});
+    }
+    const quiz=checks[Number(ch.number)];
+    rows.push({anchor:'check',title:quiz.title,text:'章末自测 '+quiz.rounds.map(q=>q.stem).join(' '),
+      alias:'自测 章末自测 第'+ch.number+'章自测 '+ch.number+'自测'});
+    return rows;
+  }
+  const stages = require('./labs/workbench_meta.json').stages;
   const searchData = chapters.map(ch=>({
     id:ch.id, number:ch.number, title:ch.title, part:ch.part,
-    intro:ch.introPlain, sections:indexSections(ch.html)
+    intro:ch.introPlain, sections:interactiveSections(ch).concat(indexSections(ch.html),stages.filter(s=>s.chapter===ch.number)
+      .map(s=>({anchor:s.id,title:'实验 '+s.id.slice(-2)+' · '+s.title,text:s.goal+s.added_capability})))
   }));
   const guides=[];
 
@@ -820,7 +901,7 @@ function build() {
       return `<li><a class="chapter-row" data-chapter="${ch.id}" href="chapters/${ch.id}.html">
         <span class="row-num">${ch.number}</span>
         <span class="row-title">${esc(ch.title)}</span>
-        <span class="row-meta">${meta}</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">${meta}</span>
         <span class="done-dot" aria-hidden="true"></span>${ICON_ARROW}
       </a></li>`;
     }).join('');
@@ -835,12 +916,13 @@ function build() {
 
   const homeBody = `${cover()}
   <div class="library">
+    ${journey.section()}
     <section id="curriculum" aria-labelledby="contents-title">
       <div class="index-head">
         <h2 id="contents-title">教程目录</h2>
         <div class="index-progress" hidden>
           <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
-          <span class="progress-count"></span>
+          <span class="progress-count"></span><span data-tracker="quiz"></span><span data-tracker="project"></span>
         </div>
       </div>
       <div id="part-filters" hidden role="group" aria-label="按篇筛选">${partFilterButtons}</div>
@@ -850,7 +932,7 @@ function build() {
     <details class="install">
       <summary>怎样在自己的电脑上运行教程？</summary>
       <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，双击 <code>index.html</code> 即可阅读。想运行代码，在能看到 <code>server.py</code> 的目录打开终端。</p>
-      <p>运行一次测试，看看为什么助手要换一个版本再试。</p>
+      <p>全书使用 Python 3.11 及以上。先按<a href="chapters/00-engineering-launchpad.html#environment">环境说明</a>激活项目的 <code>.venv</code>，再试下面的命令。标准库实验无需安装第三方包，SDK 练习在同一个环境内补装依赖。</p>
       ${renderCodeCard('bash','python labs/01_minimal_agent_loop.py --offline')}
       <p>运行本地工作台，保留这个终端窗口，在浏览器打开 <a href="http://127.0.0.1:3000/">127.0.0.1:3000</a>。其他命令请在新终端运行。</p>
       ${renderCodeCard('bash','python server.py')}
@@ -865,6 +947,27 @@ function build() {
     return manual.render(content).replace(/href="(?!https?:|#)([^"]+)"/g,(_,ref)=>
       `href="${path.posix.normalize(path.posix.join(folder,ref))}"`);
   }
+  // Capture a few complete offline shifts using the same CLI runner students use.
+  const shiftCode = [
+    'from station.runner import BASE,trial',
+    'import json',
+    'out=[]',
+    'for key,label in [("night","补查与复测"),("accepted","受理后断线"),("before","受理前断线"),("old","迟到的旧记录"),("alarm","单站报警"),("shared","共享资源报警"),("recall","撤回原件"),("rescue","重启后报警"),("busy","授权到期与积压"),("foreign","操作号不符")]:',
+    '    run=trial(BASE / "reference.py",key,17)',
+    '    if run["errors"]: raise ValueError(run["errors"])',
+    '    out.append(dict(label=label,trace=run["trace"],task=run["task"],answer=run["answer"]))',
+    'print(json.dumps(out,ensure_ascii=False))'
+  ].join('\n');
+  const samples=execFileSync(coursePython,['-X','utf8','-c',shiftCode],{cwd:ROOT, encoding:'utf8'});
+  publishFile(path.join(ASSETS_DIR,'station-data.js'),'window.STATION_RUNS='+JSON.stringify(JSON.parse(samples))+';\n');
+  const stationContent=journey.insert(reader.manual(journey.guide(renderManual('station'))),chapters);
+  if(!stationContent.includes('id="replay"') || !stationContent.includes('id="step-6"'))throw Error('Missing station sections');
+  guides.push({href:'station.html',number:'工程',title:'双站实验助手',sections:indexSections(stationContent)});
+  publishFile(path.join(ROOT,'station.html'),pageShell({
+    title:'双站实验助手 · 六次交付与独立答辩',description:'用一套 Python 工程练习工具调用、断线恢复、多工位协作与独立验收。',
+    assetPrefix:'', activeNav:'station',
+    bodyHtml:`<article class="manual station-guide"><a href="index.html#journey">← 教材首页</a>${stationContent}<a href="chapters/21-glossary-roadmap.html">回到综合答辩 →</a></article>`
+  }));
   const handbook = path.join(ROOT, 'practicum/README.md');
   if (fs.existsSync(handbook)) {
     const practiceLinks = [];

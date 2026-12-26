@@ -20,6 +20,10 @@
   }
 
   function sectionAlias(anchor, title) {
+    const lab=anchor.match(/^stage-(\d+)$/);
+    if(lab)return [anchor,'s'+lab[1],'s'+Number(lab[1]),'stage-'+Number(lab[1]),'实验'+lab[1],'实验'+Number(lab[1]),'阶段'+lab[1],'阶段'+Number(lab[1])].join(' ');
+    if(anchor==='environment')return '环境准备 安装环境 配置环境 安装 Python 安装Python 虚拟环境 激活 .venv pip';
+    if(anchor==='sdk')return '安装SDK 安装依赖 SDK配置 补装依赖 uv sync';
     if (anchor === 'glossary' || title.startsWith('21.2 ')) return '术语表 术语速查 术语与常见误区 glossary';
     if (anchor === 'papers' || title.startsWith('21.3 ')) return '论文索引 论文与规范 参考资料 papers';
     const task = anchor.match(/^task-(\d+)$/);
@@ -32,14 +36,14 @@
     const rows = [];
     for (const page of Array.isArray(pages) ? pages : []) {
       if (typeof page?.title !== 'string' || !Array.isArray(page.sections)) continue;
-      if (guides ? !['practicum.html', 'loop.html'].includes(page.href) : !/^[\w-]+$/.test(page.id || '')) continue;
+      if (guides ? !['practicum.html', 'loop.html','station.html'].includes(page.href) : !/^[\w-]+$/.test(page.id || '')) continue;
       const href = root + (guides ? page.href : 'chapters/' + page.id + '.html');
       const number = String(page.number);
       const label = guides ? number : '第 ' + number + ' 章';
       const intro = page.sections.find(s => s && !s.anchor)?.text || '';
       const body = intro.includes(page.intro) ? intro : [page.intro, intro].join(' ').trim();
       const alias = guides
-        ? (page.href === 'loop.html' ? '完整项目 实战项目 loop' : '编程手册 编程练习 分步练习 practicum')
+        ? (page.href === 'loop.html' ? '工具循环 补查记录 loop' : page.href==='station.html'?'完整项目 实战项目 贯穿工程 双站 实验助手 station':'编程手册 编程练习 分步练习 practicum')
         : '第' + number + '章 第' + Number(number) + '章';
       rows.push({ href, number, label, title: page.title, body, alias });
       for (const section of page.sections) {
@@ -50,7 +54,7 @@
         rows.push({
           href: href + '#' + encodeURIComponent(section.anchor),
           number, label, title, body, anchor: section.anchor, parent: page.title,
-          alias: sectionAlias(section.anchor, title)
+          alias: (sectionAlias(section.anchor, title)+' '+(section.alias||'')).trim()
         });
       }
     }
@@ -62,6 +66,7 @@
     const guides = collect(window.GUIDE_INDEX, true);
     entries = chapters.concat(guides);
     for (const row of entries) {
+      row.alias = (row.alias || '').toLowerCase();
       row.heading = row.title.toLowerCase();
       row.content = row.body.toLowerCase();
     }
@@ -77,7 +82,7 @@
     const chapter = n => entries.find(row => row.number === n && !row.anchor);
     const reference = n => entries.find(row => row.number === '21' && row.title.startsWith(n));
     return [chapter('01') || entries.find(row => !row.anchor && !isNaN(row.number)),
-      chapter('练习'), chapter('项目'), reference('21.2'), reference('21.3')].filter(Boolean);
+      chapter('工程'),chapter('练习'), chapter('项目'), reference('21.2'), reference('21.3')].filter(Boolean);
   }
 
   // Prefer titles and exact phrases. Separate words must all occur in the same section.
@@ -92,8 +97,9 @@
         else { score = 0; break; }
       }
       if (!score) continue;
+      if (row.anchor?.startsWith('stage-') && row.alias.split(' ').includes(query.replace(/\s+/g,''))) score+=60;
       if (row.heading === query || (!row.anchor && row.number === query)) score += 40;
-      else if (row.alias.split(' ').includes(query)) score += 24;
+      else if (row.alias.split(' ').includes(query.replace(/\s+/g,''))) score += 24;
       else if (row.heading.startsWith(query)) score += 10;
       else if (row.heading.includes(query)) score += row.anchor ? 7 : 6;
       else if (row.content.includes(query)) score += 2;

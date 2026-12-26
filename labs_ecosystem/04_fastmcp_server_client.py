@@ -1,16 +1,17 @@
-"""主流生态对照 S04：使用官方 mcp v2 Python SDK (MCPServer) 编写真实 MCP Server（支持 stdio 与 2026-07-28 无状态 Streamable HTTP）。
+"""S04 · 连接进程：使用官方 mcp v2 Python SDK (MCPServer) 编写真实 MCP Server（支持 stdio 与 2026-07-28 无状态 Streamable HTTP）。
 
 安装与运行：
-    uv sync
-    uv run python labs_ecosystem/04_fastmcp_server_client.py --probe  # 本地新旧协议对照
+    uv sync --locked --active --inexact
+    python labs_ecosystem/04_fastmcp_server_client.py --probe  # 本地新旧协议对照
     # 方式一：本地标准输入输出（供 Claude Desktop / Codex CLI / 本地客户端拉起）
-    uv run python labs_ecosystem/04_fastmcp_server_client.py --stdio
+    python labs_ecosystem/04_fastmcp_server_client.py --stdio
     # 方式二：2026-07-28 无状态单端点 Streamable HTTP（Mcp-Method / Mcp-Name + JSON 直回）
-    uv run python labs_ecosystem/04_fastmcp_server_client.py --http
+    python labs_ecosystem/04_fastmcp_server_client.py --http
 """
 
 from __future__ import annotations
 
+import argparse
 import asyncio
 import json
 import sys
@@ -78,11 +79,13 @@ def incident_triage_template(symptom: str) -> str:
     )
 
 
-async def probe_stdio() -> dict[str, str]:
+async def probe_stdio(server_file: Path | None = None) -> dict[str, str]:
     """每次启动全新子进程，观察两种版本如何在同一种传输上工作。"""
     versions = {}
+    args = [str(server_file.resolve())] if server_file else [str(Path(__file__).resolve()), "--stdio"]
+    print("启动本地服务文件", args[0])
     for discovery in ("discover", "initialize"):
-        params = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).resolve()), "--stdio"])
+        params = StdioServerParameters(command=sys.executable, args=args)
         async with stdio_client(params) as streams:
             async with ClientSession(*streams, read_timeout_seconds=10) as session:
                 if discovery == "discover":
@@ -108,12 +111,20 @@ async def probe_stdio() -> dict[str, str]:
 
 
 if __name__ == "__main__":
-    if "--probe" in sys.argv:
-        asyncio.run(probe_stdio())
-    elif "--http" in sys.argv:
+    parser = argparse.ArgumentParser(description="本机 MCP 教学服务和双版本探针")
+    mode = parser.add_mutually_exclusive_group()
+    for option in ("probe", "http", "stdio"):
+        mode.add_argument("--" + option, action="store_true")
+    parser.add_argument("--server", type=Path, help="由探针启动自己编写的 stdio 服务脚本")
+    opts = parser.parse_args()
+    if opts.server and (not opts.probe or not opts.server.is_file()):
+        parser.error("--server 需要与 --probe 一起使用，并指向你写好的服务文件。")
+    if opts.probe:
+        asyncio.run(probe_stdio(opts.server))
+    elif opts.http:
         # MCP 2026-07-28 无状态 Streamable HTTP：单次 POST（支持 Mcp-Method / Mcp-Name 路由头与 json_response）
         mcp.run(transport="streamable-http", stateless_http=True, json_response=True)
-    elif "--stdio" in sys.argv:
+    elif opts.stdio:
         mcp.run(transport="stdio")
     else:
         print("MCPServer (mcp v2) 定义校验通过！请传入 --stdio 或 --http 启动真实 MCP 服务端。")

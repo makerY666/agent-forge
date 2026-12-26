@@ -1,10 +1,10 @@
-"""主流生态对照 S02：使用 httpx.AsyncClient + asyncio.TaskGroup + Full Jitter + 官方 AsyncOpenAI 流式客户端。
+"""S02 · 注入 HTTP 故障：使用 httpx.AsyncClient + asyncio.TaskGroup + Full Jitter + 官方 AsyncOpenAI 流式客户端。
 
 安装与运行：
-    uv sync
-    uv run python labs_ecosystem/02_httpx_async_client.py
+    uv sync --locked --active --inexact
+    python labs_ecosystem/02_httpx_async_client.py
 
-对比 labs/02_async_resilient_client.py（纯标准库 urllib 阻塞请求）：
+用模拟传输检查三种故障：
 - 用 httpx.AsyncClient 和本机 MockTransport 演练可重复的 HTTP 响应
 - Python 3.11+ asyncio.TaskGroup 结构化并发 + asyncio.Semaphore + asyncio.timeout
 - 有 Retry-After 时遵守等待时间，超预算则延期。否则采用 Full Jitter 退避
@@ -22,7 +22,7 @@ import httpx
 from openai import AsyncOpenAI
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labs"))
-from agent_builder.llm_client import detect_live_config, parse_retry_after
+from agent_builder.llm_client import detect_live_config, parse_retry_after, exhausted_quota
 
 
 async def request_with_full_jitter(
@@ -33,11 +33,15 @@ async def request_with_full_jitter(
     base_delay_s: float = 0.5,
 ) -> httpx.Response:
     """真正异步的 429/5xx 抗抖动重试：严格区分不可重试 4xx 与瞬时故障。"""
+    if type(max_retries) is not int or max_retries < 1:
+        raise ValueError("总尝试次数必须为正整数。")
     for attempt in range(max_retries):
         try:
             resp = await client.get(url)
             if resp.status_code in (400, 401, 403, 404, 422):
                 resp.raise_for_status()
+            if resp.status_code == 429 and exhausted_quota(resp.content):
+                raise RuntimeError("HTTP 429，额度不足，停止自动重试。")
             if resp.status_code in (429, 500, 502, 503, 504):
                 if attempt == max_retries - 1:
                     resp.raise_for_status()
@@ -78,7 +82,7 @@ async def poll_instruments_concurrently(endpoints: list[tuple[str, float]]) -> l
 
 
 async def stream_llm_with_usage() -> None:
-    """使用官方 AsyncOpenAI 异步流式读取，并启用 stream_options 获取精确 Token 与缓存命中统计。"""
+    """用官方客户端接收文本流，区分显示进度、可交付的回答与已返回用量。"""
     api_key, base_url, model = detect_live_config()
     if not api_key:
         raise SystemExit("没有配置密钥。请去掉 --live 后继续离线练习。")
@@ -90,11 +94,28 @@ async def stream_llm_with_usage() -> None:
             stream=True,
             stream_options={"include_usage": True},
         )
-        async for chunk in stream:
-            if chunk.choices and chunk.choices[0].delta.content:
-                print(chunk.choices[0].delta.content, end="", flush=True)
-            if chunk.usage:
-                print(f"\n[usage] prompt={chunk.usage.prompt_tokens}, completion={chunk.usage.completion_tokens}")
+        answer, usage = await read_text_stream(stream)
+        print("已完成", answer)
+        print("服务返回的用量", usage if usage is not None else "未知，请核对账单。")
+
+
+async def read_text_stream(stream):
+    pieces, usage, stopped = [], None, False
+    async for chunk in stream:
+        if chunk.usage is not None:
+            usage = chunk.usage
+        if not chunk.choices:  # 有些端点将用量放在独立尾帧。
+            continue
+        choice = chunk.choices[0]
+        if stopped or choice.finish_reason not in (None, "stop") or getattr(choice.delta, "refusal", None):
+            raise RuntimeError("文本生成被打断或拒绝，没有可交付的回答。")
+        stopped = choice.finish_reason == "stop"
+        if choice.delta.content:
+            pieces.append(choice.delta.content)
+    answer = "".join(pieces)
+    if not stopped or not answer.strip():
+        raise RuntimeError("没有完整回答。")
+    return answer, usage
 
 
 async def demo_full_jitter_mock() -> dict[str, Any]:

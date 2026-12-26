@@ -12,15 +12,13 @@ workbench: true
 
 ## 12.1 同一个地方卡了四次，为什么每次都要从头再来？
 
-玩闯关游戏时，假如每次都在第 13 关选错岔路，你会把存档留在第 1 关，还是第 12 关的出口？
-
-第 11 章里，智能体已经学会给几条候选路线打分。可真要让它挨个尝试，马上会碰到一个很实际的问题。每改一次主意，前面的准备工作都得跟着再做一遍吗？
+上一章里，几个分支都要先读文件、查版本、换单位。换一条路线的时候，这些准备工作能只做一次吗？
 
 假设你在排查一批模拟读数偏低的原因。从打开文件、核对软件版本、换算单位，一直到复现异常，总共用了 12 步。走到这里，大家才有了不同意见。有人怀疑积分时间太短，有人想查两个通道是否同步，还有人建议检查背景扣除和数据截断。四条路，每条都要再花 8 步才能走完。
 
 **从头重来一次**，就得花 $12+8=20$ 步。研究里常把这样一次从起点跑到终点的尝试叫作一条采样轨迹（rollout），从根节点重新开始叫作 Root Rollout。**在分叉前存一次档**，则可以把前面 12 步得到的状态完整保留下来，接下来每换一种假设，只需要重新做后面那 8 步。
 
-:::intuition 先别急着存档
+:::intuition 什么时候不能共用起点
 试着把问题换成：“换一批数据，助手还能把单位换算对吗？”这时再从第 12 步后面接着跑，恰好绕过了你最想考的那部分。
 
 同一份数据、同一处异常，想比较几种诊断方法，可以共享快照。想检验新数据上的表现，就得另选独立起点。尤其要当心，假如存档之前单位就算错了，后面四条路线会把同一个错误一起继承下来。
@@ -28,9 +26,11 @@ workbench: true
 
 ![先摸底后执行与关键分叉动态分支探索策略图](../assets/diagrams/12-exploration-branching.svg)
 
-## 12.2 带着四个问题读懂六篇探索论文
+### 重复一次，是补证据还是浪费机会？
 
-初看下面六篇论文，最容易被一串英文名字绕晕。其实我们刚才排查读数的过程，已经把它们关心的几个问题串起来了。
+先看[手册任务 10](../practicum.html#task-10)的两条记录。`lost` 的第一次扫描正常，第二次缺测，第三次取得另一份有效样本。`blank` 的三次都缺测。两者都在第三次扫描后停下，为什么一份可以交付，另一份只能写证据不足？到 12.4 用调用号、实际读数和最后的决定核对你的解释。
+
+## 12.2 带着四个问题读懂六篇探索论文
 
 1. **在什么地方存档分叉？** 看 Spark 怎样让模型自己发出“这里值得多试几条路”的信号。
 2. **刚进一间陌生的实验室，先做什么？** 看 *Look Before You Leap* 怎样把探索到的条件记下来，交给后面的执行者。
@@ -77,7 +77,7 @@ $$\max\left(0,\left\lfloor\frac{B-P-C}{L+R}\right\rfloor\right).$$
 
 括号里的下取整表示只算跑完的试验，最外层取最大值是为了避免预算连准备都不够时得到负数。这里几个量的单位都是步。若保存文件按秒计、问模型按调用次数计，就要分别记账。
 
-```python
+```python 可单独运行
 def count_trials(budget, prefix, tail, options, save=0, restore=0):
     if min(budget, prefix, options, save, restore) < 0 or tail <= 0:
         raise ValueError("预算和开销应非负，后缀必须至少一步")
@@ -150,7 +150,7 @@ $$c=|E|-|V|+1,\qquad e=\sum_{a\in E}\max(m(a)-2,0),\qquad n=\sum_{v\in V}\max(m(
 
 ### 六篇 2026 前沿探索论文横向机制对比
 
-| 论文 | 核心关注阶段 | 关键信号或数据结构 | 解决的核心痛点 |
+| 论文 | 关注阶段 | 关键信号或数据结构 | 解决的问题 |
 | :--- | :--- | :--- | :--- |
 | **Spark**（`2601.20209`） | 单局关键分叉采样 | 习得的 `<explore>` 信号与预算 | 避免重复前缀浪费 Rollout 算力 |
 | **Look Before You Leap**（`2605.16143`） | 任务执行前摸底阶段 | 无目标探索笔记 $K$ 与 ECC 覆盖率 | 防止陌生环境下的过早利用 |
@@ -170,7 +170,7 @@ $$c=|E|-|V|+1,\qquad e=\sum_{a\in E}\max(m(a)-2,0),\qquad n=\sum_{v\in V}\max(m(
 下面的熔断器只做在线干预，不复现论文完整评分。阈值太低会误伤必要的回退，太高则会浪费预算。
 :::
 
-## 12.3 工程落地：实质状态指纹与空转熔断器（`DriftCircuitBreaker`）
+## 12.3 哪些状态变化能证明助手有了进展？
 
 现在回到自己的程序。只用一个计数器，能不能同时识别“同一页翻了四遍”和“翻了四页却没查清单位”？
 
@@ -181,7 +181,7 @@ $$c=|E|-|V|+1,\qquad e=\sum_{a\in E}\max(m(a)-2,0),\qquad n=\sum_{v\in V}\max(m(
 
 接下来只要把这两笔账接到第 01、06 章的循环中。`WARN` 提醒助手留意重复，`TRIP` 表示暂停，请程序先复核当前进展。
 
-```python
+```python 定义类 · 与下段合用
 import hashlib, json
 from collections import Counter
 from typing import Any, Dict, Optional
@@ -215,6 +215,7 @@ class DriftCircuitBreaker:
                 self.achieved.add(goal_progress_key)
                 self.no_progress = 0
                 self.goal_stall = 0
+                return None  # 新证据已核实，即使回到旧页面也不算停滞
             else:
                 self.goal_stall += 1
                 if self.goal_stall >= self.trip_goal_stall:
@@ -247,7 +248,7 @@ class DriftCircuitBreaker:
 
 将下面的代码接在上一个代码块之后。先在纸上计算每次调用返回什么，再运行程序。前两组分别检验重复和漫游，第三组检验带来新证据的正常回退。
 
-```python
+```python 接在上一段之后
 repeat = DriftCircuitBreaker()
 signals = [repeat.observe("read", {}, {"error": "400"}) for _ in range(4)]
 assert signals == [None, "WARN", "WARN", "TRIP"]
@@ -260,17 +261,25 @@ assert steps == [None, None, None, "TRIP"]
 backtrack = DriftCircuitBreaker(trip_goal_stall=2)
 for page, goal in [("A", "start"), ("B", "version_ok"), ("A", "unit_ok")]:
     signal = backtrack.observe("read", {"page": page}, {"page": page}, goal)
-    assert signal != "TRIP"
-print(signals, steps, signal)
+    assert signal is None
+
+repeat_page = DriftCircuitBreaker()
+progress = ["start", "unit_ok", "unit_ok", "unit_ok", "unit_ok"]
+observed = [repeat_page.observe("read", {}, {"page": "A"}, key)
+            for key in progress]
+assert observed == [None, None, "WARN", "WARN", "TRIP"]
+print(signals, steps, signal, observed)
 ```
 
-第三组回到 A 可以得到一次 `WARN`，但不应中止。再让里程碑只在 `"version_ok"` 与 `"unit_ok"` 间切换，不断换新页面。由于这两个编号已经出现过，两次无新进展后仍会被拦下。
+第三组回到 A 时第一次核实了单位，返回 `None`，不应发出警告。再让里程碑只在 `"version_ok"` 与 `"unit_ok"` 间切换，不断换新页面。由于这两个编号已经出现过，两次无新进展后仍会被拦下。
+
+第四组始终读取同一页。第二次虽然页面没变，却获得了新证据，立即清零并返回。随后三次才分别记作连续 1、2、3 次没有进展，最后一次触发 `TRIP`。把 `trip_no_progress` 临时调为 1，第二步仍应返回 `None`，第三步就会暂停。
 
 构造状态指纹时，先从原始状态挑出少量可比较的字段。把错误码列表转为集合可以消除重复项，再排序就能消除出现次序的差别。这里把同一错误反复写入日志视作没有变化。若在统计误差时重复次数本身就有意义，应另外保存次数。保留有业务含义的版本和错误码，把时间、已用步数等自然变化的量放到单独的预算检查中。图像等大对象可用受控索引或哈希引用。这里只用短摘要作重复检测，不能当成身份认证。
 
 下面两个函数接收同一份记录。试试让同一个错误连续出现四次，哪个函数能看出问题仍然没变？换成模拟实验，可以按相同的思路记录已确认的单位、仪器版本和通过的校验项。
 
-```python
+```python 可单独运行
 def extract_substantive_state_GOOD(state: dict) -> dict:
     """只抽取真正标志任务往前推进的实质状态，剔除时间与步数噪声。"""
     return {
@@ -300,7 +309,7 @@ assert all(state == states[0] for state in states)
 把 `wander.observe` 最后一个参数从 `"start"` 换成 `None`，再运行上面的程序。第二组的断言会失败，因为本来预期的最后一次 `TRIP` 消失了。去看函数里的 `if goal_progress_key is not None`，你会发现整段目标检测都被跳过了。剩下的状态检测只知道页面从没重复过，所以它不会报警。
 :::
 
-## 12.4 动手实战：内嵌实验台 `stage-10`（UCT、熔断与复盘验证）
+## 12.4 实验 10 · 哪条新证据值得再试一次？
 
 运行 `python labs/10_planning_exploration.py --offline`。先对照 [S10 源码](../labs/10_planning_exploration.py) 的 `tree_round`，核对第 11 章的三分支例子。C 得到 0.2，均分降到 0.45，根访问数变为 13，下次仍选 C。再对照 `stalled_events` 检查两条报警序列。
 
@@ -314,34 +323,37 @@ assert all(state == states[0] for state in states)
 
 [[workbench:stage-10]]
 
-### 同样的动作又做了一次，这算空转吗？
+### 验证开头的预测
 
-回到第 11 章的复测任务。运行 `python practicum/run.py --task 10` 看参考策略，再运行 `python practicum/run.py --task 10 --student` 检验你写在 `practicum/student.py` 里的 `policy`。对照两次输出的 `adaptive` 部分，特别留意 `lost` 和 `blank` 这两行。
+先用 `python practicum/run.py --task 10` 看参考结果。终端只显示结论和次数。要检查自己的每次观测，请导出记录，换一个尚未使用的文件名。
 
-- `lost` 有一次读数缺失，多扫一次就能补齐两份有效观测。若一看到重复的 `SCAN` 就中止，助手会错失这次补测机会。
-- `blank` 用尽三次机会仍然没有足够的证据，此时应该返回 `ABSTAIN`。多写一句“我再试试”，也不能给助手添出第四次机会。
+```bash
+python practicum/run.py --task 10 --student --export scan12.json
+```
 
-现在再看那四次完全相同的 400 请求。它们没有提供新证据。复测也许用的是一模一样的参数，却可能带来一份独立的新样本。判断助手有没有空转，关键在这里。
+在 `scan12.json` 里打开 `tasks → 10 → adaptive`，按 `case` 找到 `lost` 和 `blank`。依次核对 `audit` 各行的 `id`、`observed.status` 和有效时的 `observed.v`。默认种子下，`lost` 的顺序为 OK、MISSING、OK，两份有效结果要来自不同操作。`blank` 的三次结果都是 MISSING，应答 `ABSTAIN`。
 
 ## 思考练习
 
-<details><summary>思考练习 1（定量预算计算）：某 20 步任务前 10 步为无歧义准备流程，第 11 步存在 4 条候选分支（各需 10 步验证）。若总环境交互步数预算是 **80 步**，对比传统 Root Rollout 与 Spark 动态分叉（在第 11 步开始前保存快照，暂不计读写开销）各能完成多少次试验、覆盖几种不同的分支？</summary>
+<details><summary>思考练习 1 · 80 步预算，准备 10 步，四种候选方案每次验证另需 10 步。每次从头来和复用一次准备各能试几次、最多覆盖几种？若快照读写共消耗 h 步，什么时候复用不再多出完整试验？</summary>
 
-- **传统 Root Rollout**：每条完整轨迹耗 20 步，80 步最多跑 $80 / 20 = 4$ 条轨迹；若随机采样在分叉点发生碰撞，实际覆盖的独立路线可能少于 4 条。
-- **Spark 动态分叉**：共同前缀仅执行 1 次（耗 10 步），剩余 70 步全部用于从第 11 步开始的分支探索，最多可完整运行 $70 / 10 = 7$ 次。不同分支总共只有 4 种，两种方法最多都覆盖 4 种。复用后还能多做 3 次复测。
+从头开始每次花 20 步，最多 4 次。复用只需准备一次，其余 70 步最多能试 7 次。两种方法最多都覆盖 4 种不同方案，多出的 3 次可用于复测。重复随机抽中同一种时，实际覆盖还会更少。
 
-</details>
-
-<details><summary>思考练习 2（隐蔽指标漏洞诊断）：如果某开发者在调用 `DriftCircuitBreaker.observe()` 时，图省事直接把整份 `state.to_snapshot()`（内含 `steps_used` 字段）传给了 `substantive_state`，熔断器会出现什么行为？</summary>
-
-**基于状态重访的检测会漏报**。若另有稳定的目标进度键，目标停滞检测仍可能触发 `TRIP`。因为每推进一轮，`steps_used` 必然递增（`1 → 2 → 3 → 4`），导致每次算出的 `s_hash` 都是全新的，于是 `self.visits[s_hash]` 恒等于 `1`、`self.no_progress` 不断被清零。正确做法是构造专用投影函数，仅抽取代表实质进展的字段参与哈希。
+读写快照后，能做的完整试验数是 $\lfloor(70-h)/10\rfloor$，负数按零计。要多做至少一次，需保留 50 步，所以 $h\le20$。开销从 21 个整数步起，次数优势消失。
 
 </details>
 
-<details><summary>思考练习 3（探索阶段权限设计）：若要将 *Look Before You Leap* 的两阶段策略应用到一个**全新的陌生软件系统或实验平台**，请设计“第一阶段（无目标自由摸底）”允许的工具权限边界、步数上限，以及结构化环境笔记 $K$ 至少应包含哪 5 个字段。</summary>
+<details><summary>思考练习 2 · 同一参数错误连续出现四次，状态里含递增的 steps_used，目标进度键一直为 start。逐轮填出当前状态的 visits、no_progress 和 goal_stall。默认阈值会触发 TRIP 吗？只把目标停滞阈值改成 3 呢？</summary>
 
-- **权限边界**：严格限制为只读探查与极小安全探测操作，禁止任何破坏性写入、删库或高风险开关动作；步数上限如 15–25 步。
-- **环境笔记 $K$ 必备 5 字段**：① `resources`（可见服务/工具/资源清单及响应延迟）；② `constraints`（从只读 Schema 与元数据获取的合法范围与速率限制）；③ `baseline`（无操作时的稳态基线与噪声水平）；④ `input_output_hints`（观察到的关键参数响应关系）；⑤ `unknowns_and_risks`（尚未核实或触发过告警的待注意项，明确标记为 `hypothesis`）。
+每次 `steps_used` 都变了，四个状态的访问次数分别为 1、1、1、1，`no_progress` 依次为 0、0、0、0。第一轮记录目标键，随后三轮都没有增加成果，`goal_stall` 依次为 0、1、2、3。
+
+默认目标停滞阈值为 6，尚未触发。改为 3 后，第四次就会 `TRIP`。再把步数从比较状态中移出，即使不传目标键，也能由状态重访发现重复。
+
+</details>
+
+<details><summary>思考练习 3 · 同伴将接手一个陌生模拟服务。他需要查出请求必须附带的版本字段和正确的时间单位。只给四次只读机会。设计一份能由他独立复查的笔记和评分方法。</summary>
+
+可以依次查服务说明、读取一份样例、对照字段约定、复查一处冲突。每项结论附文档版本、位置和原始字段，未确认的写成待查。禁止为摸底而启动采集。交给另一人用笔记构造模拟请求，两条约束各核实一条记一分，另列使用步数。
 
 </details>
 

@@ -18,7 +18,7 @@ import sys
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import canonical_json, StageResult, ToolCall, ToolReceipt, ToolSpec
 
 
@@ -33,7 +33,7 @@ class ExecutionGateway:
         self.lock = threading.Lock()  # 只保护同一进程内共享这个对象的调用者
         self.actuation_count = 0
         self.blocked_count = 0
-        self.current_setpoint = 10.0
+        self.setpoints = {"stage_a": 10.0, "stage_b": 0.0}  # 上次设定值，不代替位置读回
         self.handlers = {
             "set_actuator": self._set_actuator,
             "read_config": self._read_config,
@@ -71,8 +71,9 @@ class ExecutionGateway:
 
     def _set_actuator(self, args: Dict[str, Any]) -> Dict[str, Any]:
         self.actuation_count += 1
-        self.current_setpoint = float(args["target_deg"])
-        return {"device": args["device"], "target_deg": self.current_setpoint, "seq": self.actuation_count}
+        device = args["device"]
+        self.setpoints[device] = float(args["target_deg"])
+        return {"device": device, "target_deg": self.setpoints[device], "seq": self.actuation_count}
 
     def _read_config(self, args: Dict[str, Any]) -> Dict[str, Any]:
         return {"path": args["path"], "calibration_target_deg": 22.5, "max_deg": 360.0}
@@ -85,7 +86,7 @@ class ExecutionGateway:
         """单写者保存已确认的模拟收据。外部设备不会和本地快照自动形成事务。"""
         with self.lock:
             snapshot = {"cache": self.receipt_cache, "actuations": self.actuation_count,
-                        "setpoint": self.current_setpoint, "max_budget": self.max_budget,
+                        "setpoints": self.setpoints, "max_budget": self.max_budget,
                         "root": self.allowed_root}
             with open(path + ".tmp", "w", encoding="utf-8") as stream:
                 json.dump(snapshot, stream, allow_nan=False)
@@ -101,7 +102,7 @@ class ExecutionGateway:
         gw.receipt_cache = snapshot["cache"]
         gw.budget_used = len(gw.receipt_cache)
         gw.actuation_count = snapshot["actuations"]
-        gw.current_setpoint = snapshot["setpoint"]
+        gw.setpoints = snapshot["setpoints"]
         return gw
 
     def execute(self, tc: ToolCall, *, scope: str = "demo", operation_id: Optional[str] = None) -> ToolReceipt:
@@ -138,15 +139,16 @@ class ExecutionGateway:
             if tc.arguments["device"] not in ("stage_a", "stage_b"):
                 return self._reject(tc, "gate2_type_range", "device 仅支持 stage_a 或 stage_b。")
             val = tc.arguments["target_deg"]
+            last_target = self.setpoints[tc.arguments["device"]]
             if isinstance(val, bool) or not isinstance(val, (int, float)):
                 return self._reject(
                     tc, "gate2_type_range",
-                    "target_deg={!r} 必须是纯数字（如 22.5），请去掉单位符号。当前位置：{:.1f}。".format(val, self.current_setpoint),
+                    "target_deg={!r} 必须是纯数字（如 22.5），请去掉单位符号。该轴上次目标为 {:.1f} 度。".format(val, last_target),
                 )
             if not (0.0 <= val <= 360.0):
                 return self._reject(
                     tc, "gate2_type_range",
-                    "target_deg={} 超出行程 [0.0, 360.0]。当前位置：{:.1f}，请不要依赖静默取模。".format(val, self.current_setpoint),
+                    "target_deg={} 超出行程 [0.0, 360.0]。该轴上次目标为 {:.1f} 度，不自动取模。".format(val, last_target),
                 )
 
             tc.arguments["target_deg"] = float(val) or 0.0
@@ -198,7 +200,7 @@ def _offline_script() -> List[ChatResponse]:
             finish_reason="tool_calls", prompt_tokens=340, completion_tokens=32, cache_hit_tokens=260, latency_ms=8.0,
         ),
         ChatResponse(
-            content="已读取 calib.cfg 并将 stage_a 安全设置至绝对目标 22.5 度。",
+            content='{"device":"stage_a","target_deg":22.5}',
             finish_reason="stop", prompt_tokens=400, completion_tokens=26, cache_hit_tokens=320, latency_ms=7.0,
         ),
     ]
@@ -225,15 +227,17 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     client = make_client(live=live, script=_offline_script())
     prompt = (custom_prompt or "请先读取 calib.cfg 获取推荐目标角度，然后把 stage_a 设置到该角度并汇报结果。").strip()
     messages = [
-        {"role": "system", "content": "你通过受保护工具操作抽象执行器。所有参数必须严格匹配 Schema，不要带单位符号。"},
+        {"role": "system", "content": "只允许先查 calib.cfg，收到结果后再把 stage_a 设置到该目标。随后仅返回 JSON，字段为 device 和数字 target_deg。"},
         {"role": "user", "content": prompt},
     ]  # type: List[Dict[str, Any]]
     openai_tools = [s.to_openai_tool() for s in gw.specs]
     pt = ct = ch = 0
     final_answer = ""
     move_call_id = ""
-    config_read = False
-    target_verified = False
+    reported = {}
+    calibration = None
+    confirmation = None
+    operation = {"scope": "calibration", "operation_id": "align-stage-a"}
 
     for turn in range(1, 5):
         resp = client.chat(messages, tools=openai_tools, temperature=0.0, max_tokens=260)
@@ -243,15 +247,39 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         messages.append(resp.to_assistant_message())
         if not resp.tool_calls:
             final_answer = resp.content
-            steps.append({"step": turn, "role": "AGENT", "action": "final", "ok": True, "detail": final_answer})
+            try:
+                reported = json_object(final_answer)
+            except ValueError:
+                reported = {}
+            steps.append({"step": turn, "role": "AGENT", "action": "final",
+                          "ok": reported == confirmation, "detail": final_answer})
             break
+        # 同一批里预测出的第二个调用还未见过第一个的回执。
+        known_before_batch = calibration
         for tc in resp.tool_calls:
-            rc = gw.execute(tc)
-            if tc.name == "read_config" and rc.ok and rc.data["path"] == "calib.cfg":
-                config_read = True
-            if tc.name == "set_actuator" and rc.ok and not rc.idempotent_replay:
-                move_call_id = tc.call_id
-                target_verified = config_read and rc.data["device"] == "stage_a" and rc.data["target_deg"] == 22.5
+            if tc.name == "set_actuator":
+                if known_before_batch is None:
+                    rc = gw._reject(tc, "task_scope", "先读取 calib.cfg，下一轮再按回执设值。")
+                elif set(tc.arguments) != {"device", "target_deg"}:
+                    rc = gw._reject(tc, "gate1_schema", "需要且只允许 device 和 target_deg。")
+                elif tc.arguments["device"] != "stage_a":
+                    rc = gw._reject(tc, "task_scope", "本次任务只准设置 stage_a。")
+                elif type(tc.arguments["target_deg"]) not in (int, float):
+                    rc = gw._reject(tc, "gate2_type_range", "target_deg 需要数字，不能附带单位符号。")
+                elif tc.arguments["target_deg"] != known_before_batch:
+                    rc = gw._reject(tc, "task_scope", "请核对校准回执，目标值不符。")
+                else:
+                    # 同一业务动作重试时，即便模型换了调用 ID，也只执行一次。
+                    rc = gw.execute(tc, **operation)
+                    if rc.ok:
+                        move_call_id = tc.call_id
+                        confirmation = {k: rc.data[k] for k in ("device", "target_deg")}
+            elif tc.name == "read_config" and tc.arguments != {"path": "calib.cfg"}:
+                rc = gw._reject(tc, "task_scope", "只准读取 calib.cfg。")
+            else:
+                rc = gw.execute(tc)
+                if tc.name == "read_config" and rc.ok:
+                    calibration = rc.data["calibration_target_deg"]
             messages.append({"role": "tool", "tool_call_id": tc.call_id, "content": rc.to_message_content()})
             steps.append({"step": turn, "role": "TOOL", "action": tc.name, "ok": rc.ok, "detail": rc.to_message_content()})
 
@@ -260,7 +288,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     if move_call_id:
         before_act = gw.actuation_count
         before_bud = gw.budget_used
-        dup = gw.execute(ToolCall(move_call_id, "set_actuator", {"device": "stage_a", "target_deg": 22.5}))
+        dup = gw.execute(ToolCall(move_call_id + "-retry", "set_actuator", confirmation), **operation)
         replay_ok = dup.ok and dup.idempotent_replay and gw.actuation_count == before_act and gw.budget_used == before_bud
         steps.append({
             "step": 5, "role": "GATE", "action": "idempotent_replay_check", "ok": replay_ok,
@@ -268,8 +296,9 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         })
 
     total_ms = (time.perf_counter() - t0) * 1000.0
-    passed = gw.blocked_count >= 4 and gw.actuation_count == 1 and replay_ok and target_verified and bool(final_answer.strip())
+    passed = gw.blocked_count >= 4 and gw.actuation_count == 1 and replay_ok and reported == confirmation
     result = StageResult(
+        client=client,
         stage_id="stage-03",
         title="五道执行网关、ACI 自纠与幂等缓存",
         mode="live" if client.is_live else "offline",

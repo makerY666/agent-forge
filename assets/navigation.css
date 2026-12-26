@@ -185,6 +185,8 @@ html:not(.js-anim) .af-navigation :is(.af-type, #theme-toggle, #menu-toggle, #se
   .af-navigation .header-nav, .af-navigation .af-repo,
   .af-navigation #search-open :is(kbd, span) { display: none; }
   .af-navigation .af-mobile { display: block; }
+  html:not(.js-anim) .site-header.af-navigation {position:relative;top:auto}
+  html:not(.js-anim) .af-mobile .af-sheet {position:absolute}
   .af-mobile .af-sheet {
     left: auto;
     right: 0;

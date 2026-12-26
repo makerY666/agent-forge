@@ -12,7 +12,7 @@ import time
 from collections import Counter
 from typing import Any, Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import StageResult, canonical_json
 
 
@@ -125,7 +125,7 @@ INCIDENTS = {
 def run_probe(memo: str, scenario: str) -> dict:
     """先验证证据、假说和下一步的对应关系，再用一次本地试验核验假说。"""
     try:
-        patch = json.loads(memo)
+        patch = json_object(memo)
     except (ValueError, RecursionError):
         return {"ok": False, "error": "请返回有效 JSON"}
     if patch != INCIDENTS[scenario]:
@@ -174,6 +174,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                   "detail": response.content[:300] + " → " + canonical_json(probe)})
 
     result = StageResult(
+        client=client,
         stage_id="stage-10", title="UCT 分叉、空转熔断与结构化 Reflexion",
         mode="live" if client.is_live else "offline", model=client.model,
         passed=tree_ok and break_ok and probe["ok"],
@@ -187,4 +188,4 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
 
 if __name__ == "__main__":
-    sys.exit(0 if run_demo(live="--live" in sys.argv).passed else 1)
+    sys.exit(0 if run_demo(live="--live" in sys.argv and "--offline" not in sys.argv).passed else 1)

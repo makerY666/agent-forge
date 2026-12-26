@@ -238,7 +238,7 @@
     };
     root.innerHTML = labShell(
       '02', '温度改变概率后，哪些动作还能被抽到？',
-      '默认沿用图 02。先固定 Top-p = 1，只改温度，然后把 Top-p 降到 0.9。这里把整个动作当成一个候选，实际工具名可能占多个词片。',
+      '默认沿用图 02。先固定 Top-p = 1，只改温度，然后把 Top-p 降到 0.9。这里把整个动作当成一个候选，实际工具名可能占多个词元。',
       `<div class="lab-controls">${button('ts-text','正文三项') }${button('ts-lab','扩展五项')}</div>
       <div class="lab-controls" id="ts-rule" role="group" aria-label="选择一种截断方式">
         ${button('ts-use-p','Top-p')}${button('ts-use-k','Top-k')}${button('ts-use-min','Min-p')}
@@ -359,7 +359,7 @@
     const limit = 1;
     const gates = ['请求结构','类型与范围','权限','幂等缓存','剩余预算'];
     root.innerHTML = labShell(
-      '03','预算用完后，重试能取回收据吗？',
+      '03','预算用完后，重试能取回回执吗？',
       '模拟器只允许一次新操作。在同一会话里依次试「合法调用」「重复投递」「同号改成 45°」「新编号调用」。这里用 call_id 演示固定操作号，真实跨轮重试需要由业务侧持久保存操作号。',
       `<div class="lab-controls">${Object.entries(presets).map(([key,[label]]) =>
         `<button type="button" class="lab-btn-sm${key==='ok'?' is-primary':''}" data-preset="${key}">${label}</button>`
@@ -371,7 +371,7 @@
       const stages = root.querySelector('#tv-stages');
       stages.innerHTML = `<div class="lab-math">${p ? esc(JSON.stringify(p)) : '等待请求'}</div>` +
         gates.map((name,i) => {
-          const status = i < step ? '✓ 通过' : i > step || !p ? '— 未执行' : hit ? '↺ 复用收据' : '× 拒绝';
+          const status = i < step ? '✓ 通过' : i > step || !p ? '— 未执行' : hit ? '↺ 复用回执' : '× 拒绝';
           return `<div class="lab-gate"><span>${i + 1}　${name}</span>
             <b class="lab-badge ${i>step || !p ? 'is-idle' : i===step ? (hit?'is-warn':'is-bad') : ''}">${status}</b></div>`;
         }).join('');
@@ -389,17 +389,17 @@
       const prior = seen.get(p.call_id);
       if (prior) {
         if (prior.angle_deg !== p.args.angle_deg || prior.device !== p.args.device)
-          return show(p,3,`操作号冲突。旧收据对应 ${prior.angle_deg}°，不同于本次目标。`);
-        return show(p,3,`幂等命中，返回已有的 ${prior.angle_deg}° 收据，不再执行动作。`,true);
+          return show(p,3,`操作号冲突。旧回执对应 ${prior.angle_deg}°，不同于本次目标。`);
+        return show(p,3,`幂等命中，返回已有的 ${prior.angle_deg}° 回执，不再执行动作。`,true);
       }
-      if (seen.size >= limit) return show(p,4,'没有匹配的收据，预算已耗尽。');
+      if (seen.size >= limit) return show(p,4,'没有匹配的回执，预算已耗尽。');
       seen.set(p.call_id,p.args);
-      show(p,5,`已执行模拟动作，保存 ${p.call_id} 的 ${p.args.angle_deg}° 收据。`);
+      show(p,5,`已执行模拟动作，保存 ${p.call_id} 的 ${p.args.angle_deg}° 回执。`);
     }
     root.querySelectorAll('[data-preset]').forEach(b => on(b, 'click', () => {
       const name = b.dataset.preset;
       if ((name === 'replay' || name === 'conflict') && !seen.has('c-101')) {
-        return show(null,0,'尚无 c-101 的收据。' + (seen.size ? '请重置后先试「合法调用」。' : '请先试「合法调用」。'));
+        return show(null,0,'尚无 c-101 的回执。' + (seen.size ? '请重置后先试「合法调用」。' : '请先试「合法调用」。'));
       }
       check(presets[name][1]);
     }));
@@ -425,7 +425,7 @@
       },
       {
         title: 'STEP 2 · 工具实测 v1 失败',
-        note: '编译器通过，但单元测试报错（拟合初值发散）。收据严格绑定 v1 哈希。',
+        note: '编译器通过，但单元测试报错（拟合初值发散）。回执严格绑定 v1 哈希。',
         state: { task: 'fix_fit_script', candidate: 'v1', hash: 'sha256:81a2…f01', compile: 'passed', tests: 'failed', budget_used: 2 }
       },
       {
@@ -435,7 +435,7 @@
       },
       {
         title: 'STEP 4 · 工具复测 v2 全部通过',
-        note: '新收据绑定 v2 的 hash (9f4c…b29)，compile 与 tests 双双切换为 passed。',
+        note: '新回执绑定 v2 的 hash (9f4c…b29)，compile 与 tests 双双切换为 passed。',
         state: { task: 'fix_fit_script', candidate: 'v2', hash: 'sha256:9f4c…b29', compile: 'passed', tests: 'passed', budget_used: 4 }
       },
       {
@@ -448,8 +448,8 @@
 
     root.innerHTML = labShell(
       'INTERACTIVE LAB 04 · EXPLICIT STATE MACHINE',
-      '改完代码，旧收据还有效吗？',
-      '按「下一步」走到 v2，试着提交 v1 的收据。再比较复测前、复测后申请交付的区别。',
+      '改完代码，旧回执还有效吗？',
+      '按「下一步」走到 v2，试着提交 v1 的回执。再比较复测前、复测后申请交付的区别。',
       '<div class="lab-controls">' +
       '<button type="button" class="lab-btn-sm" id="sm-prev">← 上一步</button>' +
       '<button type="button" class="lab-btn-sm is-primary" id="sm-next">下一步 →</button>' +
@@ -458,7 +458,7 @@
       '</div>' +
       '<div class="lab-stage"><div id="sm-strip" class="lab-strip"></div><div style="font-weight:700;margin-bottom:8px;color:var(--blue)" id="sm-title"></div>' +
       '<pre class="lab-log" id="sm-json" aria-label="当前任务状态 JSON" style="margin:0"></pre></div>' +
-      '<div class="lab-controls">' + button('sm-old','尝试提交 v1 收据') + button('sm-check','申请交付') + '</div>' +
+      '<div class="lab-controls">' + button('sm-old','尝试提交 v1 回执') + button('sm-check','申请交付') + '</div>' +
       '<div class="lab-readout" id="sm-note" role="status" aria-live="polite"></div>'
     );
 
@@ -485,8 +485,8 @@
       if (state.status === 'DELIVERED') msg.textContent = '已冻结，不再接受写入或重复交付。';
       else if (!state.hash) msg.textContent = '还没有候选产物，无法验证或交付。';
       else if (receipt) msg.textContent = state.hash === STEPS[2].state.hash
-        ? '该收据和测试集对应 v1，但结论是失败。请先修复再试。'
-        : 'v1 收据绑定的产物已过期，不能改变 v2 的状态。';
+        ? '该回执和测试集对应 v1，但结论是失败。请先修复再试。'
+        : 'v1 回执绑定的产物已过期，不能改变 v2 的状态。';
       else if (state.compile === 'passed' && state.tests === 'passed') { cur = 5; render(); }
       else msg.textContent = '缺少本版本的全部通过记录，不能交付。';
     }
@@ -574,7 +574,7 @@
       root.querySelector('#cb-logs').value = retained;
       render();
       history.textContent = `本轮示意保留 ${retained}k 摘要和近期日志，节省 ${logs-retained}k。` +
-        (fixed + retained > 9.6 ? '其余内容已占 ' + fixed + 'k，达不到 30% 目标。换精简工具表，减少低相关召回，并重新核算。' : '占用已回到 30% 以内。对照原始收据检查摘要后再继续。');
+        (fixed + retained > 9.6 ? '其余内容已占 ' + fixed + 'k，达不到 30% 目标。换精简工具表，减少低相关召回，并重新核算。' : '占用已回到 30% 以内。对照原始回执检查摘要后再继续。');
     });
     on(root, 'input', () => {root.querySelector('#cb-history').textContent = '';});
     root.querySelectorAll('#cb-opt, #cb-bloat').forEach(b => on(b, 'click', () => {
@@ -865,10 +865,11 @@
       get('po').textContent = Math.round(p*100) + '%';
       get('no').textContent = n;
       get('co').textContent = c;
-      const at = i => fromSample ? 1-choose(n-c,i)/choose(n,i) : 1-Math.pow(1-p,i);
+      const failure = i => fromSample ? choose(n-c,i)/choose(n,i) : Math.pow(1-p,i);
+      const at = i => 1-failure(i);
       const pow = i => fromSample ? choose(c,i)/choose(n,i) : Math.pow(p,i);
       const pct = x => (x<1 && x>.9995) ? '>99.9%' : (x>0 && x<.0005) ? '<0.1%' : (100*x).toFixed(1)+'%';
-      get('at').textContent = pct(at(k));
+      get('at').textContent = failure(k)>0 && failure(k)<=.0005 ? '>99.9%' : pct(at(k));
       get('pow').textContent = pct(pow(k));
       get('gap').textContent = ((at(k)-pow(k))*100).toFixed(1);
       const range = Array.from({length:limit},(_,i)=>i+1);
@@ -935,8 +936,8 @@
       var mean = vals.reduce(function (a, b) { return a + b; }, 0) / 4;
       var variance = vals.reduce(function (a, v) { return a + (v - mean) * (v - mean); }, 0) / 4;
       var std = Math.sqrt(variance);
-      root.querySelector('#gp-mean').textContent = mean.toFixed(2);
-      root.querySelector('#gp-std').textContent = std.toFixed(2);
+      root.querySelector('#gp-mean').textContent = mean.toFixed(3);
+      root.querySelector('#gp-std').textContent = std.toFixed(5);
 
       var advs = vals.map(function (v) { return std < 1e-6 ? 0 : (v - mean) / std; });
       root.querySelector('#gp-bars').innerHTML = advs.map(function (a, idx) {
@@ -956,7 +957,7 @@
         msg.textContent = '零方差陷阱。四项同分，程序把优势都设为 0，组内奖励不提供区分信号。若损失里还包含 KL 项，整体梯度仍可能非零。';
       } else {
         msg.className = 'lab-readout is-ok';
-        msg.textContent = '轨迹 1 的相对优势约为 (' + vals[0] + ' − ' + mean.toFixed(2) + ') / ' + std.toFixed(3) + ' ≈ ' + advs[0].toFixed(2) + '。正值倾向鼓励，负值倾向抑制，实际更新还受裁剪等因素影响。';
+        msg.textContent = '轨迹 1 的相对优势约为 (' + vals[0] + ' − ' + mean.toFixed(3) + ') / ' + std.toFixed(5) + ' ≈ ' + advs[0].toFixed(2) + '。正值倾向鼓励，负值倾向抑制，实际更新还受裁剪等因素影响。';
       }
     }
 
@@ -1078,7 +1079,9 @@
         c += s*Math.sin(p)/4;
         points.push({p,i,j});
       }
-      fit = {b,c,points,v:Math.hypot(b,c),phi:Math.atan2(c,b)};
+      const v = Math.hypot(b,c);
+      // Each port has at most 0.0001 mW of simulated readout noise.
+      fit = {b,c,points,v,phi:v>0.001?Math.atan2(c,b):null};
       point = measure(state.ph);
     }
 
@@ -1148,7 +1151,8 @@
       get('v').textContent = fit.v.toFixed(4);
       get('i1').textContent = point.i.toFixed(4)+' mW';
       get('i2').textContent = point.j.toFixed(4)+' mW';
-      get('fit').textContent = `拟合 b = ${fit.b.toFixed(4)}，c = ${fit.c.toFixed(4)}。亮峰相位约 ${fit.phi.toFixed(3)} rad。`;
+      get('fit').textContent = `拟合 b = ${fit.b.toFixed(4)}，c = ${fit.c.toFixed(4)}。` +
+        (fit.phi===null?'振幅接近模拟噪声，亮峰相位无法可靠估计。':`亮峰相位约 ${fit.phi.toFixed(3)} rad。`);
       get('data').innerHTML = `<table><caption>最近保留的有效扫描 · 功率为 mW，相位为 rad</caption>
         <thead><tr><th scope="col">φ</th><th scope="col">I₁</th><th scope="col">I₂</th><th scope="col">差 / 和</th></tr></thead>
         <tbody>${fit.points.map(({p,i,j})=>`<tr><th scope="row">${p.toFixed(4)}</th>
@@ -1192,6 +1196,7 @@
       if (hold || paused || !running) return;
       if (confirm) {
         if (!scan(Math.PI/8)) return;
+        if (fit.phi===null) return finish('未确认','振幅不足，无法可靠估计亮峰相位。','is-bad');
         state.ph = +fit.phi.toFixed(3);
         point = measure(state.ph);
         draw();
@@ -1328,8 +1333,8 @@
   LABS['attention-inspector'] = function (root) {
     var SCENARIOS = {
       heavy: {
-        label: '句 A：因为“它”太【重】了',
-        tokens: ['实验员', '把', '激光器', '放进', '防尘箱', '因为', '它', '太', '重', '了'],
+        label: '句 A：因为“它”太【大】了',
+        tokens: ['实验员', '没能把', '激光器', '放进', '防尘箱', '因为', '它', '太', '大', '了'],
         weights: {
           0: [1.00],
           1: [0.62, 0.38],
@@ -1342,12 +1347,12 @@
           8: [0.03, 0.01, 0.56, 0.02, 0.08, 0.02, 0.20, 0.04, 0.04],
           9: [0.04, 0.02, 0.44, 0.03, 0.10, 0.03, 0.14, 0.05, 0.11, 0.04]
         },
-        noteAt6: '位置 6 的「它」还看不到“重”或“小”。切换句子，激光器和防尘箱的权重仍为 46% 和 36%。',
-        noteAt8: '直到位置 8「重」，两句的前缀才出现差异。示例中“激光器”占 56%。注意力权重本身不能证明模型理解了指代。'
+        noteAt6: '位置 6 的「它」还看不到“大”或“小”。切换句子，激光器和防尘箱的权重仍为 46% 和 36%。',
+        noteAt8: '直到位置 8「大」，两句的前缀才出现差异。示例中“激光器”占 56%。注意力权重本身不能证明模型理解了指代。'
       },
       small: {
         label: '句 B：因为“它”太【小】了',
-        tokens: ['实验员', '把', '激光器', '放进', '防尘箱', '因为', '它', '太', '小', '了'],
+        tokens: ['实验员', '没能把', '激光器', '放进', '防尘箱', '因为', '它', '太', '小', '了'],
         weights: {
           0: [1.00],
           1: [0.62, 0.38],
@@ -1360,7 +1365,7 @@
           8: [0.02, 0.01, 0.11, 0.03, 0.62, 0.02, 0.12, 0.03, 0.04],
           9: [0.03, 0.01, 0.12, 0.03, 0.54, 0.03, 0.10, 0.04, 0.07, 0.03]
         },
-        noteAt6: '位置 6 的「它」还看不到“重”或“小”。切换句子，激光器和防尘箱的权重仍为 46% 和 36%。',
+        noteAt6: '位置 6 的「它」还看不到“大”或“小”。切换句子，激光器和防尘箱的权重仍为 46% 和 36%。',
         noteAt8: '直到位置 8「小」，两句的前缀才出现差异。示例中“防尘箱”占 62%。注意力权重本身不能证明模型理解了指代。'
       }
     };
@@ -1373,7 +1378,7 @@
       '换掉句尾，前面的词能提前感知吗？',
       '先选位置 6 的“它”，再切换两句话。接着选位置 8 重试。下图使用人为设定的示例权重，后面的小矩阵则从向量实时计算。',
       '<div class="lab-controls">' +
-      '<button type="button" class="lab-btn-sm is-active" data-att-sc="heavy">句 A：因为它太【重】了</button>' +
+      '<button type="button" class="lab-btn-sm is-active" data-att-sc="heavy">句 A：因为它太【大】了</button>' +
       '<button type="button" class="lab-btn-sm" data-att-sc="small">句 B：因为它太【小】了</button>' +
       '</div>' +
       '<div class="lab-stage">' +

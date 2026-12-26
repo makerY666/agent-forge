@@ -95,11 +95,11 @@ body {text-rendering:optimizeLegibility}
 .ex-chart svg {width:100%;max-width:540px;margin:auto;display:block}
 .ex-flow {justify-content:center;gap:8px}
 .ex-flow span {padding:5px 9px;border:1px solid var(--edge);border-radius:8px;background:var(--surface);font-weight:600}
-.ex-bar {display:grid;grid-template-columns:6em minmax(0,1fr) 6ch;align-items:center;gap:10px}
+.ex-bar {display:grid;grid-template-columns:6em minmax(0,1fr) minmax(7ch,max-content);align-items:center;gap:10px}
 .ex-bar i {height:10px;background:var(--tint-strong);border-radius:8px;overflow:hidden}
 .ex-bar b {display:block;height:100%;background:var(--blue);border-radius:inherit}
 .ex-bar:nth-child(even) b {background:var(--cyan)}
-.ex-bar strong {text-align:right}
+.ex-bar strong {text-align:right;white-space:nowrap}
 .tag-line {display:grid;align-items:center;grid-template-columns:1.8em 1fr 3em;gap:8px}
 .tag-line div {height:50px;position:relative;background:linear-gradient(transparent 49%,var(--edge) 49% 51%,transparent 51%)}
 .tag-line div b {position:absolute;height:100%;background:var(--blue);opacity:.13}
@@ -158,7 +158,7 @@ body {text-rendering:optimizeLegibility}
  .zoom-tools {gap:4px;padding:4px 6px 10px;font-size:13px}
  .zoom-tools button {padding:4px 6px}
  .ex-chart {padding:12px}
- .ex-bar {grid-template-columns:5em minmax(0,1fr) 6ch}
+ .ex-bar {grid-template-columns:5em minmax(0,1fr) minmax(7ch,max-content)}
  .chapter-project {margin-bottom:12px}
 }
 @media(max-width:354px){

@@ -76,7 +76,7 @@
   <text x="590.0" y="220.1" font-size="15.0" fill="#08688C" text-anchor="middle" font-weight="500">负号后必须有数字</text>
   <rect x="24.00" y="262.00" width="852.00" height="186.00" rx="16" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.2"/>
   <rect x="42.00" y="279.00" width="5.00" height="20.00" rx="2" fill="#08688C" stroke="#08688C" stroke-width="1.2"/>
-  <text x="58.0" y="295.1" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">假设每个候选占一个词片，语法屏蔽后再做 Softmax，T = 1</text>
+  <text x="58.0" y="295.1" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">假设每个候选占一个词元，语法屏蔽后再做 Softmax，T = 1</text>
   <text x="135.0" y="340.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">好的   z = 4.2</text>
   <text x="135.0" y="382.8" font-size="23.0" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.00%</text>
   <text x="135.0" y="422.4" font-size="16.0" fill="#A32E22" text-anchor="middle" font-weight="700">屏蔽为 −∞</text>

@@ -5,9 +5,44 @@
   const prose = page.querySelector('.prose');
   if (!prose) return;
 
+  // Anchor the first visible line to the lower edge of the sticky controls.
+  // Reflowing a chapter can move a table thousands of pixels vertically.
+  window.afReflow = change => {
+    const inset = () => {
+      const header=document.querySelector('.site-header').offsetHeight;
+      const toolbar=page.querySelector('.toc.ready');
+      return header+(toolbar && getComputedStyle(toolbar.querySelector('summary')).display!=='none'
+        && (innerWidth<=1200 || document.documentElement.classList.contains('focus-reading'))
+        ?toolbar.querySelector('summary').offsetHeight:0);
+    };
+    const before=inset();
+    const candidates=[...page.querySelectorAll(
+      '.chapter-mast, .prose :is(h1,h2,h3,h4,p,tr,li,.source-line,figure,summary,.math-block), .apply-station, .checkpoint :is(p,h2,.answer-item)'
+    )].filter(x=>x.getClientRects().length);
+    const inView=candidates.filter(x=>{
+      const box=x.getBoundingClientRect();
+      return box.bottom>before+6 && box.top<before+200;
+    });
+    const marker=inView.find(x=>x.getBoundingClientRect().top>=before-1) || inView[0];
+    const offset=marker?.getBoundingClientRect().top-before;
+    const preserve=scrollY>0;
+    change();
+    const correct=()=>{
+      if(!marker||!preserve)return;
+      const delta=marker.getBoundingClientRect().top-inset()-offset;
+      if(Math.abs(delta)>.9)scrollBy({top:delta,behavior:'instant'});
+    };
+    correct();
+    requestAnimationFrame(correct);
+  };
+
   const toc = page.querySelector('details.toc');
   if (toc) {
     const compact = matchMedia('(max-width: 1200px)');
+    const wide = matchMedia('(min-width: 901px)');
+    const root = document.documentElement;
+    const focus = document.getElementById('reading-focus');
+    const folded = () => compact.matches || root.classList.contains('focus-reading');
     const summary = toc.querySelector('summary');
     const current = summary.querySelector('.toc-current');
     for (const heading of prose.querySelectorAll('.further h3[id]')) {
@@ -15,13 +50,36 @@
       if (!link) continue;
       const label = document.createElement('span');
       label.className = 'toc-optional';
-      label.textContent = '选读 · ';
+      label.textContent = (heading.closest('.further').querySelector('summary span')?.textContent||'选读')+' · ';
       link.prepend(label);
     }
     const fit = () => {
-      toc.open = !compact.matches;
+      toc.open = !folded();
       toc.classList.add('ready');
     };
+    if(focus){
+      let enabled;
+      try {enabled=localStorage.getItem('af_focus')==='true'} catch {}
+      function syncMode(){
+        focus.hidden=!wide.matches;
+        focus.setAttribute('aria-pressed',String(!!enabled));
+        focus.textContent=enabled?'退出专注阅读':'专注阅读';
+        root.classList.toggle('focus-reading',!!enabled&&wide.matches);
+        fit();
+      }
+      focus.onclick=()=>{
+        // Keep the current paragraph in place while changing the reading width.
+        enabled=!enabled;
+        try {localStorage.setItem('af_focus',String(enabled))} catch {}
+        window.afReflow(syncMode);
+        const panel=focus.closest('details');
+        panel.open=false;
+        panel.querySelector('summary').focus({preventScroll:true});
+        dispatchEvent(new Event('resize'));
+      };
+      wide.addEventListener('change',syncMode);
+      syncMode();
+    }
     fit();
     compact.addEventListener('change', fit);
     // app.js identifies the current heading. Keep a short, single-line cue
@@ -43,16 +101,16 @@
     toc.addEventListener('click', event => {
       const link = event.target.closest('a');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      if (compact.matches) toc.open = false;
+      if (folded()) toc.open = false;
     });
     document.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && toc.open && compact.matches) {
+      if (event.key === 'Escape' && toc.open && folded()) {
         toc.open = false;
         summary.focus({preventScroll:true});
       }
     });
     const closeOutside = event => {
-      if (toc.open && compact.matches && !toc.contains(event.target)) toc.open = false;
+      if (toc.open && folded() && !toc.contains(event.target)) toc.open = false;
     };
     document.addEventListener('pointerdown', closeOutside);
     document.addEventListener('focusin', closeOutside);
@@ -78,7 +136,10 @@
     zoom.className = hint.className;
     zoom.textContent = hint.textContent;
     zoom.setAttribute('aria-haspopup', 'dialog');
-    zoom.addEventListener('click', () => stage.click());
+    zoom.addEventListener('click', () => {
+      zoom.focus({preventScroll:true});
+      stage.click();
+    });
     hint.replaceWith(zoom);
   }
 
@@ -95,15 +156,25 @@
     toggle.setAttribute('aria-pressed', 'false');
     toggle.hidden = true;
     copy.before(toggle);
-    toggle.addEventListener('click', () => {
-      const active = wrap.classList.toggle('reflow');
+    let preference;
+    try {preference=localStorage.getItem('af_wrap')} catch {}
+    function apply(active) {
+      wrap.classList.toggle('reflow',active);
+      wrap.classList.add('wrap-ready');
       toggle.setAttribute('aria-pressed', String(active));
-      pre.tabIndex = active ? -1 : 0;
+      toggle.title=active?'关闭全书代码自动换行':'开启全书代码自动换行';
+      toggle.hidden=false;
+      pre.tabIndex=active||pre.scrollWidth<=pre.clientWidth+1 ? -1 : 0;
+    }
+    apply(preference!=='no');
+    document.addEventListener('af-code-wrap',e=>apply(e.detail));
+    toggle.addEventListener('click', () => {
+      const active = !wrap.classList.contains('reflow');
+      if(window.afSetCodeWrap)window.afSetCodeWrap(active,toggle);
+      else apply(active);
     });
     controls.set(pre, () => {
-      if (wrap.classList.contains('reflow')) return;
-      toggle.hidden = pre.scrollWidth <= pre.clientWidth + 1;
-      pre.tabIndex = toggle.hidden ? -1 : 0;
+      pre.tabIndex = wrap.classList.contains('reflow') || pre.scrollWidth<=pre.clientWidth+1 ? -1 : 0;
     });
   }
   function prepareScroller(box) {
@@ -127,7 +198,20 @@
     const [left, right] = tools.querySelectorAll('button');
     for (const button of [left,right]) {
       button.addEventListener('click', () => {
-        box.scrollBy({left:(button === left ? -1 : 1) * box.clientWidth * .75,
+        const cells=[...box.querySelectorAll('table.matrix thead tr:first-child th')];
+        const pos=box.scrollLeft, direction=button===right?1:-1;
+        const pinned=cells[0] && getComputedStyle(cells[0]).position==='sticky';
+        const fixedWidth=pinned?cells[0].getBoundingClientRect().width:0;
+        const width=Math.max(1,box.clientWidth-fixedWidth);
+        let delta=direction*width*.78;
+        if(cells.length){
+          // 以第一列右边缘为起点。普通列整列翻动，较宽列分段且保留重叠。
+          const edge=box.getBoundingClientRect().left+fixedWidth;
+          const offsets=cells.slice(pinned?1:0).map(el=>el.getBoundingClientRect().left-edge);
+          const near=direction>0?offsets.find(x=>x>2):offsets.reverse().find(x=>x< -2);
+          if(near!==undefined && Math.abs(near)<=width+1)delta=near;
+        }
+        box.scrollTo({left:Math.round(pos+delta),
           behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
       });
     }

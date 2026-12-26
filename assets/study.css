@@ -1,0 +1,82 @@
+/* Applied at the end of a chapter. Give the choices enough space to read like text. */
+.article-col .checkpoint {
+  margin:52px 0 32px;
+  padding:clamp(16px,2.6vw,32px);
+  border:1px solid var(--rule);
+  background:linear-gradient(135deg,var(--blue-soft),var(--paper) 340px);
+  border-radius:18px;
+  line-height:1.75;
+  overflow-wrap:anywhere;
+}
+.checkpoint .check-head {
+  display:flex;gap:12px;align-items:baseline;justify-content:space-between;
+  color:var(--blue);font-size:15px;font-weight:650;flex-wrap:wrap
+}
+.checkpoint .check-score {color:var(--mute);font-size:14px;font-weight:500}
+.checkpoint h2 {font-size:clamp(21px,2vw,26px);text-wrap:balance;margin:10px 0 22px}
+.checkpoint .check-round,.checkpoint .reflect {border-top:1px solid var(--rule);padding-top:18px;margin-top:20px}
+.checkpoint p,.checkpoint label,.checkpoint textarea {font-size:max(16px,calc(var(--reading) * .94));line-height:1.75}
+.checkpoint .check-stage {color:var(--cyan);font-size:14px;font-weight:650;margin:0}
+.checkpoint .check-stem {color:var(--ink);margin-top:8px}
+.checkpoint fieldset {border:0;padding:0;min-width:0;display:grid;gap:9px;margin:16px 0}
+.checkpoint input {width:18px;height:18px;accent-color:var(--blue);margin:5px 0;flex:none}
+.checkpoint .answer-item {
+  display:flex;align-items:flex-start;gap:12px;
+  color:var(--ink);padding:12px 15px;min-height:48px;border:1px solid var(--rule);border-radius:10px;
+  background:var(--surface);transition:background .16s,border-color .16s
+}
+.checkpoint fieldset:not(:disabled) label {cursor:pointer}
+.checkpoint .answer-item:has(input:focus-visible) {outline:2px solid var(--blue);outline-offset:2px}
+.checkpoint .answer-item:has(input:checked) {border-color:var(--blue);color:var(--blue);background:var(--blue-soft)}
+.checkpoint fieldset:disabled label:has(input[data-answer=false]:checked) {background:var(--amber-soft);color:var(--amber);border-color:var(--amber)}
+.checkpoint fieldset:disabled label:has(input[data-answer=true]) {border-color:var(--emerald);color:var(--emerald);background:var(--emerald-soft)}
+.checkpoint:not([data-ready]) fieldset:disabled .answer-item {border-color:var(--rule);background:var(--surface);color:var(--ink)}
+.checkpoint:not([data-ready]) fieldset input {display:none}
+.checkpoint:not([data-ready]) fieldset {counter-reset:letter}
+.checkpoint:not([data-ready]) fieldset label::before {counter-increment:letter;content:counter(letter,upper-alpha)}
+.checkpoint .think label {display:block;font-weight:600;color:var(--ink)}
+.checkpoint .think small {display:block;font-size:14px;font-weight:400;color:var(--mute)}
+.checkpoint .think textarea {display:block;resize:vertical;background:var(--paper);border:1px solid var(--edge);border-radius:8px;padding:10px 12px;width:100%;margin:8px 0 14px;color:var(--ink);font-family:inherit}
+.checkpoint .think textarea:focus-visible {outline:2px solid var(--blue);outline-offset:2px}
+.checkpoint .think textarea::placeholder {color:var(--mute)}
+.checkpoint button {display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 20px;font-size:16px;line-height:1.5;border-radius:9px;font-weight:650}
+.checkpoint .check-go {background:var(--blue);color:var(--paper)}
+.checkpoint .check-retry {color:var(--blue);background:var(--blue-soft);border:1px solid currentColor}
+.checkpoint .need-choice {color:var(--coral);padding-left:10px;font-size:15px}
+.checkpoint [data-reason] {background:var(--surface-alt);padding:16px 20px;border-left:3px solid;border-radius:0 10px 10px 0}
+.checkpoint [data-reason] a,.checkpoint summary {color:var(--blue);font-size:16px;cursor:pointer;min-height:44px;line-height:1.6;padding:9px 0}
+.checkpoint [data-reason] a {display:inline-block;text-underline-offset:4px}
+.checkpoint [data-reason] p {color:var(--ink)}
+.checkpoint [data-reason] .diagnosis {color:var(--amber)}
+.checkpoint .check-finish {font-size:15px;color:var(--mute)}
+.checkpoint [tabindex="-1"]:focus {outline:none}
+@media (hover:hover) {
+  .checkpoint fieldset:enabled .answer-item:hover {border-color:var(--blue);background:var(--blue-soft)}
+  .checkpoint button:hover {background:var(--ink);color:var(--paper)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .check-round + .check-round,.checkpoint [data-reason],.checkpoint .reflect {animation:check-appear .28s var(--ease)}
+  @keyframes check-appear {from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+}
+@media(max-width:500px) {
+  .article-col .checkpoint {padding:16px 13px;margin-inline:-4px}
+  .checkpoint .answer-item {padding:10px;gap:10px}
+  .checkpoint [data-reason] {padding:12px}
+  .checkpoint .check-head {gap:4px}
+}
+@media print {
+ .checkpoint .think,.checkpoint .check-retry {display:none}
+ .checkpoint .check-round[hidden],.checkpoint .reflect[hidden],.checkpoint .fallback-answer[hidden]{display:block!important}
+}
+
+.return-to-test {
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:18;
+  padding:10px 20px;border-radius:999px;background:var(--blue);color:var(--paper);
+  box-shadow:var(--shadow-md);font-size:16px;line-height:1.6;font-weight:600;text-decoration:none;white-space:nowrap
+}
+.return-to-test:hover {color:var(--paper);background:var(--cyan)}
+@media print {
+  .return-to-test,.checkpoint .fallback-answer summary,.checkpoint .reflect summary {display:none!important}
+  details::details-content {content-visibility:visible}
+  .checkpoint .fallback-answer:not([open]) > :not(summary),details.exercise:not([open]) > :not(summary),.checkpoint .reflect details > p {display:block!important}
+}

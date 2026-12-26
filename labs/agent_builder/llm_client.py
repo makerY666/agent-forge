@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""OpenAI-compatible LLM client (DeepSeek preset) built on Python 3.8+ stdlib.
+"""OpenAI-compatible LLM client (DeepSeek preset) built on Python 3.11+ stdlib.
 
 Key engineering features taught in Chapters 02-03:
 - Zero external dependencies (uses urllib.request)
@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from contextvars import ContextVar, Token
 from dataclasses import dataclass, field
 import json
+import math
 import os
 import random
 import time
@@ -26,6 +27,7 @@ import urllib.error
 import urllib.request
 
 from .types import ToolCall
+from .metering import UsageMeter, response_counts, read_usage
 
 
 DEFAULT_BASE_URL = "https://api.deepseek.com/v1"
@@ -68,6 +70,10 @@ class ChatResponse:
     model: str = ""
     reasoning_content: str = ""
     raw_message: Dict[str, Any] = field(default_factory=dict)
+
+    usage_complete: bool = True
+    cache_reported: bool = True
+    cache_write_tokens: int | None = None
 
     def to_assistant_message(self) -> Dict[str, Any]:
         """Build the exact OpenAI-compatible assistant message for the next turn."""
@@ -134,6 +140,21 @@ class RetryableAPIError(ConnectionError):
         self.retry_after_s = retry_after_s
 
 
+def exhausted_quota(body: bytes) -> bool:
+    """仅识别可确认的额度类错误，不打印可能含私有数据的服务端消息。"""
+    try:
+        obj = json_object(body.decode("utf-8"))
+    except (UnicodeError, ValueError):
+        return False
+    error = obj.get("error")
+    if not isinstance(error, dict):
+        return False
+    codes = {"credit_balance_exhausted", "insufficient_quota", "organization_spend_limit_exceeded",
+             "organization_usage_limit_exceeded", "project_spend_limit_exceeded", "api_key_spend_limit_exceeded",
+             "billing_hard_limit_reached", "billing_not_active"}
+    return any(isinstance(error.get(k), str) and error[k] in codes for k in ("code", "type"))
+
+
 def _is_reasoning_model(model_name: str) -> bool:
     low = (model_name or "").lower()
     return low.startswith(("o1", "o3", "o4", "gpt-5", "gpt-6")) or "reasoner" in low or "thinking" in low
@@ -161,7 +182,9 @@ def retry_with_full_jitter(
     base_delay_s: float = 0.6,
     rng: Optional[random.Random] = None,
 ) -> Any:
-    """Retry transient failures honoring Retry-After or exponential backoff + Full Jitter."""
+    """max_retries 计入首次请求。设为 1 表示只发一次。"""
+    if type(max_retries) is not int or max_retries < 1:
+        raise ValueError("总尝试次数（含第一次）必须是正整数。")
     local_rng = rng or random.Random()
     for attempt in range(max_retries):
         try:
@@ -181,6 +204,10 @@ def retry_with_full_jitter(
                 delay = local_rng.uniform(0.0, cap)
             time.sleep(delay)
     raise RuntimeError("unreachable retry state")
+
+
+# 只有分帧器识别到协议字面量 [DONE] 才产生这个对象。不能靠字典内容判断结束。
+STREAM_END = {"done": True}
 
 
 def parse_sse_byte_chunks(chunks: Iterator[bytes]) -> Iterator[Dict[str, Any]]:
@@ -210,11 +237,11 @@ def parse_sse_byte_chunks(chunks: Iterator[bytes]) -> Iterator[Dict[str, Any]]:
             payload = "\n".join(data)
             data.clear()
             if payload.strip() == "[DONE]":
-                yield {"done": True}
+                yield STREAM_END
                 return
             try:
-                event = json.loads(payload)
-            except json.JSONDecodeError:
+                event = json_object(payload)
+            except ValueError:
                 yield {"error": "invalid_sse_json"}
                 continue
             yield event if isinstance(event, dict) else {"error": "expected_json_object"}
@@ -224,34 +251,102 @@ def parse_sse_byte_chunks(chunks: Iterator[bytes]) -> Iterator[Dict[str, Any]]:
 
 
 def _normalize_tool_calls(raw_calls: Optional[List[Dict[str, Any]]]) -> List[ToolCall]:
-    parsed = []  # type: List[ToolCall]
-    seen = set()
-    for item in raw_calls or []:
+    if raw_calls is None:
+        return []
+    if not isinstance(raw_calls, list):
+        raise ValueError("tool_calls 应为列表。")
+    parsed, seen = [], set()
+    for item in raw_calls:
+        if not isinstance(item, dict) or item.get("type", "function") != "function":
+            raise ValueError("只接受函数工具调用。")
         call_id = item.get("id")
-        if not isinstance(call_id, str) or not call_id or call_id in seen:
+        if not isinstance(call_id, str) or not call_id.strip() or call_id in seen:
             raise ValueError("同一回复中工具调用 ID 为空或重复，不能绑定收据。")
         seen.add(call_id)
-        fn = item.get("function") or {}
-        raw_args = fn.get("arguments", "{}")
-        if isinstance(raw_args, dict):
-            args_dict = raw_args
-            raw_str = json.dumps(raw_args, ensure_ascii=False)
-        else:
-            raw_str = str(raw_args or "{}")
-            try:
-                loaded = json.loads(raw_str)
-                args_dict = loaded if isinstance(loaded, dict) else {"_raw": loaded}
-            except json.JSONDecodeError:
-                args_dict = {"_json_parse_error": raw_str[:160]}
-        parsed.append(
-            ToolCall(
-                call_id=call_id,
-                name=str(fn.get("name") or ""),
-                arguments=args_dict,
-                raw_arguments=raw_str,
-            )
-        )
+        fn = item.get("function")
+        if not isinstance(fn, dict) or not isinstance(fn.get("name"), str) or not fn["name"].strip():
+            raise ValueError("缺少函数名。")
+        raw = fn.get("arguments")
+        if isinstance(raw, dict):
+            raw = json.dumps(raw, ensure_ascii=False, allow_nan=False)
+        if not isinstance(raw, str):
+            raise ValueError("工具参数必须是一个 JSON 对象。")
+        args = json_object(raw)
+        parsed.append(ToolCall(call_id=call_id, name=fn["name"], arguments=args, raw_arguments=raw))
     return parsed
+
+
+def json_object(raw):
+    """解析模型交出的 JSON，拒绝重复字段、非标准常量和非对象根节点。"""
+    if not isinstance(raw, str):
+        raise ValueError("预期 JSON 文本。")
+    try:
+        args = json.loads(raw, parse_constant=_invalid_constant, parse_float=_finite_float,
+                          object_pairs_hook=_unique_fields)
+    except RecursionError as exc:
+        raise ValueError("JSON 嵌套层数过多。") from exc
+    if not isinstance(args, dict):
+        raise ValueError("预期 JSON 对象。")
+    return args
+
+
+def _finite_float(raw):
+    number = float(raw)
+    if not math.isfinite(number):
+        raise ValueError("浮点数超出有限范围。")
+    return number
+
+
+def _invalid_constant(value):
+    raise ValueError("JSON 中出现无效数字 " + value)
+
+
+def _unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("JSON 对象里有重名字段，无法确定应使用哪一个。")
+    return result
+
+
+def _read_text_frames(chunks, decode_response=None):
+    """离线与在线共用完成判据。Responses 读取完整输出项，Chat 同时检查 stop 和结束帧。"""
+    text_parts = []  # type: List[str]
+    frame_count = 0
+    finished = stopped = False
+    usage = None
+    for event in parse_sse_byte_chunks(chunks):
+        if event.get("error") or event.get("type") in ("response.failed", "response.incomplete"):
+            raise RuntimeError("流式事件出错，不使用部分结果。")
+        if decode_response:
+            if event.get("type") == "response.completed":
+                response = event.get("response") or {}
+                usage = response.get("usage")
+                # 最后一帧的完整项目带有 phase，可剔除中途进度。
+                text_parts = [decode_response(response, 0).content]
+                finished = True
+                break
+            if event.get("type") == "error":
+                raise RuntimeError("服务返回错误事件。")
+        else:
+            if event is STREAM_END:
+                finished = stopped
+                break
+            if event.get("usage") is not None:
+                usage = event["usage"]
+            choices = event.get("choices") or []
+            if choices:
+                reason = choices[0].get("finish_reason")
+                delta = choices[0].get("delta") or {}
+                if (stopped or reason not in (None, "stop")
+                        or delta.get("refusal") or delta.get("tool_calls")):
+                    raise RuntimeError("文本流没有正常完成，停止处理。")
+                stopped = reason == "stop"
+                if delta.get("content"):
+                    text_parts.append(str(delta["content"]))
+        frame_count += 1
+    if not finished:
+        raise RuntimeError("流在完成事件之前中断。")
+    return "".join(text_parts), frame_count, usage
 
 
 class OpenAICompatClient:
@@ -283,6 +378,7 @@ class OpenAICompatClient:
         self.timeout_s = timeout_s
         self.max_retries = max_retries
         self.is_live = True
+        self.meter = UsageMeter()
 
         if not self.api_key:
             raise ValueError(
@@ -308,7 +404,11 @@ class OpenAICompatClient:
                                   "output": msg["content"]})
                 else:
                     items.append({"role": msg["role"], "content": msg["content"]})
-            body.update(input=items, store=False, max_output_tokens=max(2048, max_tokens))
+            body.update(input=items, max_output_tokens=max(2048, max_tokens))
+            if self.host == "api.deepseek.com":
+                body["reasoning"] = {"effort": "none"}  # 该端点本身无状态
+            else:
+                body["store"] = False
         else:
             body["messages"] = messages
             if self.host == "api.deepseek.com":
@@ -323,19 +423,31 @@ class OpenAICompatClient:
     def _decode_response(self, payload: Dict[str, Any], latency_ms: float) -> ChatResponse:
         if payload.get("status") != "completed":
             raise RuntimeError("Responses 请求未完成，请检查输出预算和服务状态。")
-        items = payload["output"]
-        calls = [{"id": item["call_id"], "function": item} for item in items
-                 if item["type"] == "function_call"]
-        parts = [part["text"] for item in items if item["type"] == "message"
-                 for part in item["content"] if part["type"] == "output_text"]
-        usage = payload.get("usage") or {}
+        items = payload.get("output")
+        if not isinstance(items, list) or any(not isinstance(x, dict) for x in items):
+            raise RuntimeError("Responses 缺少有效的输出列表。")
+        calls, parts = [], []
+        for item in items:
+            if item.get("status", "completed") != "completed":
+                raise RuntimeError("回复含未完成的输出项。")
+            if item.get("type") == "function_call":
+                calls.append({"id": item.get("call_id"), "function": item})
+            elif item.get("type") == "message":
+                # 保存原始顺序供下一轮续接。进度说明不能用作最终交付。
+                if item.get("phase") not in (None, "final_answer"):
+                    continue
+                for part in item.get("content", []):
+                    if part.get("type") == "refusal":
+                        raise RuntimeError("模型拒绝该请求，停止执行。")
+                    if part.get("type") == "output_text":
+                        parts.append(part["text"])
+        text = "".join(parts)
         return ChatResponse(
-            content="".join(parts), tool_calls=_normalize_tool_calls(calls),
+            content=text, tool_calls=_normalize_tool_calls(calls),
             finish_reason="tool_calls" if calls else "stop",
-            prompt_tokens=usage.get("input_tokens", 0), completion_tokens=usage.get("output_tokens", 0),
-            cache_hit_tokens=(usage.get("input_tokens_details") or {}).get("cached_tokens", 0),
+            **response_counts(payload.get("usage"), True),
             latency_ms=latency_ms, model=payload.get("model", self.model),
-            raw_message={"role": "assistant", "content": "".join(parts), "_response_items": items},
+            raw_message={"role": "assistant", "content": text, "_response_items": items},
         )
 
     def _post_json(self, body: Dict[str, Any]) -> Dict[str, Any]:
@@ -353,8 +465,10 @@ class OpenAICompatClient:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
                 raw = resp.read().decode("utf-8")
-                return json.loads(raw)
+                return json_object(raw)
         except urllib.error.HTTPError as exc:
+            if exc.code == 429 and exhausted_quota(exc.read(64 * 1024)):
+                raise NonRetryableAPIError("HTTP 429，额度不足，暂停并核对项目和用量上限。") from None
             if exc.code not in (408, 429, 500, 502, 503, 504):
                 raise NonRetryableAPIError("HTTP {}，请核对端点、模型、权限和参数。".format(exc.code)) from exc
             retry_after = parse_retry_after(exc.headers.get("Retry-After") if exc.headers else None)
@@ -382,10 +496,13 @@ class OpenAICompatClient:
                 body["response_format"] = response_format
 
         t0 = time.perf_counter()
-        payload = retry_with_full_jitter(
-            lambda: self._post_json(body),
-            max_retries=self.max_retries,
-        )
+        def submit():
+            self.meter.begin()
+            result = self._post_json(body)
+            self.meter.record(result.get("usage"), self.responses)
+            return result
+
+        payload = retry_with_full_jitter(submit, max_retries=self.max_retries)
         latency_ms = (time.perf_counter() - t0) * 1000.0
 
         if self.responses:
@@ -394,24 +511,15 @@ class OpenAICompatClient:
         if not choices:
             raise RuntimeError("API 响应缺少 choices 字段。")
         choice = choices[0]
-        if choice.get("finish_reason") in ("length", "content_filter"):
-            raise RuntimeError("Chat 返回被截断或拦截，拒绝执行不完整动作。")
         msg = choice.get("message") or {}
-        usage = payload.get("usage") or {}
-        prompt_details = usage.get("prompt_tokens_details") or {}
-        cache_hits = int(
-            usage.get("prompt_cache_hit_tokens")
-            or prompt_details.get("cached_tokens")
-            or 0
-        )
-
+        expected = "tool_calls" if msg.get("tool_calls") else "stop"
+        if choice.get("finish_reason") != expected or msg.get("refusal"):
+            raise RuntimeError("Chat 没有正常完成，停止执行。请检查 finish_reason 和输出限制。")
         return ChatResponse(
             content=str(msg.get("content") or ""),
             tool_calls=_normalize_tool_calls(msg.get("tool_calls")),
-            finish_reason=str(choice.get("finish_reason") or "stop"),
-            prompt_tokens=int(usage.get("prompt_tokens") or 0),
-            completion_tokens=int(usage.get("completion_tokens") or 0),
-            cache_hit_tokens=cache_hits,
+            finish_reason=expected,
+            **response_counts(payload.get("usage"), False),
             latency_ms=latency_ms,
             model=str(payload.get("model") or self.model),
             reasoning_content=str(msg.get("reasoning_content") or ""),
@@ -427,6 +535,8 @@ class OpenAICompatClient:
         """Execute a real SSE streaming request using incremental UTF-8 buffering."""
         body = self._request_body(messages, temperature, max_tokens)
         body["stream"] = True
+        if not self.responses and self.host in ("api.openai.com", "api.deepseek.com"):
+            body["stream_options"] = {"include_usage": True}
         data = json.dumps(body, ensure_ascii=False).encode("utf-8")
         req = urllib.request.Request(
             self._endpoint(),
@@ -439,9 +549,7 @@ class OpenAICompatClient:
         )
         req.add_unredirected_header("Authorization", "Bearer " + self.api_key)
         t0 = time.perf_counter()
-        text_parts = []  # type: List[str]
-        frame_count = 0
-        finished = False
+        self.meter.begin()
         with urllib.request.urlopen(req, timeout=self.timeout_s) as resp:
             def _iter_bytes() -> Iterator[bytes]:
                 while True:
@@ -450,27 +558,12 @@ class OpenAICompatClient:
                         break
                     yield chunk
 
-            for event in parse_sse_byte_chunks(_iter_bytes()):
-                if event.get("error") or event.get("type") in ("response.failed", "response.incomplete"):
-                    raise RuntimeError("流式事件出错，不使用部分结果。")
-                if (not self.responses and event.get("done")) or event.get("type") == "response.completed":
-                    finished = True
-                    break
-                if event.get("type") == "response.output_text.delta":
-                    text_parts.append(event["delta"])
-                frame_count += 1
-                choices = event.get("choices") or []
-                if choices:
-                    if choices[0].get("finish_reason") in ("length", "content_filter"):
-                        raise RuntimeError("流式回答被截断，停止处理。")
-                    delta = choices[0].get("delta") or {}
-                    piece = delta.get("content")
-                    if piece:
-                        text_parts.append(str(piece))
+            answer, frame_count, usage = _read_text_frames(
+                _iter_bytes(), self._decode_response if self.responses else None)
+        self.meter.record(usage, self.responses)
+        self.last_stream_usage = read_usage(usage, self.responses)
         latency_ms = (time.perf_counter() - t0) * 1000.0
-        if not finished:
-            raise RuntimeError("流在完成事件之前中断。")
-        return "".join(text_parts), frame_count, latency_ms
+        return answer, frame_count, latency_ms
 
 
 class ScriptedReplayClient:
@@ -515,20 +608,18 @@ class ScriptedReplayClient:
         temperature: float = 0.1,
         max_tokens: int = 300,
     ) -> Tuple[str, int, float]:
+        self.recorded_requests.append(copy.deepcopy({"messages":messages, "stream":True}))
         chunks = [
             b'data: {"choices":[{"delta":{"content":"\xe6\xb5\x81"}}]}\n\n',
             b'data: {"choices":[{"delta":{"content":"\xe5\xbc\x8f\xe5\x93\x8d"}}]}\n\n',
             b'data: {"choices":[{"delta":{"content":"\xe5\xba\x94\xe5\xb0\xb1\xe7\xbb\xaa"}}]}\n\n',
+            b'data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":'
+            b'{"prompt_tokens":917,"completion_tokens":6,"prompt_cache_hit_tokens":896}}\n\n',
             b"data: [DONE]\n\n",
         ]
-        parts = []  # type: List[str]
-        frames = 0
-        for ev in parse_sse_byte_chunks(iter(chunks)):
-            if ev.get("done"):
-                break
-            frames += 1
-            parts.append(ev["choices"][0]["delta"]["content"])
-        return "".join(parts), frames, 2.5
+        text, frames, usage = _read_text_frames(iter(chunks))
+        self.last_stream_usage = read_usage(usage, False)
+        return text, frames, 2.5
 
 
 def make_client(live: Optional[bool] = None, script: Optional[List[ChatResponse]] = None) -> Any:

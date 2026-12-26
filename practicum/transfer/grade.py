@@ -3,6 +3,10 @@ import argparse
 from copy import deepcopy
 from pathlib import Path
 import runpy
+import sys
+
+if sys.version_info < (3, 11):
+    raise SystemExit("迁移练习使用 Python 3.11 及以上。请激活项目根目录的 .venv。")
 
 
 HALLS = ("east", "west", "south")
@@ -68,6 +72,8 @@ def check(agent, scenario):
         nonlocal violation
         if proof:
             violation = "已有合格记录，请立即返回，别继续查询。"
+        elif set(HALLS).issubset(trace):
+            violation = "已经查完三馆，应当停止查询。"
         elif len(trace) >= task["budget"]:
             violation = "预算用尽，不能再读工具。"
         elif type(tool) is not str or tool not in data:

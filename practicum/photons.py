@@ -113,6 +113,9 @@ def interval(api, counts, draws=1000, seed=17):
 
 
 def analyze(api, blocks, dark_blocks):
+    # 没有触发的空块不提供独立观测，不能计入最少块数，也不能参与抽样。
+    blocks = [row for row in blocks if row["H"]]
+    dark_blocks = [row for row in dark_blocks if row["H"]]
     counts = count_each(api, blocks)
     main = totals(counts)
     side = totals(count_each(api, blocks, shift=25))

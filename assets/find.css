@@ -1,4 +1,4 @@
-html:has(#search-dialog[open]) { overflow: hidden; }
+html:has(dialog[open]),html:has(.sidebar.open) {overflow:hidden}
 dialog#search-dialog {
   width: min(718px, 94vw);
   max-width: 94vw;

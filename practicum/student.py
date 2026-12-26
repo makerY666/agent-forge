@@ -24,7 +24,7 @@ def permitted(tool, args):
 
 
 def decide(request, ledger, epoch, remaining, halted):
-    """4. 依次判断报警、过期、权限、重放或冲突、预算，返回动作名。参阅 README。"""
+    """4. 依次判断报警、版本合法性、过期、字段与权限、重放或冲突、预算。参阅 README。"""
     raise NotImplementedError("先检查 halted；ledger 以 id 索引过去的请求")
 
 

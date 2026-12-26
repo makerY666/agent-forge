@@ -2,6 +2,9 @@ node_modules/
 .venv/
 .pytest_cache/
 tests/screenshots/
+/output/playwright/
+/output/acceptance/
+/output/Agent-Forge.zip
 __pycache__/
 *.pyc
 .env

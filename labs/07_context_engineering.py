@@ -14,7 +14,7 @@ import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import StageResult, ToolSpec, canonical_json
 
 
@@ -144,7 +144,7 @@ def _offline_script() -> List[ChatResponse]:
 def matches_json(text: str, reference: dict) -> bool:
     """固定样本要求字段、值和类型完全一致，防止 False 被当作数字 0。"""
     try:
-        return pack(json.loads(text)) == pack(reference)
+        return pack(json_object(text)) == pack(reference)
     except (ValueError, RecursionError):
         return False
 
@@ -173,7 +173,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         valid = matches_json(compact.content, expected_summary(facts))
         steps.append({"step": 2, "role": "COMPACT", "action": "structured_compaction",
                       "ok": valid, "detail": compact.content[:450]})
-        folds = exercise_window(folder, json.loads(compact.content)) if valid else []
+        folds = exercise_window(folder, json_object(compact.content)) if valid else []
         for i, report in enumerate(folds, 1):
             steps.append({"step": 2 + i, "role": "ARCHIVE", "action": "fold_and_restore",
                           "ok": True, "detail": canonical_json(report)})
@@ -200,6 +200,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                           "ok": answer_ok, "detail": answer.content[:300]})
 
     result = StageResult(
+        client=client,
         stage_id="stage-07", title="四层上下文编排、指针卸载与诚实压缩",
         mode="live" if client.is_live else "offline", model=client.model,
         passed=evidence_ok and answer_ok and ratio > 1,
@@ -214,4 +215,4 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
 
 if __name__ == "__main__":
-    sys.exit(0 if run_demo(live="--live" in sys.argv).passed else 1)
+    sys.exit(0 if run_demo(live="--live" in sys.argv and "--offline" not in sys.argv).passed else 1)

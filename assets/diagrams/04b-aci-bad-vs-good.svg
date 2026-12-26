@@ -91,7 +91,7 @@
   <path d="M320 302L361 302" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
   <rect x="363.50" y="281.00" width="157.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
   <text x="442.0" y="307.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">安全重放</text>
-  <text x="710.0" y="307.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">仍为原收据，未再次移动</text>
+  <text x="710.0" y="307.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">仍为原回执，未再次移动</text>
   <circle cx="65.00" cy="360.00" r="14" fill="#A32E22" stroke="none" stroke-width="2"/>
   <text x="65.0" y="365.1" font-size="15.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
   <rect x="113.50" y="339.00" width="205.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>

@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,14 +35,16 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
-<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/studio.css?v=bdec0daa87d397f6">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -67,7 +70,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -78,12 +81,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -92,7 +96,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -105,7 +109,7 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html" aria-current="page"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#14-1-拆分之前先问一个问题-合回单体会输在哪里">14.1 拆分之前先问一个问题：合回单体会输在哪里？</a><a class="toc-link" href="#14-2-从一段失败记录定位问题">14.2 从一段失败记录定位问题</a><a class="toc-link is-h3" href="#六种可在日志里检查的故障">六种可在日志里检查的故障</a><a class="toc-link" href="#14-3-请另一位助手帮忙-和把任务交给它-有什么区别">14.3 请另一位助手帮忙，和把任务交给它，有什么区别？</a><a class="toc-link is-h3" href="#看一眼自己的程序-六个问题都能答上来吗">看一眼自己的程序，六个问题都能答上来吗？</a><a class="toc-link" href="#14-4-少数服从多数-为什么有时越投越错">14.4 少数服从多数，为什么有时越投越错？</a><a class="toc-link is-h3" href="#把八种对错组合逐一列出来">把八种对错组合逐一列出来</a><a class="toc-link is-h3" href="#不同模型也可能犯同一个错">不同模型也可能犯同一个错</a><a class="toc-link is-h3" href="#换一个规则-为什么同样三次就能算出-97-3">换一个规则，为什么同样三次就能算出 97.3%？</a><a class="toc-link" href="#14-5-多加两个角色-究竟是哪一步起了作用">14.5 多加两个角色，究竟是哪一步起了作用？</a><a class="toc-link is-h3" href="#盲测者没看源码-为什么还可能放过错误">盲测者没看源码，为什么还可能放过错误？</a><a class="toc-link" href="#14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体">14.6 动手实战：内嵌实验台 stage-11（域隔离异步总线与盲测双智能体）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 14 章</span></div><h1>多智能体协作<wbr>：<wbr>什么时候值得分工，<wbr>三个人投票<wbr>就一定更准吗？</h1><p class="chapter-subtitle">Topologies, MAST Failure Taxonomy, Correlated Errors, and Fair Ablations</p><p class="chapter-lead">让两位助手分别核对报告，再请第三位复核。如果三人都拿到同一份错误的校准表，投票会发生什么？本章从这个问题出发，练习安排分工、设计盲测和比较协作成本。</p><div class="chapter-meta-row"><span>正文约 32 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-11">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>增加角色需要更多通信，也会改变谁能读到哪些证据。共享错误的前提有时会使多份看似独立的报告同时失效。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先写明每个角色能看到的数据和能做的动作，再观察它们在同一道题上怎样一起犯错。能用程序独立复算的结论，交给固定验证器检查。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>比较五种通信结构、定位 MAST 的三类故障，手算多数票，并在 stage-11 验证盲测和独立验收的区别。</span></div></div></details><div class="prose"><h2 id="14-1-拆分之前先问一个问题-合回单体会输在哪里">14.1 拆分之前先问一个问题：合回单体会输在哪里？<a class="heading-anchor" href="#14-1-拆分之前先问一个问题-合回单体会输在哪里" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html" aria-current="page"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#14-1-拆分之前先问一个问题-多一个复核者-为什么还会算错背景计数">14.1 拆分之前先问一个问题：多一个复核者，为什么还会算错背景计数？</a><a class="toc-link" href="#14-2-从一段失败记录定位问题">14.2 从一段失败记录定位问题</a><a class="toc-link is-h3" href="#六种可在日志里检查的故障">六种可在日志里检查的故障</a><a class="toc-link" href="#14-3-请另一位助手帮忙-和把任务交给它-有什么区别">14.3 请另一位助手帮忙，和把任务交给它，有什么区别？</a><a class="toc-link is-h3" href="#看一眼自己的程序-六个问题都能答上来吗">看一眼自己的程序，六个问题都能答上来吗？</a><a class="toc-link" href="#14-4-少数服从多数-为什么有时越投越错">14.4 少数服从多数，为什么有时越投越错？</a><a class="toc-link is-h3" href="#把八种对错组合逐一列出来">把八种对错组合逐一列出来</a><a class="toc-link is-h3" href="#同样的个人成绩-怎样得到不同的多数票">同样的个人成绩，怎样得到不同的多数票？</a><a class="toc-link is-h3" href="#不同模型也可能犯同一个错">不同模型也可能犯同一个错</a><a class="toc-link is-h3" href="#换一个规则-为什么同样三次就能算出-97-3">换一个规则，为什么同样三次就能算出 97.3%？</a><a class="toc-link" href="#14-5-多加两个角色-究竟是哪一步起了作用">14.5 多加两个角色，究竟是哪一步起了作用？</a><a class="toc-link is-h3" href="#盲测者没看源码-为什么还可能放过错误">盲测者没看源码，为什么还可能放过错误？</a><a class="toc-link" href="#14-6-实验-11-分开两个工位-再让验收者独立出题">14.6 实验 11 · 分开两个工位，再让验收者独立出题</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 14 章</span></div><h1><span class="title-unit">多智能体协作：</span><wbr><span class="title-unit">什么时候</span><wbr><span class="title-unit">值得分工，</span><wbr><span class="title-unit">三个人投票</span><wbr><span class="title-unit">就一定更准吗？</span></h1><p class="chapter-lead">让两位助手分别核对报告，再请第三位复核。如果三人都拿到同一份错误的校准表，投票会发生什么？本章从这个问题出发，练习安排分工、设计盲测和比较协作成本。</p><div class="chapter-meta-row"><span>正文约 26 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-11">实验 11 ↓</a><a href="#apply" class="apply-jump">项目 · 协作</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>增加角色需要更多通信，也会改变谁能读到哪些证据。共享错误的前提有时会使多份看似独立的报告同时失效。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先写明每个角色能看到的数据和能做的动作，再观察它们在同一道题上怎样一起犯错。能用程序独立复算的结论，交给固定验证器检查。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>比较五种通信结构、定位 MAST 的三类故障，手算多数票，并在 stage-11 验证盲测和独立验收的区别。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Topologies, MAST Failure Taxonomy, Correlated Errors, and Fair Ablations</span></div></div></details><div class="prose"><h2 id="14-1-拆分之前先问一个问题-多一个复核者-为什么还会算错背景计数">14.1 拆分之前先问一个问题：多一个复核者，为什么还会算错背景计数？<a class="heading-anchor" href="#14-1-拆分之前先问一个问题-多一个复核者-为什么还会算错背景计数" aria-label="本节链接">#</a></h2>
 <p>上章我们把三份扫描任务同时交给了三个工位。你也许会想，既然让三台机器同时干活这么划算，多请几个智能体一起分析数据，效果是不是也会更好？</p>
 <p>假设你给两位同学安排任务。小林负责调用分析工具生成报告，小周负责检查。上游给了一个现成函数，输入有效计数，输出 0 到 1 之间的质量指标，约定达到 0.97 就算合格。网页监控里这个指标可以是请求成功率，后面的光学案例里则会用到条纹可见度。我们先看两位同学怎样核对数据。</p>
 <p><strong>第一种分工</strong>，小林把报告递给小周，上面只有一句“得分 0.98，符合要求”。小周没法复算，只好检查一下 0.98 确实大于 0.97，签上自己的名字。</p>
@@ -122,56 +126,56 @@
 </ol>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/14-multi-agent-patterns.svg?v=9b50774a4e1a7b6f" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，多智能体协作拓扑与独立误差、强相关误差投票收益对比图"><img src="../assets/diagrams/14-multi-agent-patterns.svg?v=9b50774a4e1a7b6f" width="900" height="630" alt="多智能体协作拓扑与独立误差、强相关误差投票收益对比图"></a><figcaption><span>多智能体协作拓扑与独立误差、强相关误差投票收益对比图</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>留意验证者获得了哪些信息。即便看不到实现，两个角色仍可能共享同一份有误的手册。</p></figure><section id="demo" class="explorer" data-explore="vote"><div class="offline-fallback"><strong>三个判断能否互相纠错？</strong><p>每人的正确率为 70%。三人独立时，多数正确的概率为 78.4%；若每题都同时对或同时错，则仍为 70%。</p><small class="fallback-note">静态示例</small></div></section>
 <p>看图时，把每一个人画成一个点，谁给谁发消息，就从前者向后者画一条箭头。最终画出来的通信关系就叫<strong>拓扑</strong>。假设每份消息长度差不多，估算一次请求或一轮讨论的通信量，只需数一数实际走过多少条箭头。成员增加时，消息份数几乎不变记作 <code>O(1)</code>，跟着人数成比例增加记作 <code>O(N)</code>，跟着人数的平方增加记作 <code>O(N²)</code>。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">协作拓扑</th>
-<th style="text-align:left">单轮通信量</th>
-<th style="text-align:left">核心优势</th>
-<th style="text-align:left">主要隐患</th>
+<th scope="col" style="text-align:left">协作拓扑</th>
+<th scope="col" style="text-align:left">单轮通信量</th>
+<th scope="col" style="text-align:left">核心优势</th>
+<th scope="col" style="text-align:left">主要隐患</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>1. 路由分发（Router）</strong></td>
-<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">单个请求只转给一位专家</td>
-<td style="text-align:left">路由器仍可能需要在 N 位候选人中搜索，前置分类错误会走错分支</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">单轮通信量</span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心优势</span>单个请求只转给一位专家</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要隐患</span>路由器仍可能需要在 N 位候选人中搜索，前置分类错误会走错分支</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>2. 流水线（Pipeline）</strong></td>
-<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">阶段清晰，环节间易插确定性检查门</td>
-<td style="text-align:left">易出现<strong>传话失真（Telephone Game）</strong>：上游漏传细节导致下游整体偏差</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">单轮通信量</span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心优势</span>阶段清晰，环节间易插确定性检查门</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要隐患</span>易出现<strong>传话失真（Telephone Game）</strong>：上游漏传细节导致下游整体偏差</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>3. 主从编排（Supervisor / Orchestrator-Workers）</strong></td>
-<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">按需动态拆解未知数量子任务，天然空间隔离</td>
-<td style="text-align:left">主管节点易成为吞吐瓶颈与上下文汇总负担</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">单轮通信量</span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心优势</span>按需动态拆解未知数量子任务，天然空间隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要隐患</span>主管节点易成为吞吐瓶颈与上下文汇总负担</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>4. 盲测（Generator–Blind Verifier）</strong></td>
-<td style="text-align:left"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
-<td style="text-align:left">固定两个角色，测试者可独立构造用例</td>
-<td style="text-align:left">两方的输出长度与执行成本可能相差很大，还要防止共享目录泄漏实现</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">单轮通信量</span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(1)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord">1</span><span class="mclose">)</span></span></span></span></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心优势</span>固定两个角色，测试者可独立构造用例</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要隐患</span>两方的输出长度与执行成本可能相差很大，还要防止共享目录泄漏实现</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>5. 全互联辩论（Mesh / Debate）</strong></td>
-<td style="text-align:left"><strong><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></strong></td>
-<td style="text-align:left">偶尔在开放假说发散中提供多元视角</td>
-<td style="text-align:left">Token 消耗极快，强模型有时反被自信但错误的弱模型带偏（迎合偏置）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">单轮通信量</span><strong><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span></strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">核心优势</span>偶尔在开放假说发散中提供多元视角</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">主要隐患</span>词元消耗较大，强模型有时反被自信但错误的弱模型带偏（迎合偏置）</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">算一笔通信成本</span></div><p>假设每条消息为 500 个词片。路由只算转发一次，主管只算收取 N 份报告，全互联则每位成员都把自己的发言发给其他 N−1 位成员。这里不含模型输出、主管下发任务和重读历史的费用。若是 N 站流水线，站与站之间共有 N−1 次转发。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">算一笔通信成本</span></div><p>假设每条消息为 500 个词元。路由只算转发一次，主管只算收取 N 份报告，全互联则每位成员都把自己的发言发给其他 N−1 位成员。这里不含模型输出、主管下发任务和重读历史的费用。若是 N 站流水线，站与站之间共有 N−1 次转发。</p>
+<div class="table-wrap" tabindex="0"><table class="matrix table-wide">
 <thead>
 <tr>
-<th style="text-align:left">报告人数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></th>
-<th style="text-align:left">单次路由</th>
-<th style="text-align:left">主管收取 N 份报告</th>
-<th style="text-align:left">全互联 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N-1)\times 500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span></th>
+<th scope="col" style="text-align:left">报告人数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span></th>
+<th scope="col" style="text-align:left">单次路由</th>
+<th scope="col" style="text-align:left">主管收取 N 份报告</th>
+<th scope="col" style="text-align:left">全互联 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N-1)\times 500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span></th>
 </tr>
 </thead>
 <tbody>
@@ -201,80 +205,80 @@
 <p>先读一段“传话游戏”。原始要求写着“输入负数时抛出 <code>ValueError</code>”。规划助手转交时写成了“注意处理边界”。编程助手猜测遇到负数该返回零，测试助手看到实现后，顺着这个思路也把期望值写成了零。于是测试全过，交付却错了。</p>
 <p>你会先改哪一个助手的提示词？把这段记录逐句倒回去，最早丢掉信息的地方在第一次交接。即使把最后的测试助手换成更强的模型，它还能从“注意处理边界”这几个字里唯一地推断出原要求吗？</p>
 <p>把从接收任务、交换消息、调用工具到结束的全过程记下来，就得到一条<strong>轨迹</strong>。<a href="https://arxiv.org/abs/2503.13657">MAST 研究</a>汇集 7 个框架的 1,600 多条标注轨迹，研究者细读其中 150 条，归纳出多智能体系统失败分类（Multi-Agent System Failure Taxonomy，简称 MAST）。下表给出三大类、14 种情况。用它来查失误发生在哪里，无需背下编号。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">类别</th>
-<th style="text-align:left">论文的 14 种模式，按编号顺序翻译</th>
-<th style="text-align:left">在模拟实验中怎样区分</th>
+<th scope="col" style="text-align:left">类别</th>
+<th scope="col" style="text-align:left">论文的 14 种模式，按编号顺序翻译</th>
+<th scope="col" style="text-align:left">在模拟实验中怎样区分</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">系统设计与规范（1.1–1.5）</td>
-<td style="text-align:left">不遵守任务要求、不遵守角色职责、重复步骤、丢失历史、不清楚停止条件</td>
-<td style="text-align:left">要求只读分析却发起控制动作，或已经采满必要点仍不断重复</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">论文的 14 种模式，按编号顺序翻译</span>不遵守任务要求、不遵守角色职责、重复步骤、丢失历史、不清楚停止条件</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在模拟实验中怎样区分</span>要求只读分析却发起控制动作，或已经采满必要点仍不断重复</td>
 </tr>
 <tr>
 <td style="text-align:left">智能体间协调（2.1–2.6）</td>
-<td style="text-align:left">对话重置、未请求澄清、偏离任务、信息未共享、忽略同伴输入、分析与行动不一致</td>
-<td style="text-align:left">A 已报告单位为每秒，B 按单次计数相加。先查交接中是否真的包含单位</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">论文的 14 种模式，按编号顺序翻译</span>对话重置、未请求澄清、偏离任务、信息未共享、忽略同伴输入、分析与行动不一致</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在模拟实验中怎样区分</span>A 已报告单位为每秒，B 按单次计数相加。先查交接中是否真的包含单位</td>
 </tr>
 <tr>
 <td style="text-align:left">任务验证（3.1–3.3）</td>
-<td style="text-align:left">过早结束、遗漏或未完成验证、验证方法错误</td>
-<td style="text-align:left">只根据答案里有“已通过”就签发结果，或用同一个错误公式重算</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">论文的 14 种模式，按编号顺序翻译</span>过早结束、遗漏或未完成验证、验证方法错误</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">在模拟实验中怎样区分</span>只根据答案里有“已通过”就签发结果，或用同一个错误公式重算</td>
 </tr>
 </tbody>
 </table></div>
 <p>可对照<a href="https://arxiv.org/html/2503.13657v3">原文附录中的分类与示例</a>。同一条轨迹可能出现多种错误。分类给出排查入口，因果关系还需用重放或对照实验验证。</p>
 <h3 id="六种可在日志里检查的故障">六种可在日志里检查的故障<a class="heading-anchor" href="#六种可在日志里检查的故障" aria-label="本节链接">#</a></h3>
 <p>以下是依据分类设计的教学情景。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">故障</th>
-<th style="text-align:left">日志特征</th>
-<th style="text-align:left">可能原因</th>
-<th style="text-align:left">下一步验证</th>
+<th scope="col" style="text-align:left">故障</th>
+<th scope="col" style="text-align:left">日志特征</th>
+<th scope="col" style="text-align:left">可能原因</th>
+<th scope="col" style="text-align:left">下一步验证</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>角色越界 / 重复劳动</strong></td>
-<td style="text-align:left">规划师顺手写完代码，执行员又从头重写一遍</td>
-<td style="text-align:left">角色描述含糊，未在工具权限层做互斥隔离</td>
-<td style="text-align:left">按角色下发<strong>互斥工具子集</strong>（规划师无写文件权限）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>规划师顺手写完代码，执行员又从头重写一遍</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>角色描述含糊，未在工具权限层做互斥隔离</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>按角色下发<strong>互斥工具子集</strong>（规划师无写文件权限）</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>丢失对话上下文</strong></td>
-<td style="text-align:left">下游智能体反复询问上游 5 轮前已确认的参数</td>
-<td style="text-align:left">交接时只传了最后一句自然语言回复</td>
-<td style="text-align:left">强制传递紧凑 JSON <code>TaskCard</code> 与显式状态快照</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>下游智能体反复询问上游 5 轮前已确认的参数</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>交接时只传了最后一句自然语言回复</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>强制传递紧凑 JSON <code>TaskCard</code> 与显式状态快照</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>礼貌确认死循环</strong></td>
-<td style="text-align:left">两智能体连续互回“好的，收到，请审核”超 4 轮</td>
-<td style="text-align:left">缺少明确状态终结枚举与步数上限</td>
-<td style="text-align:left">限制单边最大交互轮数 + 禁止无工具纯寒暄消息</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>两智能体连续互回“好的，收到，请审核”超 4 轮</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>缺少明确状态终结枚举与步数上限</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>限制单边最大交互轮数 + 禁止无工具纯寒暄消息</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>忽略同行纠正</strong></td>
-<td style="text-align:left">评审指出边界问题，编码员说已修正，文件内容未变</td>
-<td style="text-align:left">没有复查被指出的例子</td>
-<td style="text-align:left">同时检查版本与失败用例。哈希改变只说明内容变化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>评审指出边界问题，编码员说已修正，文件内容未变</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>没有复查被指出的例子</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>同时检查版本与失败用例。哈希改变只说明内容变化</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>伪验证放行</strong></td>
-<td style="text-align:left">验证员只看了代码“肉眼觉得没问题”便签发通过</td>
-<td style="text-align:left">把 LLM 主观阅读当成了客观测试</td>
-<td style="text-align:left">要求收据必须由真实解释器 / <code>pytest</code> 进程输出</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>验证员只看了代码“肉眼觉得没问题”便签发通过</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>把 LLM 主观阅读当成了客观测试</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>要求回执必须由真实解释器 / <code>pytest</code> 进程输出</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>不透明静默失败</strong></td>
-<td style="text-align:left">某个子工人超时返回空字符串，主管按“无异常”继续</td>
-<td style="text-align:left">主管代码未校验子任务返回结构的 <code>ok</code> 布尔位</td>
-<td style="text-align:left">所有子任务统一返回带 <code>ok / error_code</code> 的强类型信封</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">日志特征</span>某个子工人超时返回空字符串，主管按“无异常”继续</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可能原因</span>主管代码未校验子任务返回结构的 <code>ok</code> 布尔位</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">下一步验证</span>所有子任务统一返回带 <code>ok / error_code</code> 的强类型信封</td>
 </tr>
 </tbody>
 </table></div>
@@ -293,54 +297,54 @@
 <li><strong>主管与执行者（Supervisor-Workers）</strong>。一位主管把“查告警”“核对校准版本”“重算残差”分给三位助手，在任务板上记录完成情况，收齐证据后统一验收。若几位助手分属不同团队，还可以用第 05 章的 A2A 协议来交接工单和产物。</li>
 </ul>
 <p>下面是本例的安排。实际使用不同 SDK 时，要再核对默认共享哪些消息和权限。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">对比维度</th>
-<th style="text-align:left">Subagent（工具化委派）</th>
-<th style="text-align:left">Handoff（控制权移交）</th>
-<th style="text-align:left">Supervisor-Workers</th>
+<th scope="col" style="text-align:left">对比维度</th>
+<th scope="col" style="text-align:left">Subagent（工具化委派）</th>
+<th scope="col" style="text-align:left">Handoff（控制权移交）</th>
+<th scope="col" style="text-align:left">Supervisor-Workers</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>控制权归属</strong></td>
-<td style="text-align:left">始终留在主控智能体</td>
-<td style="text-align:left">转移给目标专精智能体</td>
-<td style="text-align:left">由中心主管协调多工人</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Subagent（工具化委派）</span>始终留在主控智能体</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Handoff（控制权移交）</span>转移给目标专精智能体</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Supervisor-Workers</span>由中心主管协调多工人</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>上下文共享度</strong></td>
-<td style="text-align:left">隔离（仅回传精炼契约）</td>
-<td style="text-align:left">传递必要会话历史</td>
-<td style="text-align:left">隔离（各工人领任务卡干活）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Subagent（工具化委派）</span>隔离（仅回传精炼契约）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Handoff（控制权移交）</span>传递必要会话历史</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Supervisor-Workers</span>隔离（各工人领任务卡干活）</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>最易出现的 MAST 风险</strong></td>
-<td style="text-align:left">回传信息过度有损</td>
-<td style="text-align:left">移交链过长引发循环互踢</td>
-<td style="text-align:left">主管窗口成为单点汇总瓶颈</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Subagent（工具化委派）</span>回传信息过度有损</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Handoff（控制权移交）</span>移交链过长引发循环互踢</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Supervisor-Workers</span>主管窗口成为单点汇总瓶颈</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>推荐终止机制</strong></td>
-<td style="text-align:left">单次结果返回即销毁</td>
-<td style="text-align:left">目标智能体达成终态</td>
-<td style="text-align:left">主管核对所有 <code>Artifact</code> 哈希收据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Subagent（工具化委派）</span>单次结果返回即销毁</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Handoff（控制权移交）</span>目标智能体达成终态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">Supervisor-Workers</span>主管核对所有 <code>Artifact</code> 哈希回执</td>
 </tr>
 </tbody>
 </table></div>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">同一份工单，两种控制流</span></div><p>下面的纯 Python 示例只模拟交接过程。先问自己，下一条用户消息应该由谁处理？</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> dispatch(kind, active, card):
-    <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;subagent&quot;</span>:
-        report = {<span class="tok-str">&quot;run&quot;</span>: card[<span class="tok-str">&quot;run&quot;</span>], <span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;needs_unit&quot;</span>}
-        <span class="tok-kw">return</span> active, report     <span class="tok-com"># 此次查询结束，原负责人继续</span>
-    <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;handoff&quot;</span>:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;diagnostics&quot;</span>, {<span class="tok-str">&quot;run&quot;</span>: card[<span class="tok-str">&quot;run&quot;</span>]}  <span class="tok-com"># 新负责人接手</span>
-    <span class="tok-kw">raise</span> ValueError(kind)
-
-card = {<span class="tok-str">&quot;run&quot;</span>: <span class="tok-str">&quot;A-04&quot;</span>, <span class="tok-str">&quot;scope&quot;</span>: <span class="tok-str">&quot;read_only&quot;</span>}
-print(dispatch(<span class="tok-str">&quot;subagent&quot;</span>, <span class="tok-str">&quot;main&quot;</span>, card))
-print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="tok-str">&quot;main&quot;</span>, card))</code></pre></div></p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> dispatch(kind, active, card):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;subagent&quot;</span>:
+</span><span class="source-line" data-line="3">        report = {<span class="tok-str">&quot;run&quot;</span>: card[<span class="tok-str">&quot;run&quot;</span>], <span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;needs_unit&quot;</span>}
+</span><span class="source-line" data-line="4">        <span class="tok-kw">return</span> active, report     <span class="tok-com"># 此次查询结束，原负责人继续</span>
+</span><span class="source-line" data-line="5">    <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;handoff&quot;</span>:
+</span><span class="source-line" data-line="6">        <span class="tok-kw">return</span> <span class="tok-str">&quot;diagnostics&quot;</span>, {<span class="tok-str">&quot;run&quot;</span>: card[<span class="tok-str">&quot;run&quot;</span>]}  <span class="tok-com"># 新负责人接手</span>
+</span><span class="source-line" data-line="7">    <span class="tok-kw">raise</span> ValueError(kind)
+</span><span class="source-line" data-line="8">
+</span><span class="source-line" data-line="9">card = {<span class="tok-str">&quot;run&quot;</span>: <span class="tok-str">&quot;A-04&quot;</span>, <span class="tok-str">&quot;scope&quot;</span>: <span class="tok-str">&quot;read_only&quot;</span>}
+</span><span class="source-line" data-line="10">print(dispatch(<span class="tok-str">&quot;subagent&quot;</span>, <span class="tok-str">&quot;main&quot;</span>, card))
+</span><span class="source-line" data-line="11">print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="tok-str">&quot;main&quot;</span>, card))</span></code></pre></div></p>
 <p>第一行的负责人仍是 <code>main</code>，第二行变成 <code>diagnostics</code>。真实交接还要重新核验新负责人的权限，记录它收到的字段。主管模式可以把同一工单拆成“核对单位”和“核对版本”两次子调用，二者都返回后再验收。</p>
 </aside>
 <h3 id="看一眼自己的程序-六个问题都能答上来吗">看一眼自己的程序，六个问题都能答上来吗？<a class="heading-anchor" href="#看一眼自己的程序-六个问题都能答上来吗" aria-label="本节链接">#</a></h3>
@@ -358,13 +362,13 @@ print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="to
 <h3 id="把八种对错组合逐一列出来">把八种对错组合逐一列出来<a class="heading-anchor" href="#把八种对错组合逐一列出来" aria-label="本节链接">#</a></h3>
 <p>假设三位同学来自不同学校，分开答题，各自以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.7</mn></mrow><annotation encoding="application/x-tex">p=0.7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.7</span></span></span></span> 的概率答对。再添一条关键假设，<strong>三人的正误相互独立</strong>。即使知道其中任意两人的答案对不对，你对第三人的胜算估计还和原来一样。单单让他们分开坐，并不能保证这一点。</p>
 <p>拿第一人错、后两人对的 <code>011</code> 来说。第一人错的概率是 0.3，后两人各自答对的概率为 0.7，乘起来就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.3</mn><mo>×</mo><mn>0.7</mn><mo>×</mo><mn>0.7</mn><mo>=</mo><mn>0.147</mn></mrow><annotation encoding="application/x-tex">0.3\times0.7\times0.7=0.147</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.7</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.147</span></span></span></span>。你可以先遮住下面的概率列，把其余七种情况也算一遍。最后一列换了一个极端假设，三人每次都同对同错。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="matrix table-wide">
 <thead>
 <tr>
-<th style="text-align:left">甲乙丙</th>
-<th style="text-align:left">多数票</th>
-<th style="text-align:right">相互独立</th>
-<th style="text-align:right">完全同步</th>
+<th scope="col" style="text-align:left">甲乙丙</th>
+<th scope="col" style="text-align:left">多数票</th>
+<th scope="col" style="text-align:right">相互独立</th>
+<th scope="col" style="text-align:right">完全同步</th>
 </tr>
 </thead>
 <tbody>
@@ -424,6 +428,19 @@ print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="to
 <p>再多走一步，把上式减去单人的正确率 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>。先展开，再提取公因子：</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo><mo>+</mo><msup><mi>p</mi><mn>3</mn></msup><mo>−</mo><mi>p</mi><mo>=</mo><mo>−</mo><mn>2</mn><msup><mi>p</mi><mn>3</mn></msup><mo>+</mo><mn>3</mn><msup><mi>p</mi><mn>2</mn></msup><mo>−</mo><mi>p</mi><mo>=</mo><mi>p</mi><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo><mo stretchy="false">(</mo><mn>2</mn><mi>p</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">3p^2(1-p)+p^3-p=-2p^3+3p^2-p=p(1-p)(2p-1).</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.1141em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0585em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0585em;vertical-align:-0.1944em;"></span><span class="mord">−</span><span class="mord">2</span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0585em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8641em;"><span style="top:-3.113em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">p</span><span class="mclose">)</span><span class="mopen">(</span><span class="mord">2</span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord">.</span></span></span></span></span></div>
 <p>若 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>&lt;</mo><mi>p</mi><mo>&lt;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0&lt;p&lt;1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6835em;vertical-align:-0.0391em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7335em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">&lt;</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，前两个因子都为正。收益的正负就看最后一项 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi>p</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">2p-1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>。单人正确率高于一半，投票有利，低于一半则适得其反。这是<strong>孔多塞陪审团定理</strong>在三位独立且正确率相同的投票者身上的体现。</p>
+<h3 id="同样的个人成绩-怎样得到不同的多数票">同样的个人成绩，怎样得到不同的多数票？<a class="heading-anchor" href="#同样的个人成绩-怎样得到不同的多数票" aria-label="本节链接">#</a></h3>
+<p>三人各做十题，各错两题。把错题编号写进集合。先让三人都查同一张错误校准表，再让他们各错不同的两题。两次单人成绩不变，投票成绩呢？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> count_passed(wrong):
+</span><span class="source-line" data-line="2">    passed = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="3">    <span class="tok-kw">for</span> number <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">11</span>):
+</span><span class="source-line" data-line="4">        votes = sum(number <span class="tok-kw">in</span> errors <span class="tok-kw">for</span> errors <span class="tok-kw">in</span> wrong)
+</span><span class="source-line" data-line="5">        <span class="tok-kw">if</span> votes &lt; <span class="tok-num">2</span>:
+</span><span class="source-line" data-line="6">            passed += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="7">    <span class="tok-kw">return</span> passed
+</span><span class="source-line" data-line="8">
+</span><span class="source-line" data-line="9">print(count_passed([{<span class="tok-num">1</span>, <span class="tok-num">2</span>}, {<span class="tok-num">1</span>, <span class="tok-num">2</span>}, {<span class="tok-num">1</span>, <span class="tok-num">2</span>}]))  <span class="tok-com"># 8</span>
+</span><span class="source-line" data-line="10">print(count_passed([{<span class="tok-num">1</span>, <span class="tok-num">2</span>}, {<span class="tok-num">3</span>, <span class="tok-num">4</span>}, {<span class="tok-num">5</span>, <span class="tok-num">6</span>}]))  <span class="tok-com"># 10</span></span></code></pre></div>
+<p>这里构造的是两份成绩单，说明为什么验收者要保留逐题结果。它不能证明随便换三份手册就能让错误分散。</p>
 <h3 id="不同模型也可能犯同一个错">不同模型也可能犯同一个错<a class="heading-anchor" href="#不同模型也可能犯同一个错" aria-label="本节链接">#</a></h3>
 <p>一份过时的仪器说明书可以同时误导三位不同的助手。同一个模型多次独立抽样也可能给出不同解法。先在每道题上记录三位成员各自的正误，再数上表八格出现的频率。只靠模型名、温度或平均分，无法确定投票效果。</p>
 <aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">进阶算例：两两不相关足够吗？</span></div><p>用 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span></span></span></span>（读作 rho）表示两位成员正误之间的相关系数。试着从共同答对的次数看它的来历。假设两人的答对概率都为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>，独立时共同答对的概率是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>p</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">p^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0085em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">p</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>。实际共同答对的概率若高于这个数，说明他们更容易一起答对。若两个人总是同对同错，共同答对的概率最多到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi></mrow><annotation encoding="application/x-tex">p</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span></span></span></span>。</p>
@@ -436,40 +453,40 @@ print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="to
 <p>回到开头的问题。如果这次有一个能准确判分的程序，三份答案中只要有一份正确，就能把它找出来。什么时候它挑不出正确答案？只有三份全错，也就是表中的 000。若仍假定相互独立，每次正确率都是 0.7，成功的概率就是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><msup><mn>0.3</mn><mn>3</mn></msup><mo>=</mo><mn>97.3</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">1-0.3^3=97.3\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">3</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">97.3%</span></span></span></span>。</p>
 <p>同样的三份答案，投票时要<strong>至少两份对</strong>，程序择优只要<strong>至少一份对</strong>。这正是下一章 <code>pass@k</code> 的来历。真实纠错还会参考上轮反馈，三次尝试未必独立，验证器也可能漏判，不能把 97.3% 直接当成项目承诺。</p>
 <h2 id="14-5-多加两个角色-究竟是哪一步起了作用">14.5 多加两个角色，究竟是哪一步起了作用？<a class="heading-anchor" href="#14-5-多加两个角色-究竟是哪一步起了作用" aria-label="本节链接">#</a></h2>
-<p>假如 5 个助手各能用 20,000 个词片，单个助手却也只有 20,000 个词片，前者即使胜出，究竟是分工有效，还是多花了五倍预算？还有个容易忽略的条件，假如实验室只有一台可写的仪器，图上画出 8 位并行助手，真正动手时仍得排队。</p>
-<p>我们可以把系统的不同组成部分逐个拿掉或加回来，观察成绩怎样变化。这类比较叫<strong>消融实验</strong>。给所有方案同样的题，限定相同的总词片数、总调用数、时间和设备并发数，再按照下表改变协作方式。</p>
-<div class="table-wrap" tabindex="0"><table>
+<p>假如 5 个助手各能用 20,000 个词元，单个助手却也只有 20,000 个词元，前者即使胜出，究竟是分工有效，还是多花了五倍预算？还有个容易忽略的条件，假如实验室只有一台可写的仪器，图上画出 8 位并行助手，真正动手时仍得排队。</p>
+<p>我们可以把系统的不同组成部分逐个拿掉或加回来，观察成绩怎样变化。这类比较叫<strong>消融实验</strong>。给所有方案同样的题，限定相同的总词元数、总调用数、时间和设备并发数，再按照下表改变协作方式。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">实验组</th>
-<th style="text-align:left">架构配置（严格等预算）</th>
-<th style="text-align:left">检验的核心假设</th>
+<th scope="col" style="text-align:left">实验组</th>
+<th scope="col" style="text-align:left">架构配置（严格等预算）</th>
+<th scope="col" style="text-align:left">检验的核心假设</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>A（单体基线）</strong></td>
-<td style="text-align:left">单个 Agent 多轮闭环，允许提前结束</td>
-<td style="text-align:left">不拆分时究竟能达到什么水平？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">架构配置（严格等预算）</span>单个 Agent 多轮闭环，允许提前结束</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">检验的核心假设</span>不拆分时究竟能达到什么水平？</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>B（纯角色扮演）</strong></td>
-<td style="text-align:left">同模型三角色，<strong>共享</strong>完整对话历史</td>
-<td style="text-align:left">单靠角色设定提示是否真的带来统计显著提升？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">架构配置（严格等预算）</span>同模型三角色，<strong>共享</strong>完整对话历史</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">检验的核心假设</span>单靠角色设定提示是否真的带来统计显著提升？</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>C（信息隔离）</strong></td>
-<td style="text-align:left">三角色 + <strong>盲测侧屏蔽实现源码与注释</strong></td>
-<td style="text-align:left">不让测试者看源码后，多通过了几道独立测试？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">架构配置（严格等预算）</span>三角色 + <strong>盲测侧屏蔽实现源码与注释</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">检验的核心假设</span>不让测试者看源码后，多通过了几道独立测试？</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>D（显式 Harness）</strong></td>
-<td style="text-align:left">在 C 的基础上冻结版本，把代码和测试集的哈希都写进测试记录</td>
-<td style="text-align:left">改完代码后，旧版能过的题还有几道会失败？</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">架构配置（严格等预算）</span>在 C 的基础上冻结版本，把代码和测试集的哈希都写进测试记录</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">检验的核心假设</span>改完代码后，旧版能过的题还有几道会失败？</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同预算对照，先算差值再解释原因</span></div><p>下面用构造数据练习读结果。每组都做相同的 50 题，每题最多 20,000 个词片。A、B、C、D 各通过 34、33、39、40 题，对应 68%、66%、78%、80%。</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同预算对照，先算差值再解释原因</span></div><p>下面用构造数据练习读结果。每组都做相同的 50 题，每题最多 20,000 个词元。A、B、C、D 各通过 34、33、39、40 题，对应 68%、66%、78%、80%。</p>
 <ul>
 <li>B 比 A 少通过 1 题。从总数还无法判断失败是否由通信开销导致，要查每题轨迹与耗尽预算的频率。</li>
 <li>C 比 B 多通过 6 题，差 12 个百分点。C 比 A 多通过 5 题，差 10 个百分点。只有前一个比较主要改变了盲测条件。</li>
@@ -480,24 +497,24 @@ print(dispatch(<span class="tok-str">&quot;handoff&quot;</span>, <span class="to
 <h3 id="盲测者没看源码-为什么还可能放过错误">盲测者没看源码，为什么还可能放过错误？<a class="heading-anchor" href="#盲测者没看源码-为什么还可能放过错误" aria-label="本节链接">#</a></h3>
 <p>这次把任务缩到只有一个函数。<code>clamp(x, lo, hi)</code> 的作用是把一个整数限制在闭区间里。假设允许的区间为 [0,10]，传入 −3 应该得到 0，传入 5 还是 5，传入 18 则得到 10。暂时约定 <code>lo &lt;= hi</code>。</p>
 <p>测试者只看这份规格，没读过作者的任何代码。它想出了三个例子，每个例子的正确答案恰好都是零。你觉得下面两个函数，哪一个能通过它的测试？</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 这里的两个函数由课程提供。测试者只需提交数据。</span>
-<span class="tok-kw">def</span> clamp(x, lo, hi):
-    <span class="tok-kw">return</span> max(lo, min(hi, x))
-
-<span class="tok-kw">def</span> wrong(x, lo, hi):
-    <span class="tok-kw">return</span> <span class="tok-num">0</span>
-
-<span class="tok-kw">def</span> check(candidate, cases):
-    <span class="tok-kw">if</span> <span class="tok-kw">not</span> cases:
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;没有测试向量&quot;</span>)
-    <span class="tok-kw">return</span> all(candidate(x, lo, hi) == expected
-               <span class="tok-kw">for</span> x, lo, hi, expected <span class="tok-kw">in</span> cases)
-
-blind = [(-<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">0</span>), (<span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">0</span>), (<span class="tok-num">1</span>, -<span class="tok-num">10</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>)]
-independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">5</span>), (<span class="tok-num">11</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">10</span>), (-<span class="tok-num">8</span>, -<span class="tok-num">3</span>, <span class="tok-num">6</span>, -<span class="tok-num">3</span>)]
-<span class="tok-kw">for</span> candidate <span class="tok-kw">in</span> (clamp, wrong):
-    print(candidate.__name__, check(candidate, blind),
-          check(candidate, independent))</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-com"># 这里的两个函数由课程提供。测试者只需提交数据。</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">def</span> clamp(x, lo, hi):
+</span><span class="source-line" data-line="3">    <span class="tok-kw">return</span> max(lo, min(hi, x))
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5"><span class="tok-kw">def</span> wrong(x, lo, hi):
+</span><span class="source-line" data-line="6">    <span class="tok-kw">return</span> <span class="tok-num">0</span>
+</span><span class="source-line" data-line="7">
+</span><span class="source-line" data-line="8"><span class="tok-kw">def</span> check(candidate, cases):
+</span><span class="source-line" data-line="9">    <span class="tok-kw">if</span> <span class="tok-kw">not</span> cases:
+</span><span class="source-line" data-line="10">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;没有测试向量&quot;</span>)
+</span><span class="source-line" data-line="11">    <span class="tok-kw">return</span> all(candidate(x, lo, hi) == expected
+</span><span class="source-line" data-line="12">               <span class="tok-kw">for</span> x, lo, hi, expected <span class="tok-kw">in</span> cases)
+</span><span class="source-line" data-line="13">
+</span><span class="source-line" data-line="14">blind = [(-<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">0</span>), (<span class="tok-num">0</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">0</span>), (<span class="tok-num">1</span>, -<span class="tok-num">10</span>, <span class="tok-num">0</span>, <span class="tok-num">0</span>)]
+</span><span class="source-line" data-line="15">independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">5</span>), (<span class="tok-num">11</span>, <span class="tok-num">0</span>, <span class="tok-num">10</span>, <span class="tok-num">10</span>), (-<span class="tok-num">8</span>, -<span class="tok-num">3</span>, <span class="tok-num">6</span>, -<span class="tok-num">3</span>)]
+</span><span class="source-line" data-line="16"><span class="tok-kw">for</span> candidate <span class="tok-kw">in</span> (clamp, wrong):
+</span><span class="source-line" data-line="17">    print(candidate.__name__, check(candidate, blind),
+</span><span class="source-line" data-line="18">          check(candidate, independent))</span></code></pre></div>
 <p>结果有点出人意料，两者都通过了第一套测试！输出的 <code>clamp True True</code> 和 <code>wrong True False</code> 中，前一个布尔值表示盲测，后一个表示独立复核。第二套用例里，只要试一次 <code>clamp(5, 0, 10)</code>，永远返回零的函数就会露出问题。</p>
 <p>再想想，假如错误实现写成 <code>max(lo, x)</code>，它能通过刚才那个 5 吗？能。这时就得拿一个超过上界的数来试。代码里已经藏着这样一个例子，你能找到它吗？</p>
 <p>为了方便复算，这里把独立复核集也写出来了。正式评测时要事先锁定，不给生成者和盲测者读取，还要核对盲测者给出的期望值是否正确。</p>
@@ -511,7 +528,7 @@ independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, 
 <li><strong>Coscientist</strong>（CMU, <em>Nature</em> 2023）：侧重<strong>真实湿化学实验自动化闭环</strong>，规划器搜索文档、编写计算代码并实际驱动液体处理机器人执行反应与读数；</li>
 <li><strong>AI co-scientist</strong>（Google, 2025, <code>arXiv:2502.18864</code>）：侧重<strong>生物医学开放式科研假说生成与演化</strong>，通过多专精角色（生成、反思、排序、演化、元评审）以锦标赛成对比较筛选候选假说，再交由合作实验室验证。</li>
 </ul>
-<h2 id="14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体">14.6 动手实战：内嵌实验台 <code>stage-11</code>（域隔离异步总线与盲测双智能体）<a class="heading-anchor" href="#14-6-动手实战-内嵌实验台-stage-11-域隔离异步总线与盲测双智能体" aria-label="本节链接">#</a></h2>
+<h2 id="14-6-实验-11-分开两个工位-再让验收者独立出题">14.6 实验 11 · 分开两个工位，再让验收者独立出题<a class="heading-anchor" href="#14-6-实验-11-分开两个工位-再让验收者独立出题" aria-label="本节链接">#</a></h2>
 <p>打开 <a href="../labs/11_async_multi_agent.py">S11 主程序</a>，在仓库根目录运行 <code>python labs/11_async_multi_agent.py --offline</code>。先核对第 13 章的并发时间和故障回执，再看盲测结果。生成者从 A、B、C、D 中选内置候选，盲测者独立提交三行 <code>[x, lo, hi, expected]</code> 测试向量，覆盖低于下界、区间内、高于上界三种情况，宿主用另一组用例复核。离线模式使用预录回复。对照 <a href="../labs_ecosystem/06_openai_agents_sdk_handoff.py">SDK 版本</a> 时，找出输入检查发生的时刻和两位助手各自收到的数据。</p>
 <p>在终端找 <code>test_details</code>。<code>coverage_ok</code> 检查是否覆盖三种位置，<code>blind_match</code> 检查候选能否通过盲测，<code>independent_ok</code> 表示宿主另出的用例也通过。这里的独立题对两位模型不可见，作为读者你可以检查源码。若加入“上下界颠倒应抛出 ValueError”的约束，必须同时更新规格和验收条件。</p>
 <p>记录一次运行时，请把这三项分开写进报告。盲测者能否看到实现？它提出的用例能否排除恒零函数？最终候选是否通过独立测试？只回答第一项不能证明第三项。</p>
@@ -520,33 +537,92 @@ independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, 
     <pre tabindex="0"><code>python labs/11_async_multi_agent.py --offline</code></pre>
     <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量反推）：若某无验证器任务只能依赖相互独立（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>ρ</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">\rho = 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">ρ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>）的多个判定智能体多数投票，而单个智能体对该难题的正确率仅为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>p</mi><mo>=</mo><mn>0.40</mn></mrow><annotation encoding="application/x-tex">p = 0.40</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">p</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.40</span></span></span></span>（低于 50%）。分别计算 3 人投票与 5 人投票后的正确率，并说明工程推论。</span></summary><div class="exercise-body"><ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 一组二选一难题上，每个判断者的正确率为 40%。假设所有判断相互独立。分别计算 3 人、5 人多数票的正确率。若三人读了同一份错误记录，计算的哪项假设需要重查？</span></summary><div class="exercise-body"><ul>
 <li><strong>3 人投票</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>3</mn></msub><mo>=</mo><msup><mn>0.4</mn><mn>3</mn></msup><mo>+</mo><mn>3</mn><mo stretchy="false">(</mo><mn>0.4</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><mo stretchy="false">)</mo><mo>=</mo><mn>0.064</mn><mo>+</mo><mn>0.288</mn><mo>=</mo><mn>0.352</mn></mrow><annotation encoding="application/x-tex">P_3 = 0.4^3 + 3(0.4)^2(0.6) = 0.064 + 0.288 = 0.352</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8974em;vertical-align:-0.0833em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mopen">(</span><span class="mord">0.4</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.064</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.288</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.352</span></span></span></span>（低于单体 0.40）；</li>
 <li><strong>5 人投票</strong>（注：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>5</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><mo>=</mo><msubsup><mi>C</mi><mn>5</mn><mn>3</mn></msubsup><mo>=</mo><mn>10</mn></mrow><annotation encoding="application/x-tex">\binom{5}{3} = C_5^3 = 10</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.2451em;vertical-align:-0.35em;"></span><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0622em;vertical-align:-0.2481em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">C</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-2.4519em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2481em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">10</span></span></span></span> 表示 5 人中选 3 人的组合数）：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>P</mi><mn>5</mn></msub><mo>=</mo><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>5</mn><mn>3</mn></mfrac><mo fence="true">)</mo></mrow><msup><mn>0.4</mn><mn>3</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><msup><mo stretchy="false">)</mo><mn>2</mn></msup><mo>+</mo><mrow><mo fence="true">(</mo><mfrac linethickness="0px"><mn>5</mn><mn>4</mn></mfrac><mo fence="true">)</mo></mrow><msup><mn>0.4</mn><mn>4</mn></msup><mo stretchy="false">(</mo><mn>0.6</mn><mo stretchy="false">)</mo><mo>+</mo><msup><mn>0.4</mn><mn>5</mn></msup><mo>=</mo><mn>0.2304</mn><mo>+</mo><mn>0.0768</mn><mo>+</mo><mn>0.01024</mn><mo>≈</mo><mn>0.3174</mn></mrow><annotation encoding="application/x-tex">P_5 = \binom{5}{3}0.4^3(0.6)^2 + \binom{5}{4}0.4^4(0.6) + 0.4^5 = 0.2304 + 0.0768 + 0.01024 \approx 0.3174</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.2451em;vertical-align:-0.35em;"></span><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">3</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2451em;vertical-align:-0.35em;"></span><span class="mord"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size1">(</span></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.8951em;"><span style="top:-2.355em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">4</span></span></span></span><span style="top:-3.144em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">5</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.345em;"><span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size1">)</span></span></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">4</span></span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord">0.6</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">0.</span><span class="mord"><span class="mord">4</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">5</span></span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.2304</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.0768</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.01024</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.3174</span></span></span></span>（进一步下降）。</li>
 </ul>
 <p>从一人到三人、五人，正确率从 40% 降到 35.2%，再降到约 31.74%。在相互独立、每人正确率都为 40% 的假设下，多数票反而会把错误放大。遇到这种情况，先查同学们缺少哪份证据，能否把问题改成可以直接验算的一道题。</p>
+<p>共享错误记录时应先检查联合错误，不能从每人 40% 推出三人独立。两两相关为零也不保证三者相互独立。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（通信开销计算）：某全互联辩论拓扑（Mesh）从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">N = 3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span> 扩充到 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N = 6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span> 个智能体。若每位成员每轮输出 500 Tokens，且每轮均需阅读其他所有成员的发言，计算全网单轮新读取的总 Token 量放大了多少倍。</span></summary><div class="exercise-body"><p>单轮全网新读取总量为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N - 1) \times 500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span>：</p>
-<ul>
-<li><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>3</mn></mrow><annotation encoding="application/x-tex">N = 3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>×</mo><mn>2</mn><mo>×</mo><mn>500</mn><mo>=</mo><mn>3,000</mn></mrow><annotation encoding="application/x-tex">3 \times 2 \times 500 = 3{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens；</li>
-<li><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">N = 6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>×</mo><mn>5</mn><mo>×</mo><mn>500</mn><mo>=</mo><mn>15,000</mn></mrow><annotation encoding="application/x-tex">6 \times 5 \times 500 = 15{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">15</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens（放大为原来的 $5$ 倍）。</li>
-</ul>
-<p>若每次把全部历史重复传入，T 轮的累计读取量按 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><msup><mi>T</mi><mn>2</mn></msup><msup><mi>N</mi><mn>2</mn></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(T^2 N^2)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 快速攀升，因此可以比较 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>O</mi><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">O(N)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">O</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mclose">)</span></span></span></span> 条通信边的主从结构或带摘要的流水线，同时测每条消息实际使用的词片数。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 每人每轮写 500 个词元，每人只读其他人发言，不计算自己写的内容。人数从 3 增到 6，全组每轮新读入量变成几倍？若第二轮又重读其他人第一轮的发言，六人第二轮共读多少？</span></summary><div class="exercise-body"><p>每人读 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>−</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">N-1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 份，全组每轮共读 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo stretchy="false">(</mo><mi>N</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mo>×</mo><mn>500</mn></mrow><annotation encoding="application/x-tex">N(N-1)\times500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">500</span></span></span></span>。三人读 3,000 个词元，六人读 15,000 个，变成五倍。六人第二轮先重读上轮的 15,000，再读本轮的 15,000，合计 30,000。</p>
+<p>这个数字只算同伴发言。若把自己的发言也写回模型历史，输入用量还会变化。若只传摘要，要另测省下的用量和漏掉的证据。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（盲测泄漏排查）：某团队为 Coder 与 Tester 配置了各自独立的对话列表 <code>messages_coder</code> 和 <code>messages_tester</code>，却让 Tester 在写测试前读取 Coder 刚提交的源码以及注释 <code># 简化处理：此处跳过了空列表异常</code>。请指出失效所在与正确契约。</span></summary><div class="exercise-body"><p>这里发生了<strong>侧信道上下文泄漏</strong>：尽管对话列表彼此独立，但共享实现源码与作者意图注释会让 Tester 产生锚定与确认偏置，进而写出绕开空列表边界的弱测试。正确契约要求 Tester 仅基于<strong>原始需求规范、公共函数签名与不变量</strong>独立编写黑盒边界与对抗断言，冻结 <code>test_suite_hash</code> 后再执行 Coder 实现。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 出题人没看开发者的对话，却在写测试前读了实现和注释。这个试验还能声称是盲测吗？怎样在保留代码审查价值的同时测出独立验收结果？</span></summary><div class="exercise-body"><p>盲测要求先按需求与公共接口独立出题，冻结测试内容后再执行候选程序。看到实现并不保证一定写出弱测试，但这组结果已不再反映事先独立设计的测试。可以另做白盒检查，记录发现的内部边界缺陷，分开报告两套结果。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
 <li><strong>理性拆分</strong>：仅在需要上下文隔离、权限隔离、盲测去偏或异构互补时拆分多智能体。</li>
 <li><strong>MAST</strong>：把失败定位到规范、协调或验证，沿事件时间线找到首个偏差，再通过对照实验检验原因。</li>
 <li><strong>投票</strong>：先测共同犯错的频率。相互独立且同分布的二选一模型中，个人正确率低于一半时，多数投票会放大偏差。</li>
-<li><strong>公平消融</strong>：使用同预算 A/B/C/D 阶梯消融区分“角色扮演”与“信息屏障/状态机”的真实贡献。</li>
+<li>比较协作方案时，固定任务和总预算，分别改变角色分工、可见资料和验收程序。下一章把每一步的成功率分开计算。</li>
 </ul>
 </aside>
-<p>延伸阅读：<a href="https://arxiv.org/abs/2503.13657">MAST: Why Do Multi-Agent LLM Systems Fail? (Cemri et al., 2025)</a>、<a href="https://arxiv.org/abs/2308.08155">AutoGen (Wu et al., 2023)</a>、<a href="https://www.nature.com/articles/s41586-023-06792-0">CMU Coscientist (Nature, 2023)</a>、<a href="https://arxiv.org/abs/2502.18864">Google AI co-scientist (2025)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>三个助手查了同一份有误的校准表，给出的答案完全一致。能排除系统误差吗？</h2>
-    <div class="check-actions"><button type="button" data-answer="false">能，三票比一票稳</button><button type="button" data-answer="true">不能，先检查共享证据</button></div>
-    <p role="status" data-reason="三个助手可能把同一个错误重复了三遍。换一份独立来源的记录再检查，才能发现这种问题。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>不能，先检查共享证据。三个助手可能把同一个错误重复了三遍。换一份独立来源的记录再检查，才能发现这种问题。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="14-multi-agent-systems" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="13-async-execution.html"><small>← 上一章 · 13</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a><a class="adj-link is-next" href="15-evaluation-observability.html"><small>下一章 · 15 →</small><strong>怎样给智能体出一张好试卷？从成功率到实验记录</strong></a></nav></article></div>
+<p>延伸阅读：<a href="https://arxiv.org/abs/2503.13657">MAST: Why Do Multi-Agent LLM Systems Fail? (Cemri et al., 2025)</a>、<a href="https://arxiv.org/abs/2308.08155">AutoGen (Wu et al., 2023)</a>、<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10733136/">CMU Coscientist (Nature, 2023)</a>、<a href="https://arxiv.org/abs/2502.18864">Google AI co-scientist (2025)</a>。</p>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">05</span><div>双站实验助手 · 第五站<strong>异步协作</strong></div>
+    <span class="apply-fn">receive</span></div>
+    <p>让 B 和 A 共享资源，再运行报警场景。对比两站独立时的事件记录，圈出第一处不同的决定。</p>
+    <div class="apply-links"><a href="../station.html#step-5">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="14" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">谁能纠正谁的错误</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">三个助手各自的正确率都为 80%。在 100 道题中，每人都恰好错在相同的 20 道，其余全对。多数票正确率是多少？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="89.6% 适用于这里没有满足的独立同分布假设。">
+            <span>89.6%</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="true" data-note="">
+            <span>80%</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="即便三次相互独立，99.2% 算的也是至少一次答对。多数票需要至少两人答对。">
+            <span>99.2%</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">列出哪些题会让多数人出错。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>20 道共同错误都不会被多数票纠正。89.6% 来自另一个假设，即三个判断相互独立且成功率都为 0.8。</p>
+          <a href="#14-4-少数服从多数-为什么有时越投越错" class="review-link">回看 14.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>80%</strong><p>20 道共同错误都不会被多数票纠正。89.6% 来自另一个假设，即三个判断相互独立且成功率都为 0.8。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">每个人仍错 20 道。不同题上，三人都错有 5 道，恰好两人错有 12 道，只有一人错有 21 道。共 100 题，多数票通过几题？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="95 是至少有一个人答对的题数。只有一个人正确时，多数票仍会错。">
+            <span>95 题</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="true" data-note="">
+            <span>83 题</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="62 是三人都对的题数。还有 21 道题只有一人错，多数仍对。">
+            <span>62 题</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>三人全错和恰好两人错时，多数都会判断错误。100−5−12=83。</p>
+          <a href="#14-4-少数服从多数-为什么有时越投越错" class="review-link">回看 14.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>83 题</strong><p>三人全错和恰好两人错时，多数都会判断错误。100−5−12=83。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>画两张人数和单人得分相同的表，说明还需保存哪些信息才能预测投票效果。</p>
+      <details><summary>对照推理要点</summary><p>比较三人全错、恰好两人错、其余情形的题数。需要同一批题的逐人记录，单人均值不足以推断多数票表现。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="14-multi-agent-systems" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="13-async-execution.html"><small>← 上一章 · 13</small><strong>异步并发调度：多工位并行、快慢双回路与乱序防护</strong></a><a class="adj-link is-next" href="15-evaluation-observability.html"><small>下一章 · 15 →</small><strong>怎样给智能体出一张好试卷？从成功率到实验记录</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -554,7 +630,8 @@ independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, 
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -621,14 +698,15 @@ independent = [(<span class="tok-num">5</span>, <span class="tok-num">0</span>, 
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
-<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/workbench-data.js?v=9a325c0c4db2ddfa"></script>
+<script defer src="../assets/agent-studio.js?v=74fdb2746a8a2e0d"></script>
 
 </body>
 </html>

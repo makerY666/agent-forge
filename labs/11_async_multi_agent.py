@@ -6,12 +6,13 @@
 宿主始终只运行本文件里的可信函数。独立测试集不出现在任何模型消息中。
 """
 import asyncio
+import math
 import json
 import sys
 import time
 from typing import Any, Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import BusEvent, StageResult, canonical_json
 
 
@@ -105,23 +106,25 @@ class SimulatedLease:
 
     def __init__(self) -> None:
         self.version = 0
-        self.expires = 0.0
+        self.start = self.expires = 0.0
 
     def acquire(self, now: float, ttl: float) -> int:
-        if ttl <= 0 or now < self.expires:
+        if (any(type(x) not in (float, int) or not math.isfinite(x) for x in (now, ttl))
+                or ttl <= 0 or now < self.expires or not math.isfinite(now + ttl)):
             raise ValueError("租期须为正且原租约必须已到期")
         self.version += 1
-        self.expires = now + ttl
+        self.start, self.expires = now, now + ttl
         return self.version
 
     def accepts(self, version: int, now: float) -> bool:
-        return self.version > 0 and version == self.version and now < self.expires
+        return (type(version) is int and self.version > 0 and version == self.version
+                and type(now) in (float, int) and math.isfinite(now) and self.start <= now < self.expires)
 
 
 def lease_check() -> bool:
     lease = SimulatedLease()
     first = lease.acquire(now=0, ttl=2)
-    expired = not lease.accepts(first, now=2)
+    expired = not lease.accepts(first, now=2) and not lease.accepts(True, now=1)
     second = lease.acquire(now=2, ttl=2)
     return expired and not lease.accepts(first, now=3) and lease.accepts(second, now=3)
 
@@ -180,7 +183,7 @@ def candidate_value(key: str, x: int, lo: int, hi: int) -> int:
 def verify_blind(generator: str, verifier: str, strict: bool = False) -> dict:
     """盲测者也可能出错。先复核测试数据，再给候选做独立验收。"""
     try:
-        draft, suite = json.loads(generator), json.loads(verifier)
+        draft, suite = json_object(generator), json_object(verifier)
     except (ValueError, RecursionError):
         return {"ok": False, "reason": "候选和用例都必须为 JSON"}
     if (not isinstance(draft, dict) or set(draft) != {"candidate"}
@@ -247,6 +250,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     ]
     passed = bus_passes(bus) and verdict["ok"]
     result = StageResult(
+        client=client,
         stage_id="stage-11", title="运行中故障、域隔离与独立盲测",
         mode="live" if client.is_live else "offline", model=client.model, passed=passed,
         summary={"speedup": bus["speedup"], "stale_dropped": bus["stale_dropped"],
@@ -261,4 +265,4 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
 
 if __name__ == "__main__":
-    sys.exit(0 if run_demo(live="--live" in sys.argv).passed else 1)
+    sys.exit(0 if run_demo(live="--live" in sys.argv and "--offline" not in sys.argv).passed else 1)

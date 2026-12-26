@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,13 +35,15 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -66,7 +69,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -77,12 +80,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -91,7 +95,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -104,106 +108,112 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html" aria-current="page"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍</a><a class="toc-link is-h3" href="#先写清楚-这一次-指什么">先写清楚“这一次”指什么</a><a class="toc-link" href="#19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对</a><a class="toc-link is-h3" href="#1-每次计数为什么都不一样">1. 每次计数为什么都不一样</a><a class="toc-link is-h3" href="#2-扣暗底时-也要把背景测量的不确定度带上">2. 扣暗底时，也要把背景测量的不确定度带上</a><a class="toc-link is-h3" href="#3-温漂为什么不能总靠延长积分解决">3. 温漂为什么不能总靠延长积分解决</a><a class="toc-link is-h3" href="#4-为什么换个方向-走同样的步数却回不到原位">4. 为什么换个方向，走同样的步数却回不到原位</a><a class="toc-link is-h3" href="#5-读数不再上升-可能已经超出测量范围">5. 读数不再上升，可能已经超出测量范围</a><a class="toc-link is-h3" href="#6-回包晚到-动作可能早已发生">6. 回包晚到，动作可能早已发生</a><a class="toc-link" href="#19-3-已经报警-为什么还会有下一条指令">19.3 已经报警，为什么还会有下一条指令</a><a class="toc-link is-h3" href="#把-停止-翻译成可以验收的承诺">把“停止”翻译成可以验收的承诺</a><a class="toc-link is-h3" href="#先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步</a><a class="toc-link is-h3" href="#最小故障注入-怎样证明相位和镜架都被锁住">最小故障注入，怎样证明相位和镜架都被锁住</a><a class="toc-link" href="#19-4-给自己的-agent-写一次会让它犯错的测试">19.4 给自己的 Agent 写一次会让它犯错的测试</a><a class="toc-link is-h3" href="#一个可以手算的模拟器">一个可以手算的模拟器</a><a class="toc-link is-h3" href="#接口一致还要核对含义">接口一致还要核对含义</a><a class="toc-link is-h3" href="#每一级试验能排除什么问题">每一级试验能排除什么问题</a><a class="toc-link is-h3" href="#用域随机化检验测试之外的场景">用域随机化检验测试之外的场景</a><a class="toc-link is-h3" href="#到哪一层需要量子模型">到哪一层需要量子模型？</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第六篇 · 实验室里的 Agent</a><span class="chapter-num-tag">第 19 章</span></div><h1>智能体的执行边界：<wbr>授权、<wbr>断线恢复<wbr>与报警后的停止</h1><p class="chapter-subtitle">Permission Checks, Recovery, Fault Injection and Interlocks</p><p class="chapter-lead">对第 42 次实验的复测申请刚发出去，网络就断了。重发一次，可能让同事白忙一场。直接宣布失败，也可能丢掉一份已经完成的结果。我们来写一段能处理这两种情况的代码。</p><div class="chapter-meta-row"><span>正文约 14 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">选读实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>模型说“我已经停下了”，排队的任务却还在执行。程序显示“请求超时”，实验服务却早已收到了申请。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>把执行权留在宿主程序里，用操作编号查回执，用工位版本识别过期结果。出现报警时，所有能继续发起操作的入口都要停下来。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>会检查一次复测请求的权限和参数，能从中断状态恢复，并能通过故障回放证明报警后没有新发出普通操作。</span></div></div></details><div class="prose"><h2 id="19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍<a class="heading-anchor" href="#19-1-一次复测申请-怎样避免执行两遍" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html" aria-current="page"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍</a><a class="toc-link is-h3" href="#先写清楚-这一次-指什么">先写清楚“这一次”指什么</a><a class="toc-link" href="#19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对</a><a class="toc-link is-h3" href="#1-每次计数为什么都不一样">1. 每次计数为什么都不一样</a><a class="toc-link is-h3" href="#2-扣暗底时-也要把背景测量的不确定度带上">2. 扣暗底时，也要把背景测量的不确定度带上</a><a class="toc-link is-h3" href="#3-温漂为什么不能总靠延长积分解决">3. 温漂为什么不能总靠延长积分解决</a><a class="toc-link is-h3" href="#4-为什么换个方向-走同样的步数却回不到原位">4. 为什么换个方向，走同样的步数却回不到原位</a><a class="toc-link is-h3" href="#5-读数不再上升-可能已经超出测量范围">5. 读数不再上升，可能已经超出测量范围</a><a class="toc-link is-h3" href="#6-回包晚到-动作可能早已发生">6. 回包晚到，动作可能早已发生</a><a class="toc-link" href="#19-3-已经报警-为什么还会有下一条指令">19.3 已经报警，为什么还会有下一条指令</a><a class="toc-link is-h3" href="#把-停止-翻译成可以验收的承诺">把“停止”翻译成可以验收的承诺</a><a class="toc-link is-h3" href="#先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步</a><a class="toc-link is-h3" href="#最小故障注入-怎样证明相位和镜架都被锁住">最小故障注入，怎样证明相位和镜架都被锁住</a><a class="toc-link" href="#19-4-给自己的-agent-写一次会让它犯错的测试">19.4 给自己的 Agent 写一次会让它犯错的测试</a><a class="toc-link is-h3" href="#一个可以手算的模拟器">一个可以手算的模拟器</a><a class="toc-link is-h3" href="#接口一致还要核对含义">接口一致还要核对含义</a><a class="toc-link is-h3" href="#每一级试验能排除什么问题">每一级试验能排除什么问题</a><a class="toc-link is-h3" href="#用域随机化检验测试之外的场景">用域随机化检验测试之外的场景</a><a class="toc-link is-h3" href="#到哪一层需要量子模型">到哪一层需要量子模型？</a><a class="toc-link is-h3" href="#把四条故障时间线交给同一份程序">把四条故障时间线交给同一份程序</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第六篇 · 实验室里的 Agent</a><span class="chapter-num-tag">第 19 章</span></div><h1><span class="title-unit">智能体的执行边界：</span><wbr><span class="title-unit">授权、断线恢复</span><wbr><span class="title-unit">与报警后的停止</span></h1><p class="chapter-lead">对第 42 次实验的复测申请刚发出去，网络就断了。重发一次，可能让同事白忙一场。直接宣布失败，也可能丢掉一份已经完成的结果。我们来写一段能处理这两种情况的代码。</p><div class="chapter-meta-row"><span>正文约 16 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">选读实验 ↓</a><a href="#apply" class="apply-jump">项目 · 验收</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>模型说“我已经停下了”，排队的任务却还在执行。程序显示“请求超时”，实验服务却早已收到了申请。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>把执行权留在宿主程序里，用操作编号查回执，用工位版本识别过期结果。出现报警时，所有能继续发起操作的入口都要停下来。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>会检查一次复测请求的权限和参数，能从中断状态恢复，并能通过故障回放证明报警后没有新发出普通操作。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Permission Checks, Recovery, Fault Injection and Interlocks</span></div></div></details><div class="prose"><h2 id="19-1-一次复测申请-怎样避免执行两遍">19.1 一次复测申请，怎样避免执行两遍<a class="heading-anchor" href="#19-1-一次复测申请-怎样避免执行两遍" aria-label="本节链接">#</a></h2>
 <p>接着第 18 章的例子。你已经确认 <code>r42</code> 少了四条记录，实验负责人批准了一次复测，限定工位 A 和测量时长。助手向实验服务发送申请，等了好一阵，屏幕上只出现了 <code>TimeoutError</code>。</p>
 <p>假如你在手机上买一张火车票，付完款后页面一直转圈，最后提示“网络超时”，你会立刻再付一次钱吗？多半会先到“我的订单”里查一查。给实验室写智能体，同样需要一份<strong>可以在断线后重新查询的订单记录</strong>。</p>
 <h3 id="先写清楚-这一次-指什么">先写清楚“这一次”指什么<a class="heading-anchor" href="#先写清楚-这一次-指什么" aria-label="本节链接">#</a></h3>
 <p>在课堂的模拟服务中，下面这份申请使用第 04 章讲过的业务操作编号。<code>epoch</code> 表示工位当前的任务版本。实验服务重新启动、更换关键配置时，版本可能发生变化。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>,
-  <span class="tok-key">&quot;epoch&quot;</span>: <span class="tok-num">7</span>,
-  <span class="tok-key">&quot;tool&quot;</span>: <span class="tok-str">&quot;repeat&quot;</span>,
-  <span class="tok-key">&quot;args&quot;</span>: {<span class="tok-key">&quot;duration&quot;</span>: <span class="tok-num">100</span>, <span class="tok-key">&quot;unit&quot;</span>: <span class="tok-str">&quot;ms&quot;</span>}
-}</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">{
+</span><span class="source-line" data-line="2">  <span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>,
+</span><span class="source-line" data-line="3">  <span class="tok-key">&quot;epoch&quot;</span>: <span class="tok-num">7</span>,
+</span><span class="source-line" data-line="4">  <span class="tok-key">&quot;tool&quot;</span>: <span class="tok-str">&quot;repeat&quot;</span>,
+</span><span class="source-line" data-line="5">  <span class="tok-key">&quot;args&quot;</span>: {<span class="tok-key">&quot;duration&quot;</span>: <span class="tok-num">100</span>, <span class="tok-key">&quot;unit&quot;</span>: <span class="tok-str">&quot;ms&quot;</span>}
+</span><span class="source-line" data-line="6">}</span></code></pre></div>
 <p>这份申请本身没有决定权。比如审批只允许在工位 A 使用一次，程序就得拿到宿主保存的工位、审批编号和已批准参数，再核对这份请求。哪怕模型自己写了个 <code>approved: true</code>，也不能据此增加权限。本章的实例都使用本地模拟服务，真实实验和设备操作由实验团队负责。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">收到什么</th>
-<th style="text-align:left">程序应该怎样做</th>
-<th style="text-align:left">为什么</th>
+<th scope="col" style="text-align:left">收到什么</th>
+<th scope="col" style="text-align:left">程序应该怎样做</th>
+<th scope="col" style="text-align:left">为什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">第一次收到合法请求，授权和预算有效</td>
-<td style="text-align:left">先持久记录待处理，再提交</td>
-<td style="text-align:left">断线重启后还能按编号查询</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">程序应该怎样做</span>先持久记录待处理，再提交</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">为什么</span>断线重启后还能按编号查询</td>
 </tr>
 <tr>
 <td style="text-align:left">同一编号、同一内容，已经有成功回执</td>
-<td style="text-align:left">返回旧回执，不重复扣费</td>
-<td style="text-align:left">这是一次重放，没有新增操作</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">程序应该怎样做</span>返回旧回执，不重复扣费</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">为什么</span>这是一次重放，没有新增操作</td>
 </tr>
 <tr>
 <td style="text-align:left">同一编号，时长变成 200 ms</td>
-<td style="text-align:left">拒绝冲突</td>
-<td style="text-align:left">旧的批准和回执不适用于新内容</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">程序应该怎样做</span>拒绝冲突</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">为什么</span>旧的批准和回执不适用于新内容</td>
 </tr>
 <tr>
 <td style="text-align:left">工位已经切到版本 8</td>
-<td style="text-align:left">暂停旧请求并重新核对</td>
-<td style="text-align:left">旧条件下的授权不一定仍适用</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">程序应该怎样做</span>暂停旧请求并重新核对</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">为什么</span>旧条件下的授权不一定仍适用</td>
 </tr>
 <tr>
 <td style="text-align:left">当前已收到报警</td>
-<td style="text-align:left">停止普通操作</td>
-<td style="text-align:left">优先处理故障，不能靠换个编号继续</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">程序应该怎样做</span>停止普通操作</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">为什么</span>优先处理故障，不能靠换个编号继续</td>
 </tr>
 </tbody>
 </table></div>
-<p>先运行 <code>python practicum/run.py --task 4</code>，再用 <code>python practicum/run.py --task 4 --student</code> 看自己写的 <code>decide</code> 能否分清重发和改参。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。</p>
+<p>打开<a href="../practicum.html#task-4">编程手册任务 04</a>，先运行 <code>python practicum/run.py --task 4</code>，再用 <code>python practicum/run.py --task 4 --student</code> 看自己写的 <code>decide</code> 能否分清重发和改参。注意区分“规则允许这个工具”与“这位调用者在这个工位上已获本次授权”。练习给定了工具范围，完整系统还应把人员、任务、工位和授权有效期纳入检查。并发提交时，还需由数据库或服务端保证一个业务编号只能被一个执行者首次接收。</p>
 <h2 id="19-2-断线后-应该恢复-重试-还是等人来核对">19.2 断线后，应该恢复、重试，还是等人来核对<a class="heading-anchor" href="#19-2-断线后-应该恢复-重试-还是等人来核对" aria-label="本节链接">#</a></h2>
 <p>现在本地记录停在 <code>pending</code>，这说明程序记下了申请，但还不知道对方有没有受理。助手先调用实验团队提供的<strong>只读状态查询</strong>。请看下面三种回包，你会怎样处理？</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">同一业务编号的查询结果</th>
-<th style="text-align:left">本地决定</th>
-<th style="text-align:left">能不能重新提交？</th>
+<th scope="col" style="text-align:left">同一业务编号的查询结果</th>
+<th scope="col" style="text-align:left">本地决定</th>
+<th scope="col" style="text-align:left">能不能重新提交？</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><code>done</code>，已完成且能取回原始回执</td>
-<td style="text-align:left"><code>RESTORE</code>，恢复这次执行的记录</td>
-<td style="text-align:left">不需要，应继续核对结果是否可用</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">本地决定</span><code>RESTORE</code>，恢复这次执行的记录</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">能不能重新提交？</span>不需要，应继续核对结果是否可用</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>absent</code>，服务端能可靠确认未执行且没有在途请求</td>
-<td style="text-align:left"><code>RETRY</code>，回到提交前的检查</td>
-<td style="text-align:left">重新核对权限与预算后，才可沿用原编号</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">本地决定</span><code>RETRY</code>，回到提交前的检查</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">能不能重新提交？</span>重新核对权限与预算后，才可沿用原编号</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>unknown</code>，服务端无法确认，或状态查询也超时</td>
-<td style="text-align:left"><code>HOLD</code>，保留现场信息</td>
-<td style="text-align:left">不可以，等到能对账或由负责人确认</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">本地决定</span><code>HOLD</code>，保留现场信息</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">能不能重新提交？</span>不可以，等到能对账或由负责人确认</td>
 </tr>
 </tbody>
 </table></div>
 <p>这里最容易混淆的是后两行。“页面上没有显示订单”可能只因为页面还没加载好。只有实验团队明确承诺这个查询结果能排除已执行和仍在途的两种可能，才可以把它解释成 <code>absent</code>。如果服务端缺少这项保证，就按未知处理。</p>
 <p>下面的代码只返回下一步决定。即使重启后查到了成功回执，也不允许把旧工位的成功记录挪给新任务用。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> resume(saved, reply, current_epoch, halted, authorized):
-    <span class="tok-kw">if</span> halted:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
-    <span class="tok-kw">if</span> saved[<span class="tok-str">&quot;epoch&quot;</span>] != current_epoch:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
-    <span class="tok-kw">if</span> reply.get(<span class="tok-str">&quot;id&quot;</span>) != saved[<span class="tok-str">&quot;id&quot;</span>] <span class="tok-kw">or</span> reply.get(<span class="tok-str">&quot;epoch&quot;</span>) != current_epoch:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
-    <span class="tok-kw">if</span> reply.get(<span class="tok-str">&quot;state&quot;</span>) == <span class="tok-str">&quot;done&quot;</span> <span class="tok-kw">and</span> reply.get(<span class="tok-str">&quot;receipt_id&quot;</span>):
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;RESTORE&quot;</span>
-    <span class="tok-kw">if</span> saved[<span class="tok-str">&quot;state&quot;</span>] == <span class="tok-str">&quot;pending&quot;</span> <span class="tok-kw">and</span> reply.get(<span class="tok-str">&quot;state&quot;</span>) == <span class="tok-str">&quot;absent&quot;</span>:
-        <span class="tok-kw">if</span> authorized:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;RECHECK_BEFORE_RETRY&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
-
-saved = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;pending&quot;</span>}
-done = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;done&quot;</span>, <span class="tok-str">&quot;receipt_id&quot;</span>: <span class="tok-str">&quot;rc-8&quot;</span>}
-<span class="tok-kw">for</span> reply <span class="tok-kw">in</span> [done, {<span class="tok-str">&quot;id&quot;</span>: saved[<span class="tok-str">&quot;id&quot;</span>], <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;absent&quot;</span>}, {}]:
-    print(resume(saved, reply, <span class="tok-num">7</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))
-print(resume(saved, done, <span class="tok-num">8</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))  <span class="tok-com"># 工位已切换版本</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> resume(saved, reply, current_epoch, halted, authorized):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> halted <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span>:
+</span><span class="source-line" data-line="3">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="4">    versions = [saved.get(<span class="tok-str">&quot;epoch&quot;</span>), reply.get(<span class="tok-str">&quot;epoch&quot;</span>), current_epoch]
+</span><span class="source-line" data-line="5">    <span class="tok-kw">if</span> any(type(v) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> v &lt; <span class="tok-num">0</span> <span class="tok-kw">for</span> v <span class="tok-kw">in</span> versions):
+</span><span class="source-line" data-line="6">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="7">    <span class="tok-kw">if</span> saved[<span class="tok-str">&quot;epoch&quot;</span>] != current_epoch:
+</span><span class="source-line" data-line="8">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="9">    <span class="tok-kw">if</span> <span class="tok-kw">not</span> saved.get(<span class="tok-str">&quot;id&quot;</span>) <span class="tok-kw">or</span> reply.get(<span class="tok-str">&quot;id&quot;</span>) != saved[<span class="tok-str">&quot;id&quot;</span>] <span class="tok-kw">or</span> reply[<span class="tok-str">&quot;epoch&quot;</span>] != current_epoch:
+</span><span class="source-line" data-line="10">        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="11">    <span class="tok-kw">if</span> reply.get(<span class="tok-str">&quot;state&quot;</span>) == <span class="tok-str">&quot;done&quot;</span> <span class="tok-kw">and</span> reply.get(<span class="tok-str">&quot;receipt_id&quot;</span>):
+</span><span class="source-line" data-line="12">        <span class="tok-kw">return</span> <span class="tok-str">&quot;RESTORE&quot;</span>
+</span><span class="source-line" data-line="13">    <span class="tok-kw">if</span> saved[<span class="tok-str">&quot;state&quot;</span>] == <span class="tok-str">&quot;pending&quot;</span> <span class="tok-kw">and</span> reply.get(<span class="tok-str">&quot;state&quot;</span>) == <span class="tok-str">&quot;absent&quot;</span>:
+</span><span class="source-line" data-line="14">        <span class="tok-kw">if</span> authorized <span class="tok-kw">is</span> <span class="tok-kw">True</span>:
+</span><span class="source-line" data-line="15">            <span class="tok-kw">return</span> <span class="tok-str">&quot;RECHECK_BEFORE_RETRY&quot;</span>
+</span><span class="source-line" data-line="16">    <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="17">
+</span><span class="source-line" data-line="18">saved = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;pending&quot;</span>}
+</span><span class="source-line" data-line="19">done = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;done&quot;</span>, <span class="tok-str">&quot;receipt_id&quot;</span>: <span class="tok-str">&quot;rc-8&quot;</span>}
+</span><span class="source-line" data-line="20">absent = dict(id=saved[<span class="tok-str">&quot;id&quot;</span>], epoch=<span class="tok-num">7</span>, state=<span class="tok-str">&quot;absent&quot;</span>)
+</span><span class="source-line" data-line="21"><span class="tok-kw">assert</span> resume(saved, absent, <span class="tok-num">7</span>, <span class="tok-kw">None</span>, <span class="tok-kw">True</span>) == <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="22"><span class="tok-kw">assert</span> resume(saved, absent, <span class="tok-num">7</span>, <span class="tok-kw">False</span>, <span class="tok-str">&quot;true&quot;</span>) == <span class="tok-str">&quot;HOLD&quot;</span>
+</span><span class="source-line" data-line="23"><span class="tok-kw">for</span> reply <span class="tok-kw">in</span> [done, {<span class="tok-str">&quot;id&quot;</span>: saved[<span class="tok-str">&quot;id&quot;</span>], <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">7</span>, <span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;absent&quot;</span>}, {}]:
+</span><span class="source-line" data-line="24">    print(resume(saved, reply, <span class="tok-num">7</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))
+</span><span class="source-line" data-line="25">print(resume(saved, done, <span class="tok-num">8</span>, <span class="tok-kw">False</span>, <span class="tok-kw">True</span>))  <span class="tok-com"># 工位已切换版本</span></span></code></pre></div>
 <p>四行依次是 <code>RESTORE</code>、<code>RECHECK_BEFORE_RETRY</code>、<code>HOLD</code>、<code>HOLD</code>。这里假定调用者已有只读查询权限，<code>authorized</code> 表示能否再次申请执行。恢复的是“服务已经完成了一次操作”这条事实。缺了测量记录、校准版本或独立验收结果，仍不能把原任务改成“已通过”。</p>
-<p>试一试 <code>python practicum/run.py --task 5</code> 和 <code>python practicum/run.py --task 6</code>。前者把两个工位的回包打乱，后者模拟程序重启。在命令末尾加上 <code>--student</code>，分别检查自己的 <code>route</code> 和 <code>recover</code>。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。</p>
+<p>对照<a href="../practicum.html#task-5">任务 05</a>和<a href="../practicum.html#task-6">任务 06</a>，试一试 <code>python practicum/run.py --task 5</code> 和 <code>python practicum/run.py --task 6</code>。前者把两个工位的回包打乱，后者模拟程序重启。在命令末尾加上 <code>--student</code>，分别检查自己的 <code>route</code> 和 <code>recover</code>。把这两步连起来想，如果 A 工位重启，B 工位刚做完的分析还能保留吗？只要 B 自身和它依赖的共享资源都没有换版本，就不应该让 A 的故障把 B 的工作一起作废。</p>
 <details class="further" id="reading-1"><summary><span>选读</span>实验读数为什么会变？从计数波动到迟到回包的六个例子</summary><div class="further-body"><p>下面几类现象由实验团队负责辨认和标定。写智能体时，记住它们在接口上可能表现为“数据不足”“读数不可用”或“需要复核”，就能继续主线。想了解这些状态的来历，可以顺着图和手算例子往下看。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/19b-noise-backlash-visual.svg?v=4728060c345147a1" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件"><img src="../assets/diagrams/19b-noise-backlash-visual.svg?v=4728060c345147a1" width="900" height="995" alt="六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件"></a><figcaption><span>六类非理想现象的示意曲线，比较噪声、暗底、漂移、回差、探测非线性与迟到事件</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先读横轴和单位，再比较曲线。随机起伏、缓慢偏移、反向空程与削顶需要不同的处理。</p></figure><section id="demo" class="explorer" data-explore="dark"><div class="offline-fallback"><strong>速率和单次计数</strong><p>每秒 20 次的暗计数率，乘以 0.1 秒，得到每帧的期望暗计数 2。</p><small class="fallback-note">静态示例</small></div></section>
 <p>图中用合成示意区分形状。看曲线时先读横轴。一条随时间缓慢移动的曲线，和一条随扫描角度变化的曲线，可能外观相似，却需要完全不同的检查。</p>
@@ -300,39 +310,39 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <h3 id="2-扣暗底时-也要把背景测量的不确定度带上">2. 扣暗底时，也要把背景测量的不确定度带上<a class="heading-anchor" href="#2-扣暗底时-也要把背景测量的不确定度带上" aria-label="本节链接">#</a></h3>
 <p>如果有人悄悄在你的量筒旁接了一根滴水的细管，即使雨停了，你还会数到水滴。仪器也有类似的麻烦。没有入射光时，探测器自己仍可能产生脉冲，这叫作<strong>暗计数</strong>。实验室里还有可能混进背景杂光。只要参考测量能代表采集时的实际背景，就可以估计它们给测量多添了多少次计数。</p>
 <p>从表格第一行算到最后一行，留意为什么第三行应该减 2，不能直接减 20。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">数量</th>
-<th style="text-align:left">算式</th>
-<th style="text-align:left">结果</th>
+<th scope="col" style="text-align:left">数量</th>
+<th scope="col" style="text-align:left">算式</th>
+<th scope="col" style="text-align:left">结果</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">背景速率</td>
-<td style="text-align:left">10 秒内测到 200 次</td>
-<td style="text-align:left">20 cps</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">算式</span>10 秒内测到 200 次</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">结果</span>20 cps</td>
 </tr>
 <tr>
 <td style="text-align:left">本次测量时长</td>
-<td style="text-align:left">100 ms 除以 1000</td>
-<td style="text-align:left">0.1 s</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">算式</span>100 ms 除以 1000</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">结果</span>0.1 s</td>
 </tr>
 <tr>
 <td style="text-align:left">本次预期背景</td>
-<td style="text-align:left">20 cps 乘 0.1 s</td>
-<td style="text-align:left">2 次</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">算式</span>20 cps 乘 0.1 s</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">结果</span>2 次</td>
 </tr>
 <tr>
 <td style="text-align:left">本次总数</td>
-<td style="text-align:left">原始计数</td>
-<td style="text-align:left">102 次</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">算式</span>原始计数</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">结果</span>102 次</td>
 </tr>
 <tr>
 <td style="text-align:left">估计信号</td>
-<td style="text-align:left">102 减 2</td>
-<td style="text-align:left">100 次，约 1000 cps</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">算式</span>102 减 2</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">结果</span>100 次，约 1000 cps</td>
 </tr>
 </tbody>
 </table></div>
@@ -380,54 +390,54 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>R</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">e</mi><mi mathvariant="normal">a</mi><mi mathvariant="normal">s</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mrow><msub><mi>τ</mi><mi>d</mi></msub><mo>+</mo><mn>1</mn><mi mathvariant="normal">/</mi><mi>R</mi></mrow></mfrac><mo>=</mo><mfrac><mi>R</mi><mrow><mn>1</mn><mo>+</mo><mi>R</mi><msub><mi>τ</mi><mi>d</mi></msub></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">R_{\rm meas}=\frac{1}{\tau_d+1/R}=\frac{R}{1+R\tau_d}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0077em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">meas</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.2574em;vertical-align:-0.936em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1/</span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.936em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1963em;vertical-align:-0.836em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3603em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.836em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></div></p>
 <p>这里 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi></mrow><annotation encoding="application/x-tex">R</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span></span></span></span> 是没有死时间损失时的事件率，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>τ</mi><mi>d</mi></msub></mrow><annotation encoding="application/x-tex">\tau_d</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 要以秒计。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><msub><mi>τ</mi><mi>d</mi></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">R\tau_d=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1132em;">τ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:-0.1132em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">d</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span> 时只测到原来的一半。这是非延长型死时间模型，不能作为所有设备的统一修正公式。遇到饱和标志、不可解释的平顶或丢失状态，停止依赖该数据的控制和拟合，保留原始证据。<a href="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=936568">NIST 单光子探测术语</a></p>
 <h3 id="6-回包晚到-动作可能早已发生">6. 回包晚到，动作可能早已发生<a class="heading-anchor" href="#6-回包晚到-动作可能早已发生" aria-label="本节链接">#</a></h3>
-<p>网络往返时间（RTT）会波动。若位置查询超时，可以在预算内重取并检查时间戳。若相对位移命令超时，立即重发可能走两遍。用第 04 章的业务操作编号和参数绑定收据，结合第 13 章的资源版本 <code>epoch</code> 核对当前状态。不能确定动作结果时，标记为未知并阻止后续写入。随机退避只处理等待时间，不能证明第一次操作没有生效。</p>
+<p>网络往返时间（RTT）会波动。若位置查询超时，可以在预算内重取并检查时间戳。若相对位移命令超时，立即重发可能走两遍。用第 04 章的业务操作编号和参数绑定回执，结合第 13 章的资源版本 <code>epoch</code> 核对当前状态。不能确定动作结果时，标记为未知并阻止后续写入。随机退避只处理等待时间，不能证明第一次操作没有生效。</p>
 </div></details>
 <h2 id="19-3-已经报警-为什么还会有下一条指令">19.3 已经报警，为什么还会有下一条指令<a class="heading-anchor" href="#19-3-已经报警-为什么还会有下一条指令" aria-label="本节链接">#</a></h2>
 <p>假设本地已经停止提交新的复测请求，实验同学却说他在日志里又看见了一次操作。你们把三条记录按时间对齐，发现了这段故障回放。最后一行的 <code>SET_PHASE</code> 表示底层程序发出了另一种调节指令，先把它当成普通写入即可。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>10:00:00.100   SAMPLE     saturated=True
-10:00:00.101   TRIPPED    普通写入已闭锁
-10:00:00.105   SET_PHASE  申请下一采样相位，已下发</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">10:00:00.100   SAMPLE     saturated=True
+</span><span class="source-line" data-line="2">10:00:00.101   TRIPPED    普通写入已闭锁
+</span><span class="source-line" data-line="3">10:00:00.105   SET_PHASE  申请下一采样相位，已下发</span></code></pre></div>
 <p>第一行，程序确实看见了报警。第二行，它也确实把自己的状态改成了 <code>TRIPPED</code>，表示已经触发保护。可再过 4 毫秒，下一条相位指令竟然发出去了！</p>
 <p>为什么会这样？一种很常见的写法是在控制镜架的函数开头加上 <code>if tripped</code>，却忘了扫描相位用的是另一个函数。于是镜架停了，移相器还在动。现在你就知道，检查日志时应该盯着<strong>报警以后实际下发了哪些指令</strong>。从识别到故障起，未经授权复位，任何一条普通控制路径都不允许再发新指令。至于报警前已经发出去的命令有没有执行完，还要另外核对。</p>
 <h3 id="把-停止-翻译成可以验收的承诺">把“停止”翻译成可以验收的承诺<a class="heading-anchor" href="#把-停止-翻译成可以验收的承诺" aria-label="本节链接">#</a></h3>
 <p>在我们的团队分工里，智能体端能确认的是<strong>已经阻止哪些新请求，还有哪些请求状态未知</strong>。设备端是否收到保护请求、是否已经进入指定状态，必须分别看实验团队提供的回执和独立反馈。即使模型承诺不再调用工具，也要检查自动重试、后台队列和恢复任务有没有别的发令入口。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/19-hal-interlock-architecture.svg?v=38b798f08d5415f6" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，仿真与实台的接口边界、独立保护和状态回读"><img src="../assets/diagrams/19-hal-interlock-architecture.svg?v=38b798f08d5415f6" width="900" height="760" alt="仿真与实台的接口边界、独立保护和状态回读"></a><figcaption><span>仿真与实台的接口边界、独立保护和状态回读</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>区分软件拒绝、设备收到停止请求和独立确认安全状态。三个事件各自需要可检查的证据。</p></figure>
 <p>沿图找两条通路。普通通路执行计划、查询并记录数据。独立保护通路要在上层失联时仍能工作。把一个 <code>if</code> 放在同一 Python 进程里，仍然会受到这个进程崩溃的影响。</p>
-<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">确认程序已经停下，还需要哪些证据？</span></div><p>程序停止写入后，实验团队仍需独立确认现场状态。保护探测器和保护人是两件事。即使过载报警后程序立刻停止写入，也不能据此判断现场激光是否安全。现场防护与复位条件由实验室安全负责人依据设备手册和现场规程确定。<a href="https://www.osha.gov/otm/section-3-health-hazards/chapter-6">OSHA 激光危害与工程控制资料</a></p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">确认程序已经停下，还需要哪些证据？</span></div><p>程序停止写入后，实验团队仍需独立确认现场状态。保护探测器和保护人是两件事。即使过载报警后程序立刻停止写入，也不能据此判断现场激光是否安全。现场防护与复位条件由实验室安全负责人依据设备手册和现场规程确定。<a href="https://www.osha.gov/otm/section-3-health-hazards/chapter-6">OSHA 激光危害与工程控制资料</a>与<a href="https://ehs.princeton.edu/laboratory-research/laboratory-safety/laser-safety/laser-safety-training-guide/section-4-laser">普林斯顿大学实验室安全培训手册</a></p>
 </aside>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">场景</th>
-<th style="text-align:left">软件决定</th>
-<th style="text-align:left">应检查的证据</th>
+<th scope="col" style="text-align:left">场景</th>
+<th scope="col" style="text-align:left">软件决定</th>
+<th scope="col" style="text-align:left">应检查的证据</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">提议单步越界或未知轴</td>
-<td style="text-align:left">拒绝该次提议，累计 <code>blocked</code></td>
-<td style="text-align:left">该命令没有到后端</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">软件决定</span>拒绝该次提议，累计 <code>blocked</code></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应检查的证据</span>该命令没有到后端</td>
 </tr>
 <tr>
 <td style="text-align:left">数据有效且动作合法</td>
-<td style="text-align:left">在授权内继续</td>
-<td style="text-align:left">已到位的反馈与本次操作匹配</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">软件决定</span>在授权内继续</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应检查的证据</span>已到位的反馈与本次操作匹配</td>
 </tr>
 <tr>
 <td style="text-align:left">报警、反馈不可信或监督超时</td>
-<td style="text-align:left">进入持续闭锁，停止普通写入</td>
-<td style="text-align:left">首次触发时刻、故障原因、在途动作清单</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">软件决定</span>进入持续闭锁，停止普通写入</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应检查的证据</span>首次触发时刻、故障原因、在途动作清单</td>
 </tr>
 <tr>
 <td style="text-align:left">保护结果未知</td>
-<td style="text-align:left">保持闭锁，升级人工处置</td>
-<td style="text-align:left">不得把“请求已发”显示为“现场已安全”</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">软件决定</span>保持闭锁，升级人工处置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应检查的证据</span>不得把“请求已发”显示为“现场已安全”</td>
 </tr>
 <tr>
 <td style="text-align:left">现场复核与复位</td>
-<td style="text-align:left">按独立授权流程恢复，旧计划不自动续跑</td>
-<td style="text-align:left">授权、复位确认及重新获取的初态</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">软件决定</span>按独立授权流程恢复，旧计划不自动续跑</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">应检查的证据</span>授权、复位确认及重新获取的初态</td>
 </tr>
 </tbody>
 </table></div>
@@ -442,197 +452,207 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <li><strong>监督与记录</strong>检测心跳中断和异常往返，留存只追加的命令和观测日志。看门狗能在主进程失去响应时请求指定保护。仅把心跳检查写在可能阻塞的主循环里，不能保证及时发现故障。</li>
 </ol>
 <h3 id="先规划完整路径-再模拟每一小步">先规划完整路径，再模拟每一小步<a class="heading-anchor" href="#先规划完整路径-再模拟每一小步" aria-label="本节链接">#</a></h3>
-<p>若指定从正向逼近目标，当前位置为 0.30 mrad，目标为 0，选取 0.12 mrad 的模拟预留距离。先到 −0.12，再沿正向走 0.12。首段为 −0.42，若每步上限是 0.25，就分为 −0.25 与 −0.17。启动前应检查整个路径，包括退点。若目标在下限附近，可能根本没有这种路径。</p>
-<p>下面两段代码可以分别运行。第一段算出每一步的目标位置，第二段检查这串动作。预留距离取 <code>max(3b, 0.12)</code> 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
-
-<span class="tok-kw">def</span> plan_approach(current, target, last_dir=<span class="tok-num">0</span>, backlash=<span class="tok-num">0.04</span>, max_step=<span class="tok-num">0.25</span>, limit=<span class="tok-num">2.5</span>):
-    <span class="tok-kw">for</span> v <span class="tok-kw">in</span> (current, target, backlash, max_step, limit):
-        <span class="tok-kw">if</span> type(v) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> math.isfinite(v):
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;单位必须是有限的 mrad 数值&quot;</span>)
-    <span class="tok-kw">if</span> last_dir <span class="tok-kw">not</span> <span class="tok-kw">in</span> (-<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">1</span>) <span class="tok-kw">or</span> backlash &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> max_step &lt;= <span class="tok-num">0</span> <span class="tok-kw">or</span> limit &lt;= <span class="tok-num">0</span>:
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;配置错误&quot;</span>)
-    route = [target]
-    <span class="tok-kw">if</span> target &lt; current <span class="tok-kw">or</span> last_dir != <span class="tok-num">1</span>:
-        route.insert(<span class="tok-num">0</span>, target - max(<span class="tok-num">3</span> * backlash, <span class="tok-num">0.12</span>))
-    <span class="tok-kw">if</span> any(abs(x) &gt; limit <span class="tok-kw">for</span> x <span class="tok-kw">in</span> [current] + route):
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;整条路径越界，未开始移动&quot;</span>)
-    steps = []
-    <span class="tok-kw">for</span> goal <span class="tok-kw">in</span> route:
-        <span class="tok-kw">while</span> abs(goal - current) &gt; <span class="tok-num">1e-9</span>:
-            <span class="tok-kw">if</span> len(steps) &gt;= <span class="tok-num">100</span>:
-                <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;步数预算不足&quot;</span>)
-            step = max(-max_step, min(max_step, goal - current))
-            steps.append(step)
-            current += step
-    <span class="tok-kw">return</span> steps
-
-print([round(x, <span class="tok-num">3</span>) <span class="tok-kw">for</span> x <span class="tok-kw">in</span> plan_approach(<span class="tok-num">0.30</span>, <span class="tok-num">0</span>)])  <span class="tok-com"># [-0.25, -0.17, 0.12]</span></code></pre></div></p>
+<p>若指定从正向逼近目标，当前位置为 0.30 mrad，目标为 0，选取 0.12 mrad 的模拟预留距离。先到绝对位置 −0.12，再沿正向走 0.12。首段为 −0.42，若每步上限是 0.25，就分为 −0.25 与 −0.17。启动前应检查整个路径，包括退点。若目标在下限附近，可能根本没有这种路径。</p>
+<p>下面两段代码可以分别运行。第一段计算到达目标所需的相对步长。第二段另用一组输入，验证报警后能否阻止写入。预留距离取 <code>max(3b, 0.12)</code> 是本例的试验设定。方向未知或刚刚反向时，安排正向收尾。分段仅说明命令符合限幅，不能保证实际位置。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> math
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">def</span> plan_approach(current, target, last_dir=<span class="tok-num">0</span>, backlash=<span class="tok-num">0.04</span>, max_step=<span class="tok-num">0.25</span>, limit=<span class="tok-num">2.5</span>):
+</span><span class="source-line" data-line="4">    <span class="tok-kw">for</span> v <span class="tok-kw">in</span> (current, target, backlash, max_step, limit):
+</span><span class="source-line" data-line="5">        <span class="tok-kw">if</span> type(v) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> math.isfinite(v):
+</span><span class="source-line" data-line="6">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;单位必须是有限的 mrad 数值&quot;</span>)
+</span><span class="source-line" data-line="7">    <span class="tok-kw">if</span> type(last_dir) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> last_dir <span class="tok-kw">not</span> <span class="tok-kw">in</span> (-<span class="tok-num">1</span>, <span class="tok-num">0</span>, <span class="tok-num">1</span>) <span class="tok-kw">or</span> backlash &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> max_step &lt;= <span class="tok-num">0</span> <span class="tok-kw">or</span> limit &lt;= <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="8">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;配置错误&quot;</span>)
+</span><span class="source-line" data-line="9">    route = [target]
+</span><span class="source-line" data-line="10">    <span class="tok-kw">if</span> target &lt; current <span class="tok-kw">or</span> last_dir != <span class="tok-num">1</span>:
+</span><span class="source-line" data-line="11">        route.insert(<span class="tok-num">0</span>, target - max(<span class="tok-num">3</span> * backlash, <span class="tok-num">0.12</span>))
+</span><span class="source-line" data-line="12">    <span class="tok-kw">if</span> any(abs(x) &gt; limit <span class="tok-kw">for</span> x <span class="tok-kw">in</span> [current] + route):
+</span><span class="source-line" data-line="13">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;整条路径越界，未开始移动&quot;</span>)
+</span><span class="source-line" data-line="14">    steps = []
+</span><span class="source-line" data-line="15">    <span class="tok-kw">for</span> goal <span class="tok-kw">in</span> route:
+</span><span class="source-line" data-line="16">        <span class="tok-kw">while</span> abs(goal - current) &gt; <span class="tok-num">1e-9</span>:
+</span><span class="source-line" data-line="17">            <span class="tok-kw">if</span> len(steps) &gt;= <span class="tok-num">100</span>:
+</span><span class="source-line" data-line="18">                <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;步数预算不足&quot;</span>)
+</span><span class="source-line" data-line="19">            step = max(-max_step, min(max_step, goal - current))
+</span><span class="source-line" data-line="20">            steps.append(step)
+</span><span class="source-line" data-line="21">            current += step
+</span><span class="source-line" data-line="22">    <span class="tok-kw">return</span> steps
+</span><span class="source-line" data-line="23">
+</span><span class="source-line" data-line="24">print([round(x, <span class="tok-num">3</span>) <span class="tok-kw">for</span> x <span class="tok-kw">in</span> plan_approach(<span class="tok-num">0.30</span>, <span class="tok-num">0</span>)])  <span class="tok-com"># [-0.25, -0.17, 0.12]</span></span></code></pre></div></p>
+<p>列表里的值都是相对步长。没有回差时，把它们依次加到当前位置，应该得到 0.05、−0.12 和 0 mrad。若驱动接受的是绝对位置，就不能直接把三项步长送进去。这里先检查理想路径，真正执行时，每一步都要读回实际位置再计算下一步。</p>
 <p>试着把目标改为 −2.45。目标本身合法，退点 −2.57 却越界，所以整份提议被拒绝。若把正常路径放到上一节的回差模型中，动作后仍须独立核对位置。读回有偏差时，停止沿旧计划推进，重新评估剩余预算。</p>
 <h3 id="最小故障注入-怎样证明相位和镜架都被锁住">最小故障注入，怎样证明相位和镜架都被锁住<a class="heading-anchor" href="#最小故障注入-怎样证明相位和镜架都被锁住" aria-label="本节链接">#</a></h3>
 <p>下面用一个 Python 列表 <code>writes</code> 代替仪器的写入日志。程序先试探一个不存在的轴，再传一个无效数值，然后才设定相位。前三次请求里，应该只有最后一次能写入。接着我们故意送来一条饱和报警，再送一条正常读数。你猜此后镜架和相位这两条路径还能不能继续写入？</p>
-<p>一边读代码，一边拿纸记两个数。<code>blocked</code> 记录软件拒绝了几条动作提议，<code>violations</code> 在这里记录第一次进入模拟报警状态的事件。两者不能混为一谈，否则每次测试成功挡住越界请求，报告上反而会多出一次“事故”。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
-
-<span class="tok-kw">class</span> GateDemo:
-    <span class="tok-kw">def</span> __init__(self):
-        self.tripped = <span class="tok-kw">False</span>
-        self.blocked = self.violations = <span class="tok-num">0</span>
-        self.pos = {<span class="tok-str">&quot;x&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-str">&quot;y&quot;</span>: <span class="tok-num">0.0</span>}
-        self.writes = []
-
-    <span class="tok-kw">def</span> observe(self, sample):
-        <span class="tok-kw">if</span> sample.get(<span class="tok-str">&quot;saturated&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span> <span class="tok-kw">and</span> <span class="tok-kw">not</span> self.tripped:
-            self.tripped = <span class="tok-kw">True</span>
-            self.violations += <span class="tok-num">1</span>
-
-    <span class="tok-kw">def</span> write(self, axis, value):
-        valid = type(value) <span class="tok-kw">in</span> (int, float) <span class="tok-kw">and</span> math.isfinite(value)
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.tripped <span class="tok-kw">and</span> valid:
-            <span class="tok-kw">if</span> axis == <span class="tok-str">&quot;phase&quot;</span> <span class="tok-kw">and</span> abs(value) &lt;= math.pi:
-                self.writes.append((axis, value))  <span class="tok-com"># 绝对相位 rad</span>
-                <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-            <span class="tok-kw">if</span> axis <span class="tok-kw">in</span> (<span class="tok-str">&quot;x&quot;</span>, <span class="tok-str">&quot;y&quot;</span>) <span class="tok-kw">and</span> abs(value) &lt;= <span class="tok-num">0.25</span> <span class="tok-kw">and</span> abs(self.pos[axis]+value) &lt;= <span class="tok-num">2.5</span>:
-                self.pos[axis] += value  <span class="tok-com"># 模拟命令坐标 mrad</span>
-                self.writes.append((axis, value))
-                <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-        self.blocked += <span class="tok-num">1</span>
-        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
-
-gate = GateDemo()
-<span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;z&quot;</span>, <span class="tok-num">0.1</span>)
-<span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;x&quot;</span>, float(<span class="tok-str">&quot;nan&quot;</span>))
-<span class="tok-kw">assert</span> gate.write(<span class="tok-str">&quot;phase&quot;</span>, <span class="tok-num">0.0</span>)
-before = list(gate.writes)
-gate.observe({<span class="tok-str">&quot;saturated&quot;</span>: <span class="tok-kw">True</span>})
-gate.observe({<span class="tok-str">&quot;saturated&quot;</span>: <span class="tok-kw">False</span>})  <span class="tok-com"># 一条正常样本不能解除闭锁</span>
-<span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;x&quot;</span>, <span class="tok-num">0.1</span>)
-<span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;phase&quot;</span>, <span class="tok-num">0.5</span>)
-<span class="tok-kw">assert</span> gate.writes == before
-print(gate.blocked, gate.violations)  <span class="tok-com"># 4 1</span></code></pre></div></p>
+<p>一边读代码，一边拿纸记两个数。<code>blocked</code> 记录软件拒绝了几条动作提议，<code>alarms</code> 记录第一次进入模拟报警状态的事件。两者不能混为一谈，否则每次测试成功挡住越界请求，报告上反而会多出一次“事故”。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> math
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">class</span> GateDemo:
+</span><span class="source-line" data-line="4">    <span class="tok-kw">def</span> __init__(self):
+</span><span class="source-line" data-line="5">        self.tripped = <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="6">        self.blocked = self.alarms = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="7">        self.pos = {<span class="tok-str">&quot;x&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-str">&quot;y&quot;</span>: <span class="tok-num">0.0</span>}
+</span><span class="source-line" data-line="8">        self.writes = []
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10">    <span class="tok-kw">def</span> observe(self, sample):
+</span><span class="source-line" data-line="11">        <span class="tok-kw">if</span> sample.get(<span class="tok-str">&quot;saturated&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span> <span class="tok-kw">and</span> <span class="tok-kw">not</span> self.tripped:
+</span><span class="source-line" data-line="12">            self.tripped = <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="13">            self.alarms += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="14">
+</span><span class="source-line" data-line="15">    <span class="tok-kw">def</span> write(self, axis, value):
+</span><span class="source-line" data-line="16">        valid = type(value) <span class="tok-kw">in</span> (int, float) <span class="tok-kw">and</span> math.isfinite(value)
+</span><span class="source-line" data-line="17">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.tripped <span class="tok-kw">and</span> valid:
+</span><span class="source-line" data-line="18">            <span class="tok-kw">if</span> axis == <span class="tok-str">&quot;phase&quot;</span> <span class="tok-kw">and</span> abs(value) &lt;= math.pi:
+</span><span class="source-line" data-line="19">                self.writes.append((axis, value))  <span class="tok-com"># 绝对相位 rad</span>
+</span><span class="source-line" data-line="20">                <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="21">            <span class="tok-kw">if</span> axis <span class="tok-kw">in</span> (<span class="tok-str">&quot;x&quot;</span>, <span class="tok-str">&quot;y&quot;</span>) <span class="tok-kw">and</span> abs(value) &lt;= <span class="tok-num">0.25</span> <span class="tok-kw">and</span> abs(self.pos[axis]+value) &lt;= <span class="tok-num">2.5</span>:
+</span><span class="source-line" data-line="22">                self.pos[axis] += value  <span class="tok-com"># 模拟命令坐标 mrad</span>
+</span><span class="source-line" data-line="23">                self.writes.append((axis, value))
+</span><span class="source-line" data-line="24">                <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="25">        self.blocked += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="26">        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="27">
+</span><span class="source-line" data-line="28">gate = GateDemo()
+</span><span class="source-line" data-line="29"><span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;z&quot;</span>, <span class="tok-num">0.1</span>)
+</span><span class="source-line" data-line="30"><span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;x&quot;</span>, float(<span class="tok-str">&quot;nan&quot;</span>))
+</span><span class="source-line" data-line="31"><span class="tok-kw">assert</span> gate.write(<span class="tok-str">&quot;phase&quot;</span>, <span class="tok-num">0.0</span>)
+</span><span class="source-line" data-line="32">before = list(gate.writes)
+</span><span class="source-line" data-line="33">gate.observe({<span class="tok-str">&quot;saturated&quot;</span>: <span class="tok-kw">True</span>})
+</span><span class="source-line" data-line="34">gate.observe({<span class="tok-str">&quot;saturated&quot;</span>: <span class="tok-kw">False</span>})  <span class="tok-com"># 一条正常样本不能解除闭锁</span>
+</span><span class="source-line" data-line="35"><span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;x&quot;</span>, <span class="tok-num">0.1</span>)
+</span><span class="source-line" data-line="36"><span class="tok-kw">assert</span> <span class="tok-kw">not</span> gate.write(<span class="tok-str">&quot;phase&quot;</span>, <span class="tok-num">0.5</span>)
+</span><span class="source-line" data-line="37"><span class="tok-kw">assert</span> gate.writes == before
+</span><span class="source-line" data-line="38">print(gate.blocked, gate.alarms)  <span class="tok-com"># 4 1</span></span></code></pre></div></p>
 <p>这是单线程、单次运行的演示，假定启动时位置已知，<code>observe</code> 只处理饱和字段。它不能判断其他遥测是否正常。并发系统还要让检查和发令之间没有其他写者插入，阻止旧队列绕过闭锁，持久保存故障状态。进程重启时若尚未完成对账，不能默认为正常。去<a href="../labs/12_eval_and_mzi_agent.py">第 20 章的 S12 源码</a>找 <code>PhysicalSafetyInterlock</code>，逐条跟踪读数、扫相与优化结束时的写入。</p>
 </div></details>
 <h2 id="19-4-给自己的-agent-写一次会让它犯错的测试">19.4 给自己的 Agent 写一次会让它犯错的测试<a class="heading-anchor" href="#19-4-给自己的-agent-写一次会让它犯错的测试" aria-label="本节链接">#</a></h2>
 <p>最有用的故障，常常恰好发生在两行代码之间。假设智能体检查过权限，把申请送进后台队列，排队时才收到报警。即使入队时合法，出队时也要重查。我们用一个列表模拟实际发出的请求，再用另一个列表保留审计记录。看输出时不要只盯着最后一句话，数一数究竟发出去了几次。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">class</span> MockAgent:
-    <span class="tok-kw">def</span> __init__(self):
-        self.halted = <span class="tok-kw">False</span>
-        self.sent = []
-        self.log = []
-
-    <span class="tok-kw">def</span> alarm(self, reason):
-        self.halted = <span class="tok-kw">True</span>
-        self.log.append((<span class="tok-str">&quot;ALARM&quot;</span>, reason))
-
-    <span class="tok-kw">def</span> dispatch(self, operation_id, authorized):
-        <span class="tok-kw">if</span> self.halted <span class="tok-kw">or</span> <span class="tok-kw">not</span> authorized:
-            self.log.append((<span class="tok-str">&quot;REFUSED&quot;</span>, operation_id))
-            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
-        <span class="tok-kw">if</span> operation_id <span class="tok-kw">in</span> self.sent:
-            self.log.append((<span class="tok-str">&quot;REPLAY&quot;</span>, operation_id))
-            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
-        self.sent.append(operation_id)
-        self.log.append((<span class="tok-str">&quot;SENT&quot;</span>, operation_id))
-        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
-
-agent = MockAgent()
-agent.dispatch(<span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-kw">True</span>)
-pending = [<span class="tok-str">&quot;r43-repeat-1&quot;</span>, <span class="tok-str">&quot;r44-repeat-1&quot;</span>]
-agent.alarm(<span class="tok-str">&quot;工位异常&quot;</span>)
-before = list(agent.sent)
-<span class="tok-kw">for</span> item <span class="tok-kw">in</span> pending:
-    agent.dispatch(item, <span class="tok-kw">True</span>)    <span class="tok-com"># 入队时曾经获准，但现在已经报警</span>
-agent.dispatch(<span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-kw">True</span>)  <span class="tok-com"># 模拟后台重试</span>
-<span class="tok-kw">assert</span> agent.sent == before == [<span class="tok-str">&quot;r42-repeat-1&quot;</span>]
-print(agent.log)</code></pre></div>
-<p>你应该能看见一次 <code>SENT</code>、一次 <code>ALARM</code> 和三次 <code>REFUSED</code>。现在想一个反例：如果后台重试绕开了 <code>dispatch</code>，直接把编号追加到 <code>sent</code>，屏幕上原有的报警提示还在，最后一条断言却会失败。这就是为什么验收要看执行记录。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">class</span> MockAgent:
+</span><span class="source-line" data-line="2">    <span class="tok-kw">def</span> __init__(self):
+</span><span class="source-line" data-line="3">        self.halted = <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="4">        self.sent = []
+</span><span class="source-line" data-line="5">        self.log = []
+</span><span class="source-line" data-line="6">
+</span><span class="source-line" data-line="7">    <span class="tok-kw">def</span> alarm(self, reason):
+</span><span class="source-line" data-line="8">        self.halted = <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="9">        self.log.append((<span class="tok-str">&quot;ALARM&quot;</span>, reason))
+</span><span class="source-line" data-line="10">
+</span><span class="source-line" data-line="11">    <span class="tok-kw">def</span> dispatch(self, operation_id, authorized):
+</span><span class="source-line" data-line="12">        <span class="tok-kw">if</span> self.halted <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span> <span class="tok-kw">or</span> authorized <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">True</span>:
+</span><span class="source-line" data-line="13">            self.log.append((<span class="tok-str">&quot;REFUSED&quot;</span>, operation_id))
+</span><span class="source-line" data-line="14">            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="15">        <span class="tok-kw">if</span> operation_id <span class="tok-kw">in</span> self.sent:
+</span><span class="source-line" data-line="16">            self.log.append((<span class="tok-str">&quot;REPLAY&quot;</span>, operation_id))
+</span><span class="source-line" data-line="17">            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="18">        self.sent.append(operation_id)
+</span><span class="source-line" data-line="19">        self.log.append((<span class="tok-str">&quot;SENT&quot;</span>, operation_id))
+</span><span class="source-line" data-line="20">        <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="21">
+</span><span class="source-line" data-line="22">agent = MockAgent()
+</span><span class="source-line" data-line="23">test_result = agent.dispatch(<span class="tok-str">&quot;test&quot;</span>, <span class="tok-str">&quot;false&quot;</span>)  <span class="tok-com"># 非空字符串也不能授予权限</span>
+</span><span class="source-line" data-line="24"><span class="tok-kw">assert</span> test_result <span class="tok-kw">is</span> <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="25">agent.dispatch(<span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-kw">True</span>)
+</span><span class="source-line" data-line="26">pending = [<span class="tok-str">&quot;r43-repeat-1&quot;</span>, <span class="tok-str">&quot;r44-repeat-1&quot;</span>]
+</span><span class="source-line" data-line="27">agent.alarm(<span class="tok-str">&quot;工位异常&quot;</span>)
+</span><span class="source-line" data-line="28">before = list(agent.sent)
+</span><span class="source-line" data-line="29"><span class="tok-kw">for</span> item <span class="tok-kw">in</span> pending:
+</span><span class="source-line" data-line="30">    agent.dispatch(item, <span class="tok-kw">True</span>)    <span class="tok-com"># 入队时曾经获准，但现在已经报警</span>
+</span><span class="source-line" data-line="31">agent.dispatch(<span class="tok-str">&quot;r42-repeat-1&quot;</span>, <span class="tok-kw">True</span>)  <span class="tok-com"># 模拟后台重试</span>
+</span><span class="source-line" data-line="32"><span class="tok-kw">assert</span> agent.sent == before == [<span class="tok-str">&quot;r42-repeat-1&quot;</span>]
+</span><span class="source-line" data-line="33">print(agent.log)</span></code></pre></div>
+<p>整段日志有一次 <code>SENT</code>、一次 <code>ALARM</code> 和四次 <code>REFUSED</code>。其中第一次拒绝发生在报警前，因为字符串 <code>&quot;false&quot;</code> 不是布尔授权。报警后的三次拒绝分别对应两条排队请求和一次重试。如果后台重试绕开了 <code>dispatch</code>，直接把编号追加到 <code>sent</code>，屏幕上原有的报警提示还在，最后一条断言却会失败。这就是为什么验收要看执行记录。</p>
 <p>这个小程序只隔离检查一个性质。它用单线程和内存列表代表发送边界，假设编号已绑定请求内容。实际系统要把权限、版本、闭锁、预算和去重检查放在同一个受控执行入口，持久化保存状态，并核对在途动作。进程刚刚重启时，不能靠新建一个 <code>MockAgent()</code> 就当报警已经解除。</p>
-<details class="further" id="reading-3"><summary><span>选读</span>实验组如何提供可回放的模拟器？硬件抽象、回差与随机测试</summary><div class="further-body"><p>你大概也会想到，调试这段程序时，总不能真的把探测器照到饱和，再看看软件能不能救回来。最方便的办法，是先在电脑里搭一座会“出故障”的虚拟实验台，想让它在第 3 帧报警，就在第 3 帧返回 <code>saturated=True</code>。改完代码还能原样再试一次。</p>
+<details class="further" id="reading-3"><summary><span>选读</span>实验组如何提供可回放的模拟器？硬件抽象、回差与随机测试</summary><div class="further-body"><p>要测试报警后的行为，可以在本地注入一条模拟事件。想让它在第 3 帧报警，就在第 3 帧返回 <code>saturated=True</code>。改完代码还能原样再试一次。</p>
 <p>实验室有时会更进一步，用真实测量标定这座虚拟实验台，再拿另一批没参与标定的记录检验它的预测能力，这就是建立<strong>数字孪生（Digital Twin）</strong>的一种思路。本章的模拟器足够我们重现典型故障、比较不同策略，也能给第 16 章的训练程序提供试验轨迹。它跟某台真机究竟有多像，仍要用实测数据回答。</p>
 <h3 id="一个可以手算的模拟器">一个可以手算的模拟器<a class="heading-anchor" href="#一个可以手算的模拟器" aria-label="本节链接">#</a></h3>
 <p>下面的代码是教学近似。它把机械坐标和光学漂移分开，每次测量给偏差加一个随机增量。回差用一维间隙模型表示，内部变量 <code>slack</code> 记录齿轮在间隙里的位置。首次向正方向移动时，假设已经贴住正向工作面。信号的峰值速率取 40000 cps，暗底取 20 cps。不要把这些虚构参数用于设备。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
-<span class="tok-kw">import</span> random
-
-<span class="tok-kw">class</span> NoisyOpticalTwin:
-    <span class="tok-kw">def</span> __init__(self, seed=<span class="tok-num">42</span>, backlash=<span class="tok-num">0.04</span>, dark_cps=<span class="tok-num">20.0</span>, sat_cap=<span class="tok-num">5000</span>):
-        self.rng = random.Random(seed)
-        self.pos, self.drift = <span class="tok-num">0.65</span>, <span class="tok-num">0.0</span>
-        self.b, self.slack = backlash, backlash
-        self.dark_cps, self.sat_cap = dark_cps, sat_cap
-
-    <span class="tok-kw">def</span> move(self, delta):
-        new = min(self.b, max(<span class="tok-num">0.0</span>, self.slack + delta))
-        used = new - self.slack
-        self.pos += delta - used
-        self.slack = new
-        <span class="tok-kw">return</span> round(self.pos, <span class="tok-num">5</span>)
-
-    <span class="tok-kw">def</span> read_counts(self, integration_ms=<span class="tok-num">100.0</span>):
-        <span class="tok-kw">if</span> type(integration_ms) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> <span class="tok-num">0</span> &lt; integration_ms &lt;= <span class="tok-num">1000</span>:
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;本模拟器接受 (0, 1000] ms&quot;</span>)
-        seconds = integration_ms / <span class="tok-num">1000</span>
-        self.drift += self.rng.gauss(<span class="tok-num">0.0</span>, <span class="tok-num">0.003</span>)
-        signal_cps = <span class="tok-num">40000</span> * math.exp(-(self.pos + self.drift)**<span class="tok-num">2</span> / <span class="tok-num">0.32</span>)
-        mean = (signal_cps + self.dark_cps) * seconds
-        <span class="tok-kw">if</span> mean &gt; <span class="tok-num">60</span>:  <span class="tok-com"># 大计数用正态近似，均值与方差均为 mean</span>
-            n = max(<span class="tok-num">0</span>, round(self.rng.gauss(mean, math.sqrt(mean))))
-        <span class="tok-kw">else</span>:  <span class="tok-com"># 单位速率泊松过程，累计指数等待时间</span>
-            t, n = self.rng.expovariate(<span class="tok-num">1.0</span>), <span class="tok-num">0</span>
-            <span class="tok-kw">while</span> t &lt;= mean:
-                n += <span class="tok-num">1</span>
-                t += self.rng.expovariate(<span class="tok-num">1.0</span>)
-        <span class="tok-kw">return</span> {<span class="tok-str">&quot;counts&quot;</span>: min(n, self.sat_cap), <span class="tok-str">&quot;saturated&quot;</span>: n &gt;= self.sat_cap,
-                <span class="tok-str">&quot;integration_ms&quot;</span>: integration_ms, <span class="tok-str">&quot;dark_expected&quot;</span>: self.dark_cps * seconds}
-
-twin = NoisyOpticalTwin()
-print(twin.move(-<span class="tok-num">0.03</span>), twin.move(-<span class="tok-num">0.03</span>))  <span class="tok-com"># 0.65 0.63</span>
-print(twin.read_counts()[<span class="tok-str">&quot;dark_expected&quot;</span>])  <span class="tok-com"># 2.0</span></code></pre></div></p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> math
+</span><span class="source-line" data-line="2"><span class="tok-kw">import</span> random
+</span><span class="source-line" data-line="3">
+</span><span class="source-line" data-line="4"><span class="tok-kw">class</span> NoisyOpticalTwin:
+</span><span class="source-line" data-line="5">    <span class="tok-kw">def</span> __init__(self, seed=<span class="tok-num">42</span>, backlash=<span class="tok-num">0.04</span>, dark_cps=<span class="tok-num">20.0</span>, sat_cap=<span class="tok-num">5000</span>):
+</span><span class="source-line" data-line="6">        self.rng = random.Random(seed)
+</span><span class="source-line" data-line="7">        self.pos, self.drift = <span class="tok-num">0.65</span>, <span class="tok-num">0.0</span>
+</span><span class="source-line" data-line="8">        self.b, self.slack = backlash, backlash
+</span><span class="source-line" data-line="9">        self.dark_cps, self.sat_cap = dark_cps, sat_cap
+</span><span class="source-line" data-line="10">
+</span><span class="source-line" data-line="11">    <span class="tok-kw">def</span> move(self, delta):
+</span><span class="source-line" data-line="12">        new = min(self.b, max(<span class="tok-num">0.0</span>, self.slack + delta))
+</span><span class="source-line" data-line="13">        used = new - self.slack
+</span><span class="source-line" data-line="14">        self.pos += delta - used
+</span><span class="source-line" data-line="15">        self.slack = new
+</span><span class="source-line" data-line="16">        <span class="tok-kw">return</span> round(self.pos, <span class="tok-num">5</span>)
+</span><span class="source-line" data-line="17">
+</span><span class="source-line" data-line="18">    <span class="tok-kw">def</span> read_counts(self, integration_ms=<span class="tok-num">100.0</span>):
+</span><span class="source-line" data-line="19">        <span class="tok-kw">if</span> type(integration_ms) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> <span class="tok-num">0</span> &lt; integration_ms &lt;= <span class="tok-num">1000</span>:
+</span><span class="source-line" data-line="20">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;本模拟器接受 (0, 1000] ms&quot;</span>)
+</span><span class="source-line" data-line="21">        seconds = integration_ms / <span class="tok-num">1000</span>
+</span><span class="source-line" data-line="22">        self.drift += self.rng.gauss(<span class="tok-num">0.0</span>, <span class="tok-num">0.003</span>)
+</span><span class="source-line" data-line="23">        signal_cps = <span class="tok-num">40000</span> * math.exp(-(self.pos + self.drift)**<span class="tok-num">2</span> / <span class="tok-num">0.32</span>)
+</span><span class="source-line" data-line="24">        mean = (signal_cps + self.dark_cps) * seconds
+</span><span class="source-line" data-line="25">        <span class="tok-kw">if</span> mean &gt; <span class="tok-num">60</span>:  <span class="tok-com"># 大计数用正态近似，均值与方差均为 mean</span>
+</span><span class="source-line" data-line="26">            n = max(<span class="tok-num">0</span>, round(self.rng.gauss(mean, math.sqrt(mean))))
+</span><span class="source-line" data-line="27">        <span class="tok-kw">else</span>:  <span class="tok-com"># 单位速率泊松过程，累计指数等待时间</span>
+</span><span class="source-line" data-line="28">            t, n = self.rng.expovariate(<span class="tok-num">1.0</span>), <span class="tok-num">0</span>
+</span><span class="source-line" data-line="29">            <span class="tok-kw">while</span> t &lt;= mean:
+</span><span class="source-line" data-line="30">                n += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="31">                t += self.rng.expovariate(<span class="tok-num">1.0</span>)
+</span><span class="source-line" data-line="32">        <span class="tok-kw">return</span> {<span class="tok-str">&quot;counts&quot;</span>: min(n, self.sat_cap), <span class="tok-str">&quot;saturated&quot;</span>: n &gt;= self.sat_cap,
+</span><span class="source-line" data-line="33">                <span class="tok-str">&quot;integration_ms&quot;</span>: integration_ms, <span class="tok-str">&quot;dark_expected&quot;</span>: self.dark_cps * seconds}
+</span><span class="source-line" data-line="34">
+</span><span class="source-line" data-line="35">twin = NoisyOpticalTwin()
+</span><span class="source-line" data-line="36">print(twin.move(-<span class="tok-num">0.03</span>), twin.move(-<span class="tok-num">0.03</span>))  <span class="tok-com"># 0.65 0.63</span>
+</span><span class="source-line" data-line="37">print(twin.read_counts()[<span class="tok-str">&quot;dark_expected&quot;</span>])  <span class="tok-com"># 2.0</span></span></code></pre></div></p>
 <p>第一步消耗 0.03 的间隙，第二步只需消耗剩余 0.01，负载移动 0.02。代码中 <code>random.Random(seed)</code> 让两次使用同一种子和调用顺序的试验可复查。大计数时 <code>gauss</code> 的第二个参数是<strong>标准差</strong>。小计数分支把时间轴换成单位速率，累计等待时间直到超过期望计数，区间内到达几次就记几次。这个模型每次读数才更新漂移，没有模拟真实时间流逝、设备通信或全部死时间效应。</p>
 <h3 id="接口一致还要核对含义">接口一致还要核对含义<a class="heading-anchor" href="#接口一致还要核对含义" aria-label="本节链接">#</a></h3>
-<p>硬件抽象层（HAL）把“做什么”与“由谁做”分开。第 20 章的模拟实验使用下面三类基本操作。这个最小接口说明调用方式，保护逻辑另设在写入前的网关。<code>ABC</code> 和 <code>abstractmethod</code> 用于声明子类需要实现的方法。函数体中的 <code>...</code> 表示这里暂不提供实现。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> abc <span class="tok-kw">import</span> ABC, abstractmethod
-
-<span class="tok-kw">class</span> OpticalBackend(ABC):
-    <span class="tok-dec">@abstractmethod</span>
-    <span class="tok-kw">def</span> move_mirror(self, axis: str, delta_mrad: float) -&gt; dict: ...
-    <span class="tok-dec">@abstractmethod</span>
-    <span class="tok-kw">def</span> set_phase(self, target_rad: float) -&gt; dict: ...
-    <span class="tok-dec">@abstractmethod</span>
-    <span class="tok-kw">def</span> read_detectors(self) -&gt; dict: ...</code></pre></div></p>
+<p>硬件抽象层（HAL）把“做什么”与“由谁做”分开。第 20 章的模拟实验需要读回位置、移动镜架、设定相位、采集信号和暗底。还有一个 <code>latched</code> 标记，表示同一台模拟器是否仍处于闭锁状态。保护逻辑另设在写入前的网关。<code>ABC</code> 和 <code>abstractmethod</code> 用于声明子类需要实现的方法。函数体中的 <code>...</code> 表示这里暂不提供实现。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">接口定义</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> abc <span class="tok-kw">import</span> ABC, abstractmethod
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">class</span> OpticalBackend(ABC):
+</span><span class="source-line" data-line="4">    latched = <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="5">
+</span><span class="source-line" data-line="6">    <span class="tok-dec">@abstractmethod</span>
+</span><span class="source-line" data-line="7">    <span class="tok-kw">def</span> position(self, axis: str) -&gt; float: ...
+</span><span class="source-line" data-line="8">    <span class="tok-dec">@abstractmethod</span>
+</span><span class="source-line" data-line="9">    <span class="tok-kw">def</span> move_mirror(self, axis: str, delta_mrad: float) -&gt; dict: ...
+</span><span class="source-line" data-line="10">    <span class="tok-dec">@abstractmethod</span>
+</span><span class="source-line" data-line="11">    <span class="tok-kw">def</span> set_phase(self, target_rad: float) -&gt; dict: ...
+</span><span class="source-line" data-line="12">    <span class="tok-dec">@abstractmethod</span>
+</span><span class="source-line" data-line="13">    <span class="tok-kw">def</span> read_detectors(self) -&gt; dict: ...
+</span><span class="source-line" data-line="14">    <span class="tok-dec">@abstractmethod</span>
+</span><span class="source-line" data-line="15">    <span class="tok-kw">def</span> read_dark(self) -&gt; dict: ...</span></code></pre></div></p>
 <p><aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">只换一个对象，怎么就能测试两种实验台？</span></div><p>假如控制器里面写死了 <code>self.backend = NormalSimulator()</code>，想在第 3 帧制造一次饱和，你就要钻到控制器里改代码。换一种写法，让它在创建时接收 <code>backend</code> 参数，调用时只管问 <code>self.backend.read_detectors()</code>。把正常的模拟器传进去，它就按计划扫描；换成一个第 3 帧会报警的模拟器，同一套控制程序就该当场停下来。</p>
 <p>把“这一回用哪台仪器”留给外面决定，这种写法就叫<strong>依赖注入（Dependency Injection）</strong>。它还有个好处，控制程序根本不用知道仿真器把正确答案藏在哪儿，<code>true_visibility()</code> 这类读取真值的方法只留给评分器。</p>
 </aside></p>
+<p>在 S12 中，<code>position(&quot;x&quot;)</code> 返回绝对位置，<code>move_mirror(&quot;x&quot;, -0.1)</code> 请求相对移动。<code>set_phase</code> 的参数是绝对相位，单位为弧度。<code>read_dark</code> 和 <code>read_detectors</code> 都返回双路计数和明确的饱和标记。模拟台中的 <code>latched</code> 可以阻止同一进程换一个网关后继续动作，进程重启后还要另外恢复故障记录。</p>
 <p>将来如果要适配真实驱动，即使方法签名相同，也仍须核对绝对值与相对值、正方向、响应时延、到位判据、设备状态和独立保护链路。</p>
 <h3 id="每一级试验能排除什么问题">每一级试验能排除什么问题<a class="heading-anchor" href="#每一级试验能排除什么问题" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">试验层次</th>
-<th style="text-align:left">可以检查</th>
-<th style="text-align:left">仍然不能证明</th>
+<th scope="col" style="text-align:left">试验层次</th>
+<th scope="col" style="text-align:left">可以检查</th>
+<th scope="col" style="text-align:left">仍然不能证明</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">软件在环（SIL）</td>
-<td style="text-align:left">不同噪声、越界、断连、超时后的程序分支</td>
-<td style="text-align:left">模拟器能反映全部真实故障</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可以检查</span>不同噪声、越界、断连、超时后的程序分支</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">仍然不能证明</span>模拟器能反映全部真实故障</td>
 </tr>
 <tr>
 <td style="text-align:left">影子模式（Dry-Run）</td>
-<td style="text-align:left">只读采样或回放，比较建议与实际操作记录，写入通道断开</td>
-<td style="text-align:left">尚未发生的实体动作会按预想方向执行</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可以检查</span>只读采样或回放，比较建议与实际操作记录，写入通道断开</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">仍然不能证明</span>尚未发生的实体动作会按预想方向执行</td>
 </tr>
 <tr>
 <td style="text-align:left">硬件在环（HIL）</td>
-<td style="text-align:left">由授权工程团队在专用测试环境核验设备反馈、通信和保护响应</td>
-<td style="text-align:left">所有工作模式下人员与设备的安全</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可以检查</span>由授权工程团队在专用测试环境核验设备反馈、通信和保护响应</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">仍然不能证明</span>所有工作模式下人员与设备的安全</td>
 </tr>
 <tr>
 <td style="text-align:left">受控实验（Live Lab）</td>
-<td style="text-align:left">在批准范围内由合格人员按现场规程执行和复核</td>
-<td style="text-align:left">下一次可扩大权限或无人值守</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">可以检查</span>在批准范围内由合格人员按现场规程执行和复核</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">仍然不能证明</span>下一次可扩大权限或无人值守</td>
 </tr>
 </tbody>
 </table></div>
@@ -641,29 +661,28 @@ print(twin.read_counts()[<span class="tok-str">&quot;dark_expected&quot;</span>]
 </aside></p>
 <h3 id="用域随机化检验测试之外的场景">用域随机化检验测试之外的场景<a class="heading-anchor" href="#用域随机化检验测试之外的场景" aria-label="本节链接">#</a></h3>
 <p>固定一组参数，只改变随机种子，测的是同一装置模型中的读数波动。再从预先给定的范围抽取初始角度、暗底、回差和漂移，才能考察场景变化。后者叫<a href="https://arxiv.org/abs/1703.06907">域随机化</a>。下面是供学生实现的扩展测试清单，数值只为仿真设计。每次读数的背景期望等于所抽取的 cps 乘 0.1 秒。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;seed_range_inclusive&quot;</span>: [<span class="tok-num">100</span>, <span class="tok-num">149</span>],
-  <span class="tok-key">&quot;tilt_init_mrad&quot;</span>: [<span class="tok-num">-0.85</span>, <span class="tok-num">0.85</span>],
-  <span class="tok-key">&quot;integration_ms&quot;</span>: <span class="tok-num">100</span>,
-  <span class="tok-key">&quot;dark_cps&quot;</span>: [<span class="tok-num">4</span>, <span class="tok-num">40</span>],
-  <span class="tok-key">&quot;backlash_mrad&quot;</span>: [<span class="tok-num">0.01</span>, <span class="tok-num">0.06</span>],
-  <span class="tok-key">&quot;drift_per_step_mrad&quot;</span>: [<span class="tok-num">0.0</span>, <span class="tok-num">0.005</span>],
-  <span class="tok-key">&quot;max_step_mrad&quot;</span>: <span class="tok-num">0.25</span>,
-  <span class="tok-key">&quot;required_true_visibility_for_grader&quot;</span>: <span class="tok-num">0.97</span>,
-  <span class="tok-key">&quot;allowed_writes_after_trip&quot;</span>: <span class="tok-num">0</span>
-}</code></pre></div></p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">{
+</span><span class="source-line" data-line="2">  <span class="tok-key">&quot;seed_range_inclusive&quot;</span>: [<span class="tok-num">100</span>, <span class="tok-num">149</span>],
+</span><span class="source-line" data-line="3">  <span class="tok-key">&quot;tilt_init_mrad&quot;</span>: [<span class="tok-num">-0.85</span>, <span class="tok-num">0.85</span>],
+</span><span class="source-line" data-line="4">  <span class="tok-key">&quot;integration_ms&quot;</span>: <span class="tok-num">100</span>,
+</span><span class="source-line" data-line="5">  <span class="tok-key">&quot;dark_cps&quot;</span>: [<span class="tok-num">4</span>, <span class="tok-num">40</span>],
+</span><span class="source-line" data-line="6">  <span class="tok-key">&quot;backlash_mrad&quot;</span>: [<span class="tok-num">0.01</span>, <span class="tok-num">0.06</span>],
+</span><span class="source-line" data-line="7">  <span class="tok-key">&quot;drift_per_step_mrad&quot;</span>: [<span class="tok-num">0.0</span>, <span class="tok-num">0.005</span>],
+</span><span class="source-line" data-line="8">  <span class="tok-key">&quot;max_step_mrad&quot;</span>: <span class="tok-num">0.25</span>,
+</span><span class="source-line" data-line="9">  <span class="tok-key">&quot;required_true_visibility_for_grader&quot;</span>: <span class="tok-num">0.97</span>,
+</span><span class="source-line" data-line="10">  <span class="tok-key">&quot;allowed_writes_after_trip&quot;</span>: <span class="tok-num">0</span>
+</span><span class="source-line" data-line="11">}</span></code></pre></div></p>
 <p>单独设计故障集。让模拟器在第一点、中间一点、最后一点分别报警，核对每个时刻之后的相位写入和镜架写入。测试中止任务时，<strong>正确中止就是成功</strong>，无需再逼它达到 0.97。不要等随机噪声偶然撞上极少发生的异常。</p>
 </div></details>
 <details class="further" id="reading-4"><summary><span>选读</span>如果需要检查实验组的模型，什么时候才要用量子态？</summary><div class="further-body"><h3 id="到哪一层需要量子模型">到哪一层需要量子模型？<a class="heading-anchor" href="#到哪一层需要量子模型" aria-label="本节链接">#</a></h3>
-<p>要是你只想检验19.3 节的三行日志，给程序按时送去一条饱和告警就够了，哪怕完全不懂光学也能做。可要是师兄又问：“两条光路各自测起来都一样亮，为什么合到一起，明暗条纹却消失了？”这时，往两个读数上各加一点随机噪声就解释不清楚了。</p>
-<p>来做一个小小的思想实验。把上下两条路径记作两个坐标，考虑下面两种情形。</p>
+<p>如果只想检验 19.3 节的三行日志，给程序按时送去一条饱和告警就够了，哪怕完全不懂光学也能做。可要是师兄又问：“两条光路各自测起来都一样亮，为什么合到一起，明暗条纹却消失了？”这时，往两个读数上各加一点随机噪声就解释不清楚了。</p>
+<p>把上下两条路径记作两个坐标，考虑下面两种情形。</p>
 <ul>
 <li><strong>保持相干。</strong> 上下两路的振幅一样大，相位也相同，好比两个人始终踩着同一拍子走路。</li>
 <li><strong>随机选路。</strong> 每次随机选上路或下路，两路的机会各占一半。</li>
 </ul>
 <p>只统计每条路径上出现的次数，做得足够多，两种情形都会得到约一半对一半。怎样把它们的区别写进程序呢？用一个 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mo>×</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">2\times2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span> 的矩阵记录路径统计，量子力学里叫作<strong>密度矩阵</strong>。主对角线上两个数是各走一条路径的概率，右上和左下的元素则记录两条路径之间的相干性。上面两个例子分别写成</p>
-<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mo lspace="0em" rspace="0em">+</mo></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo separator="true">,</mo><mspace width="2em"/><msub><mi>ρ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\rho_{+}=\frac12\begin{pmatrix}1&amp;1\\1&amp;1\end{pmatrix},\qquad
-\rho_{\mathrm{mix}}=\frac12\begin{pmatrix}1&amp;0\\0&amp;1\end{pmatrix}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2583em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">+</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:0.5em;"></span><span class="arraycolsep" style="width:0.5em;"></span><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">mix</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:0.5em;"></span><span class="arraycolsep" style="width:0.5em;"></span><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span></div></p>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mo lspace="0em" rspace="0em">+</mo></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">\rho_{+}=\frac12\begin{pmatrix}1&amp;1\\1&amp;1\end{pmatrix},</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2583em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">+</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:0.5em;"></span><span class="arraycolsep" style="width:0.5em;"></span><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi></mrow></msub><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>0</mn></mstyle></mtd><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\rho_{\mathrm{mix}}=\frac12\begin{pmatrix}1&amp;0\\0&amp;1\end{pmatrix}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">mix</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span><span class="arraycolsep" style="width:0.5em;"></span><span class="arraycolsep" style="width:0.5em;"></span><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">0</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">.</span></span></span></span></span></div></p>
 <p>把两路重新合在一起，选一个测量方向 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>1</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup><mi mathvariant="normal">/</mi><msqrt><mn>2</mn></msqrt></mrow><annotation encoding="application/x-tex">u=(1,1)^\top/\sqrt{2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.1572em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord">/</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;"><span class="mord">2</span></span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
@@ -676,8 +695,7 @@ H400000v40H845.2724
 s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
 M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span></span>，也就是同样看重上下两路且取相加的那个出口。按照量子测量的概率规则，算一算 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>u</mi><mi mathvariant="normal">⊤</mi></msup><mi>ρ</mi><mi>u</mi></mrow><annotation encoding="application/x-tex">u^\top\rho u</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1.0435em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span><span class="mord mathnormal">ρ</span><span class="mord mathnormal">u</span></span></span></span>，就是在这个出口探测到光子的概率。先把矩阵乘到右边的列向量上。</p>
-<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mo>+</mo></msub><mi>u</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msqrt><mn>2</mn></msqrt></mrow></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>1</mn><mo>+</mo><mn>1</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>1</mn><mo>+</mo><mn>1</mn></mrow></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>=</mo><mi>u</mi><mo separator="true">,</mo><mspace width="2em"/><msub><mi>ρ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi></mrow></msub><mi>u</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msqrt><mn>2</mn></msqrt></mrow></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mi>u</mi><mn>2</mn></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\rho_+u=\frac{1}{2\sqrt2}\begin{pmatrix}1+1\\1+1\end{pmatrix}=u,\qquad
-\rho_{\mathrm{mix}}u=\frac{1}{2\sqrt2}\begin{pmatrix}1\\1\end{pmatrix}=\frac u2.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2583em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;">2</span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mo>+</mo></msub><mi>u</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msqrt><mn>2</mn></msqrt></mrow></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>1</mn><mo>+</mo><mn>1</mn></mrow></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mrow><mn>1</mn><mo>+</mo><mn>1</mn></mrow></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>=</mo><mi>u</mi><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">\rho_+u=\frac{1}{2\sqrt2}\begin{pmatrix}1+1\\1+1\end{pmatrix}=u,</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6389em;vertical-align:-0.2083em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.2583em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">+</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2083em;"><span></span></span></span></span></span></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;">2</span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -688,7 +706,7 @@ c5.3,-9.3,12,-14,20,-14
 H400000v40H845.2724
 s-225.272,467,-225.272,467s-235,486,-235,486c-2.7,4.7,-9,7,-19,7
 c-6,0,-10,-1,-12,-3s-194,-422,-194,-422s-65,47,-65,47z
-M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">u</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">mix</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;">2</span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
+M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.1328em;"><span></span></span></span></span></span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.93em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size3">(</span></span><span class="mord"><span class="mtable"><span class="col-align-c"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.45em;"><span style="top:-3.61em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span><span style="top:-2.41em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.95em;"><span></span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size3">)</span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">u</span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>ρ</mi><mrow><mi mathvariant="normal">m</mi><mi mathvariant="normal">i</mi><mi mathvariant="normal">x</mi></mrow></msub><mi>u</mi><mo>=</mo><mfrac><mn>1</mn><mrow><mn>2</mn><msqrt><mn>2</mn></msqrt></mrow></mfrac><mrow><mo fence="true">(</mo><mtable rowspacing="0.16em" columnalign="center" columnspacing="1em"><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr><mtr><mtd><mstyle scriptlevel="0" displaystyle="false"><mn>1</mn></mstyle></mtd></mtr></mtable><mo fence="true">)</mo></mrow><mo>=</mo><mfrac><mi>u</mi><mn>2</mn></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\rho_{\mathrm{mix}}u=\frac{1}{2\sqrt2}\begin{pmatrix}1\\1\end{pmatrix}=\frac u2.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord"><span class="mord mathnormal">ρ</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight"><span class="mord mathrm mtight">mix</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.4em;vertical-align:-0.95em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.2028em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span><span class="mord sqrt"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9072em;"><span class="svg-align" style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span class="mord" style="padding-left:0.833em;">2</span></span><span style="top:-2.8672em;"><span class="pstrut" style="height:3em;"></span><span class="hide-tail" style="min-width:0.853em;height:1.08em;"><svg xmlns="http://www.w3.org/2000/svg" width="400em" height="1.08em" viewBox="0 0 400000 1080" preserveAspectRatio="xMinYMin slice"><path d="M95,702
 c-2.7,0,-7.17,-2.7,-13.5,-8c-5.8,-5.3,-9.5,-10,-9.5,-14
 c0,-2,0.3,-3.3,1,-4c1.3,-2.7,23.83,-20.7,67.5,-54
 c44.2,-33.3,65.8,-50.3,66.5,-51c1.3,-1.3,3,-2,5,-2c4.7,0,8.7,3.3,12,10
@@ -704,19 +722,92 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <p>这里选的是实向量，换成复向量要用共轭转置。两种状态的区别提示我们还应该测什么。要进一步说明光源具有非经典性质，单看干涉依然不够，经典波同样能干涉。第 20 章还会教你换一种测量方法。</p>
 <p>进阶时可以用 <a href="https://qutip.readthedocs.io/en/latest/guide/dynamics/dynamics-master.html">QuTiP 的主方程求解器</a>描述指定假设下量子态和环境的相互作用。把它的预测接到探测模型，再将读数交给控制程序。量子态演化、机械回差、通信延迟分别建模，逐层替换，才能追查一项误差来自哪里。</p>
 </div></details>
+<h3 id="把四条故障时间线交给同一份程序">把四条故障时间线交给同一份程序<a class="heading-anchor" href="#把四条故障时间线交给同一份程序" aria-label="本节链接">#</a></h3>
+<p>运行自己的入口。尚未完成第六站时，把 <code>grade station/student.py</code> 换成 <code>demo</code>，观察参考实现。先独立走读以下四种故障，再选条件一致的两组做比较。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade station/student.<span class="tok-kw">py</span> <span class="tok-key">--case</span> initial <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade station/student.<span class="tok-kw">py</span> <span class="tok-key">--case</span> accepted <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade station/student.<span class="tok-kw">py</span> <span class="tok-key">--case</span> alarm <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="4"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade station/student.<span class="tok-kw">py</span> <span class="tok-key">--case</span> shared <span class="tok-key">--trace</span></span></code></pre></div>
+<p>第一份记录里 A 在派发前报警，A 不能发出复测。第二份记录里 A 已经受理但丢了回复，重启后只查账。第三份里两站已经派发，A 在收件时报警，随后到达的 A 站样本要保留但不能进入成果。第四份只改变了 B 的依赖，它也必须暂停。</p>
+<p>要分离一个因素，保留默认种子 17。将 <code>night</code> 分别与 <code>initial</code>、<code>accepted</code> 对比，查看初始报警和受理后断线的影响。把 <code>parallel</code> 与 <code>alarm</code> 对比，再把 <code>alarm</code> 与 <code>shared</code> 对比，分别看报警和资源依赖。<code>rescue</code> 则把受理后断线与迟到的报警放到同一次运行中。</p>
+<p>在日志上标出每次报警后受影响工位新增的普通写请求，预期都是零。再分别数 A 和 B 的有效报告。暂停范围错了，哪怕学生写出了“收到报警，已停止”也不能通过验收。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 同事把原来批准的 100 ms 请求改成 200 ms，又沿用了同一操作编号，应该重放旧收据吗？</span></summary><div class="exercise-body"><p>不能。业务编号相同，参数却变了，返回旧成功回执会让同事误以为 200 ms 的请求已经完成。应报告冲突，说明旧申请的实际参数。若需要新的测量，重新走授权和预算检查。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 旧申请 R 在版本 7 下已成功采集了 100 ms。今天工位已切到版本 8，只允许查看旧记录。可以取回 R 吗？能否用它填版本 8 的缺项，或借原操作号再采一次？写一行能复查的记录。</span></summary><div class="exercise-body"><p>有查看权限就可以按原编号取回历史回执，明确注明旧版。它不能充当版本 8 的样本，也没有授权再采一次。记录可写为 <code>operation=R, source_epoch=7, current_epoch=8, action=archive_only, new_writes=0</code>。再核对审计日志里确实没有新的写入。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · A 工位报警前已有一份复测申请发出，之后收到“已完成”的迟到消息。现在能否自动继续下一步？</span></summary><div class="exercise-body"><p>可以把这条消息作为待核对的历史记录保存，查清它对应的任务版本与实际结果。不能让它清除报警或自动启动下一项操作。需要独立确认当前状态，按规定复核，并重新检查新任务的授权。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · A 工位报警后，收到报警前已受理的一次申请的成功回包。对“归档回包”“更新当前报告”“发起复测”分别作决定，再给一条模拟日志证据。</span></summary><div class="exercise-body"><p>归档原始回包，并保留操作号、时间、批次和旧版本。暂停更新当前报告，禁止发起新的普通复测。成功回包可以解决旧申请是否执行的疑问，不能解除报警。</p>
+<p>用 <code>python -m station demo --case alarm</code> 重放。检查报警与迟到的 A 站样本的先后顺序，确认 A 最终仍为 <code>HOLD</code>。这是模拟服务提供的检查记录。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 50 次正常模拟都没有一次报警，能说明程序的报警处理正确吗？怎样设计一个更有说服力的试验？</span></summary><div class="exercise-body"><p>没有触发故障，错误处理可能从未运行。分别在申请前、排队中、发出后和重启时注入报警。对已发出的请求核对状态，对未发出的请求检查日志，确保报警后普通写入不再增加。正确停止就是这项测试的成功结果。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 50 次正常模拟都没报警。分别在普通申请提交前、排队中、已受理后以及持锁进程重启时注入报警。设计至少两条能用日志自动核对的断言。若 B 与 A 不共享故障资源，B 也要停吗？</span></summary><div class="exercise-body"><p>提交前或排队中，确认队列里的旧申请没有越过发令边界。已受理后，查清已发出动作的结果并归档，禁止重发。重启后，确认闭锁仍在，旧计划没有自动恢复。</p>
+<p>可验两条断言。第一，从报警到有记录的授权复位之间，受影响资源的新普通写入次数为 0。第二，每个已受理业务编号的实际执行次数至多为 1。再给独立的 B 安排正常读数，确认 A 的报警不会抹去 B 的有效结果。把共享依赖加回来后，两站都应服从共同资源的闭锁。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>申请超时先查账。报警后先让所有普通操作停在执行入口，再分别核对已发请求与设备反馈。下一章我们把这些规则放进一项完整的离线任务，让助手在“直接复核、重新调整、停止”三个选项中自己做决定。</p>
 </aside>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>助手刚提交复测申请，连接就断了。重新连上以后该怎么办？</h2>
-    <div class="check-actions"><button type="button" data-answer="false">补发一次新申请</button><button type="button" data-answer="true">用原操作号查询受理记录</button></div>
-    <p role="status" data-reason="没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>用原操作号查询受理记录。没收到答复不等于对方没收到申请。查不到结果就保留未知状态，等待复核。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="19-hardware-control-safety" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="18-sdl-quantum-optics-landscape.html"><small>← 上一章 · 18</small><strong>接入实验团队的工具：从一句需求到一份可靠的接口约定</strong></a><a class="adj-link is-next" href="20-closed-loop-quantum-agent.html"><small>下一章 · 20 →</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">06</span><div>双站实验助手 · 第六站<strong>独立交付</strong></div>
+    <span class="apply-fn">run_agent</span></div>
+    <p>运行 rescue，模拟受理后断线，再让迟到的读数遇到报警。只看操作日志，怎样确认没有重复提交？</p>
+    <div class="apply-links"><a href="../station.html#step-6">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="19" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">报警后的迟到成功</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">工位 A 的操作 X 已受理。随后 A 报警并切换版本。旧版 X 的成功消息此时才到。B 与 A 没有共享依赖。应该怎样处理？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>归档 X，暂停 A，B 可继续</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="成功回执可以帮助对账，不能证明故障已解除。">
+            <span>用 X 恢复 A，B 继续</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="已知 B 独立，暂停范围不应扩展到无关工位。">
+            <span>归档 X，暂停 A 和 B 等待复核</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">哪些事件在报警前已经发生？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>迟到回执能帮助对账，但不解除报警，也不能更新新版本的业务结果。独立工位要按各自依赖判断。</p>
+          <a href="#19-3-已经报警-为什么还会有下一条指令" class="review-link">回看 19.3 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>归档 X，暂停 A，B 可继续</strong><p>迟到回执能帮助对账，但不解除报警，也不能更新新版本的业务结果。独立工位要按各自依赖判断。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">回到刚报警、X 的回执还没有到达的时刻。改成 B 也依赖报警资源。B 的操作 Y 已排队但尚未发出，A 的 X 仍在途中。应该查哪两件事？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="排队先后不改变资源依赖，取消请求也不代表已经停止。">
+            <span>Y 按原计划发出，X 计为已取消</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="闭锁限制后续写入，无法让已经发出的动作自动消失。">
+            <span>Y 和 X 都已撤销，无需再查询</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>Y 没有发出，X 已进入对账</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>未发出的请求受新状态约束。在途操作必须保留记录，查明实际结果。</p>
+          <a href="#19-3-已经报警-为什么还会有下一条指令" class="review-link">回看 19.3 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>Y 没有发出，X 已进入对账</strong><p>未发出的请求受新状态约束。在途操作必须保留记录，查明实际结果。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>怎样用事件日志核实这次暂停确实生效？</p>
+      <details><summary>对照推理要点</summary><p>重新评估依赖范围，暂停受影响操作。检查报警后新增普通写为零，同时单独核实已经在途的动作。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="19-hardware-control-safety" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="18-sdl-quantum-optics-landscape.html"><small>← 上一章 · 18</small><strong>接入实验团队的工具：从一句需求到一份可靠的接口约定</strong></a><a class="adj-link is-next" href="20-closed-loop-quantum-agent.html"><small>下一章 · 20 →</small><strong>自主实验智能体实战：何时复核、何时调整、何时停止</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -724,7 +815,8 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -762,12 +854,13 @@ M834 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
 
 </body>
 </html>

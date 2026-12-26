@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,13 +35,15 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -66,7 +69,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -77,12 +80,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -91,7 +95,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -104,10 +108,9 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html" aria-current="page"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）</a><a class="toc-link" href="#13-2-点三杯奶茶-为什么会等出三种不同的时间">13.2 点三杯奶茶，为什么会等出三种不同的时间？</a><a class="toc-link is-h3" href="#从三杯推广到-n-份请求">从三杯推广到 n 份请求</a><a class="toc-link is-h3" href="#为什么先发长任务能缩短最后一份报告的等待">为什么先发长任务能缩短最后一份报告的等待？</a><a class="toc-link" href="#13-3-结果已经算完-为什么还不能用">13.3 结果已经算完，为什么还不能用？</a><a class="toc-link" href="#13-4-从单工位到多工位">13.4 从单工位到多工位</a><a class="toc-link is-h3" href="#动手复现迟到与重复">动手复现迟到与重复</a><a class="toc-link is-h3" href="#检查过一次-拿到锁后为什么还要再查">检查过一次，拿到锁后为什么还要再查？</a><a class="toc-link is-h3" href="#背压与窗口事件合并-coalescing-参考实现">背压与窗口事件合并（Coalescing）参考实现</a><a class="toc-link is-h3" href="#异步回包-8-类常见冲突速查表">异步回包 8 类常见冲突速查表</a><a class="toc-link" href="#13-5-压低慢回路自身延迟的四项实用手段">13.5 压低慢回路自身延迟的四项实用手段</a><a class="toc-link is-h3" href="#从调度实验走到交付评测">从调度实验走到交付评测</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 13 章</span></div><h1>异步并发调度：<wbr>多工位并行、<wbr>快慢双回路<wbr>与乱序防护</h1><p class="chapter-subtitle">Dual-Rate Control, Future-Based AsyncFC, Actor Buses, and Domain-Scoped Epoch Guards</p><p class="chapter-lead">三个工位分别要等 6 秒、2 秒和 4 秒。怎样让最先完成的一份报告及早派上用场？又怎样保证等待期间发生的故障不会被一份迟到的旧报告掩盖？</p><div class="chapter-meta-row"><span>正文约 40 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>同步轮询时，慢任务拖住后面的请求。改成并发后，先发出却晚送达的结果又可能覆盖新的校准记录。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>在本地独立处理保护事件，让模型在较慢的时间尺度安排任务。报告带上任务发起时的版本号，写回前重新核对所有依赖。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>算出串行、整批并行与 Future 异步流水线的耗时，解释最长任务优先的适用条件，验证取消、超时和迟到报告的处理结果。</span></div></div></details><div class="prose"><h2 id="13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）<a class="heading-anchor" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路" aria-label="本节链接">#</a></h2>
-<p>还记得第 00 章餐厅里那位服务员吗？厨师烧菜要五分钟，服务员把菜单交给后厨，转身就能去招呼下一桌。可如果后厨响起了火警，谁也不会让服务员先去问一圈客人，等大家商量好再决定怎么办。</p>
-<p>想想平时写的下载程序。某个文件还没下完，你就可以去下载第二个。可如果用户已经撤回授权，就不能等所有下载结束再决定是否还要写文件。智能体同样要分清哪些事情可以等，哪些事情必须及时处理。</p>
-<p>我们拿实验室提供的模拟接口来举例。把每个“工位”理解成一个会接收任务、返回结果的服务即可，服务底层怎样完成测量由上游负责。一边等 A 工位传回六秒钟的扫描结果，一边请 B 工位核对仪器型号，这很合理。可要是上游已经报告“饱和”（读数超出了可靠范围），我们还在等云端模型把一整段分析写完，就有麻烦了。</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html" aria-current="page"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）</a><a class="toc-link" href="#13-2-同样三次扫描-为什么有三种完成时间">13.2 同样三次扫描，为什么有三种完成时间？</a><a class="toc-link is-h3" href="#从三个工位推广到-n-份请求">从三个工位推广到 n 份请求</a><a class="toc-link is-h3" href="#为什么先发长任务能缩短最后一份报告的等待">为什么先发长任务能缩短最后一份报告的等待？</a><a class="toc-link" href="#13-3-结果已经算完-为什么还不能用">13.3 结果已经算完，为什么还不能用？</a><a class="toc-link" href="#13-4-从单工位到多工位">13.4 从单工位到多工位</a><a class="toc-link is-h3" href="#动手复现迟到与重复">动手复现迟到与重复</a><a class="toc-link is-h3" href="#检查过一次-拿到锁后为什么还要再查">检查过一次，拿到锁后为什么还要再查？</a><a class="toc-link is-h3" href="#背压与窗口事件合并-coalescing-参考实现">背压与窗口事件合并（Coalescing）参考实现</a><a class="toc-link is-h3" href="#异步回包-8-类常见冲突速查表">异步回包 8 类常见冲突速查表</a><a class="toc-link" href="#13-5-压低慢回路自身延迟的四项实用手段">13.5 压低慢回路自身延迟的四项实用手段</a><a class="toc-link is-h3" href="#从调度实验走到交付评测">从调度实验走到交付评测</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第四篇 · 规划、自主探索与异步多智能体</a><span class="chapter-num-tag">第 13 章</span></div><h1><span class="title-unit">异步并发调度：</span><wbr><span class="title-unit">多工位并行、</span><wbr><span class="title-unit">快慢双回路</span><wbr><span class="title-unit">与乱序防护</span></h1><p class="chapter-lead">三个工位分别要等 6 秒、2 秒和 4 秒。怎样让最先完成的一份报告及早派上用场？又怎样保证等待期间发生的故障不会被一份迟到的旧报告掩盖？</p><div class="chapter-meta-row"><span>正文约 33 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#apply" class="apply-jump">项目 · 协作</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>同步轮询时，慢任务拖住后面的请求。改成并发后，先发出却晚送达的结果又可能覆盖新的校准记录。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>在本地独立处理保护事件，让模型在较慢的时间尺度安排任务。报告带上任务发起时的版本号，写回前重新核对所有依赖。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>算出串行、整批并行与 Future 异步流水线的耗时，解释最长任务优先的适用条件，验证取消、超时和迟到报告的处理结果。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Dual-Rate Control, Future-Based AsyncFC, Actor Buses, and Domain-Scoped Epoch Guards</span></div></div></details><div class="prose"><h2 id="13-1-为什么毫秒级响应不能等待大模型-快慢双回路">13.1 为什么毫秒级响应不能等待大模型？（快慢双回路）<a class="heading-anchor" href="#13-1-为什么毫秒级响应不能等待大模型-快慢双回路" aria-label="本节链接">#</a></h2>
+<p>第 00 章里，等待一个结果的时候，程序能先去处理别的请求。现在 A 工位正在扫描，B 在核对型号，负责整理报告的模型还没答完。此时 A 报告读数饱和，谁先停止普通操作？要等大模型决定吗？</p>
+<p>本章的工位是一个接收任务、返回结果的模拟服务。先把保护与诊断分开，再学习如何安排几项可以重叠的工作。</p>
 <aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">初读时，先带着两个问题往下走</span></div><p>第一，三个工位各等 6 秒、2 秒、4 秒，为什么最后只用 7 秒就能收齐结果？第二，收到一个写着“正常”的结果，为什么有时必须丢弃？先跟着时间线手算一遍，再跑 13.4 的 <code>replay()</code>。等你要处理多工位共用一台仪器的情况，再回来细读调度证明、租约和窗口统计。</p>
 </aside>
 <p>回到 Python，协程执行到 <code>await</code> 时，若等待的结果还没准备好，它可以把控制权交还给事件循环。这时其他已经就绪的任务就有机会运行。哪怕只有一个 CPU 核心，几次等待也能重叠，这叫<strong>并发</strong>。若 A 和 B 两台设备同时在实际采集，设备还实现了<strong>并行</strong>。</p>
@@ -117,66 +120,65 @@
 <li><strong>软实时（Soft Real-Time）</strong>允许偶尔迟到。例如诊断报告晚了两秒，实验员会多等一会儿。至于报告里提议的动作还能不能执行，要看这两秒里实验条件有没有变化。</li>
 </ul>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">把两种处理方式放到同一条时间轴上</span></div><p>假设模拟器在 <code>t = 0 ms</code> 报告故障，题目要求 50 ms 内确认保护动作已经生效。以下数字都是为方便算账而设的，1 秒等于 1,000 毫秒。</p>
-<p><strong>方案一，先问大模型。</strong> 第 5 毫秒，传感器上报异常。第 120 毫秒，请求才组装好。第 780 毫秒，模型开始输出第一个词片。直到第 1,450 毫秒，我们才收齐它提议的动作。算一算，光是等这份回答，就用掉了允许时间的 29 倍！而且从收到方案到真正完成操作，还隔着执行和确认两步。</p>
+<p><strong>方案一，先问大模型。</strong> 第 5 毫秒，传感器上报异常。第 120 毫秒，请求才组装好。第 780 毫秒，模型开始输出第一个词元。直到第 1,450 毫秒，我们才收齐它提议的动作。算一算，光是等这份回答，就用掉了允许时间的 29 倍！而且从收到方案到真正完成操作，还隔着执行和确认两步。</p>
 <p><strong>方案二，把保护动作交给独立的本地回路。</strong> 第 3 毫秒检测到越限，第 4 毫秒发出保护指令，第 9 毫秒收到设备进入安全状态的反馈。第 10 毫秒，模型所在的慢回路才接到告警，开始查找原因、整理时间线、起草复核建议。</p>
-<p>现在把第二个方案里第 9 毫秒的反馈抹掉。屏幕上应该写什么？只能写“已请求保护，状态未确认”，并继续禁止新动作。这一行日志的区别，正是前面学过的“提议、执行、收据”在实验台上的具体含义。</p>
+<p>现在把第二个方案里第 9 毫秒的反馈抹掉。屏幕上应该写什么？只能写“已请求保护，状态未确认”，并继续禁止新动作。这一行日志的区别，正是前面学过的“提议、执行、回执”在实验台上的具体含义。</p>
 </aside>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">控制回路</th>
-<th style="text-align:left">教学示例中的时间尺度</th>
-<th style="text-align:left">执行主体</th>
-<th style="text-align:left">职责</th>
+<th scope="col" style="text-align:left">控制回路</th>
+<th scope="col" style="text-align:left">教学示例中的时间尺度</th>
+<th scope="col" style="text-align:left">执行主体</th>
+<th scope="col" style="text-align:left">职责</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">快回路</td>
-<td style="text-align:left">毫秒级</td>
-<td style="text-align:left">本地控制器、独立保护装置或可编程逻辑控制器（PLC）</td>
-<td style="text-align:left">执行限位、保护、心跳监测。常规反馈控制如 PID 也在本地运行，不能代替独立保护。</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">教学示例中的时间尺度</span>毫秒级</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">执行主体</span>本地控制器、独立保护装置或可编程逻辑控制器（PLC）</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">职责</span>执行限位、保护、心跳监测。常规反馈控制如 PID 也在本地运行，不能代替独立保护。</td>
 </tr>
 <tr>
 <td style="text-align:left">慢回路</td>
-<td style="text-align:left">一次模型调用可能需 0.5–5 秒，也可能更长</td>
-<td style="text-align:left">宿主调度器与模型</td>
-<td style="text-align:left">读取汇总、解释异常、安排复测、请求人工复核。</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">教学示例中的时间尺度</span>一次模型调用可能需 0.5–5 秒，也可能更长</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">执行主体</span>宿主调度器与模型</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">职责</span>读取汇总、解释异常、安排复测、请求人工复核。</td>
 </tr>
 </tbody>
 </table></div>
 <p>所谓<strong>快慢双回路</strong>，就是把表中两项职责分开。即使把慢回路的网络拔掉，快回路也应该能独立完成自己的工作。我们在这里用模拟器练习分工。普通 Python 进程、优先队列、一次按时完成的测试都不能保证真实装置的响应上界。真机的保护标准取决于具体设备与实验室的风险评估，参见第 19 章。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/13-sync-vs-async-timeline.svg?v=d59fc58e10a3bd23" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"><img src="../assets/diagrams/13-sync-vs-async-timeline.svg?v=d59fc58e10a3bd23" width="900" height="729" alt="同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告"></a><figcaption><span>同一组任务的三条时间线：串行 15 秒、整批 9 秒、异步 7 秒及迟到报告</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>如果拿到第一份就能开始分析，你要等多久？如果必须等全部报告到齐，又要等多久？</p></figure>
-<h2 id="13-2-点三杯奶茶-为什么会等出三种不同的时间">13.2 点三杯奶茶，为什么会等出三种不同的时间？<a class="heading-anchor" href="#13-2-点三杯奶茶-为什么会等出三种不同的时间" aria-label="本节链接">#</a></h2>
-<p>假设你给同学点三杯奶茶。店里只有一位店员负责录单，每杯录单花 1 秒。后厨有三台机器，分别做 A、B、C 三杯，制作时间为 6 秒、2 秒和 4 秒。机器之间互不影响。我们从你开始点单算起，到三杯都做好为止。</p>
-<p>先别急着套公式。用手指沿着上图走一遍，问问自己，<strong>店员录第二杯的时候，第一台机器开工了没有？</strong></p>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<h2 id="13-2-同样三次扫描-为什么有三种完成时间">13.2 同样三次扫描，为什么有三种完成时间？<a class="heading-anchor" href="#13-2-同样三次扫描-为什么有三种完成时间" aria-label="本节链接">#</a></h2>
+<p>依次生成三份请求，每份花 1 秒。三个独立工位 A、B、C 的执行时间分别是 6、2、4 秒。看图时先问一个问题，发第二份请求时，A 已经开始扫描了吗？</p>
+<div class="table-wrap" tabindex="0"><table class="matrix table-dense">
 <thead>
 <tr>
-<th style="text-align:left">店员如何安排</th>
-<th style="text-align:left">A 开工 → 做好</th>
-<th style="text-align:left">B 开工 → 做好</th>
-<th style="text-align:left">C 开工 → 做好</th>
-<th style="text-align:right">全部做好</th>
+<th scope="col" style="text-align:left">派发方式</th>
+<th scope="col" style="text-align:left">A 开始 → 完成</th>
+<th scope="col" style="text-align:left">B 开始 → 完成</th>
+<th scope="col" style="text-align:left">C 开始 → 完成</th>
+<th scope="col" style="text-align:right">全部收齐</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left">做完一杯，再录下一杯</td>
+<td style="text-align:left">做完一项再发下一项</td>
 <td style="text-align:left">1 → 7</td>
 <td style="text-align:left">8 → 10</td>
 <td style="text-align:left">11 → 15</td>
 <td style="text-align:right">15 秒</td>
 </tr>
 <tr>
-<td style="text-align:left">三杯全部录完，后厨一起开工</td>
+<td style="text-align:left">备齐请求，一起开始</td>
 <td style="text-align:left">3 → 9</td>
 <td style="text-align:left">3 → 5</td>
 <td style="text-align:left">3 → 7</td>
 <td style="text-align:right">9 秒</td>
 </tr>
 <tr>
-<td style="text-align:left">录好哪一杯，那台机器就开工</td>
+<td style="text-align:left">发出一份就开始一份</td>
 <td style="text-align:left">1 → 7</td>
 <td style="text-align:left">2 → 4</td>
 <td style="text-align:left">3 → 7</td>
@@ -184,18 +186,18 @@
 </tr>
 </tbody>
 </table></div>
-<p>把奶茶换成三份扫描报告，店员换成负责依次生成请求的模型，三台机器换成各自独立的工位，就得到了下面的计算。把生成并发出第 i 个请求的时间记作 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">G_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，工位收到请求后的执行时间记作 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。实际经过了多少秒叫<strong>墙钟时间</strong>，就像拿着秒表站在柜台边计时。</p>
-<h3 id="从三杯推广到-n-份请求">从三杯推广到 n 份请求<a class="heading-anchor" href="#从三杯推广到-n-份请求" aria-label="本节链接">#</a></h3>
+<p>把生成并发出第 i 个请求的时间记作 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">G_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，工位收到请求后的执行时间记作 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。从开始到收齐报告实际经过的时间叫<strong>墙钟时间</strong>。</p>
+<h3 id="从三个工位推广到-n-份请求">从三个工位推广到 n 份请求<a class="heading-anchor" href="#从三个工位推广到-n-份请求" aria-label="本节链接">#</a></h3>
 <p><strong>第一行，同步串行（Sequential Sync）。</strong> 每个任务都要先花 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">G_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 秒发出，再等 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 秒。各段没有重叠，把所有时间加起来。</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>L</mi><mtext>sync</mtext></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>G</mi><mi>i</mi></msub><mo>+</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_{\text{sync}} = \sum_{i=1}^{n} G_i + \sum_{i=1}^{n} E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">sync</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.9291em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6514em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.9291em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6514em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></div>
 <p><strong>第二行，整批并行（Batch Parallel）。</strong> 先把请求全部准备好，再一起开工。三台机器的时钟同时开始走，所以后半段只看最慢的那台。若模型一次生成整批请求，下式第一项要换成实测的整批生成时间。</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>L</mi><mtext>batch</mtext></msub><mo>=</mo><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>n</mi></munderover><msub><mi>G</mi><mi>i</mi></msub><mo>+</mo><munder><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow></munder><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">L_{\text{batch}} = \sum_{i=1}^{n} G_i + \max_{1 \le i \le n} E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3361em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">batch</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.9291em;vertical-align:-1.2777em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.6514em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">n</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2777em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.5062em;vertical-align:-0.8228em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3723em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">≤</span><span class="mord mathnormal mtight">i</span><span class="mrel mtight">≤</span><span class="mord mathnormal mtight">n</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8228em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></span></div>
 <p><strong>第三行，非阻塞异步流水线（Future-Based Async）。</strong> 第 i 个任务只需等第 1 到第 i 份请求生成完毕，随即开始自己的工作。括号里的加法算出每个任务的完成时刻，最外面的最大值找出最后交卷的那一个。</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><msub><mi>L</mi><mtext>async</mtext></msub><mo>≈</mo><munder><mrow><mi>max</mi><mo>⁡</mo></mrow><mrow><mn>1</mn><mo>≤</mo><mi>i</mi><mo>≤</mo><mi>n</mi></mrow></munder><mtext> ⁣</mtext><mrow><mo fence="true">(</mo><munderover><mo>∑</mo><mrow><mi>j</mi><mo>=</mo><mn>1</mn></mrow><mi>i</mi></munderover><msub><mi>G</mi><mi>j</mi></msub><mo>+</mo><msub><mi>E</mi><mi>i</mi></msub><mo fence="true">)</mo></mrow></mrow><annotation encoding="application/x-tex">L_{\text{async}} \approx \max_{1 \le i \le n} \!\left(\sum_{j=1}^{i} G_j + E_i\right)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">async</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.2254em;vertical-align:-1.4138em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.4306em;"><span style="top:-2.3723em;margin-left:0em;"><span class="pstrut" style="height:3em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">1</span><span class="mrel mtight">≤</span><span class="mord mathnormal mtight">i</span><span class="mrel mtight">≤</span><span class="mord mathnormal mtight">n</span></span></span></span><span style="top:-3em;"><span class="pstrut" style="height:3em;"></span><span><span class="mop">max</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.8228em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:-0.1667em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner"><span class="mopen delimcenter" style="top:0em;"><span class="delimsizing size4">(</span></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8117em;"><span style="top:-1.8723em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.4138em;"><span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0572em;">j</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose delimcenter" style="top:0em;"><span class="delimsizing size4">)</span></span></span></span></span></span></span></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">那么，程序里的 Future 到底是什么？</span></div><p>奶茶还没做好，店员就递给你一张写着“取餐号 01”的小票。你可以拿着它继续点单，等听到叫号再去取。类似地，<code>asyncio.Future</code> 是一个用来接收未来结果的对象。任务还在运行时，你先拿到这个对象，稍后再通过它取得结果，或者得知任务为什么失败。</p>
-<p>模型不能直接拿着 Python 对象跨网络通信。宿主可以给它分配一个编号，例如 <code>launch_scan(station=&quot;A&quot;)</code> 先返回这样一张“小票”。</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;status&quot;</span>: <span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-key">&quot;future_id&quot;</span>: <span class="tok-str">&quot;fut_A_01&quot;</span>, <span class="tok-key">&quot;eta_s&quot;</span>: <span class="tok-num">6.0</span>, <span class="tok-key">&quot;hint&quot;</span>: <span class="tok-str">&quot;任务已在后台启动，可继续派发其他独立工位或等待事件通知&quot;</span>}</code></pre></div></p>
-<p>小票是应用自己设计的消息。模型拿到它以后，可以继续安排 B、C。假如下一个任务要求“把 A 的计数除以积分时间”，小票上的 6 秒能拿去除吗？不能。<code>eta_s</code> 是预计还要等多久，连计数值都还没有拿到。要等 A 成功返回，核对这次测量的实际积分时间与单位，才能计算。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">那么，程序里的 Future 到底是什么？</span></div><p>A 接到申请时可以立刻返回一个编号。直到 6 秒后，我们才能拿到真正的扫描结果。Python 里的 <code>asyncio.Future</code> 是一个用来接收未来结果的对象。任务还在运行时，你先拿到这个对象，稍后再通过它取得结果，或者得知任务为什么失败。</p>
+<p>模型不能直接拿着 Python 对象跨网络通信。宿主可以给它分配一个编号，例如 <code>launch_scan(station=&quot;A&quot;)</code> 先返回这样一条状态消息。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">{<span class="tok-key">&quot;status&quot;</span>: <span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-key">&quot;future_id&quot;</span>: <span class="tok-str">&quot;fut_A_01&quot;</span>, <span class="tok-key">&quot;eta_s&quot;</span>: <span class="tok-num">6.0</span>, <span class="tok-key">&quot;hint&quot;</span>: <span class="tok-str">&quot;任务已在后台启动，可继续派发其他独立工位或等待事件通知&quot;</span>}</span></code></pre></div></p>
+<p>这是应用自己定义的消息。模型拿到它以后，可以继续安排 B、C。假如下一个任务要求“把 A 的计数除以积分时间”，返回的 6 秒能拿去除吗？不能。<code>eta_s</code> 是预计还要等多久，连计数值都还没有拿到。要等 A 成功返回，核对这次测量的实际积分时间与单位，才能计算。</p>
 </aside>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">再算一遍，最长的任务应该先发吗？</span></div><p>把 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>G</mi><mn>1</mn></msub><mo>=</mo><msub><mi>G</mi><mn>2</mn></msub><mo>=</mo><msub><mi>G</mi><mn>3</mn></msub><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">G_1=G_2=G_3=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">3</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>A</mi></msub><mo>=</mo><mn>6</mn></mrow><annotation encoding="application/x-tex">E_A=6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">6</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>B</mi></msub><mo>=</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">E_B=2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2</span></span></span></span>、<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">E_C=4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 代回三条公式。串行是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>6</mn><mo stretchy="false">)</mo><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>2</mn><mo stretchy="false">)</mo><mo>+</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>4</mn><mo stretchy="false">)</mo><mo>=</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">(1+6)+(1+2)+(1+4)=15</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">6</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">15</span></span></span></span> 秒，整批并行是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>+</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>6</mn><mo separator="true">,</mo><mn>2</mn><mo separator="true">,</mo><mn>4</mn><mo stretchy="false">)</mo><mo>=</mo><mn>9</mn></mrow><annotation encoding="application/x-tex">3+\max(6,2,4)=9</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">6</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">9</span></span></span></span> 秒，异步按 A、B、C 发出则是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>6</mn><mo separator="true">,</mo><mn>2</mn><mo>+</mo><mn>2</mn><mo separator="true">,</mo><mn>3</mn><mo>+</mo><mn>4</mn><mo stretchy="false">)</mo><mo>=</mo><mn>7</mn></mrow><annotation encoding="application/x-tex">\max(1+6,2+2,3+4)=7</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">6</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">4</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">7</span></span></span></span> 秒。</p>
 <p>再试试按外部执行时间从长到短派发，也就是<strong>最长处理时间优先（LPT）</strong>。把顺序改成 A、C、B，三份报告分别在第 7、6、5 秒完成。换成最短优先 B、C、A，则分别在第 3、6、9 秒完成。</p>
@@ -208,7 +210,7 @@
 <li>S 结束于 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>t</mi><mo>+</mo><msub><mi>G</mi><mi>L</mi></msub><mo>+</mo><msub><mi>G</mi><mi>S</mi></msub><mo>+</mo><msub><mi>E</mi><mi>S</mi></msub></mrow><annotation encoding="application/x-tex">t+G_L+G_S+E_S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6984em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">G</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0576em;">S</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0576em;">S</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>，也不晚于原来的最后时刻。</li>
 </ul>
 <p>这次交换没有改变后面任务的派发时刻。如此反复，把所有“短在前、长在后”的相邻任务逐一交换，就得到按 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">E_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 降序的一个最优顺序。</p>
-<p>这个论证允许每次派发耗时不同，前提是它与次序无关，工位足够、任务相互独立，暂且忽略重试和结果汇总。假如三杯奶茶都要用同一台封口机，就得再算排队时间。实验里多台设备共用一台光源，也要重新检查这个前提。想进一步了解模型怎样在等待工具时继续生成请求，可以对照 <a href="https://arxiv.org/abs/2412.07017">AsyncLM</a> 和 <a href="https://arxiv.org/abs/2605.15077">AsyncFC</a>。</p>
+<p>这个论证允许每次派发耗时不同，前提是它与次序无关，工位足够、任务相互独立，暂且忽略重试和结果汇总。多台工位共用一台光源时，还要计入独占资源的排队时间。想进一步了解模型怎样在等待工具时继续生成请求，可以对照 <a href="https://arxiv.org/abs/2412.07017">AsyncLM</a> 和 <a href="https://arxiv.org/abs/2605.15077">AsyncFC</a>。</p>
 <p>下面先将执行时间设成 6、2、4，核对最后完成的时刻，再交换滑块的值试出最快拿到第一份报告的排法。开启迟到模拟时，留意哪些结果还可提交。</p>
 <div id="demo" class="lab-card" data-widget="async-scheduler" data-reveal><div class="offline-fallback"><strong>等待时间花在哪里？</strong><p>三件任务各需 1 秒派发，执行分别要 6、2、4 秒。顺序执行共 15 秒，全部派发后才一起执行需 9 秒，边派发边执行可降至 7 秒。</p><small class="fallback-note">静态示例</small></div></div>
 <h2 id="13-3-结果已经算完-为什么还不能用">13.3 结果已经算完，为什么还不能用？<a class="heading-anchor" href="#13-3-结果已经算完-为什么还不能用" aria-label="本节链接">#</a></h2>
@@ -221,7 +223,7 @@
 </ul>
 <p>假设 A 在第 1 秒根据第一版校准表 <code>v1</code> 开始计算。第 5 秒，B 发现校准有误，换成了 <code>v2</code>。第 10 秒，A 的结果终于到达。即使它的计算一步都没错，拿它覆盖当前状态仍会把旧的校准结果带回来，这叫<strong>迟到覆盖（Stale Overwrite）</strong>。</p>
 <p>怎样让程序自己识别这种情况？给每份校准表标上版本号 <code>epoch</code>。发任务时，在工单上抄一份当时的版本，叫 <code>issued_epoch</code>。更换校准表时，由负责这份状态的程序把版本号加一。交卷时先核对工单上的版本与当前版本是否一致。</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>版本检查通过</mtext><mtext>  </mtext><mo>⟺</mo><mtext>  </mtext><mtext>report.issued_epoch</mtext><mo>=</mo><mtext>current_epoch</mtext><mo stretchy="false">[</mo><mtext>report.domain</mtext><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">\text{版本检查通过} \iff \text{report.issued\_epoch} = \text{current\_epoch}[\text{report.domain}]</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7073em;vertical-align:-0.024em;"></span><span class="mord text"><span class="mord cjk_fallback">版本检查通过</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟺</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0044em;vertical-align:-0.31em;"></span><span class="mord text"><span class="mord">report.issued_epoch</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.06em;vertical-align:-0.31em;"></span><span class="mord text"><span class="mord">current_epoch</span></span><span class="mopen">[</span><span class="mord text"><span class="mord">report.domain</span></span><span class="mclose">]</span></span></span></span></span></div>
+<p>版本检查的条件用 Python 表示为 <code>report.issued_epoch == current_epoch[report.domain]</code>。</p>
 <p>若版本小于当前值，就是旧报告。若大于当前值，先查版本来源或存储是否不同步。两者都只留档，不写入当前业务状态。匹配后还须查重复、授权、质量与故障闭锁。比较与写入须在同一个受保护操作里完成，否则两步之间可能又发生改变。</p>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">逐秒复盘：哪份报告仍然有效？</span></div><p>假设平台同时管着两台相互独立的工位 <code>dom_a</code> 和 <code>dom_b</code>，开局版本向量为 <code>epochs = {&quot;dom_a&quot;: 1, &quot;dom_b&quot;: 1}</code>：</p>
 <ul>
@@ -245,207 +247,213 @@
 </ol>
 <h3 id="动手复现迟到与重复">动手复现迟到与重复<a class="heading-anchor" href="#动手复现迟到与重复" aria-label="本节链接">#</a></h3>
 <p>下面只演示<strong>已收齐的一批通知</strong>怎样出队。<code>(priority, seq, ...)</code> 先比较优先级，再用唯一的入队序号打破平局。工位 A 和 B 各有自己的版本，二者又都依赖上游同一份光源校准。只需把这份校准看成两项任务共享的配置文件。代码在单一消费者里更新状态，比较与写入之间没有 <code>await</code>。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio
-
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> replay():
-    now = {<span class="tok-str">&quot;A&quot;</span>: <span class="tok-num">1</span>, <span class="tok-str">&quot;B&quot;</span>: <span class="tok-num">1</span>, <span class="tok-str">&quot;source&quot;</span>: <span class="tok-num">1</span>}
-    halted, seen, accepted = set(), set(), []
-    queue = asyncio.PriorityQueue()
-    <span class="tok-com"># (优先级, 入队序号, 事件 ID, 工位, 发起版本, 光源版本)</span>
-    <span class="tok-kw">for</span> ev <span class="tok-kw">in</span> [(<span class="tok-num">2</span>, <span class="tok-num">1</span>, <span class="tok-str">&quot;scan-A&quot;</span>, <span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>), (<span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-str">&quot;scan-B&quot;</span>, <span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>),
-               (<span class="tok-num">0</span>, <span class="tok-num">3</span>, <span class="tok-str">&quot;fault-A&quot;</span>, <span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>), (<span class="tok-num">2</span>, <span class="tok-num">4</span>, <span class="tok-str">&quot;scan-B&quot;</span>, <span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>)]:
-        <span class="tok-kw">await</span> queue.put(ev)
-    <span class="tok-kw">while</span> <span class="tok-kw">not</span> queue.empty():  <span class="tok-com"># 生产者已经结束，才可以据此退出</span>
-        priority, seq, uid, station, version, light = <span class="tok-kw">await</span> queue.get()
-        <span class="tok-kw">if</span> uid <span class="tok-kw">in</span> seen:       <span class="tok-com"># 本例保证重复 ID 的消息内容相同</span>
-            print(uid, <span class="tok-str">&quot;duplicate&quot;</span>)
-            <span class="tok-kw">continue</span>
-        seen.add(uid)
-        <span class="tok-kw">if</span> priority == <span class="tok-num">0</span>:
-            halted.add(station)
-            now[station] += <span class="tok-num">1</span>
-            print(uid, <span class="tok-str">&quot;halted&quot;</span>)
-        <span class="tok-kw">elif</span> (version, light) != (now[station], now[<span class="tok-str">&quot;source&quot;</span>]):
-            print(uid, <span class="tok-str">&quot;stale&quot;</span>)
-        <span class="tok-kw">elif</span> station <span class="tok-kw">in</span> halted:
-            print(uid, <span class="tok-str">&quot;locked&quot;</span>)
-        <span class="tok-kw">else</span>:
-            accepted.append(uid)
-            print(uid, <span class="tok-str">&quot;accepted&quot;</span>)
-    <span class="tok-kw">return</span> accepted
-
-<span class="tok-kw">assert</span> asyncio.run(replay()) == [<span class="tok-str">&quot;scan-B&quot;</span>]</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> asyncio
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">async</span> <span class="tok-kw">def</span> replay():
+</span><span class="source-line" data-line="4">    now = {<span class="tok-str">&quot;A&quot;</span>: <span class="tok-num">1</span>, <span class="tok-str">&quot;B&quot;</span>: <span class="tok-num">1</span>, <span class="tok-str">&quot;source&quot;</span>: <span class="tok-num">1</span>}
+</span><span class="source-line" data-line="5">    halted, seen, accepted = set(), set(), []
+</span><span class="source-line" data-line="6">    queue = asyncio.PriorityQueue()
+</span><span class="source-line" data-line="7">    <span class="tok-com"># (优先级, 入队序号, 事件 ID, 工位, 发起版本, 光源版本)</span>
+</span><span class="source-line" data-line="8">    <span class="tok-kw">for</span> ev <span class="tok-kw">in</span> [(<span class="tok-num">2</span>, <span class="tok-num">1</span>, <span class="tok-str">&quot;scan-A&quot;</span>, <span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>), (<span class="tok-num">2</span>, <span class="tok-num">2</span>, <span class="tok-str">&quot;scan-B&quot;</span>, <span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>),
+</span><span class="source-line" data-line="9">               (<span class="tok-num">0</span>, <span class="tok-num">3</span>, <span class="tok-str">&quot;fault-A&quot;</span>, <span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>), (<span class="tok-num">2</span>, <span class="tok-num">4</span>, <span class="tok-str">&quot;scan-B&quot;</span>, <span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">1</span>, <span class="tok-num">1</span>)]:
+</span><span class="source-line" data-line="10">        <span class="tok-kw">await</span> queue.put(ev)
+</span><span class="source-line" data-line="11">    <span class="tok-kw">while</span> <span class="tok-kw">not</span> queue.empty():  <span class="tok-com"># 生产者已经结束，才可以据此退出</span>
+</span><span class="source-line" data-line="12">        priority, seq, uid, station, version, light = <span class="tok-kw">await</span> queue.get()
+</span><span class="source-line" data-line="13">        <span class="tok-kw">if</span> uid <span class="tok-kw">in</span> seen:       <span class="tok-com"># 本例保证重复 ID 的消息内容相同</span>
+</span><span class="source-line" data-line="14">            print(uid, <span class="tok-str">&quot;duplicate&quot;</span>)
+</span><span class="source-line" data-line="15">            <span class="tok-kw">continue</span>
+</span><span class="source-line" data-line="16">        seen.add(uid)
+</span><span class="source-line" data-line="17">        <span class="tok-kw">if</span> priority == <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="18">            halted.add(station)
+</span><span class="source-line" data-line="19">            now[station] += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="20">            print(uid, <span class="tok-str">&quot;halted&quot;</span>)
+</span><span class="source-line" data-line="21">        <span class="tok-kw">elif</span> (version, light) != (now[station], now[<span class="tok-str">&quot;source&quot;</span>]):
+</span><span class="source-line" data-line="22">            print(uid, <span class="tok-str">&quot;stale&quot;</span>)
+</span><span class="source-line" data-line="23">        <span class="tok-kw">elif</span> station <span class="tok-kw">in</span> halted:
+</span><span class="source-line" data-line="24">            print(uid, <span class="tok-str">&quot;locked&quot;</span>)
+</span><span class="source-line" data-line="25">        <span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="26">            accepted.append(uid)
+</span><span class="source-line" data-line="27">            print(uid, <span class="tok-str">&quot;accepted&quot;</span>)
+</span><span class="source-line" data-line="28">    <span class="tok-kw">return</span> accepted
+</span><span class="source-line" data-line="29">
+</span><span class="source-line" data-line="30"><span class="tok-kw">assert</span> asyncio.run(replay()) == [<span class="tok-str">&quot;scan-B&quot;</span>]</span></code></pre></div>
 <p>预期顺序为 <code>fault-A halted → scan-A stale → scan-B accepted → scan-B duplicate</code>。若把当前光源版本改成 2，A、B 的旧读数都失效，断言也会提醒你修改预期。真实事件 ID 若相同却内容不同，应记录冲突。连续接收消息时用明确的结束信号，队列暂时空了不代表采集结束。</p>
 <h3 id="检查过一次-拿到锁后为什么还要再查">检查过一次，拿到锁后为什么还要再查？<a class="heading-anchor" href="#检查过一次-拿到锁后为什么还要再查" aria-label="本节链接">#</a></h3>
 <p>把 <code>asyncio.Lock</code> 想成共享仪器间唯一的一把钥匙。你排队前看了一眼门口的牌子，写着“可以使用”。等了两秒才拿到钥匙，其间恰好有人把牌子翻成“故障停用”。如果你拿起钥匙就开门，排队前那一次检查便失去了作用。这种<strong>检查时刻与使用时刻不一致</strong>的问题，常写作 TOCTOU。</p>
 <p>另一个陷阱是自己拿着钥匙，又去排队等同一把钥匙。<code>asyncio.Lock</code> 不允许同一任务反复获取，程序可能一直等下去，形成死锁。</p>
-<p>下面的例子使用 Python 3.11 及以上版本。初读可以先看最下方 <code>trial()</code> 的三件事：启动慢任务、等它真正开始、模拟收到故障。再回头在 <code>run_exclusive</code> 中找一找，<code>safe_halted</code> 出现了几次？每次都防住了哪种情况？</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio, time
-<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Optional
-
-<span class="tok-kw">class</span> LeaseResourceGuard:
-    <span class="tok-kw">def</span> __init__(self, resource_name: str, ttl_s: float = <span class="tok-num">5.0</span>) -&gt; <span class="tok-kw">None</span>:
-        self.resource_name = resource_name
-        self.ttl_s = ttl_s
-        self._lock = asyncio.Lock()
-        self.safe_halted = <span class="tok-kw">False</span>
-        self.holder: Optional[str] = <span class="tok-kw">None</span>
-        self._active_task: Optional[asyncio.Task] = <span class="tok-kw">None</span>
-
-    <span class="tok-kw">async</span> <span class="tok-kw">def</span> run_exclusive(self, owner: str, coro_fn):
-        <span class="tok-str">&quot;&quot;&quot;常规业务在超时保护下持锁执行；持锁后必须二次复检 safe_halted 防止 TOCTOU 竞态。&quot;&quot;&quot;</span>
-        <span class="tok-kw">if</span> self.safe_halted:
-            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;{self.resource_name} 已进入急停锁定态，拒绝常规动作。&quot;</span>}
-        <span class="tok-kw">async</span> <span class="tok-kw">with</span> asyncio.timeout(self.ttl_s):
-            <span class="tok-kw">async</span> <span class="tok-kw">with</span> self._lock:
-                <span class="tok-com"># 关键：排队等锁期间可能已触发急停，拿到锁后必须立即复检！</span>
-                <span class="tok-kw">if</span> self.safe_halted:
-                    <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;{self.resource_name} 等锁期间已急停，中止执行。&quot;</span>}
-                t0 = time.monotonic()
-                self.holder = owner
-                self._active_task = asyncio.create_task(coro_fn())
-                <span class="tok-kw">try</span>:
-                    <span class="tok-kw">return</span> <span class="tok-kw">await</span> self._active_task
-                <span class="tok-kw">except</span> (asyncio.CancelledError, Exception):
-                    <span class="tok-com"># 已启动操作的结果不明，先锁住后续写入，再把异常交还调用者</span>
-                    self.safe_halted = <span class="tok-kw">True</span>
-                    <span class="tok-kw">raise</span>
-                <span class="tok-kw">finally</span>:
-                    <span class="tok-com"># 若因超时或外层取消跳出 await，必须先取消并等待任务彻底收尾再释放 self._lock，</span>
-                    <span class="tok-com"># 防止孤儿后台协程在锁释放后继续并发写入共享资源</span>
-                    <span class="tok-kw">if</span> self._active_task <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span> <span class="tok-kw">and</span> <span class="tok-kw">not</span> self._active_task.done():
-                        self._active_task.cancel()
-                        <span class="tok-kw">await</span> asyncio.gather(self._active_task, return_exceptions=<span class="tok-kw">True</span>)
-                    self._active_task = <span class="tok-kw">None</span>
-                    self.holder = <span class="tok-kw">None</span>
-                    _ = time.monotonic() - t0
-
-    <span class="tok-kw">def</span> emergency_stop_bypass(self, reason: str) -&gt; dict:
-        <span class="tok-str">&quot;&quot;&quot;P0 急停严格旁路业务锁：立即置位并取消在途协程。&quot;&quot;&quot;</span>
-        self.safe_halted = <span class="tok-kw">True</span>
-        <span class="tok-kw">if</span> self._active_task <span class="tok-kw">and</span> <span class="tok-kw">not</span> self._active_task.done():
-            self._active_task.cancel()
-        <span class="tok-kw">return</span> {<span class="tok-str">&quot;action&quot;</span>: <span class="tok-str">&quot;CANCEL_REQUESTED&quot;</span>, <span class="tok-str">&quot;resource&quot;</span>: self.resource_name, <span class="tok-str">&quot;reason&quot;</span>: reason}
-
-<span class="tok-com"># 同一个文件继续，模拟正在运行的任务中途收到故障</span>
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> trial():
-    guard = LeaseResourceGuard(<span class="tok-str">&quot;A&quot;</span>)
-    started = asyncio.Event()
-    <span class="tok-kw">async</span> <span class="tok-kw">def</span> slow():
-        started.set()             <span class="tok-com"># 通知外部，已经开始工作</span>
-        <span class="tok-kw">await</span> asyncio.sleep(<span class="tok-num">60</span>)   <span class="tok-com"># 可以被取消的等待</span>
-    job = asyncio.create_task(guard.run_exclusive(<span class="tok-str">&quot;scan&quot;</span>, slow))
-    <span class="tok-kw">await</span> started.wait()
-    print(guard.emergency_stop_bypass(<span class="tok-str">&quot;overload&quot;</span>)[<span class="tok-str">&quot;action&quot;</span>])
-    <span class="tok-kw">try</span>:
-        <span class="tok-kw">await</span> job
-    <span class="tok-kw">except</span> asyncio.CancelledError:
-        print(<span class="tok-str">&quot;协程确认取消&quot;</span>)
-    print((<span class="tok-kw">await</span> guard.run_exclusive(<span class="tok-str">&quot;again&quot;</span>, slow))[<span class="tok-str">&quot;ok&quot;</span>])
-
-asyncio.run(trial())</code></pre></div>
-<p>运行时应依次看到 <code>CANCEL_REQUESTED</code>、协程确认取消、<code>False</code>。最后一项表示故障后新工作被拒绝。这里的超时从尝试拿锁时开始计时，<code>asyncio.timeout</code> 会请求取消，清理过程可能更久。设备侧动作是否停止，需要独立确认。参见 <a href="https://docs.python.org/3/library/asyncio-task.html#task-cancellation">Python 任务取消语义</a>。</p>
+<p>下面的例子和其他章节共用 Python 3.11 及以上的项目环境。初读可以先看最下方 <code>trial()</code> 的三件事：启动慢任务、等它真正开始、模拟收到故障。再回头在 <code>run_exclusive</code> 中找一找，<code>safe_halted</code> 出现了几次？每次都防住了哪种情况？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> asyncio, time
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Optional
+</span><span class="source-line" data-line="3">
+</span><span class="source-line" data-line="4"><span class="tok-kw">class</span> LeaseResourceGuard:
+</span><span class="source-line" data-line="5">    <span class="tok-kw">def</span> __init__(self, resource_name: str, ttl_s: float = <span class="tok-num">5.0</span>) -&gt; <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="6">        self.resource_name = resource_name
+</span><span class="source-line" data-line="7">        self.ttl_s = ttl_s
+</span><span class="source-line" data-line="8">        self._lock = asyncio.Lock()
+</span><span class="source-line" data-line="9">        self.safe_halted = <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="10">        self.holder: Optional[str] = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="11">        self._active_task: Optional[asyncio.Task] = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="12">
+</span><span class="source-line" data-line="13">    <span class="tok-kw">async</span> <span class="tok-kw">def</span> run_exclusive(self, owner: str, coro_fn):
+</span><span class="source-line" data-line="14">        <span class="tok-str">&quot;&quot;&quot;常规业务在超时保护下持锁执行；持锁后必须二次复检 safe_halted 防止 TOCTOU 竞态。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="15">        <span class="tok-kw">if</span> self.safe_halted:
+</span><span class="source-line" data-line="16">            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;{self.resource_name} 已进入急停锁定态，拒绝常规动作。&quot;</span>}
+</span><span class="source-line" data-line="17">        <span class="tok-kw">async</span> <span class="tok-kw">with</span> asyncio.timeout(self.ttl_s) <span class="tok-kw">as</span> timer:
+</span><span class="source-line" data-line="18">            <span class="tok-kw">async</span> <span class="tok-kw">with</span> self._lock:
+</span><span class="source-line" data-line="19">                <span class="tok-com"># 关键：排队等锁期间可能已触发急停，拿到锁后必须立即复检！</span>
+</span><span class="source-line" data-line="20">                <span class="tok-kw">if</span> self.safe_halted:
+</span><span class="source-line" data-line="21">                    <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;{self.resource_name} 等锁期间已急停，中止执行。&quot;</span>}
+</span><span class="source-line" data-line="22">                t0 = time.monotonic()
+</span><span class="source-line" data-line="23">                self.holder = owner
+</span><span class="source-line" data-line="24">                self._active_task = asyncio.create_task(coro_fn())
+</span><span class="source-line" data-line="25">                <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="26">                    result = <span class="tok-kw">await</span> self._active_task
+</span><span class="source-line" data-line="27">                    <span class="tok-com"># 有些协程捕获取消后仍返回了“成功”。在锁内再核对。</span>
+</span><span class="source-line" data-line="28">                    <span class="tok-kw">if</span> timer.expired() <span class="tok-kw">or</span> asyncio.get_running_loop().time() &gt;= timer.when():
+</span><span class="source-line" data-line="29">                        <span class="tok-kw">raise</span> TimeoutError(<span class="tok-str">&quot;任务超过期限，先核对在途操作&quot;</span>)
+</span><span class="source-line" data-line="30">                    <span class="tok-kw">if</span> self.safe_halted <span class="tok-kw">or</span> asyncio.current_task().cancelling():
+</span><span class="source-line" data-line="31">                        <span class="tok-kw">raise</span> asyncio.CancelledError
+</span><span class="source-line" data-line="32">                    <span class="tok-kw">return</span> result
+</span><span class="source-line" data-line="33">                <span class="tok-kw">except</span> (asyncio.CancelledError, Exception):
+</span><span class="source-line" data-line="34">                    <span class="tok-com"># 已启动操作的结果不明，先锁住后续写入，再把异常交还调用者</span>
+</span><span class="source-line" data-line="35">                    self.safe_halted = <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="36">                    <span class="tok-kw">raise</span>
+</span><span class="source-line" data-line="37">                <span class="tok-kw">finally</span>:
+</span><span class="source-line" data-line="38">                    <span class="tok-com"># 若因超时或外层取消跳出 await，必须先取消并等待任务彻底收尾再释放 self._lock，</span>
+</span><span class="source-line" data-line="39">                    <span class="tok-com"># 防止孤儿后台协程在锁释放后继续并发写入共享资源</span>
+</span><span class="source-line" data-line="40">                    <span class="tok-kw">if</span> self._active_task <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span> <span class="tok-kw">and</span> <span class="tok-kw">not</span> self._active_task.done():
+</span><span class="source-line" data-line="41">                        self._active_task.cancel()
+</span><span class="source-line" data-line="42">                        <span class="tok-kw">await</span> asyncio.gather(self._active_task, return_exceptions=<span class="tok-kw">True</span>)
+</span><span class="source-line" data-line="43">                    self._active_task = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="44">                    self.holder = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="45">                    _ = time.monotonic() - t0
+</span><span class="source-line" data-line="46">
+</span><span class="source-line" data-line="47">    <span class="tok-kw">def</span> emergency_stop_bypass(self, reason: str) -&gt; dict:
+</span><span class="source-line" data-line="48">        <span class="tok-str">&quot;&quot;&quot;P0 急停严格旁路业务锁：立即置位并取消在途协程。&quot;&quot;&quot;</span>
+</span><span class="source-line" data-line="49">        self.safe_halted = <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="50">        <span class="tok-kw">if</span> self._active_task <span class="tok-kw">and</span> <span class="tok-kw">not</span> self._active_task.done():
+</span><span class="source-line" data-line="51">            self._active_task.cancel()
+</span><span class="source-line" data-line="52">        <span class="tok-kw">return</span> {<span class="tok-str">&quot;action&quot;</span>: <span class="tok-str">&quot;CANCEL_REQUESTED&quot;</span>, <span class="tok-str">&quot;resource&quot;</span>: self.resource_name, <span class="tok-str">&quot;reason&quot;</span>: reason}
+</span><span class="source-line" data-line="53">
+</span><span class="source-line" data-line="54"><span class="tok-com"># 同一个文件继续，模拟正在运行的任务中途收到故障</span>
+</span><span class="source-line" data-line="55"><span class="tok-kw">async</span> <span class="tok-kw">def</span> trial():
+</span><span class="source-line" data-line="56">    guard = LeaseResourceGuard(<span class="tok-str">&quot;A&quot;</span>)
+</span><span class="source-line" data-line="57">    started = asyncio.Event()
+</span><span class="source-line" data-line="58">    <span class="tok-kw">async</span> <span class="tok-kw">def</span> slow():
+</span><span class="source-line" data-line="59">        started.set()             <span class="tok-com"># 通知外部，已经开始工作</span>
+</span><span class="source-line" data-line="60">        <span class="tok-kw">await</span> asyncio.sleep(<span class="tok-num">60</span>)   <span class="tok-com"># 可以被取消的等待</span>
+</span><span class="source-line" data-line="61">    job = asyncio.create_task(guard.run_exclusive(<span class="tok-str">&quot;scan&quot;</span>, slow))
+</span><span class="source-line" data-line="62">    <span class="tok-kw">await</span> started.wait()
+</span><span class="source-line" data-line="63">    print(guard.emergency_stop_bypass(<span class="tok-str">&quot;overload&quot;</span>)[<span class="tok-str">&quot;action&quot;</span>])
+</span><span class="source-line" data-line="64">    <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="65">        <span class="tok-kw">await</span> job
+</span><span class="source-line" data-line="66">    <span class="tok-kw">except</span> asyncio.CancelledError:
+</span><span class="source-line" data-line="67">        print(<span class="tok-str">&quot;协程确认取消&quot;</span>)
+</span><span class="source-line" data-line="68">    print((<span class="tok-kw">await</span> guard.run_exclusive(<span class="tok-str">&quot;again&quot;</span>, slow))[<span class="tok-str">&quot;ok&quot;</span>])
+</span><span class="source-line" data-line="69">
+</span><span class="source-line" data-line="70">asyncio.run(trial())</span></code></pre></div>
+<p>运行时应依次看到 <code>CANCEL_REQUESTED</code>、协程确认取消、<code>False</code>。最后一项表示故障后新工作被拒绝。这里的超时从尝试拿锁时开始计时，<code>asyncio.timeout</code> 会请求取消，清理过程可能更久。若子协程需要保存现场，可捕获 <code>CancelledError</code>，清理后仍要用 <code>raise</code> 向上报告取消。把它吞掉并直接返回成功，会让外层误以为已经完成。例子在释放锁前又检查了 <code>timer.expired()</code> 和截止时间。若超时发生在排队期间，任务还没有启动。若已派发，外层就要停止后续动作并核查在途状态。设备侧动作是否停止，需要独立确认。参见 <a href="https://docs.python.org/3/library/asyncio-task.html#task-cancellation">Python 任务取消语义</a>。</p>
 <aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">进阶阅读：分布式 TTL 租约与阻塞驱动</span></div><p>如果两位值班员在不同计算机上，各自的 Python 锁就管不到对方了。让外部协调者发放借用单。假设 A 拿到编号 41，随后掉线。到期后 B 拿到了 42 号。过了一会儿 A 恢复联网，仍拿着 41 号来发指令，该怎么办？</p>
 <p>只要仪器入口已登记 42 号，就应拒绝 41 号。这个随授权递增、由资源端核对的编号叫 <code>fencing token</code>。若设备自己不能检查，就让所有写入都经过同一个能核验编号和有效期的代理。这样，续租、过期和真正拒绝旧写入才连得起来。</p>
-<p>阻塞驱动占住事件循环时，程序甚至可能来不及发出取消请求。把阻塞工作放到单独线程或进程能改善调度，但取消等待也不会撤回外部动作。对结果未知的写入先闭锁、核对回执与设备状态。让独立的硬件保护与心跳看门狗处理宿主失联。</p>
+<p>阻塞驱动占住事件循环时，程序甚至可能来不及发出取消请求。把阻塞工作放到单独线程或进程能改善调度，但取消等待也不会撤回外部动作。对结果未知的写入先停止后续普通操作，核对回执与设备状态。让独立的硬件保护与心跳看门狗处理宿主失联。</p>
 </aside>
 <h3 id="背压与窗口事件合并-coalescing-参考实现">背压与窗口事件合并（Coalescing）参考实现<a class="heading-anchor" href="#背压与窗口事件合并-coalescing-参考实现" aria-label="本节链接">#</a></h3>
 <p>若每秒输入 1,000 个读数，模型每秒只读一份摘要，该怎样保留尖峰？下面用一秒窗口汇总，时间由调用方送入，便于重播测试。读数先经过独立的保护路径，下面的 P0 只表示给慢回路的额外通知。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
-
-<span class="tok-kw">class</span> WindowCoalescer:
-    <span class="tok-kw">def</span> __init__(self, interval=<span class="tok-num">1.0</span>):
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> math.isfinite(interval) <span class="tok-kw">or</span> interval &lt;= <span class="tok-num">0</span>:
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;窗口宽度须为有限正数&quot;</span>)
-        self.interval = interval
-        self.start = self.previous = <span class="tok-kw">None</span>
-        self.count = <span class="tok-num">0</span>
-
-    <span class="tok-kw">def</span> flush(self):
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.count:
-            <span class="tok-kw">return</span> <span class="tok-kw">None</span>
-        row = dict(count=self.count, latest=self.latest, low=self.low,
-                   high=self.high, mean=self.mean, variance=self.m2/self.count)
-        self.count = <span class="tok-num">0</span>
-        <span class="tok-kw">return</span> row
-
-    <span class="tok-kw">def</span> push(self, t, x, threshold):
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> all(math.isfinite(v) <span class="tok-kw">for</span> v <span class="tok-kw">in</span> (t, x, threshold)):
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;读数无效，暂停自动处理&quot;</span>)
-        <span class="tok-kw">if</span> self.previous <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span> <span class="tok-kw">and</span> t &lt; self.previous:
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;须按同一时钟的采样时间排序&quot;</span>)
-        self.previous = t
-        closed = <span class="tok-kw">None</span>
-        <span class="tok-kw">if</span> self.count <span class="tok-kw">and</span> t - self.start &gt;= self.interval:
-            closed = self.flush()
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.count:
-            self.start, self.low, self.high = t, x, x
-            self.mean = self.m2 = <span class="tok-num">0.0</span>
-        self.count += <span class="tok-num">1</span>
-        self.latest = x
-        self.low, self.high = min(x, self.low), max(x, self.high)
-        delta = x - self.mean
-        self.mean += delta/self.count
-        self.m2 += delta*(x - self.mean)
-        <span class="tok-kw">return</span> closed, (<span class="tok-str">&quot;P0&quot;</span> <span class="tok-kw">if</span> x &gt;= threshold <span class="tok-kw">else</span> <span class="tok-kw">None</span>)
-
-w = WindowCoalescer()
-print(w.push(<span class="tok-num">0</span>, <span class="tok-num">2</span>, <span class="tok-num">5</span>))
-print(w.push(<span class="tok-num">0.2</span>, <span class="tok-num">6</span>, <span class="tok-num">5</span>))
-print(w.push(<span class="tok-num">1.2</span>, <span class="tok-num">3</span>, <span class="tok-num">5</span>))
-print(w.flush())</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> math
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">class</span> WindowCoalescer:
+</span><span class="source-line" data-line="4">    <span class="tok-kw">def</span> __init__(self, interval=<span class="tok-num">1.0</span>):
+</span><span class="source-line" data-line="5">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> math.isfinite(interval) <span class="tok-kw">or</span> interval &lt;= <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="6">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;窗口宽度须为有限正数&quot;</span>)
+</span><span class="source-line" data-line="7">        self.interval = interval
+</span><span class="source-line" data-line="8">        self.start = self.previous = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="9">        self.count = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="10">
+</span><span class="source-line" data-line="11">    <span class="tok-kw">def</span> flush(self):
+</span><span class="source-line" data-line="12">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.count:
+</span><span class="source-line" data-line="13">            <span class="tok-kw">return</span> <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="14">        row = dict(count=self.count, latest=self.latest, low=self.low,
+</span><span class="source-line" data-line="15">                   high=self.high, mean=self.mean, variance=self.m2/self.count)
+</span><span class="source-line" data-line="16">        self.count = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="17">        <span class="tok-kw">return</span> row
+</span><span class="source-line" data-line="18">
+</span><span class="source-line" data-line="19">    <span class="tok-kw">def</span> push(self, t, x, threshold):
+</span><span class="source-line" data-line="20">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> all(math.isfinite(v) <span class="tok-kw">for</span> v <span class="tok-kw">in</span> (t, x, threshold)):
+</span><span class="source-line" data-line="21">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;读数无效，暂停自动处理&quot;</span>)
+</span><span class="source-line" data-line="22">        <span class="tok-kw">if</span> self.previous <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">None</span> <span class="tok-kw">and</span> t &lt; self.previous:
+</span><span class="source-line" data-line="23">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;须按同一时钟的采样时间排序&quot;</span>)
+</span><span class="source-line" data-line="24">        self.previous = t
+</span><span class="source-line" data-line="25">        closed = <span class="tok-kw">None</span>
+</span><span class="source-line" data-line="26">        <span class="tok-kw">if</span> self.count <span class="tok-kw">and</span> t - self.start &gt;= self.interval:
+</span><span class="source-line" data-line="27">            closed = self.flush()
+</span><span class="source-line" data-line="28">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> self.count:
+</span><span class="source-line" data-line="29">            self.start, self.low, self.high = t, x, x
+</span><span class="source-line" data-line="30">            self.mean = self.m2 = <span class="tok-num">0.0</span>
+</span><span class="source-line" data-line="31">        self.count += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="32">        self.latest = x
+</span><span class="source-line" data-line="33">        self.low, self.high = min(x, self.low), max(x, self.high)
+</span><span class="source-line" data-line="34">        delta = x - self.mean
+</span><span class="source-line" data-line="35">        self.mean += delta/self.count
+</span><span class="source-line" data-line="36">        self.m2 += delta*(x - self.mean)
+</span><span class="source-line" data-line="37">        <span class="tok-kw">return</span> closed, (<span class="tok-str">&quot;P0&quot;</span> <span class="tok-kw">if</span> x &gt;= threshold <span class="tok-kw">else</span> <span class="tok-kw">None</span>)
+</span><span class="source-line" data-line="38">
+</span><span class="source-line" data-line="39">w = WindowCoalescer()
+</span><span class="source-line" data-line="40">print(w.push(<span class="tok-num">0</span>, <span class="tok-num">2</span>, <span class="tok-num">5</span>))
+</span><span class="source-line" data-line="41">print(w.push(<span class="tok-num">0.2</span>, <span class="tok-num">6</span>, <span class="tok-num">5</span>))
+</span><span class="source-line" data-line="42">print(w.push(<span class="tok-num">1.2</span>, <span class="tok-num">3</span>, <span class="tok-num">5</span>))
+</span><span class="source-line" data-line="43">print(w.flush())</span></code></pre></div>
 <p>运行前先猜一下，第二次 <code>push</code> 时只过了 0.2 秒，能收到告警吗？能，读数 6 已经超过阈值 5。于是前两次依次返回 <code>(None, None)</code> 和 <code>(None, &#39;P0&#39;)</code>，第三次才结算上一窗口。</p>
 <p>再验算一下摘要。2 和 6 的均值是 4，各自与均值相差 −2 和 2。把偏差平方后取平均，得到方差 4。程序没有把所有读数装进列表，而是每次用新旧均值更新平方偏差和 <code>m2</code>。第二个点到来时，旧均值是 2，新均值是 4，所以这一项增加了 (6−2)×(6−4) = 8。再除以样本数 2，正好是 4。</p>
 <p>最后一次 <code>flush()</code> 收下尚未满一秒的尾段。若采集持续进行，哪怕没有新点也要求准时发送，就要另加定时器。实际使用时还应单独保留原始数据，给慢队列设容量上限，积压时合并普通摘要并记录合并数。</p>
 <h3 id="异步回包-8-类常见冲突速查表">异步回包 8 类常见冲突速查表<a class="heading-anchor" href="#异步回包-8-类常见冲突速查表" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">冲突情境</th>
-<th style="text-align:left">典型表现</th>
-<th style="text-align:left">确定性处置策略</th>
+<th scope="col" style="text-align:left">冲突情境</th>
+<th scope="col" style="text-align:left">典型表现</th>
+<th scope="col" style="text-align:left">确定性处置策略</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>迟到（Late）</strong></td>
-<td style="text-align:left">任务启动于旧版本，新状态变更后才送达</td>
-<td style="text-align:left">核对 <code>issued_epoch &lt; current_epoch</code>，仅记审计不覆写</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>任务启动于旧版本，新状态变更后才送达</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>核对两个版本都是合法整数。只有版本一致且任务仍有效才接纳，其余保留作审计</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>重复（Duplicate）</strong></td>
-<td style="text-align:left">网络重传导致同一回包到达两次</td>
-<td style="text-align:left">按 <code>call_id</code> / <code>event_id</code> 去重</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>网络重传导致同一回包到达两次</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>按 <code>call_id</code> / <code>event_id</code> 去重</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>乱序（Out-of-Order）</strong></td>
-<td style="text-align:left">先发出的 B 晚于后发出的 C 到达</td>
-<td style="text-align:left">先按任务依赖与来源序号校验，时钟只作辅助</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>先发出的 B 晚于后发出的 C 到达</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>先按任务依赖与来源序号校验，时钟只作辅助</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>相互矛盾（Conflicting）</strong></td>
-<td style="text-align:left">两路传感器对同一指标给出相反结论</td>
-<td style="text-align:left">标记 <code>conflict</code>，暂缓自动写入并升级诊断/复测</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>两路传感器对同一指标给出相反结论</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>标记 <code>conflict</code>，暂缓自动写入并升级诊断/复测</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>依赖未满足（Missing Dep）</strong></td>
-<td style="text-align:left">下游报告早于其前置校准确认到达</td>
-<td style="text-align:left">先把报告放进等待队列，等校准确认后再处理</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>下游报告早于其前置校准确认到达</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>先把报告放进等待队列，等校准确认后再处理</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>部分失败（Partial Failure）</strong></td>
-<td style="text-align:left">3 路并发中 1 路超时、2 路成功</td>
-<td style="text-align:left">保留健康结果。只读请求可限额重试，写入先对账</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>3 路并发中 1 路超时、2 路成功</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>保留健康结果。只读请求可限额重试，写入先对账</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>取消后仍收到结果</strong></td>
-<td style="text-align:left">任务已取消，旧报告才到</td>
-<td style="text-align:left">写入前再查任务状态和版本，已取消或过期就丢弃</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>任务已取消，旧报告才到</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>写入前再查任务状态和版本，已取消或过期就丢弃</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>时钟漂移（Clock Skew）</strong></td>
-<td style="text-align:left">不同主机时钟读数不一致</td>
-<td style="text-align:left">用依赖版本与递增序号判断因果，本机用单调时钟量时</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">典型表现</span>不同主机时钟读数不一致</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">确定性处置策略</span>用依赖版本与递增序号判断因果，本机用单调时钟量时</td>
 </tr>
 </tbody>
 </table></div>
@@ -458,7 +466,7 @@ print(w.flush())</code></pre></div>
 <li><strong>取消过期流</strong>：关闭不再有用的解码流，记录服务端是否确认取消与实际计费，不能假定断开客户端后工作自动停止。</li>
 </ol>
 <h3 id="从调度实验走到交付评测">从调度实验走到交付评测<a class="heading-anchor" href="#从调度实验走到交付评测" aria-label="本节链接">#</a></h3>
-<p>在根目录运行 <code>python labs/11_async_multi_agent.py --offline</code>。先别急着看最后的 PASS，试着翻译输出里的三个字段。</p>
+<p>在根目录运行 <code>python labs/11_async_multi_agent.py --offline</code>。先读三个字段，再解释最后的 PASS。</p>
 <ul>
 <li><code>speedup</code> 是串行耗时除以并发耗时。若看到 1.77，说明这次串行耗时约为并发的 1.77 倍。你的机器上不必恰好也是这个数。</li>
 <li><code>stale_dropped</code> 列出被拦下的旧报告。应该能看到 <code>station_a_old</code>，同时 B 台的正常报告没有被丢弃。</li>
@@ -467,19 +475,12 @@ print(w.flush())</code></pre></div>
 <p>还有一个 <code>blind_verifier_passed</code>，它回答的是“谁来检验做出来的东西”。下一章我们专门讨论这个问题。</p>
 <p>比较两种调度方式时，让它们面对同一批任务、故障顺序和资源上限。分别记录第一份有效结果、所有结果到齐、独立验收完成三个时刻。假设方案甲在 7 秒到齐，因采用过期校准多复测了 5 秒，方案乙 9 秒到齐、1 秒验收。甲至少需要 12 秒，乙 10 秒交付。若甲根本未通过，保留失败与已花时间，不能只删掉慢样本再比较均值。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量调度分析）：设 3 个任务的派发耗时均为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>G</mi><mo>=</mo><mn>1</mn><mtext> s</mtext></mrow><annotation encoding="application/x-tex">G = 1\text{ s}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal">G</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord text"><span class="mord"> s</span></span></span></span></span>，执行耗时为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>E</mi><mi>A</mi></msub><mo>=</mo><mn>10</mn><mtext> s</mtext><mo separator="true">,</mo><msub><mi>E</mi><mi>B</mi></msub><mo>=</mo><mn>1</mn><mtext> s</mtext><mo separator="true">,</mo><msub><mi>E</mi><mi>C</mi></msub><mo>=</mo><mn>1</mn><mtext> s</mtext></mrow><annotation encoding="application/x-tex">E_A = 10\text{ s}, E_B = 1\text{ s}, E_C = 1\text{ s}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">A</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">10</span><span class="mord text"><span class="mord"> s</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0502em;">B</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord text"><span class="mord"> s</span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0576em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0715em;">C</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mord text"><span class="mord"> s</span></span></span></span></span>。在 Future 异步模式下，对比按 <strong>LPT（最长处理时间优先：<code>A, B, C</code>）</strong> 与 <strong>SPT（最短优先：<code>B, C, A</code>）</strong> 派发的总墙钟耗时差多少？</span></summary><div class="exercise-body"><ul>
-<li><strong>按 LPT（<code>A, B, C</code>）</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mtext>async</mtext></msub><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>10</mn><mo separator="true">,</mo><mtext>  </mtext><mn>2</mn><mo>+</mo><mn>1</mn><mo separator="true">,</mo><mtext>  </mtext><mn>3</mn><mo>+</mo><mn>1</mn><mo stretchy="false">)</mo><mo>=</mo><mn>11</mn><mtext> s</mtext></mrow><annotation encoding="application/x-tex">L_{\text{async}} = \max(1+10,\; 2+1,\; 3+1) = 11\text{ s}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">async</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">10</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">11</span><span class="mord text"><span class="mord"> s</span></span></span></span></span>；</li>
-<li><strong>按 SPT（<code>B, C, A</code>）</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>L</mi><mtext>async</mtext></msub><mo>=</mo><mi>max</mi><mo>⁡</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><mn>1</mn><mo separator="true">,</mo><mtext>  </mtext><mn>2</mn><mo>+</mo><mn>1</mn><mo separator="true">,</mo><mtext>  </mtext><mn>3</mn><mo>+</mo><mn>10</mn><mo stretchy="false">)</mo><mo>=</mo><mn>13</mn><mtext> s</mtext></mrow><annotation encoding="application/x-tex">L_{\text{async}} = \max(1+1,\; 2+1,\; 3+10) = 13\text{ s}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.9694em;vertical-align:-0.2861em;"></span><span class="mord"><span class="mord mathnormal">L</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">async</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2861em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">max</span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">2</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">10</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">13</span><span class="mord text"><span class="mord"> s</span></span></span></span></span>。</li>
-</ul>
-<p>两者相差 2 秒。若目的是尽快拿到第一份报告，LPT 需要 3 秒，SPT 只需 2 秒。改了目标，排程选择也会改变。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 单个派发器依次发任务，每项派发需 1 秒，发完即可并行执行。A、B、C 各需执行 10、1、1 秒。比较 ABC 和 BCA 的总时长。若 B 最迟第 2 秒必须完成，怎样排才能尽早收齐？</span></summary><div class="exercise-body"><p>ABC 的完成时刻为 11、3、4 秒，最后一项结果到达是在第 11 秒。BCA 的完成时刻为 2、3、13 秒，收齐要 13 秒。</p>
+<p>B 只有排第一才赶得上期限。把长任务 A 放第二，BAC 的完成时刻为 2、12、4 秒，第 12 秒就能收齐。比较允许的两个次序，BAC 早了 1 秒。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（并发死锁诊断）：某系统用普通无超时 <code>asyncio.Lock</code> 保护一台共享设备。假设任务 1 持锁后在外部驱动调用中永久挂起；任务 2 随后申请该锁以读取急停状态；任务 1 还打算在持锁时等待一个同样需要这把锁的重连协程。请分别解释长时间持锁和等待重连这两种风险。</span></summary><div class="exercise-body"><ol>
-<li><strong>持锁饥饿（Starvation）</strong>：任务 1 永不释放锁，导致等待同一把锁的健康任务与急停监测全部无限阻塞。</li>
-<li><strong>循环等待</strong>。若任务 1 在持锁时等待重连完成，而重连又在等任务 1 释放锁，两者就不能继续。若任务 1 自己再次等待同一把锁，则是自死锁。</li>
-</ol>
-<p>应让保护与安全状态监测走独立路径。常规请求限时，锁内避免再次申请同一把锁。超时后记录结果未知，检查设备是否完成动作，确认之前保持闭锁。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 分两次模拟。第一次，甲持有锁并等待一个迟迟不返回的操作，乙要用这把锁。第二次，甲持锁等丙重连，丙必须先拿到同一把锁。分别画出等待关系，哪一种形成了环？</span></summary><div class="exercise-body"><p>第一种是乙等甲，甲等外部结果，尚不能由此证明有等待环。第二种是甲等丙、丙等甲，形成死锁。避免持锁时再等待一个需要此锁的任务。常规操作设期限，超时记作结果未知。故障处理不能依赖这把业务锁。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（版本粒度权衡）：假设平台上有两套物理上完全独立、无共享依赖的工位 <code>Station_A</code> 与 <code>Station_B</code>。如果只维护一个全局 <code>global_epoch</code>，只要 <code>Station_B</code> 每 2 秒更新一次就让 <code>global_epoch += 1</code>，会对耗时 6 秒的 <code>Station_A</code> 长任务造成什么影响？</span></summary><div class="exercise-body"><p>这可能造成<strong>活锁（Livelock）</strong>，系统不断重试，却一直无法提交结果：<code>Station_A</code> 每次启动的 6 秒任务回来时，<code>global_epoch</code> 已被无关的 <code>Station_B</code> 推进了好几次，于是 <code>Station_A</code> 的合法结果次次被判定为 <code>issued_epoch &lt; global_epoch</code> 而遭到丢弃。正确方案是按<strong>任务依赖的资源分别维护版本号</strong>（<code>epochs[&quot;dom_a&quot;]</code>、<code>epochs[&quot;dom_b&quot;]</code>、<code>epochs[&quot;shared_bus&quot;]</code>），仅当存在共同依赖变更时才同步递增相关下游域的版本号。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · A 耗时 6 秒，独立的 B 每 2 秒更新一次。若两站共用一个版本号，A 为什么可能一直交不出结果？若两站又共享一份刚修改的校准表，该怎么办？</span></summary><div class="exercise-body"><p>B 的更新让 A 收到结果时看到不同的版本。只要一直丢弃并重试，程序就可能忙个不停却没有进展。把版本按资源拆开，A 只核对自己的配置和它使用的校准表。若共享表已更新，两个工位都要重新核对适用性。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
 <li><strong>快慢双回路</strong>：独立保护先处理故障，模型稍后诊断。发出取消请求、协程结束、设备进入安全状态要分别确认。</li>
@@ -489,10 +490,72 @@ print(w.flush())</code></pre></div>
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://arxiv.org/abs/2610.32429">Async-RBench (Zeng et al., 2026)</a>、<a href="https://arxiv.org/abs/2602.11964">Gaia2 (Froger et al., 2026)</a>、<a href="https://arxiv.org/abs/2605.15077">AsyncFC: Concurrency without Model Changes (Feng et al., 2026)</a>、<a href="https://arxiv.org/abs/2412.07017">AsyncLM (Gim et al., 2024)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>故障消息进入优先队列，正在运行的设备动作已经停止了吗？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">仍需发出停止请求并核对设备状态</button><button type="button" data-answer="false">最高优先级会立即终止动作</button></div>
-    <p role="status" data-reason="优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>仍需发出停止请求并核对设备状态。优先队列决定接下来先取哪一项。请求取消与设备确认停止是两个事件。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="13-async-execution" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="12-autonomous-exploration.html"><small>← 上一章 · 12</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a><a class="adj-link is-next" href="14-multi-agent-systems.html"><small>下一章 · 14 →</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">05</span><div>双站实验助手 · 第五站<strong>异步协作</strong></div>
+    <span class="apply-fn">receive</span></div>
+    <p>先把两站的复测都发出去。后发先到时，用哪几个字段把结果交给正确的任务？</p>
+    <div class="apply-links"><a href="../station.html#step-5">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="13" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">选择派发次序</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">从第 0 秒起串行派发，每项耗 1 秒，发完立即独立运行。A、B、C 执行各需 6、2、4 秒。B 必须在第 4 秒或之前结束，其次才想尽早收齐。三种排法哪种最好？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>A、B、C</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="ACB 虽然第 7 秒收齐，但 B 第 3 秒才收到请求，第 5 秒才能完成。">
+            <span>A、C、B</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="B 最早完成，但 A 要到第 9 秒。满足单项截止时间后，还要比较总耗时。">
+            <span>B、C、A</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">列出每项的完成时刻。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>ABC 的结束时刻按派发顺序是 7、4、7。ACB 的 B 在第 5 秒才结束。BCA 虽能早拿到 B，却要等到第 9 秒才能收齐。</p>
+          <a href="#13-2-同样三次扫描-为什么有三种完成时间" class="review-link">回看 13.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>A、B、C</strong><p>ABC 的结束时刻按派发顺序是 7、4、7。ACB 的 B 在第 5 秒才结束。BCA 虽能早拿到 B，却要等到第 9 秒才能收齐。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">把 B 的期限提早到第 3 秒。仍要尽早收齐。以下哪种次序最好？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="A 在最后，收齐要等到第 9 秒。">
+            <span>B、C、A</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="第二个派发的 B 最早也要第 4 秒才能完成。">
+            <span>A、B、C</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>B、A、C</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>B 必须第一个派发。BAC 在第 3、8、7 秒完成，收齐时刻为第 8 秒。</p>
+          <a href="#13-2-同样三次扫描-为什么有三种完成时间" class="review-link">回看 13.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>B、A、C</strong><p>B 必须第一个派发。BAC 在第 3、8、7 秒完成，收齐时刻为第 8 秒。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>按 BAC 发出后，B、A、C 在第 3、8、7 秒采完。每份还要独占同一个分析器 2 秒。按到达顺序分析，何时交齐？</p>
+      <details><summary>对照推理要点</summary><p>B 占用第 3 到 5 秒，C 占用第 7 到 9 秒，A 在第 8 秒采完后还要再等 1 秒，最终第 11 秒交齐。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="13-async-execution" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="12-autonomous-exploration.html"><small>← 上一章 · 12</small><strong>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</strong></a><a class="adj-link is-next" href="14-multi-agent-systems.html"><small>下一章 · 14 →</small><strong>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -500,7 +563,8 @@ print(w.flush())</code></pre></div>
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -538,12 +602,13 @@ print(w.flush())</code></pre></div>
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/labs.js?v=090f51350774e0a4"></script>
 </body>
 </html>

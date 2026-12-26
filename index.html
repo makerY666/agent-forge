@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,13 +35,14 @@
 })();
 </script>
 <link rel="stylesheet" href="assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="assets/find.css?v=b37bfa554260677c">
+<link rel="stylesheet" href="assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="assets/find.css?v=ec9033982925cc58">
 <link rel="stylesheet" href="assets/cover.css?v=dd0611c2768af19c">
+<link rel="stylesheet" href="assets/journey.css?v=804493a5ad10040a">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -66,7 +68,7 @@
       <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -83,7 +85,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -99,12 +101,13 @@
 <section class="book-cover" aria-labelledby="cover-title">
     <div class="af-cover-copy">
       <h1 id="cover-title">自主智能体工程</h1>
-      <p>从几行 Python 开始，学会让 Agent 调用工具、根据反馈决定下一步。再到模拟实验室里，写一个能核对数据、排查异常的实验助手。</p>
+      <p><span>用 Python 写出第一个智能体。</span><span>接入工具、记录证据、处理断线，</span><span>再用 SDK 让同事复核你的实验报告。</span></p>
       <div class="af-cover-actions">
         <a id="resume-reading" href="chapters/00-engineering-launchpad.html">从第 00 章开始</a>
-        <a href="#curriculum">浏览目录</a>
+        <a href="#journey">看六次交付</a>
       </div>
       <span id="resume-note" hidden></span>
+      <span class="start-note">Python 3.11 及以上 · 首课离线运行，无需密钥</span>
     </div>
     <div class="af-loop-stage">
       <svg class="af-loop" viewBox="0 0 650 440" role="img" aria-label="智能体根据目标做出决策，调用工具，再把工具的反馈带回决策环节，决定下一步。">
@@ -142,136 +145,162 @@
     </div>
   </section>
   <div class="library">
+    <section id="journey" aria-labelledby="journey-title">
+  <div class="journey-title"><div><h2 id="journey-title"><a href="station.html">双站实验助手 <span aria-hidden="true">↗</span></a></h2>
+  <p>核对两台仪器的记录，处理乱序和断线。用自己的报告接入 SDK 审批，再换一组数据独立验收。</p></div>
+  <a class="journey-preview" href="station.html#replay">逐步看模拟回放 <span aria-hidden="true">→</span></a></div>
+  <nav class="route-rail" aria-label="双站实验助手的六次交付">
+  <a href="station.html#step-1" data-stop="1" title="从原始行找到缺项和冲突">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>01</span>核对记录</strong><small>第 00–01 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="station.html#step-2" data-stop="2" title="把一次提议变成合规的调用">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>02</span>接通工具</strong><small>第 02–05 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="station.html#step-3" data-stop="3" title="用一份持久台账避免重复提交">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>03</span>断线恢复</strong><small>第 06–07 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="station.html#step-4" data-stop="4" title="撤回失效的手册和结论">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>04</span>追溯证据</strong><small>第 08–12 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="station.html#step-5" data-stop="5" title="区分迟到回包与共享故障">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>05</span>异步协作</strong><small>第 13–17 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="station.html#step-6" data-stop="6" title="交给另一个进程验收">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>06</span>独立交付</strong><small>第 18–21 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a>
+</nav>
+</section>
     <section id="curriculum" aria-labelledby="contents-title">
       <div class="index-head">
         <h2 id="contents-title">教程目录</h2>
         <div class="index-progress" hidden>
           <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
-          <span class="progress-count"></span>
+          <span class="progress-count"></span><span data-tracker="quiz"></span><span data-tracker="project"></span>
         </div>
       </div>
       <div id="part-filters" hidden role="group" aria-label="按篇筛选"><button type="button" class="part-pick" data-part="all" aria-pressed="true">全部章节</button><button type="button" class="part-pick" data-part="p1" aria-pressed="false">基础</button><button type="button" class="part-pick" data-part="p2" aria-pressed="false">工具与执行</button><button type="button" class="part-pick" data-part="p3" aria-pressed="false">上下文与记忆</button><button type="button" class="part-pick" data-part="p4" aria-pressed="false">规划与协作</button><button type="button" class="part-pick" data-part="p5" aria-pressed="false">评测与源码</button><button type="button" class="part-pick" data-part="p6" aria-pressed="false">实验室应用</button></div>
       <div class="index-body"><section class="part-block" data-part="p1">
-      <h3><span>I</span>零障碍起跑：工程底座、闭环思维与大模型引擎</h3>
+      <h3><span>I</span>入门：Python、智能体循环与模型原理</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="00-engineering-launchpad" href="chapters/00-engineering-launchpad.html">
         <span class="row-num">00</span>
-        <span class="row-title">工程起跑：读懂智能体里的 Python、模型接口与异步通信</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="row-title">从第一条读数到模型接口与异步通信</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="01-what-is-agent" href="chapters/01-what-is-agent.html">
         <span class="row-num">01</span>
-        <span class="row-title">从聊天机器人到自主智能体：什么是 Agent？</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="row-title">一个 Agent 怎样根据反馈做决定？</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="02-llm-sampling-reasoning" href="chapters/02-llm-sampling-reasoning.html">
         <span class="row-num">02</span>
         <span class="row-title">大模型引擎（上）：从“文字接龙”到推理与工具调用</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="03-transformer-kv-context" href="chapters/03-transformer-kv-context.html">
         <span class="row-num">03</span>
         <span class="row-title">大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section><section class="part-block" data-part="p2">
       <h3><span>II</span>智能体骨架：工具、协议、状态机与安全</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="04-tool-calling-aci" href="chapters/04-tool-calling-aci.html">
         <span class="row-num">04</span>
-        <span class="row-title">Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="row-title">工具调用与 ACI，怎样让请求只生效一次？</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="05-mcp-and-a2a" href="chapters/05-mcp-and-a2a.html">
         <span class="row-num">05</span>
         <span class="row-title">MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="06-state-machine-harness" href="chapters/06-state-machine-harness.html">
         <span class="row-num">06</span>
         <span class="row-title">显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="07-security-sandbox" href="chapters/07-security-sandbox.html">
         <span class="row-num">07</span>
         <span class="row-title">智能体的安全防线：提示词、权限与沙箱隔离</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section><section class="part-block" data-part="p3">
       <h3><span>III</span>上下文工程与长程记忆</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="08-context-engineering" href="chapters/08-context-engineering.html">
         <span class="row-num">08</span>
-        <span class="row-title">上下文工程：把每一枚 Token 都花在刀刃上</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="row-title">上下文工程，怎样压缩历史又保住证据？</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="09-hybrid-rag" href="chapters/09-hybrid-rag.html">
         <span class="row-num">09</span>
         <span class="row-title">混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="10-long-horizon-memory" href="chapters/10-long-horizon-memory.html">
         <span class="row-num">10</span>
         <span class="row-title">长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section><section class="part-block" data-part="p4">
       <h3><span>IV</span>规划、自主探索与异步多智能体</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="11-reasoning-planning" href="chapters/11-reasoning-planning.html">
         <span class="row-num">11</span>
         <span class="row-title">推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="12-autonomous-exploration" href="chapters/12-autonomous-exploration.html">
         <span class="row-num">12</span>
         <span class="row-title">长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="13-async-execution" href="chapters/13-async-execution.html">
         <span class="row-num">13</span>
         <span class="row-title">异步并发调度：多工位并行、快慢双回路与乱序防护</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="14-multi-agent-systems" href="chapters/14-multi-agent-systems.html">
         <span class="row-num">14</span>
         <span class="row-title">多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section><section class="part-block" data-part="p5">
       <h3><span>V</span>科学评测、强化学习与开源架构精读</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="15-evaluation-observability" href="chapters/15-evaluation-observability.html">
         <span class="row-num">15</span>
         <span class="row-title">怎样给智能体出一张好试卷？从成功率到实验记录</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="16-agentic-rl-posttraining" href="chapters/16-agentic-rl-posttraining.html">
         <span class="row-num">16</span>
         <span class="row-title">智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="17-open-source-agent-architectures" href="chapters/17-open-source-agent-architectures.html">
         <span class="row-num">17</span>
-        <span class="row-title">跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span>
-        <span class="row-meta"></span>
+        <span class="row-title">跟踪六个开源 Agent 的工具调用与交付</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta"></span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section><section class="part-block" data-part="p6">
       <h3><span>VI</span>实验室里的 Agent：接口、决策与验收</h3>
       <ul class="chapter-list"><li><a class="chapter-row" data-chapter="18-sdl-quantum-optics-landscape" href="chapters/18-sdl-quantum-optics-landscape.html">
         <span class="row-num">18</span>
         <span class="row-title">接入实验团队的工具：从一句需求到一份可靠的接口约定</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="19-hardware-control-safety" href="chapters/19-hardware-control-safety.html">
         <span class="row-num">19</span>
         <span class="row-title">智能体的执行边界：授权、断线恢复与报警后的停止</span>
-        <span class="row-meta">推演</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="20-closed-loop-quantum-agent" href="chapters/20-closed-loop-quantum-agent.html">
         <span class="row-num">20</span>
         <span class="row-title">自主实验智能体实战：何时复核、何时调整、何时停止</span>
-        <span class="row-meta">推演 · 实验台</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta">推演 · 实验台</span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li><li><a class="chapter-row" data-chapter="21-glossary-roadmap" href="chapters/21-glossary-roadmap.html">
         <span class="row-num">21</span>
-        <span class="row-title">怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span>
-        <span class="row-meta"></span>
+        <span class="row-title">怎样验收一个完整的实验智能体？</span>
+        <span class="quiz-indicator" hidden>已自测</span><span class="row-meta"></span>
         <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a></li></ul></section></div>
     </section>
@@ -279,17 +308,18 @@
     <div class="index-head"><h2 id="projects-title">实战项目</h2></div>
     <div class="project-list">
       <a href="practicum.html"><span>编程练习</span><strong>写出八个关键函数</strong><p>从一份缺了字段的记录开始，练习参数检查、断线恢复和工具选择。</p><i aria-hidden="true">↗</i></a>
-      <a href="loop.html"><span>完整项目</span><strong>让助手自己补查记录</strong><p>把模型和工具接成循环，从每条回执判断该继续查、提交，还是暂停。</p><i aria-hidden="true">↗</i></a>
+      <a href="loop.html"><span>工具循环</span><strong>让助手自己补查记录</strong><p>把模型和工具接成循环，从每条回执判断该继续查、提交，还是暂停。</p><i aria-hidden="true">↗</i></a>
+      <a href="station.html"><span>贯穿工程</span><strong>双站实验助手</strong><p>从一行计数到两个异步工位，经历中断和恢复，交出可独立复核的报告。</p><i aria-hidden="true">↗</i></a>
       <a href="loop.html#transfer"><span>独立挑战</span><strong>给同学找一间自习室</strong><p>只能查两次，你会先看导航，还是直接查登记册？从空白文件写出自己的策略。</p><i aria-hidden="true">↗</i></a>
     </div>
   </section>
     <details class="install">
       <summary>怎样在自己的电脑上运行教程？</summary>
       <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，双击 <code>index.html</code> 即可阅读。想运行代码，在能看到 <code>server.py</code> 的目录打开终端。</p>
-      <p>运行一次测试，看看为什么助手要换一个版本再试。</p>
-      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/01_minimal_agent_loop.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+      <p>全书使用 Python 3.11 及以上。先按<a href="chapters/00-engineering-launchpad.html#environment">环境说明</a>激活项目的 <code>.venv</code>，再试下面的命令。标准库实验无需安装第三方包，SDK 练习在同一个环境内补装依赖。</p>
+      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> labs/01_minimal_agent_loop.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></span></code></pre></div>
       <p>运行本地工作台，保留这个终端窗口，在浏览器打开 <a href="http://127.0.0.1:3000/">127.0.0.1:3000</a>。其他命令请在新终端运行。</p>
-      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> server.<span class="tok-kw">py</span></code></pre></div>
+      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> server.<span class="tok-kw">py</span></span></code></pre></div>
       <a href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
     </details>
   </div>
@@ -300,7 +330,8 @@
     <a class="footer-word" href="index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="index.html#curriculum">教程目录</a>
-      <a href="loop.html">完整项目</a>
+      <a href="station.html">双站实验助手</a>
+      <a href="loop.html">工具循环</a>
       <a href="practicum.html">编程练习</a>
       <a href="chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -338,11 +369,12 @@
   </div>
 </dialog>
 
-<script defer src="assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="assets/find.js?v=f965c136fc6e3aae"></script>
+<script defer src="assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="assets/find.js?v=c64f13d2c590adfb"></script>
 <script defer src="assets/cover.js?v=4a775787a7c60ae0"></script>
+<script defer src="assets/study.js?v=12e3b845c663fcf4"></script>
 
 </body>
 </html>

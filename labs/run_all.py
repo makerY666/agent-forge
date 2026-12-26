@@ -41,9 +41,9 @@ def main() -> int:
         print("Live API: {} / {}，将消耗实际额度。".format(urlsplit(base).hostname, model), flush=True)
     t0 = time.perf_counter()
     results = []  # type: List[Dict[str, Any]]
-    total_prompt = 0
-    total_comp = 0
-    total_hit = 0
+    totals = {name: 0 for name in ("prompt_tokens", "completion_tokens", "cache_hit_tokens", "cache_write_tokens")}
+    known = dict(totals)
+    attempts = 0
 
     for fname in LAB_FILES:
         fpath = HERE / fname
@@ -59,17 +59,20 @@ def main() -> int:
             return 1
         d = res.to_dict()
         results.append(d)
-        total_prompt += d["prompt_tokens"]
-        total_comp += d["completion_tokens"]
-        total_hit += d["cache_hit_tokens"]
+        attempts += d["usage_attempts"]
+        for key in totals:
+            totals[key] += d[key] or 0
+            known[key] += d["usage_known"].get(key, 0)
 
     dt = time.perf_counter() - t0
     mode_label = results[0]["mode"] if results else "unknown"
-    print(
-        "\n=== ALL {}/{} LABS PASSED ({}) in {:.2f}s | prompt={} tok, cache_hit={} tok, completion={} tok ===".format(
-            len(results), len(LAB_FILES), mode_label, dt, total_prompt, total_hit, total_comp
-        )
-    )
+    print("\n=== ALL {}/{} LABS PASSED ({}) in {:.2f}s ===".format(len(results), len(LAB_FILES), mode_label, dt))
+    if live_flag:
+        for key in totals:
+            total = totals[key] if known[key] else "未知"
+            print(f"{key} = {total}（{known[key]}/{attempts} 次尝试有数据）")
+        if not all(r["usage_complete"] for r in results):
+            print("部分请求没有返回完整用量。以上为已知小计，费用以账单为准。")
     return 0
 
 

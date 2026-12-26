@@ -2,18 +2,19 @@
   "name": "agent-forge",
   "version": "1.0.0",
   "private": true,
-  "description": "自主智能体工程与量子光学实验：22 章、38 张图、24 个随文交互、12 阶代码实验与 离线编程项目",
+  "description": "自主智能体工程，22 章、38 张图、16 个概念模拟器、9 个随文推演、12 阶实验和双站工程",
   "scripts": {
     "build": "node build.cjs",
-    "diagrams": "python assets/draw_diagrams.py",
-    "labs": "python labs/run_all.py --offline",
-    "labs:live": "python labs/run_all.py --live",
-    "test": "node tests/site.cjs && npm run test:reading && npm run test:upgrade",
+    "diagrams": "node course-python.cjs assets/draw_diagrams.py",
+    "labs": "node course-python.cjs labs/run_all.py --offline",
+    "labs:live": "node course-python.cjs labs/run_all.py --live",
+    "test": "node tests/site.cjs && npm run test:journey && npm run test:reading && npm run test:upgrade",
+    "test:journey": "node tests/journey.cjs",
     "test:reading": "node tests/reading.cjs",
     "test:upgrade": "node tests/upgrade.cjs",
-    "start": "python server.py",
-    "practice": "python practicum/run.py --agent",
-    "test:practice": "python -m unittest discover -s practicum/tests -v"
+    "start": "node course-python.cjs server.py",
+    "practice": "node course-python.cjs practicum/run.py --agent",
+    "test:practice": "node course-python.cjs -m unittest discover -s practicum/tests -v"
   },
   "dependencies": {
     "katex": "^0.16.22",

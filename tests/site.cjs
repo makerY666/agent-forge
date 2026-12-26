@@ -393,24 +393,45 @@ async function auditAllSvgs(page) {
       });
       assert.deepEqual(layoutIssues, [], `Layout geometry regression in ${f}: ${layoutIssues.join('; ')}`);
 
-      // Select by meaning, independently of the markup's grading attributes.
+      // Grade once per round and verify a retry with a different distractor, then both correct.
       const expected = [
-        /不能，要用新提示词/, /先重新测试/, /不能，授权/, /相同位置的注意力/,
-        /拒绝冲突/, /可以，前提是服务支持/, /按操作编号核对/, /标明报告中缺少/,
-        /按指针取回/, /核对原文/, /暂停引用/, /访问较少/, /^4 条$/, /核对设备状态/,
-        /不能，先检查/, /^3 \/ 10$/, /不可以，还要看/, /^可能，应把/,
-        /核查缺失的 4 条/, /用原操作号查询/, /有复测记录且能从原始数据重算/, /另取未见任务/
+        [/第一帧差值 5/, /第二帧 HALT/], [/保留 v1 成绩/, /单独申请提交/],
+        [/会增大选错/, /88.1%/], [/^20$/, /^896$/], [/^重放、冲突$/, /结果未知/],
+        [/改通道另发请求/, /共同的现代版本/], [/已执行，待验收/, /当前套件复测/],
+        [/保留延迟/, /实际外发/], [/原因待查/, /^200$/], [/100% 和 75%/, /80% 和 100%/],
+        [/保留 B，暂停 C/, /暂停 B、C、D、E/], [/从 A 变为 B/, /0.50，选 A/],
+        [/新操作能补证据/, /剩 1 次，已有 1 份/], [/^A、B、C$/, /^B、A、C$/],
+        [/^80%$/, /^83 题$/], [/^6\/7 和 2\/7$/, /87\.75% 和 42\.25%/],
+        [/乙得分高，只有甲达标/, /√3 和 −1/], [/两条，审批前/, /服务端按原操作号/],
+        [/3 和 4/, /保留冲突/], [/暂停 A，B 可/, /X 已进入对账/],
+        [/只改第二次观测/, /后者可以开始寻优/], [/另取未见任务/, /70% 和 87.5%/]
       ][Number(f.slice(0,2))];
-      const challenge = page.locator('.checkpoint');
-      const choices = challenge.locator('button');
-      assert.equal(await choices.count(),2);
-      assert.equal(await choices.filter({hasText:expected}).count(),1,'missing correct option in '+f);
-      for (const choice of await choices.all()){
-        const good=expected.test(await choice.textContent());
-        await choice.click();
-        assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),String(good),f);
-        assert.match(await challenge.locator('[data-reason]').textContent(),good?/^判断正确/:/^再想一步/);
+      const quiz = page.locator('.checkpoint');
+      assert.equal(await quiz.locator('input[type=radio]').count(),6);
+      assert.ok(await quiz.locator('[data-round="1"]').isHidden());
+      const diagnostics = [new Set(),new Set()];
+      const wrong = [[],[]];
+      for (let turn=0;turn<3;turn++) {
+        for (let round=0;round<2;round++){
+          const box=quiz.locator('[data-round="'+round+'"]');
+          const options=box.locator('.answer-item span');
+          const labels=await options.allTextContents();
+          assert.equal(labels.filter(v=>expected[round].test(v)).length,1,'answer key '+f+' #'+round);
+          if(!turn)wrong[round]=labels.filter(v=>!expected[round].test(v));
+          const index=labels.findIndex(v=>turn===2?expected[round].test(v):wrong[round][turn]===v);
+          await box.locator('input').nth(index).check();
+          await box.locator('button[type=submit]').click();
+          const reply=box.locator('[data-reason]');
+          assert.equal(await reply.getAttribute('data-good'),String(turn===2),f);
+          assert.ok(await reply.isVisible());
+          if(turn<2)diagnostics[round].add(await reply.locator('.diagnosis').innerText());
+          assert.ok(await box.locator('input').first().isDisabled());
+        }
+        assert.ok(await quiz.locator('.reflect').isVisible());
+        if(turn!==2)await quiz.locator('.check-retry').click();
       }
+      assert.ok(diagnostics.every(d=>d.size===2));
+      assert.match(await quiz.locator('.check-finish').textContent(),/2 \/ 2/);
       await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
       for (const panel of await page.locator('[data-explore]').all()) {
         explorations++;
@@ -426,7 +447,7 @@ async function auditAllSvgs(page) {
       totalDiagrams += await page.locator('.diagram-card').count();
       totalExercises += await page.locator('details.exercise').count();
     }
-    assert.equal(explorations, 8);
+    assert.equal(explorations, 9);
     assert.equal(totalWidgets, 16);
     assert.equal(totalWorkbenches, 12);
     assert.equal(totalDiagrams, 38);
@@ -637,6 +658,11 @@ async function auditAllSvgs(page) {
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch15-diagram.png') });
+    await page.locator('#pk-k').fill('10');
+    await page.locator('#pk-p').fill('0.98');
+    assert.equal(await page.locator('#pk-at').textContent(),'>99.9%');
+    await page.locator('#pk-p').fill('1');
+    assert.equal(await page.locator('#pk-at').textContent(),'100.0%');
     await page.locator('#pk-sample').click();
     assert.equal(await page.locator('#pk-at').textContent(),'90.0%');
     assert.equal(await page.locator('#pk-pow').textContent(),'30.0%');
@@ -644,6 +670,9 @@ async function auditAllSvgs(page) {
     await page.goto(base + 'chapters/16-agentic-rl-posttraining.html', { waitUntil: 'load' });
     await page.locator('#gp-all1').click();
     assert.match(await page.locator('#gp-msg').textContent(), /零方差陷阱/);
+    await page.locator('#gp-all0').click();
+    await page.locator('#gp-1').fill('0.1');
+    assert.match(await page.locator('#gp-msg').textContent(), /0\.025\) \/ 0\.04330 ≈ 1\.73/);
 
     await page.goto(base+'chapters/17-open-source-agent-architectures.html#export-demo');
     for (const [batch,source,answer] of [['B','normal',/B 批/],['A','old',/B 批/],['A','partial',/只有第一行/],['A','normal',/核对通过/]]) {
@@ -720,8 +749,8 @@ async function auditAllSvgs(page) {
     assert.equal(await page.locator('#mark-done-btn').getAttribute('aria-pressed'), 'true');
     console.log('PASS ALL 16 INTERACTIVE WIDGETS, ECOSYSTEM TAB, LIGHTBOX & PERSISTENCE.');
 
-    // 5. Responsive Overflow Check across 4 viewports on ALL 23 pages
-    const allPaths = ['index.html','practicum.html','loop.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
+    // 5. Responsive Overflow Check across 4 viewports on ALL 26 pages
+    const allPaths = ['index.html','practicum.html','loop.html','station.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
     for (const vp of [
       { width: 1440, height: 900 },
       { width: 768, height: 900 },
@@ -747,7 +776,7 @@ async function auditAllSvgs(page) {
         await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-390.png') });
       }
     }
-    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 25 pages.');
+    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 26 pages.');
 
     // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes (expanded across all 6 parts)
     await page.setViewportSize({ width: 1440, height: 900 });

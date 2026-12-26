@@ -91,7 +91,7 @@
   <rect x="44.0" y="292.0" width="60.0" height="42.0" rx="14" fill="#F1F5FA" stroke="#C3D3E8" stroke-width="1.3"/>
   <text x="74.0" y="319.0" font-size="16.0" fill="#101F38" text-anchor="middle" font-weight="700">光源</text>
   <rect x="196.0" y="186.0" width="78.0" height="36.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/>
-  <text x="235.0" y="210.0" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">移相 φ′</text>
+  <text x="235.0" y="210.0" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">移相 φ</text>
   <rect x="315.0" y="126.0" width="56.0" height="37.0" rx="14" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/>
   <text x="343.0" y="151.0" font-size="18.0" fill="#0D6956" text-anchor="middle" font-weight="700">D₂</text>
   <rect x="377.0" y="184.0" width="42.0" height="40.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/>
@@ -133,7 +133,7 @@
   <circle cx="673.00" cy="181.10" r="5" fill="#0D6956" stroke="white" stroke-width="1.8"/>
   <circle cx="833.00" cy="317.90" r="5" fill="#0D6956" stroke="white" stroke-width="1.8"/>
   <text x="470.0" y="144.0" font-size="16.0" fill="#304B68" text-anchor="start" font-weight="500">功率 (mW)</text>
-  <text x="659.0" y="391.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">相位 φ′ (rad)</text>
+  <text x="659.0" y="391.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">相位差 ψ (rad)</text>
   <text x="659.0" y="424.0" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700">V = (0.9 − 0.1) / (0.9 + 0.1) = 0.8</text>
   <rect x="26.0" y="467.0" width="847.0" height="242.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
   <text x="44.0" y="497.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">改变倾角后，如何判断准直是否改善？</text>
@@ -146,9 +146,10 @@
   <path d="M 517.0 551.0 L 551.0 551.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
   <rect x="723.5" y="532.5" width="127.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="787.0" y="556.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">达标锁定</text>
   <path d="M 685.0 551.0 L 719.0 551.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
-  <path class="flow-dash" d="M 619 571 V 630 H 115 V 575" stroke="#1B53CD" stroke-width="1.9" fill="none" stroke-linecap="round" marker-end="url(#ab)" stroke-dasharray="6 5"/>
-  <text x="362.0" y="615.0" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="500">未达标且仍可安全测量，更新估计后重试</text>
-  <text x="450.0" y="682.0" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="600">任何阶段触发保护即停止写入。预算用尽也要停止，并报告未达标。</text>
+  <path class="flow-dash" d="M 451 571 V 630 H 115 V 575" stroke="#1B53CD" stroke-width="1.9" fill="none" stroke-linecap="round" marker-end="url(#ab)" stroke-dasharray="6 5"/>
+  <text x="282.0" y="615.0" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="500">试探后重测，保留独立复测的预算</text>
+  <text x="661.0" y="615.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">复测不通过，报告未确认</text>
+  <text x="450.0" y="682.0" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="600">触发保护时停止写入。预算不足时结束本轮，不能宣称锁定。</text>
   <rect x="26.0" y="728.0" width="847.0" height="103.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
   <text x="44.0" y="758.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">离线分析示例    ·    原始数据交给数值程序</text>
   <text x="450.0" y="803.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">保存 5,000 点扫描记录  →  局部去尖峰  →  正弦拟合、复查残差  →  交付摘要与证据位置</text>

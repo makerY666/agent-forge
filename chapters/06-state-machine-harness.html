@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="上一版的程序测过了，刚改完的这一版呢？沿着一次差点交错版本的经历，我们来写一个知道何时该复测、何时能交付的小程序，再亲手关掉它、重启它。">
+<meta name="description" content="上一版的程序测过了，刚改完的这一版呢？写一个会识别过期验收结果的程序。让它在申请发出后退出，再重启，检查是否多做了一次实验。">
 <title>06 显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？ · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
 <script>
@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,14 +35,16 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
-<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/studio.css?v=bdec0daa87d397f6">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -67,7 +70,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -78,12 +81,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -92,7 +96,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -105,7 +109,7 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html" aria-current="page"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#6-1-聊天记录里明明写着-pass-为什么还不能交">6.1 聊天记录里明明写着 PASS，为什么还不能交？</a><a class="toc-link is-h3" href="#从三个-python-变量开始">从三个 Python 变量开始</a><a class="toc-link" href="#6-2-两个指纹-怎样把成绩和考卷对上号">6.2 两个指纹，怎样把成绩和考卷对上号？</a><a class="toc-link is-h3" href="#只记版本号-够不够">只记版本号，够不够？</a><a class="toc-link is-h3" href="#可运行示例-先让旧收据迟到-再试一次交付">可运行示例 · 先让旧收据迟到，再试一次交付</a><a class="toc-link is-h3" href="#为什么这次没有写-init">为什么这次没有写 __init__？</a><a class="toc-link is-h3" href="#顺着一次提交读代码">顺着一次提交读代码</a><a class="toc-link is-h3" href="#程序突然退出-怎样从上次停下的地方接着做">程序突然退出，怎样从上次停下的地方接着做？</a><a class="toc-link is-h3" href="#为什么新文件完好-计数仍然少了一次">为什么新文件完好，计数仍然少了一次</a><a class="toc-link" href="#6-3-进阶回读-换成开源框架-刚才这些事谁来管">6.3 进阶回读 · 换成开源框架，刚才这些事谁来管？</a><a class="toc-link is-h3" href="#图与检查点-langgraph">图与检查点 · LangGraph</a><a class="toc-link is-h3" href="#事件记录与执行环境-openhands">事件记录与执行环境 · OpenHands</a><a class="toc-link is-h3" href="#把循环交给-sdk">把循环交给 SDK</a><a class="toc-link is-h3" href="#长时执行与工作流重放">长时执行与工作流重放</a><a class="toc-link" href="#6-4-动手实验-05-让智能体交出一份经得起复查的结果">6.4 动手实验 05 · 让智能体交出一份经得起复查的结果</a><a class="toc-link is-h3" href="#对照源码查一份验收报告">对照源码查一份验收报告</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第二篇 · 智能体骨架</a><span class="chapter-num-tag">第 06 章</span></div><h1>显式状态机与 Harness：<wbr>怎样让智能体<wbr>跑了几十轮<wbr>还能接着做？</h1><p class="chapter-subtitle">Versioned Receipts, Atomic Checkpoints, Event Sourcing and Durable Execution</p><p class="chapter-lead">上一版的程序测过了，刚改完的这一版呢？沿着一次差点交错版本的经历，我们来写一个知道何时该复测、何时能交付的小程序，再亲手关掉它、重启它。</p><div class="chapter-meta-row"><span>正文约 35 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-05">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>任务做了四十分钟，电脑突然重启。前面哪几步已经完成，最后那条指令到底有没有执行？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>给实验留一张随时更新的进度表，把测试结果和当时的程序、考题一起保存下来。重启时先查证据，尤其是可能已经做过的动作。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能拦住一张过期收据，亲自观察修改与复测的先后次序，并在两个独立进程之间恢复一次模拟实验。</span></div></div></details><div class="prose"><h2 id="6-1-聊天记录里明明写着-pass-为什么还不能交">6.1 聊天记录里明明写着 PASS，为什么还不能交？<a class="heading-anchor" href="#6-1-聊天记录里明明写着-pass-为什么还不能交" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html" aria-current="page"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#6-1-聊天记录里明明写着-pass-为什么还不能交">6.1 聊天记录里明明写着 PASS，为什么还不能交？</a><a class="toc-link is-h3" href="#从三个-python-变量开始">从三个 Python 变量开始</a><a class="toc-link" href="#6-2-两个指纹-怎样把成绩和考卷对上号">6.2 两个指纹，怎样把成绩和考卷对上号？</a><a class="toc-link is-h3" href="#只记版本号-够不够">只记版本号，够不够？</a><a class="toc-link is-h3" href="#可运行示例-先让旧回执迟到-再试一次交付">可运行示例 · 先让旧回执迟到，再试一次交付</a><a class="toc-link is-h3" href="#为什么这次没有写-init">为什么这次没有写 __init__？</a><a class="toc-link is-h3" href="#顺着一次提交读代码">顺着一次提交读代码</a><a class="toc-link is-h3" href="#程序突然退出-怎样从上次停下的地方接着做">程序突然退出，怎样从上次停下的地方接着做？</a><a class="toc-link is-h3" href="#为什么新文件完好-计数仍然少了一次">为什么新文件完好，计数仍然少了一次</a><a class="toc-link is-h3" href="#用两个数据库连接复现一次计数丢失">用两个数据库连接复现一次计数丢失</a><a class="toc-link" href="#6-3-进阶回读-换成开源框架-刚才这些事谁来管">6.3 进阶回读 · 换成开源框架，刚才这些事谁来管？</a><a class="toc-link is-h3" href="#图与检查点-langgraph">图与检查点 · LangGraph</a><a class="toc-link is-h3" href="#事件记录与执行环境-openhands">事件记录与执行环境 · OpenHands</a><a class="toc-link is-h3" href="#把循环交给-sdk">把循环交给 SDK</a><a class="toc-link is-h3" href="#长时执行与工作流重放">长时执行与工作流重放</a><a class="toc-link" href="#6-4-动手实验-05-让智能体交出一份经得起复查的结果">6.4 动手实验 05 · 让智能体交出一份经得起复查的结果</a><a class="toc-link is-h3" href="#对照源码查一份验收报告">对照源码查一份验收报告</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第二篇 · 智能体骨架</a><span class="chapter-num-tag">第 06 章</span></div><h1><span class="title-unit">显式状态机</span><wbr><span class="title-unit">与 Harness：</span><wbr><span class="title-unit">怎样让智能体</span><wbr><span class="title-unit">跑了几十轮</span><wbr><span class="title-unit">还能接着做？</span></h1><p class="chapter-lead">上一版的程序测过了，刚改完的这一版呢？写一个会识别过期验收结果的程序。让它在申请发出后退出，再重启，检查是否多做了一次实验。</p><div class="chapter-meta-row"><span>正文约 35 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-05">实验 05 ↓</a><a href="#apply" class="apply-jump">项目 · 恢复</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>任务做了四十分钟，电脑突然重启。前面哪几步已经完成，最后那条指令到底有没有执行？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>给实验留一张随时更新的进度表，把测试结果和当时的程序、考题一起保存下来。重启时先查证据，尤其是可能已经做过的动作。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能拦住一张过期回执，亲自观察修改与复测的先后次序，并在两个独立进程之间恢复一次模拟实验。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Versioned Receipts, Atomic Checkpoints, Event Sourcing and Durable Execution</span></div></div></details><div class="prose"><h2 id="6-1-聊天记录里明明写着-pass-为什么还不能交">6.1 聊天记录里明明写着 PASS，为什么还不能交？<a class="heading-anchor" href="#6-1-聊天记录里明明写着-pass-为什么还不能交" aria-label="本节链接">#</a></h2>
 <p>假设你和四位同学轮流维护第 04 章的转台程序。晚饭后轮到你接班，打开群聊，三百条未读消息。往上翻了好一会儿，终于找到一张截图，上面清清楚楚写着 <code>PASS 12/12</code>。你刚想提交，旁边的同学叫住了你。“等等，这是改角度单位之前测的，还是改完以后测的？”</p>
 <p>这就麻烦了。让我们把这几百条消息压缩成三个回合，看看智能体为什么也会犯同样的错。</p>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">第一版通过了，第二版呢？</span></div><p><strong>第 4 轮</strong>，验证器给第一版跑了 12 个测试，全部通过，成绩是真的。</p>
@@ -114,268 +118,268 @@
 <p>问题出在哪儿？让它把聊天记录背得更熟，也找不到第二版的测试结果，因为压根没测过。<strong>“测过”得跟着“测的哪一版”一起记。</strong></p>
 </aside>
 <p>第一次写智能体时，把用户需求、工具结果和报错都追加到一个 <code>messages</code> 列表里很自然。任务一长，想从聊天里随时找出有效结果，就和看群聊接班一样费劲。想象桌边还有一张随时更新的值班表，你会在上面留哪几栏？</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">情况</th>
-<th style="text-align:left">只看对话容易漏掉什么</th>
-<th style="text-align:left">要单独记录什么</th>
+<th scope="col" style="text-align:left">情况</th>
+<th scope="col" style="text-align:left">只看对话容易漏掉什么</th>
+<th scope="col" style="text-align:left">要单独记录什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">新旧版本混用</td>
-<td style="text-align:left">最后一条成功消息可能属于上一版</td>
-<td style="text-align:left">候选版本、产物内容标识、测试集内容标识</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">只看对话容易漏掉什么</span>最后一条成功消息可能属于上一版</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">要单独记录什么</span>候选版本、产物内容标识、测试集内容标识</td>
 </tr>
 <tr>
 <td style="text-align:left">任务做了四十分钟突然退出</td>
-<td style="text-align:left">内存里的进度随进程消失</td>
-<td style="text-align:left">最近一次完整检查点、待处理操作及其编号</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">只看对话容易漏掉什么</span>内存里的进度随进程消失</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">要单独记录什么</span>最近一次完整检查点、待处理操作及其编号</td>
 </tr>
 <tr>
 <td style="text-align:left">修好 B 后改坏 A</td>
-<td style="text-align:left">两项测试曾经分别成功，未必在同一版一起通过</td>
-<td style="text-align:left">每项必测项对应的版本与结果，或该版完整套件的总结果</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">只看对话容易漏掉什么</span>两项测试曾经分别成功，未必在同一版一起通过</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">要单独记录什么</span>每项必测项对应的版本与结果，或该版完整套件的总结果</td>
 </tr>
 </tbody>
 </table></div>
 <h3 id="从三个-python-变量开始">从三个 Python 变量开始<a class="heading-anchor" href="#从三个-python-变量开始" aria-label="本节链接">#</a></h3>
 <p>先写下当前版本、上次测试的版本、上次是否通过。只用三项信息，就够我们回答刚才那个问题了。这些决定下一步所需的信息叫作<strong>状态</strong>。每发生一件事，比如提交新版或收到结果，就按事先写好的规则更新表格。把“现在是什么状态、发生了什么、接下来变成什么状态”规定清楚，就得到一个<strong>状态机</strong>。</p>
-<p>这个状态机放在第 01 章的 Harness 里，也就是负责运行智能体、分派工具和验收结果的那段程序里。先别急着学框架。请在运行下面四行代码之前想一想，最后一行会打印什么？</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>version, tested_version, passed = <span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-kw">True</span>
-print(version == tested_version <span class="tok-kw">and</span> passed)
-version += <span class="tok-num">1</span>
-print(version == tested_version <span class="tok-kw">and</span> passed)</code></pre></div>
-<p>先输出 <code>True</code>，再输出 <code>False</code>。第二次打印时，<code>passed</code> 仍然是 <code>True</code>。可它说的是第一版，手里的程序已经是第二版了。稍后的完整程序还会在提交新版本时主动清空有效收据，让界面也显示“未验证”。</p>
-<figure class="diagram-card" data-reveal><a href="../assets/diagrams/06-state-machine.svg?v=0419fcaafbbf0121" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。"><img src="../assets/diagrams/06-state-machine.svg?v=0419fcaafbbf0121" width="900" height="544" alt="从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。"></a><figcaption><span>从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>盯住版本号。只要提交了新版本，旧测试就不能决定是否交付。沿着失败路径找下一次测试。</p></figure>
+<p>这个状态机放在第 01 章的 Harness 里，也就是负责运行智能体、分派工具和验收结果的那段程序里。请在运行下面四行代码之前想一想，最后一行会打印什么？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">version, tested_version, passed = <span class="tok-num">1</span>, <span class="tok-num">1</span>, <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="2">print(version == tested_version <span class="tok-kw">and</span> passed)
+</span><span class="source-line" data-line="3">version += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="4">print(version == tested_version <span class="tok-kw">and</span> passed)</span></code></pre></div>
+<p>先输出 <code>True</code>，再输出 <code>False</code>。第二次打印时，<code>passed</code> 仍然是 <code>True</code>。可它说的是第一版，手里的程序已经是第二版了。稍后的完整程序还会在提交新版本时主动清空有效回执，让界面也显示“未验证”。</p>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/06-state-machine.svg?v=fafcc79525f81dcb" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。"><img src="../assets/diagrams/06-state-machine.svg?v=fafcc79525f81dcb" width="900" height="544" alt="从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。"></a><figcaption><span>从提交到验证的状态转换。修改后重新进入待验证，只有当前版本全部通过才允许交付。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>盯住版本号。只要提交了新版本，旧测试就不能决定是否交付。沿着失败路径找下一次测试。</p></figure>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">两条独立的状态轴</span></div><p>任务可以处于 <code>RUNNING</code>（进行中）、<code>DELIVERED</code>（已交付）或 <code>ABORTED</code>（已中止）。在进行中，当前候选还可以是 <code>unknown</code>（证据不足）、<code>failed</code>（有明确失败）或 <code>passed</code>（必测项都通过）。所以 <code>RUNNING + passed</code> 是合理组合，可能还在等人批准。<code>DELIVERED + unknown</code> 则说明状态不一致，要停止后续动作并查找原因。</p>
 </aside>
 <h2 id="6-2-两个指纹-怎样把成绩和考卷对上号">6.2 两个指纹，怎样把成绩和考卷对上号？<a class="heading-anchor" href="#6-2-两个指纹-怎样把成绩和考卷对上号" aria-label="本节链接">#</a></h2>
 <p>先在步进器里走到第一版测试结束。你会看到编译和测试分开记了成绩。暂时停在这里，假如下一步只改了一行程序，那条绿色的编译记录还算数吗？点到提交第二版的那一帧，看它怎样变化。能说清这个变化，再看长程序就轻松多了。</p>
 <div id="demo" class="lab-card" data-widget="state-machine" data-reveal><div class="offline-fallback"><strong>为什么又变成了“未验证”？</strong><p>提交新版本时，上一版的测试结果随即失效。只有新版本和当前测试集相符的通过记录，才能用于交付。</p><small class="fallback-note">静态示例</small></div></div>
 <p><strong>不变量</strong>指每次操作前后都应成立的条件。比如从交付结果倒推，至少应满足</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>DELIVERED </mtext><mo>⟹</mo><mtext> current receipt valid </mtext><mo>∧</mo><mtext> all required checks passed</mtext><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\text{DELIVERED}\ \Longrightarrow\ \text{current receipt valid}\ \land\ \text{all required checks passed}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7073em;vertical-align:-0.024em;"></span><span class="mord text"><span class="mord">DELIVERED</span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟹</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">current receipt valid</span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">∧</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">all required checks passed</span></span><span class="mord">.</span></span></span></span></span></div>
-<p>箭头只朝右。即便右侧成立，仍可能缺少审批、复测或发布权限。符号 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>∧</mo></mrow><annotation encoding="application/x-tex">\land</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5556em;"></span><span class="mord">∧</span></span></span></span> 表示“同时成立”。在 Python 里，可以把每项要求写成一个布尔值，再用 <code>and</code> 连接。</p>
+<p><strong>已经交付 → 当前版本的验收记录有效，并且所有必测项都已通过。</strong></p>
+<p>箭头只朝右。即便右侧成立，仍可能缺少审批、复测或发布权限。在 Python 里，可以把每项要求写成一个布尔值，再用 <code>and</code> 连接。</p>
 <h3 id="只记版本号-够不够">只记版本号，够不够？<a class="heading-anchor" href="#只记版本号-够不够" aria-label="本节链接">#</a></h3>
 <p>你收到一份叫 <code>report.json</code> 的报告，第二天同学在原文件上改了几个数字，文件名却没变。甚至连封面上的“第二版”都忘了改。怎么让程序自己发现这一点？</p>
 <p>第一个办法是把两份文件逐字比对。文件多了，我们也可以给内容算一个固定长度的摘要，习惯上叫它<strong>指纹</strong>。Python 标准库的 <code>hashlib.sha256</code> 能把一段字节变成这样的摘要。<code>encode(&quot;utf-8&quot;)</code> 将字符串转成字节，<code>hexdigest()</code> 再把摘要写成 64 个十六进制字符。可以在日志里只显示开头几位，实际核对要使用完整结果。</p>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">答卷没换，考卷却换了</span></div><p>你交的程序在 12 道题里错了 1 道。有人拿掉那道题，重新跑一遍，11 道全对。程序一字没改，指纹自然也没变。你愿意让它凭这张成绩单获得满分吗？</p>
 <p>这就是要保留<strong>两个</strong>指纹的理由。一个跟着答卷走，叫 <code>artifact_hash</code>。另一个跟着考卷走，叫 <code>test_suite_hash</code>。前者管“测了哪份程序”，后者管“究竟用什么标准测的”。</p>
 </aside>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">收据字段</th>
-<th style="text-align:left">用来排除什么错误</th>
+<th scope="col" style="text-align:left">回执字段</th>
+<th scope="col" style="text-align:left">用来排除什么错误</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><code>task_id</code> 与 <code>version</code></td>
-<td style="text-align:left">另一项任务的报告，或同样内容在另一轮测试中产生的旧报告</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">用来排除什么错误</span>另一项任务的报告，或同样内容在另一轮测试中产生的旧报告</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>artifact_hash</code></td>
-<td style="text-align:left">文件名相同，实际测过的代码、数据或配置已变化</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">用来排除什么错误</span>文件名相同，实际测过的代码、数据或配置已变化</td>
 </tr>
 <tr>
 <td style="text-align:left"><code>test_suite_hash</code></td>
-<td style="text-align:left">程序相同，验收者实际运行的断言或测试数据变了</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">用来排除什么错误</span>程序相同，验收者实际运行的断言或测试数据变了</td>
 </tr>
 <tr>
 <td style="text-align:left">检查结果与来源</td>
-<td style="text-align:left">必测项没跑完，或只是模型声称已通过</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">用来排除什么错误</span>必测项没跑完，或只是模型声称已通过</td>
 </tr>
 </tbody>
 </table></div>
 <p>受信验证器必须对<strong>实际拿来验证的内容</strong>计算两个指纹。把模型自报的哈希照抄到日志里并没有完成校验。指纹也不能证明谁发来了消息。验证器应由宿主单独调用，输入来自受控的只读版本，返回路径与模型文本隔开。若允许任意写测试文件，就有可能在修程序时顺便把考题改容易。第 16 章会讨论这种奖励与目标偏离的现象。</p>
-<h3 id="可运行示例-先让旧收据迟到-再试一次交付">可运行示例 · 先让旧收据迟到，再试一次交付<a class="heading-anchor" href="#可运行示例-先让旧收据迟到-再试一次交付" aria-label="本节链接">#</a></h3>
+<h3 id="可运行示例-先让旧回执迟到-再试一次交付">可运行示例 · 先让旧回执迟到，再试一次交付<a class="heading-anchor" href="#可运行示例-先让旧回执迟到-再试一次交付" aria-label="本节链接">#</a></h3>
 <p>我们拿一道除法题练习。两版程序只在一个地方有区别，第一版直接做除法，第二版在分母为零时按这道题的约定返回 0。记得第 01 章里两路计数都为零的情形吗？实际测量遇到这种情况，往往要标记“无法计算”，所以要先看题目究竟要求什么，再选测试用例。</p>
 <h3 id="为什么这次没有写-init">为什么这次没有写 <code>__init__</code>？<a class="heading-anchor" href="#为什么这次没有写-init" aria-label="本节链接">#</a></h3>
 <p>第 04 章里，我们自己写 <code>__init__</code>，给每本账簿填上初值。现在每项任务都要记住任务号、版本、日志和验证结果，光是写初值就要好几行。Python 为这种专门保存数据的类准备了 <code>@dataclass</code>。先把它和手写版并排比一比。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
-
-<span class="tok-kw">class</span> WrittenByHand:
-    <span class="tok-kw">def</span> __init__(self, task_id):
-        self.task_id = task_id
-        self.version = <span class="tok-num">0</span>
-        self.events = []
-
-<span class="tok-dec">@dataclass</span>
-<span class="tok-kw">class</span> TaskCard:
-    task_id: str
-    version: int = <span class="tok-num">0</span>
-    events: list = field(default_factory=list)
-
-a = WrittenByHand(<span class="tok-str">&quot;A&quot;</span>)
-b = TaskCard(<span class="tok-str">&quot;B&quot;</span>)
-c = TaskCard(<span class="tok-str">&quot;C&quot;</span>)
-b.events.append(<span class="tok-str">&quot;已提交&quot;</span>)
-print(a.events, b.events, c.events)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">class</span> WrittenByHand:
+</span><span class="source-line" data-line="4">    <span class="tok-kw">def</span> __init__(self, task_id):
+</span><span class="source-line" data-line="5">        self.task_id = task_id
+</span><span class="source-line" data-line="6">        self.version = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="7">        self.events = []
+</span><span class="source-line" data-line="8">
+</span><span class="source-line" data-line="9"><span class="tok-dec">@dataclass</span>
+</span><span class="source-line" data-line="10"><span class="tok-kw">class</span> TaskCard:
+</span><span class="source-line" data-line="11">    task_id: str
+</span><span class="source-line" data-line="12">    version: int = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="13">    events: list = field(default_factory=list)
+</span><span class="source-line" data-line="14">
+</span><span class="source-line" data-line="15">a = WrittenByHand(<span class="tok-str">&quot;A&quot;</span>)
+</span><span class="source-line" data-line="16">b = TaskCard(<span class="tok-str">&quot;B&quot;</span>)
+</span><span class="source-line" data-line="17">c = TaskCard(<span class="tok-str">&quot;C&quot;</span>)
+</span><span class="source-line" data-line="18">b.events.append(<span class="tok-str">&quot;已提交&quot;</span>)
+</span><span class="source-line" data-line="19">print(a.events, b.events, c.events)</span></code></pre></div>
 <p>运行得到 <code>[] [&#39;已提交&#39;] []</code>。就初始化而言，<code>TaskCard(&quot;B&quot;)</code> 和手写版一样，先收下任务号、把版本号设成 0，再建一份空列表。上一章的装饰器用法在这里又出现了，<code>@dataclass</code> 相当于先定义类，再写 <code>TaskCard = dataclass(TaskCard)</code>。它会按字段信息替我们生成初始化等方法。</p>
 <p><code>default_factory=list</code> 里的 <code>list</code> 后面为什么没有括号？因为我们要把“怎样造一本新日志”交给 Python，每创建一个对象就调用一次 <code>list()</code>。如果几项任务共用一份可变列表，B 的提交就会莫名其妙出现在 C 的日志里。</p>
 <h3 id="顺着一次提交读代码">顺着一次提交读代码<a class="heading-anchor" href="#顺着一次提交读代码" aria-label="本节链接">#</a></h3>
-<p>下面这段程序从最下方的 <code>job = Task(...)</code> 往上找，比从头逐行读容易。调用 <code>commit</code> 时看版本怎么改，调用 <code>verify</code> 时看程序到底测了哪两个输入，调用 <code>receive</code> 时看收据能否对上。最后才问 <code>deliver</code> 能不能交付。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> hashlib
-<span class="tok-kw">import</span> json
-<span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
-
-CASES = ((<span class="tok-num">6</span>, <span class="tok-num">2</span>, <span class="tok-num">3.0</span>), (<span class="tok-num">5</span>, <span class="tok-num">0</span>, <span class="tok-num">0.0</span>))
-<span class="tok-com"># 两份候选配置相差一个开关。guard_zero 表示要不要先检查分母。</span>
-POLICIES = {<span class="tok-str">&quot;raw&quot;</span>: {<span class="tok-str">&quot;guard_zero&quot;</span>: <span class="tok-kw">False</span>}, <span class="tok-str">&quot;guarded&quot;</span>: {<span class="tok-str">&quot;guard_zero&quot;</span>: <span class="tok-kw">True</span>}}
-
-<span class="tok-kw">def</span> fingerprint(value):
-    raw = json.dumps(value, sort_keys=<span class="tok-kw">True</span>, allow_nan=<span class="tok-kw">False</span>,
-                     separators=(<span class="tok-str">&quot;,&quot;</span>, <span class="tok-str">&quot;:&quot;</span>)).encode(<span class="tok-str">&quot;utf-8&quot;</span>)
-    <span class="tok-kw">return</span> hashlib.sha256(raw).hexdigest()
-
-<span class="tok-kw">def</span> verifier(task_id, version, policy, cases):
-    verdict = <span class="tok-str">&quot;passed&quot;</span>
-    <span class="tok-kw">for</span> a, b, expected <span class="tok-kw">in</span> cases:
-        <span class="tok-kw">try</span>:
-            <span class="tok-kw">if</span> policy[<span class="tok-str">&quot;guard_zero&quot;</span>] <span class="tok-kw">and</span> b == <span class="tok-num">0</span>:
-                value = <span class="tok-num">0.0</span>
-            <span class="tok-kw">else</span>:
-                value = a / b
-        <span class="tok-kw">except</span> ZeroDivisionError:
-            verdict = <span class="tok-str">&quot;failed&quot;</span>
-            <span class="tok-kw">break</span>
-        <span class="tok-kw">if</span> value != expected:
-            verdict = <span class="tok-str">&quot;failed&quot;</span>
-            <span class="tok-kw">break</span>
-    <span class="tok-kw">return</span> (task_id, version, fingerprint(policy), fingerprint(cases), verdict)
-
-<span class="tok-dec">@dataclass</span>
-<span class="tok-kw">class</span> Task:
-    task_id: str
-    suite: str
-    status: str = <span class="tok-str">&quot;RUNNING&quot;</span>
-    version: int = <span class="tok-num">0</span>
-    name: str = <span class="tok-str">&quot;&quot;</span>
-    artifact: str = <span class="tok-str">&quot;&quot;</span>
-    result: str = <span class="tok-str">&quot;unknown&quot;</span>
-    events: list = field(default_factory=list)
-    limit: int = <span class="tok-num">3</span>
-
-    <span class="tok-kw">def</span> commit(self, name):
-        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> name <span class="tok-kw">not</span> <span class="tok-kw">in</span> POLICIES:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
-        <span class="tok-kw">if</span> self.version &gt;= self.limit:
-            self.status = <span class="tok-str">&quot;ABORTED&quot;</span>
-            self.events.append((<span class="tok-str">&quot;budget&quot;</span>, self.version))
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;ABORTED&quot;</span>
-        self.version += <span class="tok-num">1</span>
-        self.name = name
-        self.artifact = fingerprint(POLICIES[name])
-        self.result = <span class="tok-str">&quot;unknown&quot;</span>
-        self.events.append((<span class="tok-str">&quot;commit&quot;</span>, self.version, self.artifact))
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;COMMITTED&quot;</span>
-
-    <span class="tok-kw">def</span> verify(self):
-        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.name:
-            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;没有可测试的候选&quot;</span>)
-        <span class="tok-kw">return</span> verifier(self.task_id, self.version, POLICIES[self.name], CASES)
-
-    <span class="tok-kw">def</span> matches_inputs(self):
-        <span class="tok-kw">return</span> (self.name <span class="tok-kw">in</span> POLICIES <span class="tok-kw">and</span>
-                fingerprint(POLICIES[self.name]) == self.artifact <span class="tok-kw">and</span>
-                fingerprint(CASES) == self.suite)
-
-    <span class="tok-kw">def</span> receive(self, receipt):
-        <span class="tok-com"># 仅供宿主接收独立验证器的返回值，不注册成模型工具。</span>
-        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.matches_inputs():
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
-        <span class="tok-kw">if</span> <span class="tok-kw">not</span> isinstance(receipt, tuple) <span class="tok-kw">or</span> len(receipt) != <span class="tok-num">5</span>:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
-        expected = (self.task_id, self.version, self.artifact, self.suite)
-        <span class="tok-kw">if</span> receipt[:<span class="tok-num">4</span>] != expected <span class="tok-kw">or</span> receipt[<span class="tok-num">4</span>] <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-str">&quot;passed&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>):
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
-        self.result = receipt[<span class="tok-num">4</span>]
-        self.events.append((<span class="tok-str">&quot;verified&quot;</span>, self.version, self.result))
-        <span class="tok-kw">return</span> self.result
-
-    <span class="tok-kw">def</span> deliver(self):
-        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> self.result != <span class="tok-str">&quot;passed&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.matches_inputs():
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;DENIED&quot;</span>
-        self.status = <span class="tok-str">&quot;DELIVERED&quot;</span>
-        self.events.append((<span class="tok-str">&quot;delivered&quot;</span>, self.version))
-        <span class="tok-kw">return</span> self.status
-
-job = Task(<span class="tok-str">&quot;division-07&quot;</span>, fingerprint(CASES))
-job.commit(<span class="tok-str">&quot;raw&quot;</span>)
-old = job.verify()
-print(job.receive(old), job.deliver())
-job.commit(<span class="tok-str">&quot;guarded&quot;</span>)
-print(job.result, job.receive(old), job.deliver())
-print(job.receive(job.verify()), job.deliver())
-print(job.commit(<span class="tok-str">&quot;raw&quot;</span>), job.status, job.version)</code></pre></div>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>failed DENIED
-unknown REJECT DENIED
-passed DELIVERED
-REJECT DELIVERED 2</code></pre></div>
-<p>第二行最值得停一下。<code>unknown</code> 表示第二版刚交上来，还没测。<code>REJECT</code> 说的是第一版那张迟到的收据被退回。<code>DENIED</code> 说的是当前交付申请也没通过。三者连起来看，<strong>旧版失败，不等于新版也失败。旧版通过，同样不能算新版通过。</strong></p>
+<p>下面这段程序从最下方的 <code>job = Task(...)</code> 往上找，比从头逐行读容易。调用 <code>commit</code> 时看版本怎么改，调用 <code>verify</code> 时看程序到底测了哪两个输入，调用 <code>receive</code> 时看回执能否对上。最后才问 <code>deliver</code> 能不能交付。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> hashlib
+</span><span class="source-line" data-line="2"><span class="tok-kw">import</span> json
+</span><span class="source-line" data-line="3"><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5">CASES = ((<span class="tok-num">6</span>, <span class="tok-num">2</span>, <span class="tok-num">3.0</span>), (<span class="tok-num">5</span>, <span class="tok-num">0</span>, <span class="tok-num">0.0</span>))
+</span><span class="source-line" data-line="6"><span class="tok-com"># 两份候选配置相差一个开关。guard_zero 表示要不要先检查分母。</span>
+</span><span class="source-line" data-line="7">POLICIES = {<span class="tok-str">&quot;raw&quot;</span>: {<span class="tok-str">&quot;guard_zero&quot;</span>: <span class="tok-kw">False</span>}, <span class="tok-str">&quot;guarded&quot;</span>: {<span class="tok-str">&quot;guard_zero&quot;</span>: <span class="tok-kw">True</span>}}
+</span><span class="source-line" data-line="8">
+</span><span class="source-line" data-line="9"><span class="tok-kw">def</span> fingerprint(value):
+</span><span class="source-line" data-line="10">    raw = json.dumps(value, sort_keys=<span class="tok-kw">True</span>, allow_nan=<span class="tok-kw">False</span>,
+</span><span class="source-line" data-line="11">                     separators=(<span class="tok-str">&quot;,&quot;</span>, <span class="tok-str">&quot;:&quot;</span>)).encode(<span class="tok-str">&quot;utf-8&quot;</span>)
+</span><span class="source-line" data-line="12">    <span class="tok-kw">return</span> hashlib.sha256(raw).hexdigest()
+</span><span class="source-line" data-line="13">
+</span><span class="source-line" data-line="14"><span class="tok-kw">def</span> verifier(task_id, version, policy, cases):
+</span><span class="source-line" data-line="15">    verdict = <span class="tok-str">&quot;passed&quot;</span>
+</span><span class="source-line" data-line="16">    <span class="tok-kw">for</span> a, b, expected <span class="tok-kw">in</span> cases:
+</span><span class="source-line" data-line="17">        <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="18">            <span class="tok-kw">if</span> policy[<span class="tok-str">&quot;guard_zero&quot;</span>] <span class="tok-kw">and</span> b == <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="19">                value = <span class="tok-num">0.0</span>
+</span><span class="source-line" data-line="20">            <span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="21">                value = a / b
+</span><span class="source-line" data-line="22">        <span class="tok-kw">except</span> ZeroDivisionError:
+</span><span class="source-line" data-line="23">            verdict = <span class="tok-str">&quot;failed&quot;</span>
+</span><span class="source-line" data-line="24">            <span class="tok-kw">break</span>
+</span><span class="source-line" data-line="25">        <span class="tok-kw">if</span> value != expected:
+</span><span class="source-line" data-line="26">            verdict = <span class="tok-str">&quot;failed&quot;</span>
+</span><span class="source-line" data-line="27">            <span class="tok-kw">break</span>
+</span><span class="source-line" data-line="28">    <span class="tok-kw">return</span> (task_id, version, fingerprint(policy), fingerprint(cases), verdict)
+</span><span class="source-line" data-line="29">
+</span><span class="source-line" data-line="30"><span class="tok-dec">@dataclass</span>
+</span><span class="source-line" data-line="31"><span class="tok-kw">class</span> Task:
+</span><span class="source-line" data-line="32">    task_id: str
+</span><span class="source-line" data-line="33">    suite: str
+</span><span class="source-line" data-line="34">    status: str = <span class="tok-str">&quot;RUNNING&quot;</span>
+</span><span class="source-line" data-line="35">    version: int = <span class="tok-num">0</span>
+</span><span class="source-line" data-line="36">    name: str = <span class="tok-str">&quot;&quot;</span>
+</span><span class="source-line" data-line="37">    artifact: str = <span class="tok-str">&quot;&quot;</span>
+</span><span class="source-line" data-line="38">    result: str = <span class="tok-str">&quot;unknown&quot;</span>
+</span><span class="source-line" data-line="39">    events: list = field(default_factory=list)
+</span><span class="source-line" data-line="40">    limit: int = <span class="tok-num">3</span>
+</span><span class="source-line" data-line="41">
+</span><span class="source-line" data-line="42">    <span class="tok-kw">def</span> commit(self, name):
+</span><span class="source-line" data-line="43">        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> name <span class="tok-kw">not</span> <span class="tok-kw">in</span> POLICIES:
+</span><span class="source-line" data-line="44">            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
+</span><span class="source-line" data-line="45">        <span class="tok-kw">if</span> self.version &gt;= self.limit:
+</span><span class="source-line" data-line="46">            self.status = <span class="tok-str">&quot;ABORTED&quot;</span>
+</span><span class="source-line" data-line="47">            self.events.append((<span class="tok-str">&quot;budget&quot;</span>, self.version))
+</span><span class="source-line" data-line="48">            <span class="tok-kw">return</span> <span class="tok-str">&quot;ABORTED&quot;</span>
+</span><span class="source-line" data-line="49">        self.version += <span class="tok-num">1</span>
+</span><span class="source-line" data-line="50">        self.name = name
+</span><span class="source-line" data-line="51">        self.artifact = fingerprint(POLICIES[name])
+</span><span class="source-line" data-line="52">        self.result = <span class="tok-str">&quot;unknown&quot;</span>
+</span><span class="source-line" data-line="53">        self.events.append((<span class="tok-str">&quot;commit&quot;</span>, self.version, self.artifact))
+</span><span class="source-line" data-line="54">        <span class="tok-kw">return</span> <span class="tok-str">&quot;COMMITTED&quot;</span>
+</span><span class="source-line" data-line="55">
+</span><span class="source-line" data-line="56">    <span class="tok-kw">def</span> verify(self):
+</span><span class="source-line" data-line="57">        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.name:
+</span><span class="source-line" data-line="58">            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;没有可测试的候选&quot;</span>)
+</span><span class="source-line" data-line="59">        <span class="tok-kw">return</span> verifier(self.task_id, self.version, POLICIES[self.name], CASES)
+</span><span class="source-line" data-line="60">
+</span><span class="source-line" data-line="61">    <span class="tok-kw">def</span> matches_inputs(self):
+</span><span class="source-line" data-line="62">        <span class="tok-kw">return</span> (self.name <span class="tok-kw">in</span> POLICIES <span class="tok-kw">and</span>
+</span><span class="source-line" data-line="63">                fingerprint(POLICIES[self.name]) == self.artifact <span class="tok-kw">and</span>
+</span><span class="source-line" data-line="64">                fingerprint(CASES) == self.suite)
+</span><span class="source-line" data-line="65">
+</span><span class="source-line" data-line="66">    <span class="tok-kw">def</span> receive(self, receipt):
+</span><span class="source-line" data-line="67">        <span class="tok-com"># 仅供宿主接收独立验证器的返回值，不注册成模型工具。</span>
+</span><span class="source-line" data-line="68">        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.matches_inputs():
+</span><span class="source-line" data-line="69">            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
+</span><span class="source-line" data-line="70">        <span class="tok-kw">if</span> <span class="tok-kw">not</span> isinstance(receipt, tuple) <span class="tok-kw">or</span> len(receipt) != <span class="tok-num">5</span>:
+</span><span class="source-line" data-line="71">            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
+</span><span class="source-line" data-line="72">        expected = (self.task_id, self.version, self.artifact, self.suite)
+</span><span class="source-line" data-line="73">        <span class="tok-kw">if</span> receipt[:<span class="tok-num">4</span>] != expected <span class="tok-kw">or</span> receipt[<span class="tok-num">4</span>] <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-str">&quot;passed&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>):
+</span><span class="source-line" data-line="74">            <span class="tok-kw">return</span> <span class="tok-str">&quot;REJECT&quot;</span>
+</span><span class="source-line" data-line="75">        self.result = receipt[<span class="tok-num">4</span>]
+</span><span class="source-line" data-line="76">        self.events.append((<span class="tok-str">&quot;verified&quot;</span>, self.version, self.result))
+</span><span class="source-line" data-line="77">        <span class="tok-kw">return</span> self.result
+</span><span class="source-line" data-line="78">
+</span><span class="source-line" data-line="79">    <span class="tok-kw">def</span> deliver(self):
+</span><span class="source-line" data-line="80">        <span class="tok-kw">if</span> self.status != <span class="tok-str">&quot;RUNNING&quot;</span> <span class="tok-kw">or</span> self.result != <span class="tok-str">&quot;passed&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> self.matches_inputs():
+</span><span class="source-line" data-line="81">            <span class="tok-kw">return</span> <span class="tok-str">&quot;DENIED&quot;</span>
+</span><span class="source-line" data-line="82">        self.status = <span class="tok-str">&quot;DELIVERED&quot;</span>
+</span><span class="source-line" data-line="83">        self.events.append((<span class="tok-str">&quot;delivered&quot;</span>, self.version))
+</span><span class="source-line" data-line="84">        <span class="tok-kw">return</span> self.status
+</span><span class="source-line" data-line="85">
+</span><span class="source-line" data-line="86">job = Task(<span class="tok-str">&quot;division-07&quot;</span>, fingerprint(CASES))
+</span><span class="source-line" data-line="87">job.commit(<span class="tok-str">&quot;raw&quot;</span>)
+</span><span class="source-line" data-line="88">old = job.verify()
+</span><span class="source-line" data-line="89">print(job.receive(old), job.deliver())
+</span><span class="source-line" data-line="90">job.commit(<span class="tok-str">&quot;guarded&quot;</span>)
+</span><span class="source-line" data-line="91">print(job.result, job.receive(old), job.deliver())
+</span><span class="source-line" data-line="92">print(job.receive(job.verify()), job.deliver())
+</span><span class="source-line" data-line="93">print(job.commit(<span class="tok-str">&quot;raw&quot;</span>), job.status, job.version)</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">failed DENIED
+</span><span class="source-line" data-line="2">unknown REJECT DENIED
+</span><span class="source-line" data-line="3">passed DELIVERED
+</span><span class="source-line" data-line="4">REJECT DELIVERED 2</span></code></pre></div>
+<p>第二行最值得停一下。<code>unknown</code> 表示第二版刚交上来，还没测。<code>REJECT</code> 说的是第一版那张迟到的回执被退回。<code>DENIED</code> 说的是当前交付申请也没通过。三者连起来看，<strong>旧版失败，不等于新版也失败。旧版通过，同样不能算新版通过。</strong></p>
 <p>现在把 <code>limit</code> 改成 1。第二次提交时程序就会中止，此时若继续调用 <code>verify</code>，会抛出“没有可测试的候选”。想想你该在哪一行判断返回值，才能让程序在中止后停下来。再把上限改回去，在验证与交付之间换掉 <code>CASES</code> 里的测试，看看 <code>matches_inputs()</code> 如何阻止旧报告继续使用。不要把更改后的测试重新指定为可信基线。</p>
 <p>本例的产物是算法配置，验证器本身固定。真实项目还要把验证程序版本、依赖、校准、原始数据和必要的环境信息纳入清单。多文件产物可以先对每份文件算指纹，再按稳定的相对路径顺序汇总。一个文件的字节相同，不能说明两次实验的温度和仪器标定相同。</p>
 <h3 id="程序突然退出-怎样从上次停下的地方接着做">程序突然退出，怎样从上次停下的地方接着做？<a class="heading-anchor" href="#程序突然退出-怎样从上次停下的地方接着做" aria-label="本节链接">#</a></h3>
 <p>假设第一版的值班表已经存好了。你要把第二版写进去，用 <code>open(path, &quot;w&quot;)</code> 打开文件，慢慢写入 JSON。不巧的是，刚写到 <code>{&quot;version&quot;: 2</code>，程序就退出了。“第二版没写完，大不了退回第一版嘛。”可用 <code>&quot;w&quot;</code> 打开文件的第一步，恰恰就是把旧内容清空。</p>
 <p>想象你在一块黑板上更新值班表。直接写入相当于先擦干净旧表再重写。更稳妥的做法是先在旁边一张纸上抄好新表，确认写完，再把旧表整体换下来。程序里这张可用来恢复进度的表叫<strong>检查点</strong>。写到同目录的临时文件后，<code>flush</code> 把 Python 缓冲里的内容交给系统，<code>os.fsync</code> 要求系统同步文件，最后 <code>os.replace</code> 将新文件替换到原路径。只要替换成功，其他读者就不需要面对一张只写了一半的新表。<a href="https://docs.python.org/3/library/os.html#os.replace">Python 文件接口</a></p>
 <p>将下面一段单独保存为 <code>resume_demo.py</code>。第一次启动时它创建演示专用目录，若目录已存在就停止。这次我们让模拟服务登记一次动作，调用程序还没来得及记录成功就退出。第二个进程只能读回确认，不能自动重发。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
-<span class="tok-kw">from</span> tempfile <span class="tok-kw">import</span> NamedTemporaryFile
-<span class="tok-kw">import</span> json
-<span class="tok-kw">import</span> os
-<span class="tok-kw">import</span> sys
-
-<span class="tok-kw">def</span> save(path, record):
-    <span class="tok-kw">with</span> NamedTemporaryFile(<span class="tok-str">&quot;w&quot;</span>, dir=path.parent, encoding=<span class="tok-str">&quot;utf-8&quot;</span>,
-                            delete=<span class="tok-kw">False</span>) <span class="tok-kw">as</span> f:
-        temp = f.name
-        json.dump(record, f, allow_nan=<span class="tok-kw">False</span>)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(temp, path)
-
-<span class="tok-kw">def</span> load(path):
-    <span class="tok-kw">return</span> json.loads(path.read_text(encoding=<span class="tok-str">&quot;utf-8&quot;</span>))
-
-folder = Path(<span class="tok-str">&quot;resume-demo-07&quot;</span>)
-state, device = folder / <span class="tok-str">&quot;state.json&quot;</span>, folder / <span class="tok-str">&quot;device.json&quot;</span>
-op = {<span class="tok-str">&quot;operation_id&quot;</span>: <span class="tok-str">&quot;align-17&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>: <span class="tok-num">22.5</span>}
-mode = sys.argv[<span class="tok-num">1</span>] <span class="tok-kw">if</span> len(sys.argv) == <span class="tok-num">2</span> <span class="tok-kw">else</span> <span class="tok-str">&quot;&quot;</span>
-<span class="tok-kw">if</span> mode == <span class="tok-str">&quot;start&quot;</span>:
-    folder.mkdir(exist_ok=<span class="tok-kw">False</span>)
-    save(state, {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-str">&quot;op&quot;</span>: op})
-    save(device, {<span class="tok-str">&quot;done&quot;</span>: op, <span class="tok-str">&quot;writes&quot;</span>: <span class="tok-num">1</span>})
-    print(<span class="tok-str">&quot;PENDING&quot;</span>, load(device)[<span class="tok-str">&quot;writes&quot;</span>])
-    <span class="tok-com"># 模拟程序在更新本地收据前退出。</span>
-<span class="tok-kw">elif</span> mode == <span class="tok-str">&quot;resume&quot;</span>:
-    snapshot = load(state)
-    evidence = load(device) <span class="tok-kw">if</span> device.exists() <span class="tok-kw">else</span> {}
-    <span class="tok-kw">if</span> (snapshot.get(<span class="tok-str">&quot;status&quot;</span>) <span class="tok-kw">in</span> (<span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-str">&quot;DONE&quot;</span>)
-            <span class="tok-kw">and</span> snapshot.get(<span class="tok-str">&quot;op&quot;</span>) == op <span class="tok-kw">and</span> evidence.get(<span class="tok-str">&quot;done&quot;</span>) == op
-            <span class="tok-kw">and</span> evidence.get(<span class="tok-str">&quot;writes&quot;</span>) == <span class="tok-num">1</span>):
-        save(state, {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;DONE&quot;</span>, <span class="tok-str">&quot;op&quot;</span>: op})
-        print(<span class="tok-str">&quot;DONE&quot;</span>, evidence[<span class="tok-str">&quot;writes&quot;</span>])
-    <span class="tok-kw">else</span>:
-        print(<span class="tok-str">&quot;UNKNOWN&quot;</span>)
-<span class="tok-kw">else</span>:
-    print(<span class="tok-str">&quot;请使用 start 或 resume&quot;</span>)</code></pre></div>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> start
-<span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> resume
-<span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> resume</code></pre></div>
-<p>三行输出依次是 <code>PENDING 1</code>、<code>DONE 1</code>、<code>DONE 1</code>。先别看前面的单词，只看最后的 1。程序一共启动了三次，模拟设备却只登记了一次动作。第二个进程查到设备已经办完，所以它补写的是本地收据。第三个进程再查，仍然没有理由重做。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">按下方命令运行 · resume_demo.py</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> tempfile <span class="tok-kw">import</span> NamedTemporaryFile
+</span><span class="source-line" data-line="3"><span class="tok-kw">import</span> json
+</span><span class="source-line" data-line="4"><span class="tok-kw">import</span> os
+</span><span class="source-line" data-line="5"><span class="tok-kw">import</span> sys
+</span><span class="source-line" data-line="6">
+</span><span class="source-line" data-line="7"><span class="tok-kw">def</span> save(path, record):
+</span><span class="source-line" data-line="8">    <span class="tok-kw">with</span> NamedTemporaryFile(<span class="tok-str">&quot;w&quot;</span>, dir=path.parent, encoding=<span class="tok-str">&quot;utf-8&quot;</span>,
+</span><span class="source-line" data-line="9">                            delete=<span class="tok-kw">False</span>) <span class="tok-kw">as</span> f:
+</span><span class="source-line" data-line="10">        temp = f.name
+</span><span class="source-line" data-line="11">        json.dump(record, f, allow_nan=<span class="tok-kw">False</span>)
+</span><span class="source-line" data-line="12">        f.flush()
+</span><span class="source-line" data-line="13">        os.fsync(f.fileno())
+</span><span class="source-line" data-line="14">    os.replace(temp, path)
+</span><span class="source-line" data-line="15">
+</span><span class="source-line" data-line="16"><span class="tok-kw">def</span> load(path):
+</span><span class="source-line" data-line="17">    <span class="tok-kw">return</span> json.loads(path.read_text(encoding=<span class="tok-str">&quot;utf-8&quot;</span>))
+</span><span class="source-line" data-line="18">
+</span><span class="source-line" data-line="19">folder = Path(<span class="tok-str">&quot;resume-demo-07&quot;</span>)
+</span><span class="source-line" data-line="20">state, device = folder / <span class="tok-str">&quot;state.json&quot;</span>, folder / <span class="tok-str">&quot;device.json&quot;</span>
+</span><span class="source-line" data-line="21">op = {<span class="tok-str">&quot;operation_id&quot;</span>: <span class="tok-str">&quot;align-17&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>: <span class="tok-num">22.5</span>}
+</span><span class="source-line" data-line="22">mode = sys.argv[<span class="tok-num">1</span>] <span class="tok-kw">if</span> len(sys.argv) == <span class="tok-num">2</span> <span class="tok-kw">else</span> <span class="tok-str">&quot;&quot;</span>
+</span><span class="source-line" data-line="23"><span class="tok-kw">if</span> mode == <span class="tok-str">&quot;start&quot;</span>:
+</span><span class="source-line" data-line="24">    folder.mkdir(exist_ok=<span class="tok-kw">False</span>)
+</span><span class="source-line" data-line="25">    save(state, {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-str">&quot;op&quot;</span>: op})
+</span><span class="source-line" data-line="26">    save(device, {<span class="tok-str">&quot;done&quot;</span>: op, <span class="tok-str">&quot;writes&quot;</span>: <span class="tok-num">1</span>})
+</span><span class="source-line" data-line="27">    print(<span class="tok-str">&quot;PENDING&quot;</span>, load(device)[<span class="tok-str">&quot;writes&quot;</span>])
+</span><span class="source-line" data-line="28">    <span class="tok-com"># 模拟程序在更新本地回执前退出。</span>
+</span><span class="source-line" data-line="29"><span class="tok-kw">elif</span> mode == <span class="tok-str">&quot;resume&quot;</span>:
+</span><span class="source-line" data-line="30">    snapshot = load(state)
+</span><span class="source-line" data-line="31">    evidence = load(device) <span class="tok-kw">if</span> device.exists() <span class="tok-kw">else</span> {}
+</span><span class="source-line" data-line="32">    <span class="tok-kw">if</span> (snapshot.get(<span class="tok-str">&quot;status&quot;</span>) <span class="tok-kw">in</span> (<span class="tok-str">&quot;PENDING&quot;</span>, <span class="tok-str">&quot;DONE&quot;</span>)
+</span><span class="source-line" data-line="33">            <span class="tok-kw">and</span> snapshot.get(<span class="tok-str">&quot;op&quot;</span>) == op <span class="tok-kw">and</span> evidence.get(<span class="tok-str">&quot;done&quot;</span>) == op
+</span><span class="source-line" data-line="34">            <span class="tok-kw">and</span> evidence.get(<span class="tok-str">&quot;writes&quot;</span>) == <span class="tok-num">1</span>):
+</span><span class="source-line" data-line="35">        save(state, {<span class="tok-str">&quot;status&quot;</span>: <span class="tok-str">&quot;DONE&quot;</span>, <span class="tok-str">&quot;op&quot;</span>: op})
+</span><span class="source-line" data-line="36">        print(<span class="tok-str">&quot;DONE&quot;</span>, evidence[<span class="tok-str">&quot;writes&quot;</span>])
+</span><span class="source-line" data-line="37">    <span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="38">        print(<span class="tok-str">&quot;UNKNOWN&quot;</span>)
+</span><span class="source-line" data-line="39"><span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="40">    print(<span class="tok-str">&quot;请使用 start 或 resume&quot;</span>)</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> start
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> resume
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> resume_demo.<span class="tok-kw">py</span> resume</span></code></pre></div>
+<p>三行输出依次是 <code>PENDING 1</code>、<code>DONE 1</code>、<code>DONE 1</code>。先别看前面的单词，只看最后的 1。程序一共启动了三次，模拟设备却只登记了一次动作。第二个进程查到设备已经办完，所以它补写的是本地回执。第三个进程再查，仍然没有理由重做。</p>
 <p>换一个新实验目录，第一次运行后将<strong>演示目录内</strong>的 <code>device.json</code> 暂时改名。第二步应输出 <code>UNKNOWN</code>。这次设备可能已经动过，主程序只是查不到记录，不能把“查不到”当成“没做过”。真正的设备侧记录需要受信查询接口。若文件损坏无法解析，本例会抛异常，仍不能据此从头重做。遇到 <code>FileExistsError</code> 时，换个新目录名，保留原记录供对照。</p>
 <aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">原子替换、持久化和并发是三个问题</span></div><p>成功的原子替换可以让读者在新旧文件之间切换，不能代替多个文件的一致提交。临时文件要在同一文件系统。突然断电时的持久性还受文件系统与存储设备影响，在支持的系统中还需要同步父目录。Windows 上若目标文件的共享方式不允许替换，应报告保存失败，不能先删目标文件。需要跨进程事务时，应使用合适的数据库或持久存储。</p>
 </aside>
 <h3 id="为什么新文件完好-计数仍然少了一次">为什么新文件完好，计数仍然少了一次<a class="heading-anchor" href="#为什么新文件完好-计数仍然少了一次" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="matrix table-wide">
 <thead>
 <tr>
-<th style="text-align:left">时刻</th>
-<th style="text-align:left">协程 A</th>
-<th style="text-align:left">协程 B</th>
-<th style="text-align:left">磁盘计数</th>
+<th scope="col" style="text-align:left">时刻</th>
+<th scope="col" style="text-align:left">协程 A</th>
+<th scope="col" style="text-align:left">协程 B</th>
+<th scope="col" style="text-align:left">磁盘计数</th>
 </tr>
 </thead>
 <tbody>
@@ -406,116 +410,212 @@ mode = sys.argv[<span class="tok-num">1</span>] <span class="tok-kw">if</span> l
 </tbody>
 </table></div>
 <p>这叫<strong>丢失更新</strong>。可以让一个协程负责所有写入，其他协程把事件送入队列，称为单写者。也可以用锁保护整个读、改、写过程。多个进程不能依靠各自的内存锁，需要跨进程协调。数据库中的一种乐观并发控制方法是只更新自己最初看到的版本。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">SQL</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>UPDATE jobs
-SET steps_used = steps_used + 1, version = version + 1
-WHERE task_id = :task AND version = :expected AND steps_used &lt; max_steps</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">SQL</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">UPDATE jobs
+</span><span class="source-line" data-line="2">SET steps_used = steps_used + 1, version = version + 1
+</span><span class="source-line" data-line="3">WHERE task_id = :task AND version = :expected AND steps_used &lt; max_steps</span></code></pre></div>
 <p>若两个进程都持有版本 7，先成功的更新把版本推进到 8。后一个更新影响零行，必须重新读取并检查任务是否存在、预算是否已尽、操作是否已完成。不要不加判断地重复外部动作。</p>
+<h3 id="用两个数据库连接复现一次计数丢失">用两个数据库连接复现一次计数丢失<a class="heading-anchor" href="#用两个数据库连接复现一次计数丢失" aria-label="本节链接">#</a></h3>
+<p>在<a href="../station.html#step-3">双站项目第三站</a>里，我们只让一个助手写台账。现在故意让两个写者先读到同一个旧数，看看完整的两次写入为什么只产生了一次增加。为了固定先后关系，下面用同一程序里的两个数据库连接代表两个进程。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> sqlite3
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+</span><span class="source-line" data-line="3"><span class="tok-kw">from</span> tempfile <span class="tok-kw">import</span> TemporaryDirectory
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5"><span class="tok-kw">with</span> TemporaryDirectory() <span class="tok-kw">as</span> folder:
+</span><span class="source-line" data-line="6">    file = Path(folder) / <span class="tok-str">&quot;demo.db&quot;</span>
+</span><span class="source-line" data-line="7">    a = sqlite3.connect(file)
+</span><span class="source-line" data-line="8">    b = sqlite3.connect(file)
+</span><span class="source-line" data-line="9">    <span class="tok-kw">def</span> read(db):
+</span><span class="source-line" data-line="10">        <span class="tok-kw">return</span> db.execute(<span class="tok-str">&quot;SELECT n FROM counter&quot;</span>).fetchone()[<span class="tok-num">0</span>]
+</span><span class="source-line" data-line="11">
+</span><span class="source-line" data-line="12">    <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="13">        <span class="tok-kw">with</span> a:
+</span><span class="source-line" data-line="14">            a.execute(<span class="tok-str">&quot;CREATE TABLE counter (n INTEGER)&quot;</span>)
+</span><span class="source-line" data-line="15">            a.execute(<span class="tok-str">&quot;INSERT INTO counter VALUES (3)&quot;</span>)
+</span><span class="source-line" data-line="16">        x, y = read(a), read(b)
+</span><span class="source-line" data-line="17">        <span class="tok-kw">for</span> db, old <span class="tok-kw">in</span> [(a, x), (b, y)]:
+</span><span class="source-line" data-line="18">            <span class="tok-kw">with</span> db:
+</span><span class="source-line" data-line="19">                db.execute(<span class="tok-str">&quot;UPDATE counter SET n=?&quot;</span>, (old + <span class="tok-num">1</span>,))
+</span><span class="source-line" data-line="20">        print(read(a))  <span class="tok-com"># 4</span>
+</span><span class="source-line" data-line="21">        <span class="tok-kw">with</span> a:
+</span><span class="source-line" data-line="22">            a.execute(<span class="tok-str">&quot;UPDATE counter SET n=3&quot;</span>)
+</span><span class="source-line" data-line="23">        <span class="tok-kw">for</span> db <span class="tok-kw">in</span> [a, b]:
+</span><span class="source-line" data-line="24">            <span class="tok-kw">with</span> db:
+</span><span class="source-line" data-line="25">                db.execute(<span class="tok-str">&quot;UPDATE counter SET n=n+1&quot;</span>)
+</span><span class="source-line" data-line="26">        print(read(a))  <span class="tok-com"># 5</span>
+</span><span class="source-line" data-line="27">    <span class="tok-kw">finally</span>:
+</span><span class="source-line" data-line="28">        a.close()
+</span><span class="source-line" data-line="29">        b.close()</span></code></pre></div>
+<p><code>SELECT</code> 取值，<code>UPDATE</code> 修改。第一轮两个写者都拿保存的旧值计算，后一次覆盖了前一次。第二轮让数据库在更新时用当前值加一。若要限制总次数，可在同一条更新里加条件 <code>WHERE n &lt; 5</code>，再检查返回游标的 <code>rowcount</code>。最后一步改完台账，仍需查询外部服务是否真的执行。</p>
 <h2 id="6-3-进阶回读-换成开源框架-刚才这些事谁来管">6.3 进阶回读 · 换成开源框架，刚才这些事谁来管？<a class="heading-anchor" href="#6-3-进阶回读-换成开源框架-刚才这些事谁来管" aria-label="本节链接">#</a></h2>
-<p>如果你已经能解释过期收据为什么被拒绝、重启两次为什么只登记了一次动作，就可以先做 6.4。等准备给自己的程序加审批挂起或者后台任务时，再来比较这里的四种做法。比较时想一想，明天换一台机器接班，它凭什么知道下一步该做什么？</p>
+<p>如果你已经能解释过期回执为什么被拒绝、重启两次为什么只登记了一次动作，就可以先做 6.4。等准备给自己的程序加审批挂起或者后台任务时，再来比较这里的四种做法。比较时想一想，明天换一台机器接班，它凭什么知道下一步该做什么？</p>
 <h3 id="图与检查点-langgraph">图与检查点 · LangGraph<a class="heading-anchor" href="#图与检查点-langgraph" aria-label="本节链接">#</a></h3>
 <p>先从刚才那张状态表画出两条箭头。测试没过，回去修改。测试通过，交给审批。图中的每个办事点叫<strong>节点</strong>，节点拿到当前状态，只把改动的字段交回去。根据测试结果选择走哪一条箭头，这条箭头就叫<strong>条件边</strong>。</p>
 <p>现在让两位同学同时检查程序。甲交回一份编译记录，乙交回一份测试记录。若两人都直接覆盖 <code>audit_log</code>，最后只剩下一个人的成绩。所以还要规定“两份更新碰到一起怎么办”。负责合并的函数叫<strong>归约函数</strong>（Reducer）。例子里的 <code>operator.add(a, b)</code> 就是 <code>a + b</code>。若 <code>a</code> 和 <code>b</code> 都是列表，结果就是把两份记录接起来。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> operator
-<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Annotated, Literal, TypedDict
-
-<span class="tok-kw">class</span> State(TypedDict):
-    candidate_hash: str
-    verify_status: Literal[<span class="tok-str">&quot;unknown&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;passed&quot;</span>]
-    attempt: int
-    audit_log: Annotated[list, operator.add]
-
-<span class="tok-kw">def</span> route(state: State) -&gt; str:
-    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;verify_status&quot;</span>] == <span class="tok-str">&quot;passed&quot;</span>:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;approval&quot;</span>
-    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;attempt&quot;</span>] &gt;= <span class="tok-num">3</span>:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;abort&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&quot;revise&quot;</span>
-
-s = State(candidate_hash=<span class="tok-str">&quot;v2&quot;</span>, verify_status=<span class="tok-str">&quot;failed&quot;</span>, attempt=<span class="tok-num">2</span>, audit_log=[])
-print(route(s))
-print(operator.add([<span class="tok-str">&quot;提交&quot;</span>], [<span class="tok-str">&quot;复测&quot;</span>]))</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> operator
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Annotated, Literal, TypedDict
+</span><span class="source-line" data-line="3">
+</span><span class="source-line" data-line="4"><span class="tok-kw">class</span> State(TypedDict):
+</span><span class="source-line" data-line="5">    candidate_hash: str
+</span><span class="source-line" data-line="6">    verify_status: Literal[<span class="tok-str">&quot;unknown&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;passed&quot;</span>]
+</span><span class="source-line" data-line="7">    attempt: int
+</span><span class="source-line" data-line="8">    audit_log: Annotated[list, operator.add]
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10"><span class="tok-kw">def</span> route(state: State) -&gt; str:
+</span><span class="source-line" data-line="11">    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;verify_status&quot;</span>] == <span class="tok-str">&quot;passed&quot;</span>:
+</span><span class="source-line" data-line="12">        <span class="tok-kw">return</span> <span class="tok-str">&quot;approval&quot;</span>
+</span><span class="source-line" data-line="13">    <span class="tok-kw">if</span> state[<span class="tok-str">&quot;attempt&quot;</span>] &gt;= <span class="tok-num">3</span>:
+</span><span class="source-line" data-line="14">        <span class="tok-kw">return</span> <span class="tok-str">&quot;abort&quot;</span>
+</span><span class="source-line" data-line="15">    <span class="tok-kw">return</span> <span class="tok-str">&quot;revise&quot;</span>
+</span><span class="source-line" data-line="16">
+</span><span class="source-line" data-line="17">s = State(candidate_hash=<span class="tok-str">&quot;v2&quot;</span>, verify_status=<span class="tok-str">&quot;failed&quot;</span>, attempt=<span class="tok-num">2</span>, audit_log=[])
+</span><span class="source-line" data-line="18">print(route(s))
+</span><span class="source-line" data-line="19">print(operator.add([<span class="tok-str">&quot;提交&quot;</span>], [<span class="tok-str">&quot;复测&quot;</span>]))</span></code></pre></div>
 <p>用 Python 3.11 运行会得到 <code>revise</code> 和 <code>[&#39;提交&#39;, &#39;复测&#39;]</code>。<code>TypedDict</code> 描述字典的预期形状，单靠它不会在运行时自动验证输入。<code>Annotated</code> 让框架读到附加说明，<code>operator.add</code> 在这里拼接列表。重复消息仍要去重，不能凭列表长度判断通过。</p>
 <p>LangGraph 把可同批执行的节点安排到一个超级步（super-step）。配置检查点存储后，运行时可以在步骤边界记录状态。<code>thread_id</code> 标识要继续的执行历史。<code>InMemorySaver</code> 只在当前进程内有效。跨进程恢复须选 SQLite、PostgreSQL 等持久后端并复用相同存储。历史检查点也可以用于分叉调试，回到旧数据不会倒转现实世界的动作。<a href="https://docs.langchain.com/oss/python/langgraph/persistence">持久化说明</a></p>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">断点前多写的一行代码</span></div><p>若节点先发送报告，再调用 <code>interrupt()</code> 等审批，恢复时该节点从头执行，可能再发一份。把审批放在前面，获准后在独立的可对账步骤里发送。恢复时还要比较审批绑定的目标、数据版本、权限与有效期。即便拆成两个节点，也要处理“发送成功、检查点没提交”的时间差。<a href="https://docs.langchain.com/oss/python/langgraph/interrupts">中断与恢复语义</a></p>
 </aside>
 <h3 id="事件记录与执行环境-openhands">事件记录与执行环境 · OpenHands<a class="heading-anchor" href="#事件记录与执行环境-openhands" aria-label="本节链接">#</a></h3>
 <p>快照回答“现在是什么状态”，事件日志回答“怎样走到这里”。下面是教学用事件数组，<code>cause</code> 指向前一事件的编号。第 15 条观察来自第 14 条动作。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[
-  {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">14</span>,<span class="tok-key">&quot;source&quot;</span>:<span class="tok-str">&quot;agent&quot;</span>,<span class="tok-key">&quot;cause&quot;</span>:<span class="tok-num">13</span>,<span class="tok-key">&quot;action&quot;</span>:<span class="tok-str">&quot;run_tests&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-num">2</span>},
-  {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">15</span>,<span class="tok-key">&quot;source&quot;</span>:<span class="tok-str">&quot;runtime&quot;</span>,<span class="tok-key">&quot;cause&quot;</span>:<span class="tok-num">14</span>,<span class="tok-key">&quot;observation&quot;</span>:<span class="tok-str">&quot;failed&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-num">2</span>}
-]</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">[
+</span><span class="source-line" data-line="2">  {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">14</span>,<span class="tok-key">&quot;source&quot;</span>:<span class="tok-str">&quot;agent&quot;</span>,<span class="tok-key">&quot;cause&quot;</span>:<span class="tok-num">13</span>,<span class="tok-key">&quot;action&quot;</span>:<span class="tok-str">&quot;run_tests&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-num">2</span>},
+</span><span class="source-line" data-line="3">  {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">15</span>,<span class="tok-key">&quot;source&quot;</span>:<span class="tok-str">&quot;runtime&quot;</span>,<span class="tok-key">&quot;cause&quot;</span>:<span class="tok-num">14</span>,<span class="tok-key">&quot;observation&quot;</span>:<span class="tok-str">&quot;failed&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-num">2</span>}
+</span><span class="source-line" data-line="4">]</span></code></pre></div>
 <p>若所有状态变化都能由按序事件重新算出，就可以从起点或检查点重建状态，称为<strong>事件溯源</strong>。重放记录时只读原有结果，不要重新调用设备。传统 OpenHands 的 EventStream 适合理解动作与观测如何分发。当前 V1 的 <a href="https://github.com/OpenHands/software-agent-sdk/blob/main/openhands-sdk/openhands/sdk/conversation/impl/local_conversation.py">LocalConversation</a> 也直接调用智能体步骤。日志与组件间函数调用可以共存。日志本身不会提供执行隔离，是否在容器中运行还取决于配置。</p>
 <h3 id="把循环交给-sdk">把循环交给 SDK<a class="heading-anchor" href="#把循环交给-sdk" aria-label="本节链接">#</a></h3>
 <p>OpenAI Agents SDK 提供交接和护栏，Claude Agent SDK 提供文件、终端等环境里的工具循环，Pydantic AI 可把类型化依赖传给工具。选框架前先列一张表，写清消息由谁保存、验收由谁执行、程序退出后哪些状态还在。第 17 章会沿源码验证这些问题。并行输入护栏可能在工具已经运行后才发现问题，需要事前授权的动作应在执行前阻塞检查。<a href="https://openai.github.io/openai-agents-python/guardrails/">护栏运行方式</a></p>
 <h3 id="长时执行与工作流重放">长时执行与工作流重放<a class="heading-anchor" href="#长时执行与工作流重放" aria-label="本节链接">#</a></h3>
 <p>Temporal、Restate、DBOS 等运行时提供不同的持久化机制。以 Temporal 为例，工作流决定次序，Activity 承担访问外部服务的操作。工作流重放时复用已记录的完成结果。未记录完成的 Activity 仍有可能重试，所以它需要幂等或对账能力。<a href="https://docs.temporal.io/activity-definition">Activity 定义</a></p>
 <p>若工作流在 11:59 根据本机时钟选择 A，重放发生在 12:01，直接再读当前时间就可能选 B，导致历史与新命令不一致。工作流应使用框架提供的可重放时间或随机数接口，把网络调用等外部变化放进活动。具体规则见<a href="https://docs.temporal.io/workflow-definition">工作流确定性约束</a>。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">你遇到的问题</th>
-<th style="text-align:left">优先考虑</th>
-<th style="text-align:left">还要亲自验证</th>
+<th scope="col" style="text-align:left">你遇到的问题</th>
+<th scope="col" style="text-align:left">优先考虑</th>
+<th scope="col" style="text-align:left">还要亲自验证</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">一个脚本要记录提交、测试、交付</td>
-<td style="text-align:left">小型状态机或 SDK 循环</td>
-<td style="text-align:left">当前版本和完整测试绑定、交付后不可改</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">优先考虑</span>小型状态机或 SDK 循环</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">还要亲自验证</span>当前版本和完整测试绑定、交付后不可改</td>
 </tr>
 <tr>
 <td style="text-align:left">多分支审批跨夜恢复</td>
-<td style="text-align:left">状态图与持久检查点</td>
-<td style="text-align:left">恢复前重查权限，重放不重复动作</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">优先考虑</span>状态图与持久检查点</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">还要亲自验证</span>恢复前重查权限，重放不重复动作</td>
 </tr>
 <tr>
 <td style="text-align:left">多个服务异步汇报</td>
-<td style="text-align:left">事件日志与单写者</td>
-<td style="text-align:left">去重、排序、过期结果及原始证据</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">优先考虑</span>事件日志与单写者</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">还要亲自验证</span>去重、排序、过期结果及原始证据</td>
 </tr>
 <tr>
 <td style="text-align:left">多台机器接力运行数天</td>
-<td style="text-align:left">持久化工作流</td>
-<td style="text-align:left">外部动作对账、重试边界与可重放代码</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">优先考虑</span>持久化工作流</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">还要亲自验证</span>外部动作对账、重试边界与可重放代码</td>
 </tr>
 </tbody>
 </table></div>
 <h2 id="6-4-动手实验-05-让智能体交出一份经得起复查的结果">6.4 动手实验 05 · 让智能体交出一份经得起复查的结果<a class="heading-anchor" href="#6-4-动手实验-05-让智能体交出一份经得起复查的结果" aria-label="本节链接">#</a></h2>
-<p>在仓库根目录分别运行<a href="../labs/05_state_machine_harness.py">标准库状态机</a>和 <a href="../labs_ecosystem/05_langgraph_state_machine.py">LangGraph 对照</a>。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/05_state_machine_harness.<span class="tok-kw">py</span> <span class="tok-key">--offline</span>
-uv run <span class="tok-kw">python</span> labs_ecosystem/05_langgraph_state_machine.<span class="tok-kw">py</span></code></pre></div>
-<p>轨道 A 核对当前候选、测试集与收据，观察保存和重新载入。轨道 B 用内存存储观察同进程的挂起和继续。把演示代码里传给 <code>Command(resume=...)</code> 的同意改成拒绝，预测是否还会交付。示例内预设的决定只是演练，真正的审批要由有权限的人作出并记录。跨进程对账请另外运行 §6.2 的两个进程实验。</p>
+<p>先用<a href="../labs/05_state_machine_harness.py">状态机</a>检验版本切换。接着加一条要求，提交前必须暂停等审批。用 <a href="../labs_ecosystem/05_langgraph_state_machine.py">LangGraph</a>实现这个新分支。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> labs/05_state_machine_harness.<span class="tok-kw">py</span> <span class="tok-key">--offline</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> labs_ecosystem/05_langgraph_state_machine.<span class="tok-kw">py</span></span></code></pre></div>
+<p>第一条命令会检查候选、测试集和回执。第二条命令演示同一进程里的挂起和恢复。找到最后一次 <code>resume_approval</code>，把 <code>&quot;approve&quot;</code> 改成 <code>&quot;decline&quot;</code>，预测能否交付。再只改测试集指纹的一位，看 <code>INVALID_APPROVAL</code> 和 <code>REJECTED_BY_HUMAN</code> 有什么区别。连续三次验证失败会停在 <code>FAILED_VERIFICATION</code>，不发出审批请求。示例内预设的决定只是演练，真正的审批要由有权限的人作出并记录。跨进程对账请另外运行 §6.2 的两个进程实验。</p>
 <section id="stage-05" class="workbench-card" data-workbench="stage-05" data-reveal><div class="offline-fallback"><strong>重启以后，哪份测试结果还能用？</strong><p>为 safe_div 选择能处理零分母的函数，存档后重新打开任务。</p>
     <p><a href="../labs/05_state_machine_harness.py">打开 Python 源码</a> · <a href="../labs_ecosystem/05_langgraph_state_machine.py">查看 SDK 实现</a></p>
     <pre tabindex="0"><code>python labs/05_state_machine_harness.py --offline</code></pre>
     <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
 <h3 id="对照源码查一份验收报告">对照源码查一份验收报告<a class="heading-anchor" href="#对照源码查一份验收报告" aria-label="本节链接">#</a></h3>
-<p>两条轨道都只选择<a href="../labs/agent_builder/candidates.py">已审查的固定候选</a>。找到 <code>raw</code> 和 <code>guarded</code>，在纸上计算 <code>6/2</code> 和分母为零这两个输入各会发生什么。再沿着以下顺序查 A 轨。</p>
+<p>两个例子都只选择<a href="../labs/agent_builder/candidates.py">已审查的固定候选</a>。找到 <code>raw</code> 和 <code>guarded</code>，在纸上计算 <code>6/2</code> 和分母为零这两个输入各会发生什么。再沿以下顺序查状态机的代码。</p>
 <ol>
 <li><code>commit_patch</code> 提交的是候选编号，宿主取回对应的固定实现。检查重置 <code>verify_status</code> 的那一行。</li>
 <li><code>verify_current</code> 调用宿主的验收程序。找出待测源码和测试集指纹的产生位置，以及谁能写入 <code>passed</code>。</li>
-<li>旧候选的通过收据必须在任务仍可修改时就被拒绝。若等任务结束后再测试拒绝，只能证明终态锁生效，不能单独证明过期检查生效。</li>
+<li>旧候选的通过回执必须在任务仍可修改时就被拒绝。若等任务结束后再测试拒绝，只能证明终态锁生效，不能单独证明过期检查生效。</li>
 <li><code>try_deliver</code> 成功后保存并重新载入。核对 <code>status=DELIVERED</code>、<code>verify_status=passed</code>、<code>stale_receipt_blocked=True</code>。若其中任意一项不一致，就不能将摘要当作验收报告。</li>
 </ol>
-<p>正文额外演示了在收据中绑定任务编号与版本号。内容完全相同但测试环境已经改变时，不能仅依赖相同代码指纹。可进一步给实验类加一个 <code>environment_id</code>，令温度校准批次改变后，原报告失效。</p>
-<p><strong>独立练习</strong>　把 <code>division-07</code> 换成校准报告任务。将校准版本、测量时长和原始读数纳入产物，将允许误差和必测通道纳入考卷。更换任意一项，旧收据都不能用于交付。把同一条已确认的动作重放两次，应仍只有一次动作记录。</p>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">换到自己的实验助手里试试</span></div><p>在<a href="../practicum.html">实训任务 6</a>中，轮到你写 <code>recover(saved, device)</code>。把两次实验的记录翻出来，对照“设备确认已做”“设备确认未做”“设备无法确认”三种答复。哪一次能恢复结果，哪一次允许重试，哪一次只能暂停？写完运行 <code>python practicum/run.py --task 6 --student</code>。如果只看本地的 <code>pending</code>，这三种情况将无法区分。</p>
+<p>正文额外演示了在回执中绑定任务编号与版本号。内容完全相同但测试环境已经改变时，不能仅依赖相同代码指纹。可进一步给实验类加一个 <code>environment_id</code>，令温度校准批次改变后，原报告失效。</p>
+<p><strong>独立练习</strong>　把 <code>division-07</code> 换成校准报告任务。将校准版本、测量时长和原始读数纳入产物，将允许误差和必测通道纳入考卷。更换任意一项，旧回执都不能用于交付。把同一条已确认的动作重放两次，应仍只有一次动作记录。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">换到自己的实验助手里试试</span></div><p>在<a href="../practicum.html#task-6">编程手册任务 06</a>中，轮到你写 <code>recover(saved, device)</code>。把两次实验的记录翻出来，对照“设备确认已做”“设备确认未做”“设备无法确认”三种答复。哪一次能恢复结果，哪一次允许重试，哪一次只能暂停？写完运行 <code>python practicum/run.py --task 6 --student</code>。如果只看本地的 <code>pending</code>，这三种情况将无法区分。</p>
 </aside>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 代码指纹匹配、报告来自测试工具。若测试集被换过，为什么还不能交付？</span></summary><div class="exercise-body"><p>测试结果只对实际执行的考题有效。若删去分母为零的检查，旧算法就可能通过。把验收程序和考题放在验证器掌握的只读位置，锁定开局指纹，运行时从实际内容重算。若需求确实改变，应明确建立新基线，再对候选重新验收。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 候选 C 在套件 T1 上通过，次日只换成多一个用例的 T2。要区分 T1 和 T2，加查哪一项就能识别旧成绩？要判定可交付，还要核对什么？写出一正一反两个测试。</span></summary><div class="exercise-body"><p>候选相同时，比较测试套件的完整指纹就能发现 T1 已过期。一般情况下还要匹配候选指纹、运行版本、验证器来源和通过状态。指纹应从实际文件重算，不能由候选程序自行指定。</p>
+<p>固定 C 和当前套件 T2。送入真实的 C/T1 通过回执，申请应被拒。改送可信验证器对 C/T2 的通过回执，才允许进入交付审批。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 两个写者各有唯一的临时文件名，为什么总计数仍会变小？</span></summary><div class="exercise-body"><p>唯一文件名保证临时文件不互相覆盖，两个写者仍可能同时从 3 算到 4。要把读、改、写纳入同一个受保护的操作，或使用带版本条件的数据库更新，并检查实际更新行数。测试时把两个写者安排在同一时间读取旧版本，汇合后再写，核对最终计数和日志编号。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 初值为 3。甲、乙都先读，甲写回加一后的数，乙才写回加一后的数。最后是多少？只保证两份临时文件名不同，问题会消失吗？</span></summary><div class="exercise-body"><p>最终为 4，预期为 5。唯一文件名保证临时文件不互相覆盖，两个写者仍可能同时从 3 算到 4。要把读、改、写纳入同一个受保护的操作，或使用带版本条件的数据库更新，并检查实际更新行数。测试时把两个写者安排在同一时间读取旧版本，汇合后再写，核对最终计数和日志编号。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 第五步刚发出请求就断电。怎样让夜间值守程序恢复，并在审批后继续？</span></summary><div class="exercise-body"><p>先从持久检查点恢复前四步结果，按操作号查询第五步。确认已完成就补入结果，明确未执行才在当前权限与预算允许时重新提交。无法确认则挂起复核。用事件序号保留各节点的汇报，用持久状态图或工作流保存审批。恢复后若校准版本或审批范围改变，旧许可失效。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 同一申请有三次独立的断电演练。甲在发出前断电，乙已被服务受理但本机没记下回执，丙已把成功回执落盘。权限、版本和余额仍有效，服务能确认受理与在途状态。恢复后各新增几次提交？</span></summary><div class="exercise-body"><p>甲查询后确认未执行且无在途请求，沿原编号提交 1 次。乙补回已受理记录，若结果未出就继续查状态，新增 0 次。丙校验任务与回执，新增 0 次。</p>
+<p>对账查询本身也有成本，这里的数字只统计提交。若查询失联，甲乙都应暂停，不能从本地没有回执推出对方从没受理。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>状态机决定允许发生什么，收据说明哪份产物通过了哪些检查，快照与日志帮助恢复。原子替换避免半写，单写者避免丢失更新，外部动作还需要独立对账。下一章检查谁有权产生和使用这些证据。</p>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>状态机决定允许发生什么，回执说明哪份产物通过了哪些检查，快照与日志帮助恢复。原子替换避免半写，单写者避免丢失更新，外部动作还需要独立对账。下一章检查谁有权产生和使用这些证据。</p>
 </aside>
 <p>延伸阅读见 <a href="https://arxiv.org/abs/2407.16741">OpenHands 论文</a>、<a href="https://docs.langchain.com/oss/python/langgraph/persistence">LangGraph 持久化</a>与 <a href="https://docs.temporal.io/workflow-definition">Temporal 工作流定义</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>设备可能已动作，进程却在保存结果前退出。恢复后先做什么？</h2>
-    <div class="check-actions"><button type="button" data-answer="false">再做一遍，确保完成</button><button type="button" data-answer="true">按操作编号核对执行记录和设备状态</button></div>
-    <p role="status" data-reason="检查点只能描述已保存的事实。查不到结果时保留未知状态，避免重复副作用。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>按操作编号核对执行记录和设备状态。检查点只能描述已保存的事实。查不到结果时保留未知状态，避免重复副作用。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="06-state-machine-harness" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="05-mcp-and-a2a.html"><small>← 上一章 · 05</small><strong>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</strong></a><a class="adj-link is-next" href="07-security-sandbox.html"><small>下一章 · 07 →</small><strong>智能体的安全防线：提示词、权限与沙箱隔离</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">03</span><div>双站实验助手 · 第三站<strong>断线恢复</strong></div>
+    <span class="apply-fn">submit</span></div>
+    <p>在 SQLite 里保存 pending。对比 before 和 accepted，两次重新启动的第一条查询应相同，下一步却不同。</p>
+    <div class="apply-links"><a href="../station.html#step-3">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="06" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">从检查点恢复</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">本地只保存到 pending。服务确认同一业务编号已完成，能取回原回执，工位版本没有改变。下一步应该恢复到哪种状态？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>已执行，待验收</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="本地记录落后于服务，重发反而可能做第二遍。">
+            <span>尚未执行，可重发</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="执行回执证明操作已发生，任务仍需验收内容。">
+            <span>已完成，直接交付</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">本地记录能证明哪一步？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>回执补足的是执行事实，尚未证明结果满足任务目标。重发可能多做一次。</p>
+          <a href="#6-2-两个指纹-怎样把成绩和考卷对上号" class="review-link">回看 6.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>已执行，待验收</strong><p>回执补足的是执行事实，尚未证明结果满足任务目标。重发可能多做一次。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">这次找回的记录包含“测试通过”。候选代码指纹相同，但本次任务比原测试多了一个用例。下一步是什么？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="true" data-note="">
+            <span>保留旧结果，按当前套件复测</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="指纹只匹配候选，新增用例仍未覆盖。">
+            <span>指纹相同，沿用旧结果交付</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="没有覆盖新用例还不能推出代码错误。">
+            <span>将旧成绩改为失败，退回修改</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>被测内容和测试要求共同决定一张成绩单适用于什么。新测试还没有结果。</p>
+          <a href="#6-2-两个指纹-怎样把成绩和考卷对上号" class="review-link">回看 6.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>保留旧结果，按当前套件复测</strong><p>被测内容和测试要求共同决定一张成绩单适用于什么。新测试还没有结果。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>如果没有找回记录，只在不完整的列表里没见到请求，能重试吗？</p>
+      <details><summary>对照推理要点</summary><p>只有能排除已执行和在途两种情形时，才回到授权、预算检查。其余情况继续对账或暂停。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="06-state-machine-harness" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="05-mcp-and-a2a.html"><small>← 上一章 · 05</small><strong>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</strong></a><a class="adj-link is-next" href="07-security-sandbox.html"><small>下一章 · 07 →</small><strong>智能体的安全防线：提示词、权限与沙箱隔离</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -523,7 +623,8 @@ uv run <span class="tok-kw">python</span> labs_ecosystem/05_langgraph_state_mach
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -590,14 +691,15 @@ uv run <span class="tok-kw">python</span> labs_ecosystem/05_langgraph_state_mach
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
-<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
-<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/workbench-data.js?v=9a325c0c4db2ddfa"></script>
+<script defer src="../assets/agent-studio.js?v=74fdb2746a8a2e0d"></script>
+<script defer src="../assets/labs.js?v=090f51350774e0a4"></script>
 </body>
 </html>

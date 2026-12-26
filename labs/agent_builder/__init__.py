@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Agent Forge progressive pure-Python autonomous agent builder package (Python 3.8+)."""
+"""Agent Forge progressive pure-Python autonomous agent builder package (Python 3.11+)."""
+
+import sys
+
+if sys.version_info < (3, 11):
+    raise SystemExit("本课程使用 Python 3.11 及以上。请按第 00 章激活项目根目录的 .venv。")
 
 from .types import (
     AgentState,

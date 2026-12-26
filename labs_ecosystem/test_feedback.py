@@ -1,4 +1,4 @@
-"""S01 B 轨的关键对照：改变回执，不改策略，第三轮会发生什么？"""
+"""S01 反馈分支实验：改变回执，不改策略，第三轮会发生什么？"""
 import importlib
 import json
 import sys

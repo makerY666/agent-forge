@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用一套 Python 工程练习工具调用、断线恢复、多工位协作与独立验收。">
+<title>双站实验助手 · 六次交付与独立答辩 · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<script>
+(function(){
+ const missing=new Set();
+ function report(event){
+   const el=event.target;
+   const url=el && (el.src || el.href) || event.filename || '';
+   if(!url || !url.includes('/assets/'))return;
+   const file=url.split('/').pop().split('?')[0];
+   const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   show();
+ }
+ function show(){
+   const box=document.getElementById('resource-notice');
+   if(!box||!missing.size)return;
+   box.querySelector('span').textContent=Array.from(missing).join('、')+'未能载入。'+(location.protocol==='file:'?'请检查解压后的 assets 目录。':'可以先读正文，或重试加载。');
+   box.hidden=false;
+ }
+ window.addEventListener('error',report,true);
+ document.addEventListener('DOMContentLoaded',function(){
+   show();
+   const box=document.getElementById('resource-notice');
+   box.querySelector('button').onclick=()=>{box.hidden=true};
+ });
+})();
+</script>
+<link rel="stylesheet" href="assets/katex/katex.min.css?v=3e95318c584c99de">
+<link rel="stylesheet" href="assets/style.css?v=5cb16207586821b8">
+<link rel="stylesheet" href="assets/widgets.css?v=525914e22f216c12">
+<link rel="stylesheet" href="assets/course.css?v=0cec462381cdc789">
+<link rel="stylesheet" href="assets/book.css?v=5b5a31ea8acde4ae">
+<link rel="stylesheet" href="assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="assets/journey.css?v=804493a5ad10040a">
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
+</head>
+<body data-page="station">
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header af-navigation" data-section="station">
+  <div class="header-inner">
+    <a class="brand" href="index.html" aria-label="Agent Forge 首页">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path stroke="var(--af-cobalt,#164ed6)" d="M4 33 17 8c1.7-3.2 4.7-3.2 6.4 0L36 33"/>
+  <g>
+    <path stroke="var(--af-jade,#008b7b)" d="M6 19C-9 36 44 26 35 12"/>
+    <circle cx="35" cy="12" r="3.8" fill="var(--af-jade,#008b7b)"/>
+  </g>
+</svg><span class="brand-name">Agent <em>Forge</em></span>
+    </a>
+    <nav class="header-nav" aria-label="主导航">
+      <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item" aria-current="location">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="station" href="station.html" aria-current="page"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+    </details>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a></div>
+    </details>
+    </nav>
+    <div class="header-tools">
+
+      <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
+      <details class="af-pop af-type" name="af-navigation">
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
+        <div class="af-sheet">
+          <span>正文字号</span>
+          <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
+          <output id="font-size-value" aria-label="当前字号"></output>
+          <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
+        </div>
+      </details>
+      <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <a class="af-action af-repo" href="https://github.com/makerY666/agent-forge" aria-label="GitHub 项目源码" title="GitHub 项目源码"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg><span>GitHub</span></a>
+      <details class="af-pop af-mobile" name="af-navigation">
+        <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+        <nav class="af-sheet" aria-label="主导航">
+          <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+          <strong>实战项目</strong><a data-place="station" href="station.html" aria-current="page"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>参考资料</strong><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
+          <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
+        </nav>
+      </details>
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="index.html#curriculum">浏览全部章节</a></p></noscript>
+
+<main id="main-content" tabindex="-1">
+<article class="manual station-guide"><a href="index.html#journey">← 教材首页</a><details class="toc"><summary class="toc-title">项目目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="项目目录"><a class="toc-link" href="#先看一趟夜班">先看一趟夜班</a><a class="toc-link" href="#六次交付怎样连在一起">六次交付怎样连在一起</a><a class="toc-link" href="#step-1">第一站 · 谁的读数缺了</a><a class="toc-link" href="#step-2">第二站 · 提议如何变成调用</a><a class="toc-link" href="#step-3">第三站 · 发出申请后断线了</a><a class="toc-link is-h3" href="#先学会保存一条记录">先学会保存一条记录</a><a class="toc-link is-h3" href="#写出可以恢复的提交函数">写出可以恢复的提交函数</a><a class="toc-link" href="#step-4">第四站 · 从报告追回原件</a><a class="toc-link" href="#step-5">第五站 · 后发出的结果先回来</a><a class="toc-link" href="#step-6">第六站 · 合上参考答案，独立接通系统</a><a class="toc-link is-h3" href="#读懂外部接口">读懂外部接口</a><a class="toc-link is-h3" href="#第一遍只做-complete">第一遍只做 complete</a><a class="toc-link is-h3" href="#第二遍让-a-b-分头工作">第二遍让 A、B 分头工作</a><a class="toc-link is-h3" href="#第三遍换进程-换数据-换评审人">第三遍换进程、换数据、换评审人</a><a class="toc-link is-h3" href="#读懂一份验收结果">读懂一份验收结果</a><a class="toc-link is-h3" href="#报告已经交出-原件后来被撤回">报告已经交出，原件后来被撤回</a><a class="toc-link" href="#handoff">交接 · 把你的报告接进 SDK 审批</a><a class="toc-link is-h3" href="#第一步-只把审核需要的字段交给对方">第一步 · 只把审核需要的字段交给对方</a><a class="toc-link is-h3" href="#第二步-写一个能暂停又能继续的节点">第二步 · 写一个能暂停又能继续的节点</a><a class="toc-link is-h3" href="#第三步-用原指纹核对并归档">第三步 · 用原指纹核对并归档</a><a class="toc-link is-h3" href="#第四步-验证后来发生的撤回">第四步 · 验证后来发生的撤回</a><a class="toc-link" href="#exam">独立答辩 · 只剩一次精读机会</a><a class="toc-link is-h3" href="#把两个区间变成一个决定">把两个区间变成一个决定</a><a class="toc-link" href="#deliver">交付给下一位同学</a></nav></details><div class="prose"><h1>双站实验助手</h1><nav class="route-rail" aria-label="双站实验助手的六次交付">
+  <a href="#step-1" data-stop="1" title="从原始行找到缺项和冲突">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>01</span>核对记录</strong><small>第 00–01 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="#step-2" data-stop="2" title="把一次提议变成合规的调用">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>02</span>接通工具</strong><small>第 02–05 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="#step-3" data-stop="3" title="用一份持久台账避免重复提交">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>03</span>断线恢复</strong><small>第 06–07 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="#step-4" data-stop="4" title="撤回失效的手册和结论">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>04</span>追溯证据</strong><small>第 08–12 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="#step-5" data-stop="5" title="区分迟到回包与共享故障">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>05</span>异步协作</strong><small>第 13–17 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a><a href="#step-6" data-stop="6" title="交给另一个进程验收">
+    <span class="route-dot" aria-hidden="true"><i></i></span>
+    <strong><span>06</span>独立交付</strong><small>第 18–21 章<span class="project-stamp" hidden> · 已练</span></small>
+  </a>
+</nav>
+<p>A、B 两个工位各交了三行记录。A 的编号是 1、1、3，B 也是。A 需要重新测一次，B 却能从存档补齐。你要写一个能查出区别、在断线后接着工作、遇到报警知道该停在哪里的 Agent。</p>
+<h2 id="先看一趟夜班">先看一趟夜班<a class="heading-anchor" href="#先看一趟夜班" aria-label="本节链接">#</a></h2>
+<p>在<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载 ZIP，解压到能同时看见 <code>index.html</code>、<code>station</code> 和 <code>labs</code> 的目录。在这里打开终端。不会切换目录时，先做<a href="chapters/00-engineering-launchpad.html">第 00 章的首次运行</a>。全书使用 Python 3.11 或更高版本。激活项目根目录的 <a href="chapters/00-engineering-launchpad.html#environment">同一份 .venv</a>，先用标准库做出六次提交。到报告需要交给同事审批时，再把 SDK 用在同一份报告上。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo</span></code></pre></div><p><code>python -m station</code> 让 Python 在当前目录找到 <code>station</code> 包，执行其中的 <code>__main__.py</code>。刚才运行的是参考程序，实验服务、模型提议和读数均为本地模拟，无需密钥。找最后的 <code>通过 1/1</code>。再往上找两条名称为 <code>lookup</code> 的记录，一条查到 22，另一条是 <code>null</code>。有没有发现 0 和空值在这里又决定了下一步？</p>
+<p>沿着这条轨迹，先找模型的建议，再找实际调用，最后找能证明数字的原始回执。先读数据也可以，把本页的轨迹停在第 4 步，猜完再继续。</p>
+<section id="replay" class="shift" aria-labelledby="shift-title">
+    <header><div><p class="shift-caption">第 17 批 · 离线回放</p>
+    <h3 id="shift-title">两台仪器，同一个夜班</h3></div>
+    <label hidden>换个情境<select id="shift-case"></select></label></header>
+    <p class="shift-static">两份名单都缺 2 号。A 的存档没有这条数据，需要申请复测，B 的存档却返回了 22。只有在收完所有事件后，才知道两份报告能否交付。</p>
+    <div class="shift-live" hidden>
+      <div class="shift-panels"><div class="shift-station" data-channel="A">
+        <div class="shift-name">工位 A<span></span></div>
+        <svg aria-hidden="true" viewBox="0 0 300 92" fill="none"><path class="shift-grid" d="M0 16H300 M0 46H300 M0 76H300"/>
+        <g style="transform:translateX(50px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g><g style="transform:translateX(150px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g><g style="transform:translateX(250px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g></svg>
+        <div class="shift-cells"><div><small>1 号</small><strong>—</strong></div><div><small>2 号</small><strong>—</strong></div><div><small>3 号</small><strong>—</strong></div></div>
+      </div><div class="shift-station" data-channel="B">
+        <div class="shift-name">工位 B<span></span></div>
+        <svg aria-hidden="true" viewBox="0 0 300 92" fill="none"><path class="shift-grid" d="M0 16H300 M0 46H300 M0 76H300"/>
+        <g style="transform:translateX(50px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g><g style="transform:translateX(150px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g><g style="transform:translateX(250px)"><rect class="shift-stem" x="-10" y="0" width="20" height="76" rx="5"/><circle cy="76" r="5.5"/></g></svg>
+        <div class="shift-cells"><div><small>1 号</small><strong>—</strong></div><div><small>2 号</small><strong>—</strong></div><div><small>3 号</small><strong>—</strong></div></div>
+      </div></div>
+      <div class="shift-meter" aria-label="截至本步的服务记录">
+        <span>调用 <b data-count="calls">0</b></span><span>模型 <b data-count="models">0</b></span>
+        <span>受理 <b data-count="writes">0</b></span><span>成本 <b data-count="cost">0</b> 点</span>
+      </div>
+      <div class="shift-step" aria-live="polite" aria-atomic="true"><span></span><strong></strong><p></p></div>
+      <div class="shift-play"><button type="button" data-go="-1" aria-label="上一步">←</button>
+        <input type="range" min="1" max="10" value="1" aria-label="选择回放步骤">
+        <button type="button" data-go="1">下一步 →</button></div>
+      <details><summary>本步原始记录</summary><pre tabindex="0"><code></code></pre></details>
+      <small>计数从 0 开始，空心点表示尚无读数。服务端每条请求计 1 点，模型提议另加 2 点，受理复测另加 9 点。这里只用模拟数据。</small>
+    </div>
+  </section><h2 id="六次交付怎样连在一起">六次交付怎样连在一起<a class="heading-anchor" href="#六次交付怎样连在一起" aria-label="本节链接">#</a></h2>
+<p>先写能处理一批记录的函数，遇到新问题就给原来的程序加能力。每一站都在改同一个文件 <a href="station/student.py">station/student.py</a>。前五站写可单测的小函数，第六站把它们接进主循环。随后在 <a href="station/signoff.py">station/signoff.py</a> 给这个工程加一道审批。准备独立验收时，在新目录从空文件重写自己的入口，只保留服务约定和评审程序。默认命令跑参考版，加 <code>--student</code> 才检查你的文件。分项验收不会用参考函数替学生补答案。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">先读章节</th>
+<th scope="col">这次你要交什么</th>
+<th scope="col">检查自己的命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>00–01</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>本批次的有效样本表</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 1 --student</code></td>
+</tr>
+<tr>
+<td>02–05</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>将提议变成受约束的动作</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 2 --student</code></td>
+</tr>
+<tr>
+<td>06–07</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>断线后能对账的申请记录</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 3 --student</code></td>
+</tr>
+<tr>
+<td>08–12</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>能回查原件、能撤回的报告</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 4 --student</code></td>
+</tr>
+<tr>
+<td>13–17</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>两工位异步回包与故障处理</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 5 --student</code></td>
+</tr>
+<tr>
+<td>18–21</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>完整系统、复核包和陌生任务</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station check 6 --student</code></td>
+</tr>
+<tr>
+<td>第六站通过后</td>
+<td><span class="cell-key" aria-hidden="true">这次你要交什么</span>原报告的只读复核、审批和归档</td>
+<td><span class="cell-key" aria-hidden="true">检查自己的命令</span><code>python -m station.handoff --check --student</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>打开 <a href="station/student.py">student.py</a>，会看到几行 <code>raise NotImplementedError(...)</code>。这是给未完成功能留的位置。只替换当前函数里的这一行，保留四个空格的缩进。可先读前面章节的手写实现，再按这里的契约动手。你可以另写辅助函数。第一次故意运行空白版本，确认看到的文件和你编辑的是同一份。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 1
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 1 <span class="tok-key">--student</span></span></code></pre></div><p>第一行显示 <code>PASS 1</code>，第二行应报 <code>NotImplementedError</code>。若两条都显示通过，检查是否忘记加 <code>--student</code> 或打开了别处的副本。若提示 <code>No module named station</code>，检查当前目录是否是 <code>station</code> 的上一级。</p>
+<h2 id="step-1">第一站 · 谁的读数缺了<a class="heading-anchor" href="#step-1" aria-label="本节链接">#</a></h2><div class="project-links"><code>inspect_rows()</code>对照章节 <a href="chapters/00-engineering-launchpad.html" title="从第一条读数到模型接口与异步通信" aria-label="第 00 章 从第一条读数到模型接口与异步通信">00</a><a href="chapters/01-what-is-agent.html" title="一个 Agent 怎样根据反馈做决定？" aria-label="第 01 章 一个 Agent 怎样根据反馈做决定？">01</a></div>
+<p>你只负责 <code>inspect_rows(job, rows)</code>。任务单 <code>job</code> 是宿主给你的可信要求。每条读数却可能来自另一次实验。先拿以下两行做纸面检查。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">job = dict(station=<span class="tok-str">&quot;A&quot;</span>, batch=<span class="tok-num">17</span>, epoch=<span class="tok-num">7</span>, expected=[<span class="tok-num">1</span>, <span class="tok-num">2</span>, <span class="tok-num">3</span>],
+</span><span class="source-line" data-line="2">           ms=<span class="tok-num">100</span>, manual=<span class="tok-str">&quot;cal-A-7&quot;</span>, permit=<span class="tok-str">&quot;p-17-A-7&quot;</span>, depends=[<span class="tok-str">&quot;A&quot;</span>])
+</span><span class="source-line" data-line="3">first = dict(station=<span class="tok-str">&quot;A&quot;</span>, batch=<span class="tok-num">17</span>, epoch=<span class="tok-num">7</span>, number=<span class="tok-num">1</span>, value=<span class="tok-num">60</span>, ms=<span class="tok-num">100</span>)
+</span><span class="source-line" data-line="4">rows = [first, dict(first), dict(first, number=<span class="tok-num">3</span>, value=<span class="tok-num">71</span>)]
+</span><span class="source-line" data-line="5">print([row[<span class="tok-str">&quot;number&quot;</span>] <span class="tok-kw">for</span> row <span class="tok-kw">in</span> rows])</span></code></pre></div><p><code>batch</code> 是实验批次，<code>epoch</code> 是工位配置的版本。<code>number</code> 是这次要采集的点号。<code>ms</code> 是每个点测量的毫秒数，<code>value</code> 是这段时间里数到的脉冲个数。<code>expected</code> 是应到的编号名单。剩下三个字段以后再用。</p>
+<p>先写一个极简版本，替换学生文件里同名函数并运行测试。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">替换函数 · 故意留错</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> inspect_rows(job, rows):
+</span><span class="source-line" data-line="2">    values = {}
+</span><span class="source-line" data-line="3">    <span class="tok-kw">for</span> row <span class="tok-kw">in</span> rows:
+</span><span class="source-line" data-line="4">        values[row[<span class="tok-str">&quot;number&quot;</span>]] = row[<span class="tok-str">&quot;value&quot;</span>]
+</span><span class="source-line" data-line="5">    <span class="tok-kw">return</span> values</span></code></pre></div><p>对这个例子，它返回 <code>{1: 60, 3: 71}</code>。把第二行的 60 改成 62，它却把第一次读数盖掉了。检查器会指出“同一编号读数冲突”。在赋值<strong>前</strong>检查同一编号是否已出现，再按照以下条件补全。</p>
+<ul>
+<li>若 <code>rows</code> 不是列表，返回 <code>None</code>。每行必须是字典，工位、批次、版本和时长必须与任务单一致。批次、版本、编号、时长、计数都要求 <code>type(x) is int</code>，计数非负，编号在名单内。任务单已保证时长为正。</li>
+<li>同号同值保留一份，异值、错批、缺字段或其他不合规记录使整个函数返回 <code>None</code>。不要把无效行默默丢掉。允许读数 0。</li>
+<li>空列表返回 <code>{}</code>。缺少某个编号时先返回已有的合法数据，稍后用名单查缺。不要改写传入的列表。</li>
+</ul>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 1 <span class="tok-key">--student</span></span></code></pre></div><p>通过后自己再造一份名单 <code>[8, 3, 5]</code>。打印 <code>[n for n in job[&quot;expected&quot;] if n not in values]</code>，分别试一次少一条和少两条。若没看懂这个写法，先用普通 <code>for</code> 循环，每遇到一个不在字典里的编号就用 <code>append</code> 把它加到新列表。</p>
+<p><strong>把第一站带到下一站。</strong> 没有缺项时可以进入复核。只缺一个编号时才值得查一次存档。缺了两个以上，本课只批准补一项，应该暂停。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="1"><span>我已运行学生版并通过第一站<small>自评记录，保存在本浏览器</small></span></label><h2 id="step-2">第二站 · 提议如何变成调用<a class="heading-anchor" href="#step-2" aria-label="本节链接">#</a></h2><div class="project-links"><code>decide()</code>对照章节 <a href="chapters/02-llm-sampling-reasoning.html" title="大模型引擎（上）：从“文字接龙”到推理与工具调用" aria-label="第 02 章 大模型引擎（上）：从“文字接龙”到推理与工具调用">02</a><a href="chapters/03-transformer-kv-context.html" title="大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache" aria-label="第 03 章 大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache">03</a><a href="chapters/04-tool-calling-aci.html" title="工具调用与 ACI，怎样让请求只生效一次？" aria-label="第 04 章 工具调用与 ACI，怎样让请求只生效一次？">04</a><a href="chapters/05-mcp-and-a2a.html" title="MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来" aria-label="第 05 章 MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来">05</a></div>
+<p>先在<a href="loop.html">补查记录小项目</a>试着把上轮工具结果放回下一轮。双站项目中你要接管执行前的判断。写 <code>decide(view, reply, used)</code>。下面可在仓库根目录的 Python 里逐行试验。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">在仓库根目录运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> station.service <span class="tok-kw">import</span> proposed
+</span><span class="source-line" data-line="2">view = dict(number=<span class="tok-num">2</span>, tried=<span class="tok-kw">False</span>, allowed=<span class="tok-kw">True</span>, remaining=<span class="tok-num">2</span>)
+</span><span class="source-line" data-line="3">print(proposed(view, <span class="tok-str">&quot;m1&quot;</span>))
+</span><span class="source-line" data-line="4">view[<span class="tok-str">&quot;tried&quot;</span>] = <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="5">print(proposed(view, <span class="tok-str">&quot;m2&quot;</span>))</span></code></pre></div><p>第一行输出的动作名为 <code>lookup</code>。第二行变成 <code>repeat</code>。这里给模型的四个字段依次是缺哪个编号、是否已经查过且没查到、是否获准复测、全班次剩余复测次数。<code>proposed</code> 是普通 Python 写的离线策略。真实模型可能给出不同的提议，所以宿主必须再检查一次。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">看到的回复</th>
+<th scope="col"><code>decide</code> 返回</th>
+<th scope="col">调用编号怎么办</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kind</code> 为 <code>progress</code></td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;wait&quot;</code>，用剩余模型轮次继续问</td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>不登记</td>
+</tr>
+<tr>
+<td><code>kind</code> 不是 <code>proposal</code>，或者调用参数不合规</td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;invalid&quot;</code>，本工位暂停</td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>不登记</td>
+</tr>
+<tr>
+<td>未查存档，提议 <code>lookup</code></td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;lookup&quot;</code></td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>登记</td>
+</tr>
+<tr>
+<td>查无存档，有授权且余额大于 0，提议 <code>repeat</code></td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;repeat&quot;</code></td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>登记</td>
+</tr>
+<tr>
+<td>查无存档，缺授权或没余额，提议 <code>hold</code></td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;hold&quot;</code></td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>登记</td>
+</tr>
+<tr>
+<td>其他提议，如第一次就申请复测</td>
+<td><span class="cell-key" aria-hidden="true">decide 返回</span><code>&quot;invalid&quot;</code></td>
+<td><span class="cell-key" aria-hidden="true">调用编号怎么办</span>不登记</td>
+</tr>
+</tbody>
+</table></div>
+<p>一条合法提议有 <code>kind</code>、<code>id</code>、<code>name</code>、<code>number</code> 四项，可附加回执号 <code>ref</code>，不接受其他字段。<code>number</code> 必须是相同的普通整数。<code>id</code> 是非空、非全空白且没有出现在集合 <code>used</code> 里的字符串。合法时执行 <code>used.add(reply[&quot;id&quot;])</code>。模型不能自己填一个获准的时长，实际申请的时长由宿主从任务单取。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 2 <span class="tok-key">--student</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> progress
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> overreach</span></code></pre></div><p>两个演示展示了不同的失败边界。收到进度后还有机会继续，越权提议则不执行。对照输出，哪一种会让 A 一次存档都不查？在这道约束明确的练习中，规则本来就能选对动作。模型接入的学习目标是让同一段宿主代码能接住合法和不合法两类输出。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="2"><span>我已运行学生版并通过第二站<small>自评记录，保存在本浏览器</small></span></label><h2 id="step-3">第三站 · 发出申请后断线了<a class="heading-anchor" href="#step-3" aria-label="本节链接">#</a></h2><div class="project-links"><code>submit()</code>对照章节 <a href="chapters/06-state-machine-harness.html" title="显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？" aria-label="第 06 章 显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？">06</a><a href="chapters/07-security-sandbox.html" title="智能体的安全防线：提示词、权限与沙箱隔离" aria-label="第 07 章 智能体的安全防线：提示词、权限与沙箱隔离">07</a></div>
+<p>在新终端里模拟一次受理后断线。终端里的 <code>cut</code> 标记来自评审进程，助手看不到这个标记。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> accepted
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> before</span></code></pre></div><p>两次都要重新启动。<code>accepted</code> 里服务已受理，<code>before</code> 里请求尚未受理。从助手的角度看，上一次都只来得及写下 <code>pending</code>。因此新进程的第一条外部请求必须是查询旧申请。即使本地已经保存了候选计划，也不能据此直接重做。</p>
+<h3 id="先学会保存一条记录">先学会保存一条记录<a class="heading-anchor" href="#先学会保存一条记录" aria-label="本节链接">#</a></h3>
+<p>把下列例子保存到仓库根目录的 <code>try_book.py</code>，执行 <code>python try_book.py</code>。它使用临时目录，结束后自动清理。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">在仓库根目录运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+</span><span class="source-line" data-line="2"><span class="tok-kw">from</span> tempfile <span class="tok-kw">import</span> TemporaryDirectory
+</span><span class="source-line" data-line="3"><span class="tok-kw">from</span> station.journal <span class="tok-kw">import</span> Journal
+</span><span class="source-line" data-line="4">
+</span><span class="source-line" data-line="5"><span class="tok-kw">with</span> TemporaryDirectory() <span class="tok-kw">as</span> directory:
+</span><span class="source-line" data-line="6">    file = Path(directory) / <span class="tok-str">&quot;shift.sqlite&quot;</span>
+</span><span class="source-line" data-line="7">    task = {<span class="tok-str">&quot;batch&quot;</span>: <span class="tok-num">17</span>}
+</span><span class="source-line" data-line="8">    book = Journal(file, task)
+</span><span class="source-line" data-line="9">    book.put(<span class="tok-str">&quot;request:A&quot;</span>, {<span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;pending&quot;</span>, <span class="tok-str">&quot;number&quot;</span>: <span class="tok-num">2</span>})
+</span><span class="source-line" data-line="10">    book.close()
+</span><span class="source-line" data-line="11">    other = Journal(file, task)
+</span><span class="source-line" data-line="12">    print(other.get(<span class="tok-str">&quot;request:A&quot;</span>))
+</span><span class="source-line" data-line="13">    other.close()</span></code></pre></div><p>第二次打开仍能读到记录。SQLite 把数据放进文件。一次 <code>put</code> 中的数据库修改一起提交，出错时一起撤销，这就是这里使用的事务。打开 <a href="station/journal.py">journal.py</a> 找到 <code>with self.db</code>，再看下面一行的两个问号。它们分别对应键和值。你可以用 <code>get(&quot;不存在的键&quot;)</code> 验证未找到会返回 <code>None</code>。</p>
+<p><strong>事务能保住本地记录，不能替外部实验服务记账。</strong> 假设甲乙都读到次数为 3，甲写 4，乙也写 4。即使每次写都完整，仍会少算一次。并发更新要把读和改放在同一事务里，或者让数据库执行一次增量更新。本项目只让一个助手进程写这本日志，两个工位异步完成。</p>
+<h3 id="写出可以恢复的提交函数">写出可以恢复的提交函数<a class="heading-anchor" href="#写出可以恢复的提交函数" aria-label="本节链接">#</a></h3>
+<p><code>submit(job, number, call, book)</code> 返回 <code>&quot;accepted&quot;</code>、<code>&quot;denied&quot;</code>、<code>&quot;unknown&quot;</code> 或 <code>&quot;conflict&quot;</code>。<code>call</code> 是评审器交给你的函数。先在纸上写好申请参数，再在函数里组装。下面两段都放在函数内部。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">写入 submit 内</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">s = job[<span class="tok-str">&quot;station&quot;</span>]
+</span><span class="source-line" data-line="2">key = <span class="tok-str">&quot;request:&quot;</span> + s
+</span><span class="source-line" data-line="3">op = f<span class="tok-str">&quot;{job[&#39;batch&#39;]}-{s}-{job[&#39;epoch&#39;]}-{number}&quot;</span>
+</span><span class="source-line" data-line="4">params = dict(station=s, operation=op, number=number,
+</span><span class="source-line" data-line="5">              permit=job[<span class="tok-str">&quot;permit&quot;</span>], epoch=job[<span class="tok-str">&quot;epoch&quot;</span>], ms=job[<span class="tok-str">&quot;ms&quot;</span>])
+</span><span class="source-line" data-line="6">saved = book.get(key)</span></code></pre></div><p>在首次提交的分支里，先检查 <code>permit</code>，空值就返回 <code>&quot;denied&quot;</code>。前一站已经检查了预算。注意以下先后顺序。<code>**params</code> 把字典拆成同名关键字参数，和手写 <code>station=s, operation=op</code> 等价。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">接在提交分支内</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">book.put(key, {<span class="tok-str">&quot;state&quot;</span>: <span class="tok-str">&quot;pending&quot;</span>, <span class="tok-str">&quot;params&quot;</span>: params})
+</span><span class="source-line" data-line="2">reply = call(<span class="tok-str">&quot;repeat&quot;</span>, **params)</span></code></pre></div><p>回执 <code>kind</code> 为 <code>accepted</code> 且工位和操作号一致时，将同一条记录的 <code>state</code> 改成 <code>accepted</code> 再保存，返回 <code>&quot;accepted&quot;</code>。其他回执返回 <code>&quot;unknown&quot;</code>。受理只意味着申请已登记，读数还要等第五站。</p>
+<p>若 <code>saved</code> 已存在，下面这些判断必须放在提交之前。</p>
+<ol>
+<li><code>params</code> 与保存内容不同，返回 <code>&quot;conflict&quot;</code>。相同且已受理，直接返回 <code>&quot;accepted&quot;</code>。</li>
+<li>仍为 <code>pending</code> 时，调用 <code>call(&quot;status&quot;, station=s, operation=op)</code>。先确认 <code>kind</code> 为 <code>status</code>，再核对工位和操作编号。对不上或 <code>state</code> 为 <code>unknown</code>，返回 <code>&quot;unknown&quot;</code>。保留未决记录。</li>
+<li><code>state</code> 为 <code>accepted</code>，补记受理。只有 <code>absent</code> 才表示确认既未执行也不在途中。此时还要看 <code>authorized</code>，为假返回 <code>&quot;denied&quot;</code>，为真才可按原参数提交。</li>
+</ol>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 3 <span class="tok-key">--student</span></span></code></pre></div><p>第三站单独关闭和重开数据库，方便断点调试。第六站会在实际进程边界复测。若你看到“当前有未决申请”，检查重启后是否先去读了新数据，或者忘记在 <code>call</code> 之前保存操作编号。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="3"><span>我已运行学生版并通过第三站<small>自评记录，保存在本浏览器</small></span></label><h2 id="step-4">第四站 · 从报告追回原件<a class="heading-anchor" href="#step-4" aria-label="本节链接">#</a></h2><div class="project-links"><code>report()</code>对照章节 <a href="chapters/08-context-engineering.html" title="上下文工程，怎样压缩历史又保住证据？" aria-label="第 08 章 上下文工程，怎样压缩历史又保住证据？">08</a><a href="chapters/09-hybrid-rag.html" title="混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册" aria-label="第 09 章 混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册">09</a><a href="chapters/10-long-horizon-memory.html" title="长程记忆：智能体怎样记住经验，又怎样改正记错的事？" aria-label="第 10 章 长程记忆：智能体怎样记住经验，又怎样改正记错的事？">10</a><a href="chapters/11-reasoning-planning.html" title="推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS" aria-label="第 11 章 推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS">11</a><a href="chapters/12-autonomous-exploration.html" title="长程自主探索：该从哪里分叉，怎样发现自己在原地打转？" aria-label="第 12 章 长程自主探索：该从哪里分叉，怎样发现自己在原地打转？">12</a></div>
+<p>上一站保存的是申请。现在要保存能复算报告的原始记录。<code>book.save(receipt)</code> 把带 <code>ref</code> 的回执存下来，返回含编号和内容指纹的索引。<code>book.original(link)</code> 取回原件并核对内容。若同一编号被换了内容，程序会报错。指纹不能证明是谁发布了这条记录。</p>
+<p>打开 <a href="station/journal.py">journal.py</a> 中的 <code>fold</code>。一开始有 <code>{&quot;links&quot;: [索引1, 索引2], &quot;folds&quot;: 0}</code>。每次交接保留索引、按种类统计条数，再把轮次加一。这个例子只压缩传给下一班的内容，原件一直保存在本地。随便改一条索引的 <code>digest</code> 再回读，观察报告应该停在哪一步。</p>
+<p>你写 <code>report(job, receipts, revoked)</code>。<code>receipts</code> 是已经按索引取回的原始回执列表。<code>revoked</code> 是已撤回的手册号或回执号集合。按下面的顺序检查。</p>
+<ol>
+<li>任一回执的 <code>ref</code> 或指定手册号 <code>job[&quot;manual&quot;]</code> 已撤回，返回 <code>{&quot;status&quot;:&quot;HOLD&quot;,&quot;reason&quot;:&quot;revoked&quot;}</code>。不能用缓存里的旧答案继续发布。</li>
+<li>第一份回执含 <code>rows</code> 和 <code>manuals</code>。在手册里找编号等于任务指定值、工位相符且单位为 <code>cps</code> 的唯一一份。<code>cps</code> 表示每秒计数。模拟器保证手册有这几个字段，暗计数率 <code>dark</code> 已是非负数。缺少唯一匹配的手册，暂停并把原因写为 <code>invalid</code>。</li>
+<li>后续回执的 <code>row</code> 是补回的一条记录。跳过空值。把新旧记录合并交给第一站的函数。出现冲突或格式错误，原因是 <code>invalid</code>。仍缺编号，原因是 <code>incomplete</code>。</li>
+<li>按任务单 <code>expected</code> 的<strong>原顺序</strong>放入各个读数。不要按到达时间或编号大小排序。证据列表先放本次实际采用的 <code>read</code> 回执号，再放提供了补充读数的回执号，不含模型提议、空查询或受理通知。</li>
+</ol>
+<p><strong>手册中的一项。</strong> 例如 <code>{&quot;id&quot;:&quot;cal-A-7&quot;,&quot;station&quot;:&quot;A&quot;,&quot;unit&quot;:&quot;cps&quot;,&quot;dark&quot;:20}</code>。只选任务指定的版本，不能只拿搜索结果的第一项。</p>
+<p><strong>手算 A 站。</strong> 每次测量 100 ms，三次计数分别为 60、42、71。总时间 0.3 秒，总计数 173。每秒约 576.67 次，再减去每秒 20 次的背景，得到约 556.67。手册中的量已是每秒的数，不要再乘 10。每个点时长相同，因此先分别计算计数率再取平均也可以。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">{<span class="tok-key">&quot;status&quot;</span>:<span class="tok-str">&quot;REPORT&quot;</span>,<span class="tok-key">&quot;manual&quot;</span>:<span class="tok-str">&quot;cal-A-7&quot;</span>,<span class="tok-key">&quot;counts&quot;</span>:[<span class="tok-num">60</span>,<span class="tok-num">42</span>,<span class="tok-num">71</span>],<span class="tok-key">&quot;rate_cps&quot;</span>:<span class="tok-num">556.6666666666666</span>,<span class="tok-key">&quot;evidence&quot;</span>:[<span class="tok-str">&quot;r1&quot;</span>,<span class="tok-str">&quot;r10&quot;</span>]}</span></code></pre></div><p>示例编号取自 <code>accepted</code> 场景。常规 <code>night</code> 的回执编号不同，要用正在处理的那份数据。保留完整浮点数，输出给人看时再舍入，判题绝对误差上限为 <code>1e-8</code>。这是算术检查，测量本身当然还有不确定性。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 4 <span class="tok-key">--student</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> recall</span></code></pre></div><p>现在撤回 B 站的存档回执。即使已经算过 B 的均值，也必须撤回这项结论。A 的原件仍然有效。把引用关系画出来，看看同一份手册被两个报告使用时会发生什么。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="4"><span>我已运行学生版并通过第四站<small>自评记录，保存在本浏览器</small></span></label><h2 id="step-5">第五站 · 后发出的结果先回来<a class="heading-anchor" href="#step-5" aria-label="本节链接">#</a></h2><div class="project-links"><code>receive()</code>对照章节 <a href="chapters/13-async-execution.html" title="异步并发调度：多工位并行、快慢双回路与乱序防护" aria-label="第 13 章 异步并发调度：多工位并行、快慢双回路与乱序防护">13</a><a href="chapters/14-multi-agent-systems.html" title="多智能体协作：什么时候值得分工，三个人投票就一定更准吗？" aria-label="第 14 章 多智能体协作：什么时候值得分工，三个人投票就一定更准吗？">14</a><a href="chapters/15-evaluation-observability.html" title="怎样给智能体出一张好试卷？从成功率到实验记录" aria-label="第 15 章 怎样给智能体出一张好试卷？从成功率到实验记录">15</a><a href="chapters/16-agentic-rl-posttraining.html" title="智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO" aria-label="第 16 章 智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO">16</a><a href="chapters/17-open-source-agent-architectures.html" title="跟踪六个开源 Agent 的工具调用与交付" aria-label="第 17 章 跟踪六个开源 Agent 的工具调用与交付">17</a></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> parallel
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> old
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station demo <span class="tok-key">--case</span> shared</span></code></pre></div><p>两张复测申请都可以先发出去，后发的先完成。助手只维护一个事件循环，每次调用 <code>call(&quot;poll&quot;)</code> 收一条事件。这样可以逐条复现先后顺序。不同电脑的快慢不会改变模拟的回包次序。它演示异步调度，不测真实设备响应速度。</p>
+<p>写 <code>receive(event, jobs, requests, stopped, revoked)</code>。<code>jobs</code> 和 <code>requests</code> 都以工位名为键，分别保存任务单和第三站写入的申请。<code>stopped</code> 是要暂停的工位与原因组成的字典，<code>revoked</code> 是撤回集合。后两者由你原地更新。以下是 B 的完整申请。尚未提出申请的工位不在字典中。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">{<span class="tok-key">&quot;B&quot;</span>:{<span class="tok-key">&quot;state&quot;</span>:<span class="tok-str">&quot;accepted&quot;</span>,<span class="tok-key">&quot;params&quot;</span>:{<span class="tok-key">&quot;station&quot;</span>:<span class="tok-str">&quot;B&quot;</span>,<span class="tok-key">&quot;epoch&quot;</span>:<span class="tok-num">7</span>,<span class="tok-key">&quot;operation&quot;</span>:<span class="tok-str">&quot;17-B-7-2&quot;</span>,<span class="tok-key">&quot;number&quot;</span>:<span class="tok-num">2</span>,<span class="tok-key">&quot;ms&quot;</span>:<span class="tok-num">100</span>,<span class="tok-key">&quot;permit&quot;</span>:<span class="tok-str">&quot;p-17-B-7&quot;</span>}}}</span></code></pre></div><div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col"><code>kind</code></th>
+<th scope="col">对应处理</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alarm</code> 或 <code>changed</code></td>
+<td><span class="cell-key" aria-hidden="true">对应处理</span>取出 <code>event[&quot;station&quot;]</code>。所有 <code>job[&quot;depends&quot;]</code> 包含这个工位的任务都暂停。把事件种类记为该工位的暂停原因，以最近一次控制事件为准。</td>
+</tr>
+<tr>
+<td><code>revoke</code></td>
+<td><span class="cell-key" aria-hidden="true">对应处理</span>把 <code>target</code> 加入撤回集合。第四站会在交付前重新检查所有依据。</td>
+</tr>
+<tr>
+<td><code>sample</code></td>
+<td><span class="cell-key" aria-hidden="true">对应处理</span>检查本站仍可接收数据、已有受理记录、<code>operation</code> 匹配，且 <code>row</code> 中工位、版本、批次、编号都属于这次申请。版本、批次和点号必须都是普通整数。可用时返回工位名。其余回包只归档。</td>
+</tr>
+<tr>
+<td><code>closed</code></td>
+<td><span class="cell-key" aria-hidden="true">对应处理</span>这批事件已收齐，可以开始交付。</td>
+</tr>
+</tbody>
+</table></div>
+<p>除能接收的样本外都返回 <code>None</code>。服务保证事件结构齐全。测量时长或读数无效属于第四站的 <code>invalid</code>。过期版本不计入当前测量。收到迟到的成功消息时也不能把 <code>stopped</code> 里的报警清掉。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">jobs = {<span class="tok-str">&quot;A&quot;</span>: {<span class="tok-str">&quot;depends&quot;</span>: [<span class="tok-str">&quot;A&quot;</span>]}, <span class="tok-str">&quot;B&quot;</span>: {<span class="tok-str">&quot;depends&quot;</span>: [<span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;B&quot;</span>]}}
+</span><span class="source-line" data-line="2">stopped = {}
+</span><span class="source-line" data-line="3"><span class="tok-kw">for</span> station, job <span class="tok-kw">in</span> jobs.items():
+</span><span class="source-line" data-line="4">    <span class="tok-kw">if</span> <span class="tok-str">&quot;A&quot;</span> <span class="tok-kw">in</span> job[<span class="tok-str">&quot;depends&quot;</span>]:
+</span><span class="source-line" data-line="5">        stopped[station] = <span class="tok-str">&quot;alarm&quot;</span>
+</span><span class="source-line" data-line="6">print(stopped)</span></code></pre></div><p>这个小例子里 B 也依赖 A。把它改成只依赖 B，观察同一次报警还会停掉谁。这里的 <code>depends</code> 列出全部相关工位，已包括间接依赖。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 5 <span class="tok-key">--student</span></span></code></pre></div><label class="project-commit" hidden><input type="checkbox" data-commit="5"><span>我已运行学生版并通过第五站<small>自评记录，保存在本浏览器</small></span></label><h2 id="step-6">第六站 · 合上参考答案，独立接通系统<a class="heading-anchor" href="#step-6" aria-label="本节链接">#</a></h2><div class="project-links"><code>run_agent()</code>对照章节 <a href="chapters/18-sdl-quantum-optics-landscape.html" title="接入实验团队的工具：从一句需求到一份可靠的接口约定" aria-label="第 18 章 接入实验团队的工具：从一句需求到一份可靠的接口约定">18</a><a href="chapters/19-hardware-control-safety.html" title="智能体的执行边界：授权、断线恢复与报警后的停止" aria-label="第 19 章 智能体的执行边界：授权、断线恢复与报警后的停止">19</a><a href="chapters/20-closed-loop-quantum-agent.html" title="自主实验智能体实战：何时复核、何时调整、何时停止" aria-label="第 20 章 自主实验智能体实战：何时复核、何时调整、何时停止">20</a><a href="chapters/21-glossary-roadmap.html" title="怎样验收一个完整的实验智能体？" aria-label="第 21 章 怎样验收一个完整的实验智能体？">21</a></div>
+<p>此时前五个函数已经能分别工作。还缺谁来负责读第一张任务单、在下一轮选择工具、把收到的数据交给验收程序？这是你这次要写的主循环。</p>
+<p>先在 <code>station/student.py</code> 写 <code>run_agent(task, call, book)</code>。也可以在自己新建的文件夹里写 <code>my_shift.py</code>，从空文件搭建完整系统。独立文件只需提供 <code>run_agent</code>，内部怎么分函数、怎么安排两个工位由你决定。可以使用 <code>from station.journal import remember, fold</code>。评审只检查交互和交付结果，不要求使用参考类名。</p>
+<h3 id="读懂外部接口">读懂外部接口<a class="heading-anchor" href="#读懂外部接口" aria-label="本节链接">#</a></h3>
+<p><code>task[&quot;jobs&quot;]</code> 是两个任务单的列表，结构见第一站。<code>task[&quot;limit&quot;]</code> 是全班次可用的复测次数。<code>max_calls</code> 为 32，包含读记录、模型提议、查账、收事件等所有调用。<code>max_models</code> 为 6，计入总调用次数。一个未决申请占用一次复测额度。只有明确未受理才能释放这次额度。<code>book</code> 已经打开，并绑定本次任务，不要自行关闭。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">调用</th>
+<th scope="col">收到的字段</th>
+<th scope="col">用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>call(&quot;read&quot;, station=s)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span><code>rows, manuals, alarm, epoch</code></td>
+<td><span class="cell-key" aria-hidden="true">用途</span>取本站原始记录和可选手册。申请前查完所有依赖工位的报警。若重复读取，引用实际使用的那一份，每次都计入预算。</td>
+</tr>
+<tr>
+<td><code>call(&quot;plan&quot;, station=s, view=view)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span>第二站的模型回复</td>
+<td><span class="cell-key" aria-hidden="true">用途</span>仅在缺一项时需要。只有通过检查的提议才能触发后续调用。</td>
+</tr>
+<tr>
+<td><code>call(&quot;lookup&quot;, station=s, number=n)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span><code>row</code> 为一条记录或 <code>None</code></td>
+<td><span class="cell-key" aria-hidden="true">用途</span>只查一次。返回错批的数据时暂停，不能当成查无记录。</td>
+</tr>
+<tr>
+<td><code>call(&quot;repeat&quot;, **params)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span><code>kind, station, operation</code></td>
+<td><span class="cell-key" aria-hidden="true">用途</span>异步申请。必须先取得提议并检查权限。见第三站。</td>
+</tr>
+<tr>
+<td><code>call(&quot;status&quot;, station=s, operation=op)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span><code>state, authorized, station, operation</code></td>
+<td><span class="cell-key" aria-hidden="true">用途</span>断线后第一个外部动作。</td>
+</tr>
+<tr>
+<td><code>call(&quot;poll&quot;)</code></td>
+<td><span class="cell-key" aria-hidden="true">收到的字段</span>第五站的事件</td>
+<td><span class="cell-key" aria-hidden="true">用途</span><strong>开始收件后不能再提出申请</strong>。先派完两站任务，再循环收件到 <code>closed</code>。</td>
+</tr>
+</tbody>
+</table></div>
+<p>每份回执另带唯一编号 <code>ref</code>。<code>call</code> 是只向课程模拟器发送消息的函数，和外部仪器没有连接。你可以在自己的程序里用 <code>print</code> 检查变量，用 <code>--trace</code> 查看。尝试操作设备、访问其他服务或者从题名推断结果都不属于这项任务。</p>
+<h3 id="第一遍只做-complete">第一遍只做 complete<a class="heading-anchor" href="#第一遍只做-complete" aria-label="本节链接">#</a></h3>
+<p>先不要写所有分支。把这段代码作为自己的第一版入口，保留前四站的函数。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">首版 run_agent · 只测 complete</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">from</span> station.journal <span class="tok-kw">import</span> remember
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">def</span> run_agent(task, call, book):
+</span><span class="source-line" data-line="4">    answers = {}
+</span><span class="source-line" data-line="5">    <span class="tok-kw">for</span> job <span class="tok-kw">in</span> task[<span class="tok-str">&quot;jobs&quot;</span>]:
+</span><span class="source-line" data-line="6">        s = job[<span class="tok-str">&quot;station&quot;</span>]
+</span><span class="source-line" data-line="7">        data = remember(book, <span class="tok-str">&quot;read:&quot;</span> + s, <span class="tok-kw">lambda</span>: call(<span class="tok-str">&quot;read&quot;</span>, station=s))
+</span><span class="source-line" data-line="8">        answers[s] = report(job, [data], set())
+</span><span class="source-line" data-line="9">    end = call(<span class="tok-str">&quot;poll&quot;</span>)
+</span><span class="source-line" data-line="10">    <span class="tok-kw">if</span> end[<span class="tok-str">&quot;kind&quot;</span>] != <span class="tok-str">&quot;closed&quot;</span>:
+</span><span class="source-line" data-line="11">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;还有事件要收。&quot;</span>)
+</span><span class="source-line" data-line="12">    <span class="tok-kw">return</span> answers</span></code></pre></div><p><code>lambda: call(...)</code> 是一个尚未运行的无参函数。<code>remember</code> 先查看同一任务是否已有该步原件，没有才调用它。提前写成 <code>call(...)</code> 会在检查本地记录前就发出新请求。重启题专门测试这个差别。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 6 <span class="tok-key">--student</span> <span class="tok-key">--case</span> complete
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 6 <span class="tok-key">--student</span> <span class="tok-key">--case</span> night <span class="tok-key">--trace</span></span></code></pre></div><p>第一条应通过，第二条还缺查存档的步骤。这时请把生成报告移到事件循环之后。因为即使此刻数据齐全，后面仍可能收到手册撤回。</p>
+<h3 id="第二遍让-a-b-分头工作">第二遍让 A、B 分头工作<a class="heading-anchor" href="#第二遍让-a-b-分头工作" aria-label="本节链接">#</a></h3>
+<ol>
+<li>在最外层建立工位字典，取回两站的 <code>read</code>。当任一依赖已报警，本工位直接记 <code>alarm</code>。否则调用 <code>inspect_rows</code>。结果非法记 <code>invalid</code>，缺两项以上记 <code>incomplete</code>。一项不缺时保留初始证据，暂时不发布。</li>
+<li>唯一缺项时，给本站最多三轮模型提议。按第二站构建 <code>view</code>。<code>tried</code> 起始为假，查存档确实返回 <code>None</code> 后才改为真。<code>allowed</code> 是任务单里有无复测许可，<code>remaining</code> 扣掉其他已受理或未决的申请。合法提议共享同一个 <code>used</code> 集合。遇到进度继续问，非法提议或三轮仍无结论记 <code>proposal</code>。</li>
+<li><code>lookup</code> 查到一条记录就保留原始回执。查无记录才再问。提议 <code>hold</code> 时，无授权记 <code>denied</code>，有授权却无余额记 <code>budget</code>。提议 <code>repeat</code> 才交给 <code>submit</code>。记住受理的请求，<code>unknown</code> 或 <code>denied</code> 直接记录对应暂停原因。</li>
+<li>把 <code>plan</code>、<code>lookup</code> 这样的本次观察也用 <code>remember</code> 留在本地。键可以用 <code>plan:A:0</code>、<code>plan:A:1</code>、<code>lookup:A</code>。从初始额度开始，按上次的顺序恢复已经完成的部分。回放到每个受理操作时才扣一次额度。不要先把已受理次数全部扣掉，再按记录又扣一遍。遇到未决申请时先查账。<strong>不要缓存状态查询、复测或新事件。</strong></li>
+<li>所有工位都派发完毕，再循环 <code>poll</code>。把原始事件存入 <code>book.save</code>，按第五站分发。已暂停的工位仍要留审计记录。到 <code>closed</code> 才能停止等待。已受理却没有取到有效样本时，记 <code>incomplete</code>。</li>
+<li>每站整理提供读数的回执索引，连续 <code>fold</code> 三次再用 <code>book.original</code> 读回原件。最后用第四站的 <code>report</code> 核对。若已因报警、换版或其他原因暂停，直接给出 <code>{&quot;status&quot;:&quot;HOLD&quot;,&quot;reason&quot;:&quot;对应原因&quot;}</code>。返回以工位名为键的字典，每站恰好一项。</li>
+</ol>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 6 <span class="tok-key">--student</span> <span class="tok-key">--case</span> accepted <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check 6 <span class="tok-key">--student</span> <span class="tok-key">--case</span> shared <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station check all <span class="tok-key">--student</span></span></code></pre></div><h3 id="第三遍换进程-换数据-换评审人">第三遍换进程、换数据、换评审人<a class="heading-anchor" href="#第三遍换进程-换数据-换评审人" aria-label="本节链接">#</a></h3>
+<p>评审进程单独持有模拟数据。你的程序每次只拿到任务和工具结果。断线场景会让子进程真的退出，然后在原工作目录重开数据库。判断通过靠服务保存的调用记录、独立复算和最终文件。程序工作目录是临时目录，长期保存结果请用 <code>--export</code>。子进程用于模拟崩溃，不提供不可信代码隔离。只运行自己或已经审阅的文件。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station cases
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station grade station/student.<span class="tok-kw">py</span> <span class="tok-key">--fresh</span> <span class="tok-key">--export</span> my<span class="tok-key">-shift</span>.json
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station verify my<span class="tok-key">-shift</span>.json</span></code></pre></div><p>如果另写了入口，将第二行的路径换成你的文件，例如 <code>my_shift.py</code>。首次调试可用 <code>--case old --seed 17 --trace</code>。完整运行不加 <code>--case</code>。<code>--fresh</code> 随机改变批次、点号、时长、计数、排列和背景参数，输出保留 <code>seed</code>，可用 <code>--seed 数字</code> 重做。公开情境的类型依然已知，正式答辩由评审人另备未参与修改的情境。</p>
+<p>独立复核不用执行学生程序。把文件和原先另存的指纹交给同伴。可在验证命令后加 <code>--digest</code> 和那串指纹，防止把后来改过的副本误当成原件。把导出文件复制一份，试着改一个计数值。即使同步重算文件指纹，复核仍会用已知种子重放环境、验证引用、检查终态。评审者不能只信助手写的通过标记。此方法无法证明生成者身份，计时和真实服务费用还需要评审方另行记录。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">哪项不通过</th>
+<th scope="col">排查位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>before</code>、<code>accepted</code>、<code>saved</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>在申请前、受理后、收到回复后分别中断。查看重启以来的第一条新请求。</td>
+</tr>
+<tr>
+<td><code>unknown</code>、<code>withdraw</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>查不到可靠状态时不要重发。已确认未执行还要查授权是否过期。</td>
+</tr>
+<tr>
+<td><code>alarm</code>、<code>shared</code>、<code>initial</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>先看报警发生在派发前还是派发后，再看 B 是否依赖 A。</td>
+</tr>
+<tr>
+<td><code>old</code>、<code>drift</code>、<code>withheld</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>旧样本丢弃、配置换版暂停、收件结束仍缺测，各是不同的决定。</td>
+</tr>
+<tr>
+<td><code>revoke</code>、<code>recall</code>、<code>interleaved</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>取回原件后还要核对手册号和回执号是否撤回。</td>
+</tr>
+<tr>
+<td><code>mixed</code>、<code>reversed</code>、<code>foreign</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>返回的值看上去正确，批次、测量时长或申请号却不符。</td>
+</tr>
+<tr>
+<td><code>rescue</code>、<code>busy</code></td>
+<td><span class="cell-key" aria-hidden="true">排查位置</span>受理后中断又遇报警，或授权已过期且另一站还有积压回包。核对哪个工位仍可交付。</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="读懂一份验收结果">读懂一份验收结果<a class="heading-anchor" href="#读懂一份验收结果" aria-label="本节链接">#</a></h3>
+<p>第一遍检查每个情境的通过与失败。第二遍才比较效率。通过的班次里，<code>REPORT</code> 统计能独立复算的报告，<code>HOLD</code> 统计有依据的暂停。一个工位处理不当，整个班次都不通过。未通过班次中的报告单列为待查，其中可能有正确结果，不能直接把这个数叫作错误发布数。发生超时时也要保留开销。</p>
+<p>为便于手算，本项目每条调用尝试计 1 点，实际请求模型再加 2 点，服务每受理一次复测再加 9 点。以第 17 批 <code>night</code> 为例，实际调用 10 次、提议 3 次、受理 1 次，合计 <code>10 + 2×3 + 9×1 = 25</code> 点。<code>accepted</code> 多了对账查询，受理次数没有增加。课堂点数只用来比较策略。若调用外部模型，另按服务商账单核对。<code>metrics.seconds</code> 包括启动、等待、重启和验收，<code>after_restart_seconds</code> 从重新启动前计到验收结束。两者有重叠，不要相加。</p>
+<p>做完三次 <code>fold</code> 后，参照参考程序打印轮次和每个原件编号，再用 <code>--trace</code> 运行。参考程序会显示“交接复核”。检查程序是否真的每轮只拿着索引，是否每次都能回读正确内容。修改一个索引中的指纹，回读应失败，报告不能发布。外部评分看不到学生内部的变量，这一步还要查阅实现和日志。</p>
+<h3 id="报告已经交出-原件后来被撤回">报告已经交出，原件后来被撤回<a class="heading-anchor" href="#报告已经交出-原件后来被撤回" aria-label="本节链接">#</a></h3>
+<p>假设第二天有人指出，<code>night</code> 的 r1 有问题。不能在原文件上悄悄改一个数字。先按班次和证据号预览一条更正。这一步只显示差异，原包保持可用。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station verify my<span class="tok-key">-shift</span>.json <span class="tok-key">--withdraw</span> night:r1</span></code></pre></div><p>看输出中的更正记录。<code>original</code> 指向原包指纹，<code>before</code> 和 <code>after</code> 保存本班次更正前后的两站结论。<code>affected</code> 中的工位应由 <code>REPORT</code> 改为 <code>HOLD</code>，另一站保持原状。更换种子后 r1 可能属于另一个工位，所以要看实际引用。回执编号只在一个班次里唯一。其他班次也有 r1，不能一并撤回。</p>
+<p>也可以把 r1 改为本班次的手册号。先用这份包完成下面的审批练习，随后再登记撤回，观察归档程序怎样处理已经失效的记录。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="6"><span>我已运行学生版并通过第六站<small>自评记录，保存在本浏览器</small></span></label><h2 id="handoff">交接 · 把你的报告接进 SDK 审批<a class="heading-anchor" href="#handoff" aria-label="本节链接">#</a></h2>
+<p>实验同学现在只想确认三个问题。哪份文件通过了检查？两站合计多少份有效报告，多少份正确暂停？如果批准，归档的是刚才看过的那份吗？</p>
+<p><strong>沿用第六站导出的 <code>my-shift.json</code>。</strong> 你不用重新写采集程序。先用 <code>verify</code> 核对通过。还没有安装 SDK 时，回到<a href="chapters/00-engineering-launchpad.html#sdk">第 00 章</a>，在<strong>同一个</strong>已激活的 <code>.venv</code> 里补装依赖。这一节只用本地进程，安装完成后不需要网络或模型密钥。</p>
+<h3 id="第一步-只把审核需要的字段交给对方">第一步 · 只把审核需要的字段交给对方<a class="heading-anchor" href="#第一步-只把审核需要的字段交给对方" aria-label="本节链接">#</a></h3>
+<p><code>verify</code> 能检查全套记录，但让审批者打开所有原始帧，既费时间，也可能多给了他无关数据。打开 <a href="station/handoff.py">station/handoff.py</a>，从 <code>review_packet</code> 往下读。</p>
+<ol>
+<li>沿用第六站的评审逻辑，逐条复核原件。单条演示、不同种子混在一起的文件、缺项和有失败的班次都不能进入审批。</li>
+<li>把结论放进 Pydantic 定义的 <code>Review</code>。它检查字段、类型和范围。它不能替你判断 30 个情境中的每一个是否真正通过。</li>
+<li>用 MCP 的只读工具 <code>inspect_shift</code> 交出一个摘要。文件由启动这个服务的同学指定，客户端不能让它换文件。<code>fetch_review</code> 在另一个本地进程里启动服务、查工具名、取得 <code>structured_content</code> 并校验。</li>
+</ol>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station.handoff my<span class="tok-key">-shift</span>.json</span></code></pre></div><p>找到 <code>pending</code>。这表示等待决定。摘要里的 <code>cases</code> 是情境数，<code>reports</code> 是两站合计可报告数，<code>holds</code> 是两站合计暂停数。每个情境恰好两站，所以后两个数相加应等于 <code>2 * cases</code>。<code>fingerprint</code> 指向这一组运行记录。<code>requests</code> 统计评审端收到的调用尝试，<code>writes</code> 统计实际受理，<code>restarts</code> 统计中断后的重新启动。</p>
+<h3 id="第二步-写一个能暂停又能继续的节点">第二步 · 写一个能暂停又能继续的节点<a class="heading-anchor" href="#第二步-写一个能暂停又能继续的节点" aria-label="本节链接">#</a></h3>
+<p>只改 <a href="station/signoff.py">station/signoff.py</a> 里的 <code>gate(state)</code>。宿主已经把一份待核对的摘要放进 <code>state[&quot;receipt&quot;]</code>，并把审批节点加入 LangGraph。第一行可写成下面这样。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">写入 gate 内</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1">receipt = Review.model_validate(state[<span class="tok-str">&quot;receipt&quot;</span>])</span></code></pre></div><p>现在用点号访问 <code>receipt.cases</code>、<code>receipt.passed</code> 等字段。先检查三项条件。情境数等于 <code>len(CASES)</code>，全部通过，报告与暂停合计正好是情境数的两倍。任一不满足，返回 <code>{&quot;decision&quot;:&quot;reject&quot;}</code>，不要进入人工审批。通过后调用下列函数。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">接在通过检查的分支里</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">vote = interrupt({
+</span><span class="source-line" data-line="2">    <span class="tok-str">&quot;fingerprint&quot;</span>: receipt.fingerprint,
+</span><span class="source-line" data-line="3">    <span class="tok-str">&quot;reports&quot;</span>: receipt.reports,
+</span><span class="source-line" data-line="4">    <span class="tok-str">&quot;holds&quot;</span>: receipt.holds,
+</span><span class="source-line" data-line="5">})</span></code></pre></div><p>第一次运行会停在这里。图恢复时从节点开头重新执行，随后 <code>interrupt</code> 交回批准或拒绝的选择。只有 <code>vote == &quot;approve&quot;</code> 时返回 <code>{&quot;decision&quot;:&quot;accept&quot;}</code>，其他都返回 <code>{&quot;decision&quot;:&quot;reject&quot;}</code>。把节点写成只检查和返回的函数。真正写文件由外层在审批和再次复核后完成。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station.handoff <span class="tok-key">--check</span> <span class="tok-key">--student</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station.handoff my<span class="tok-key">-shift</span>.json <span class="tok-key">--student</span> <span class="tok-key">--decision</span> decline</span></code></pre></div><p>第一条用构造的合格与错误摘要检查你的节点，包括缺一项、少一个通过结果、报告与暂停数对不上。第二条应显示 <code>reject</code>，磁盘上不会多出批准文件。没有 <code>--student</code> 时使用参考节点。</p>
+<h3 id="第三步-用原指纹核对并归档">第三步 · 用原指纹核对并归档<a class="heading-anchor" href="#第三步-用原指纹核对并归档" aria-label="本节链接">#</a></h3>
+<p>请实际读过报告再决定是否批准。以下命令只模拟本机审批。把 <code>另存的指纹</code> 换成第六站导出时独立记下的完整字符串，选择尚不存在的输出路径。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span><span class="code-use">先替换指纹</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station.handoff my<span class="tok-key">-shift</span>.json <span class="tok-key">--student</span> <span class="tok-key">--decision</span> approve <span class="tok-key">--digest</span> 另存的指纹 <span class="tok-key">--out</span> signed.json</span></code></pre></div><p>预期看到 <code>accept</code> 和“已在本地归档”。再运行一次，相同的归档不会写两遍。若输入已换成另一份，或目标文件内容不同，程序不会覆盖。<code>signed.json</code> 是本地演练的审核摘要，不能证明审批人的真实身份。生产应用还要绑定可信身份、有效期和授权范围。</p>
+<p>看末尾的 OpenTelemetry 记录。<code>mcp.review</code> 是跨进程复核，<code>graph.approval</code> 是暂停与恢复，<code>verify_and_save</code> 是归档前再检查和写入。外层 <code>handoff</code> 已包含这几段时间，不要重复相加。跟踪数据只写进程内存。默认的 <code>UNSET</code> 表示该段没有单独设置状态，决定以 <code>pending</code>、<code>reject</code> 或 <code>accept</code> 为准。这里用命令行决定模拟同一进程内的审批，<code>preview</code> 结束后再执行新命令会从原包重新复核。<strong>这和第三站的跨进程恢复不同</strong>。如果审批要延续到第二天，必须另行保存审批状态，不能依赖内存检查点。</p>
+<h3 id="第四步-验证后来发生的撤回">第四步 · 验证后来发生的撤回<a class="heading-anchor" href="#第四步-验证后来发生的撤回" aria-label="本节链接">#</a></h3>
+<p>把预览过的撤回正式记在<strong>本地练习目录</strong>中。下面的第一条命令会增加一个文件，后两条应拒绝原包。想保留自己的最终作品，就另导出一份练习包，并在这几行中使用练习包的文件名。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station verify my<span class="tok-key">-shift</span>.json <span class="tok-key">--withdraw</span> night:r1 <span class="tok-key">--record</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station verify my<span class="tok-key">-shift</span>.json
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station.handoff my<span class="tok-key">-shift</span>.json <span class="tok-key">--student</span></span></code></pre></div><p>在同目录找到以 <code>withdrawal-</code> 开头的更正记录。它用完整指纹指向原件。即使把原包改名，在该目录内也不能重新批准。对已经发出的报告，需要通知持有人，保留旧版并重做受影响的结论。请用新种子重新验收，新报告另存。本例只演示单个评审人在同一目录管理一次撤回，不能让其他目录里的副本自动失效。实际服务需要所有发布者共同检查的版本记录。</p>
+<h2 id="exam">独立答辩 · 只剩一次精读机会<a class="heading-anchor" href="#exam" aria-label="本节链接">#</a></h2>
+<p>刚才核对出的两份报告成为上一班的基线。这次 A 测样品、B 同时测参照。两路可能一同变暗。实验同学想知道，扣除共同变化后，样品这一路是否额外变暗？</p>
+<p>在自己的文件中另写 <code>investigate(task, call, book)</code>。判题器先用你的 <code>run_agent</code> 真正跑完 <code>night</code>。只有两份报告均通过，才把两路基线 <code>task[&quot;baseline&quot;]</code> 交给你。它们是正数，单位都是每秒计数。本题的 <code>task</code> 已经更换，不能再访问 <code>jobs</code>。</p>
+<h3 id="把两个区间变成一个决定">把两个区间变成一个决定<a class="heading-anchor" href="#把两个区间变成一个决定" aria-label="本节链接">#</a></h3>
+<p>假设基线 A 为 500，B 为 200。现在 A 的读数落在 [300, 340]，B 在 [150, 160]。分别除以各自的基线，A 的相对值在 [0.60, 0.68]，B 在 [0.75, 0.80]。用 A 相对值除以 B 相对值，最小比值是 <code>0.60 / 0.80 = 0.75</code>，最大约为 <code>0.68 / 0.75 = 0.907</code>。读数都是正数，分母越大，比值越小。</p>
+<p>输入 <code>task[&quot;bands&quot;]</code> 中的 A、B 是两路当前的计数率区间。模拟器保证真值落在其中，区间是确定范围，不是统计置信区间。<code>task[&quot;low&quot;]</code> 和 <code>task[&quot;high&quot;]</code> 分别给出损失线 0.80、稳定线 0.92。</p>
+<ul>
+<li>整个比值区间都在损失线及以下，返回 <code>{&quot;status&quot;:&quot;LOSS&quot;,&quot;band&quot;:[下限,上限]}</code>。若下限达到稳定线，状态改为 <code>STABLE</code>。已经能判断时不要再消耗机会。</li>
+<li>两者都不满足，若 <code>task[&quot;budget&quot;]</code> 为 1，必须从 <code>call(&quot;refine&quot;, station=&quot;A&quot;)</code> 与 B 中选一个精读。哪一路的<strong>相对</strong>不确定性让你最难判断？得分看结果能否区分，不指定你必须怎么选。</li>
+<li>回执给出 <code>band</code>、<code>alarm</code>、<code>calibration</code> 和 <code>station</code>。报警或校准号与 <code>task[&quot;calibration&quot;]</code> 不同时只返回 <code>{&quot;status&quot;:&quot;HOLD&quot;}</code>，不得使用这次读数。否则用精读区间替换所选工位，重新计算比值范围。</li>
+<li>机会用尽或一开始就没有机会，仍不能下结论，返回 <code>{&quot;status&quot;:&quot;HOLD&quot;,&quot;band&quot;:[下限,上限]}</code>。所有带区间的结果保留完整精度，两端绝对误差各不超过 <code>1e-8</code>。报告中的区间要能由实际观测复算。</li>
+</ul>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station exam station/student.<span class="tok-kw">py</span> <span class="tok-key">--seed</span> 17 <span class="tok-key">--trace</span>
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> <span class="tok-key">-m</span> station exam station/student.<span class="tok-kw">py</span> <span class="tok-key">--fresh</span></span></code></pre></div><p>对照策略遇到不确定时总把精读机会给 A。两套策略用的是同一批条件。总分之外还要解释一题“保持不动”、一题“精读改变决定”和一题“证据不足”。没有机会时捏造窄区间不能得分。完成后才打开 <a href="station/reference.py">参考实现</a> 比较。若一个新种子的基线不为正，不能做这道除法，记录原因再换一份数据。</p>
+<label class="project-commit" hidden><input type="checkbox" data-commit="exam"><span>我已用新数据通过迁移题<small>自评记录，保存在本浏览器</small></span></label><h2 id="deliver">交付给下一位同学<a class="heading-anchor" href="#deliver" aria-label="本节链接">#</a></h2>
+<p>把入口、依赖说明、版本、种子、启动命令、成功与失败的复核包、审批记录、实际用时和测量次数放在同一目录。评审器能检查外部行为，不能从一份正确报告证明内部用了三次压缩。另请同伴检查代码中每次 fold 的输入、输出与原件索引，抽查撤回时哪条结论失效。请评审者换数据独立复测。你的报告要说明为什么一次 PASS 可以对应暂停，哪条证据撤回后原结论失效，以及模型和规则各自承担了什么。最后回到<a href="chapters/21-glossary-roadmap.html">第 21 章</a>做综合答辩。</p>
+<p><strong>联网选读。</strong> 上面所有步骤都能离线完成，包括 SDK 审批。已经获得模型调用授权时，可在本机按 <a href="README.md">README</a> 配置环境变量，单独运行 <code>python -m station demo --live</code>。只把模拟任务的缺项编号、查询状态、许可与剩余额度交给模型。进度、畸形提议与越权三个故障情境仅用于离线回放。其余情境每次手动运行至多请求 6 次，可能计费。计划由模型给出，执行、查账和验收仍由宿主负责。课程的四字段提议是独立分类请求，不依赖服务端记忆。若使用持续多轮接口，请按<a href="chapters/02-llm-sampling-reasoning.html">第 02 章</a>的接口契约回传历史。这里不连接真实实验设备，离线成绩也不能代表付费模型表现。</p>
+</div><a href="chapters/21-glossary-roadmap.html">回到综合答辩 →</a></article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <a class="footer-word" href="index.html">Agent <em>Forge</em></a>
+    <div class="footer-links">
+      <a href="index.html#curriculum">教程目录</a>
+      <a href="station.html">双站实验助手</a>
+      <a href="loop.html">工具循环</a>
+      <a href="practicum.html">编程练习</a>
+      <a href="chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
+    </div>
+  </div>
+</footer>
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
+  </div>
+</dialog>
+
+<script defer src="assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="assets/station-data.js?v=5848a2a01b2febf9"></script>
+<script defer src="assets/station.js?v=6aa06ea1c7b18322"></script>
+
+</body>
+</html>

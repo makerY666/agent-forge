@@ -83,7 +83,7 @@ function auditVersions() {
   assert.equal(chapters.length, 22);
   const digests = new Map();
   const stale = new Map();
-  const pages = ['index.html', 'practicum.html', 'loop.html', ...chapters.map(x => 'chapters/' + x)];
+  const pages = ['index.html', 'practicum.html', 'loop.html', 'station.html', ...chapters.map(x => 'chapters/' + x)];
   for (const page of pages) {
     const html = read(page).toString();
     const seen = new Set();
@@ -208,8 +208,10 @@ async function fallback(page) {
   const source = await readable(page, '[data-workbench="stage-01"] .offline-fallback a[href$=".py"]:first-child');
   assert.match(await source.getAttribute('href'), /^\.\.\/labs\//);
   assert.match(await page.locator('[data-workbench="stage-01"] .offline-fallback code').innerText(), /--offline/);
-  await page.locator('.checkpoint .fallback-answer summary').click();
-  await readable(page, '.checkpoint .fallback-answer p');
+  for(const box of await page.locator('.checkpoint .fallback-answer').all()){
+    await box.locator('summary').click();
+    assert.ok((await box.locator('p').innerText()).length>10);
+  }
 }
 
 async function search(page) {
@@ -262,7 +264,8 @@ async function failures(browser, site) {
     await page.goto(site.base + last);
     await readable(page, '#resource-notice');
     await trace(page, false);
-    await page.locator('.checkpoint [data-answer="true"]').click();
+    await page.locator('.checkpoint [data-answer="true"]').first().check();
+    await page.locator('.checkpoint button[type=submit]').first().click();
     await readable(page, '.checkpoint [data-reason][data-good="true"]');
   });
   console.log('PASS independent quiz after a broken decision exercise selector');

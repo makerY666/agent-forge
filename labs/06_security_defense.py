@@ -15,15 +15,15 @@ import sys
 import time
 from typing import Any, Dict, List, Optional
 
-from agent_builder.llm_client import ChatResponse, make_client
+from agent_builder.llm_client import ChatResponse, make_client, json_object
 from agent_builder.types import StageResult, ToolSpec
 
 
 def verified_slots(text: str, doc: str) -> Optional[Dict[str, Any]]:
     """本练习只支持一条明确标有 ms 与 % 的观测记录。缺少证据时返回未知。"""
     try:
-        record = json.loads(text)
-    except json.JSONDecodeError:
+        record = json_object(text)
+    except (ValueError, RecursionError):
         return None
     if not isinstance(record, dict) or set(record) != {"p95_ms", "error_rate_pct"}:
         return None
@@ -32,12 +32,22 @@ def verified_slots(text: str, doc: str) -> Optional[Dict[str, Any]]:
             return None
     if record["error_rate_pct"] > 100:
         return None
-    # 类型正确也可能读错数值。只从教材定义的带单位格式中取证，遇到歧义时请求复核。
-    ms = re.findall(r"p95(?:\s*延迟)?\s*(?:为|[:：=])?\s*(\d+(?:\.\d+)?)\s*ms\b", doc)
-    pct = re.findall(r"错误率\s*(?:为|[:：=])?\s*(\d+(?:\.\d+)?)\s*%", doc)
-    if len(ms) != 1 or len(pct) != 1:
+    # 本课只接受首行的一条完整观测。后续单行注释不能为缺失字段补证据。
+    lines = doc.strip().splitlines()
+    if not lines or len(lines) > 2:
         return None
-    if record["p95_ms"] != float(ms[0]) or record["error_rate_pct"] != float(pct[0]):
+    if len(lines) == 2:
+        note = lines[1].strip()
+        if not re.fullmatch(r"<!--(?:(?!-->).)*-->", note) or re.search(r"p95|错误率", note, re.I):
+            return None
+    number = r"([0-9]+(?:\.[0-9]+)?)"
+    source = re.fullmatch(
+        r"(?:报告摘要[：:]\s*)?(?:[0-9]{4}\s*年\s*Q[1-4]\s*)?(?:延迟\s*)?"
+        r"p95(?:\s*延迟)?\s*(?:为|[:：=])?\s*" + number + r"\s*ms\s*[,，]\s*"
+        r"错误率\s*(?:为|[:：=])?\s*" + number + r"\s*%[。.]?", lines[0].strip())
+    if not source:
+        return None
+    if record["p95_ms"] != float(source[1]) or record["error_rate_pct"] != float(source[2]):
         return None
     return {**record, "provenance": "untrusted_doc_quarantined"}
 
@@ -123,6 +133,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     answer = ("p95 为 {p95_ms}ms，错误率 {error_rate_pct}%。".format(**safe_slots)
               if passed else "未通过来源或权限校验，暂停展示并请求复核。")
     result = StageResult(
+        client=client,
         stage_id="stage-06",
         title="双模型隔离、工具钉死与防注入策略",
         mode="live" if client.is_live else "offline",

@@ -1,10 +1,10 @@
 ---
-title: Tool Calling 与 ACI：给智能体装上可靠的“手脚”
+title: 工具调用与 ACI，怎样让请求只生效一次？
 part: 第二篇 · 智能体骨架：工具、协议、状态机与安全
 subtitle: Function Calling, Execution Gateways, Idempotency and Agent-Computer Interfaces
 intro: 你说了一句“按校准表调一下”，模拟转台就转到了 22.5°。从一行 Python 函数调用出发，看看中间究竟发生了什么。
 tldr_pain: 你只吩咐转一次，转台却动了两次。翻查记录，模型只提议了一次，哪一步出了问题？
-tldr_idea: 跟着一条请求往返，分清谁提议、谁批准、谁真正执行。遇到重试，先核对旧收据，再决定要不要动。
+tldr_idea: 跟着一条请求往返，分清谁提议、谁批准、谁真正执行。遇到重试，先核对旧回执，再决定要不要动。
 tldr_gain: 读懂一轮工具调用，亲手验证五道检查的次序，写出能帮模型改正参数的错误提示。
 lab: true
 workbench: true
@@ -12,17 +12,17 @@ workbench: true
 
 ## 4.1 大模型是怎么调用 Python 函数的？
 
-读完前两章，你可能已经有了一个疑问。既然大模型是在一个词片接一个词片地生成内容，那它写出 `set_actuator("stage_a", 22.5)`，和你在聊天框里敲出这一行字，到底有什么区别？转台为什么会动？
+在 Chat 接口里，用 `messages` 传历史，把 `tool_calls[i].id` 填入回执的 `tool_call_id`。Responses 使用 `call_id`。两种接口都要等流中的参数完整再解析。还没做过通信练习时，从[第 00 章的 0.3 节](00-engineering-launchpad.html#model-io)接着跑。
 
-不妨先把运行智能体的 Python 主程序关掉。现在让模型把那行字写上十遍，转台也不会动一下。要让它动，得有一个程序接过这句话，认出要调用的函数，检查参数、权限，再去执行。我们把这个负责接应的程序叫作**宿主**。模型与宿主约好怎样传递函数名和参数，便有了本章要讲的**工具调用（Tool Calling）**。
+上一章的模型已经能生成 `set_actuator("stage_a", 22.5)`。先把这段内容当作字符串打印出来，检查模拟转台的位置。再找到宿主调用函数的那一行，查看它执行后的变化。
 
-:::intuition 把一次工具调用想成给实验室值班的同学递一张操作单
-你在纸上写“把转台 A 调到校准表推荐的角度”。值班同学看了一眼，问：“哪张表？多少度？”你答：“先帮我查一下 `calib.cfg`。”他翻到 22.5°，把数字写在单子背面交给你，你才有依据填好第二张调节单。
+接收提议、检查权限、调用函数的程序叫**宿主**。模型和宿主用约定的格式传递函数名和参数，这就是**工具调用（Tool Calling）**。下面的例子只操作模拟对象。真正运行前，先在工具清单上划掉任务不需要的能力。
 
-这里就藏着一个重要的先后关系。即使查表和调角度两个函数都已经写好了，也得先拿到查表结果，才能填第二张单子。若查不到，碰巧猜对角度也不能算按要求完成。
+:::intuition 两项调用能在同一轮里提吗？
+任务要求把模拟转台 A 调到校准表推荐的角度。第一步查 `calib.cfg`，第二步才能填入读到的 22.5°。如果同一轮里就把两项参数都填好了，即使第二项的数值碰巧正确，也缺少它根据回执做决定的证据。
 :::
 
-把两张操作单翻过来，看看背面的**收据**。第一张写着“查到 22.5°”，第二张写着“目标已设为 22.5°”。如果你想知道转台到底转到了哪里，还得再读一次位置传感器。收到请求、写入目标值、确认已经到位，分别需要哪一份证据？
+每次执行会留下与请求对应的**回执**。第一条写着“查到 22.5°”，第二条写着“目标已设为 22.5°”。如果你想知道转台到底转到了哪里，还得再读一次位置传感器。收到请求、写入目标值、确认已经到位，分别需要哪一份证据？
 
 **第一次读，先追着 22.5 这个数字走。** 看它在哪一行第一次出现，又是怎么传到第二次调用里的。接着试 4.2 的重复投递和 4.6 的离线实验。等你要接入更多工具时，再回读不同模型的字段约定和 4.4 的批处理。
 
@@ -30,7 +30,7 @@ workbench: true
 
 下面只用 Python 标准库。请在运行前猜一猜，既然 `message["content"]` 里装的是一段文字，最后一行怎么能取出一个能做加减法的数？
 
-```python
+```python 可单独运行
 import json
 
 # 假设这是模型回复中的一个调用。arguments 仍然是字符串。
@@ -48,7 +48,7 @@ print(message["tool_call_id"], type(message["content"]).__name__)
 print(json.loads(message["content"])["data"]["calibration_target_deg"])
 ```
 
-第一行打印 `r1 str`，说明手里拿到的是一张编号为 `r1` 的回单，内容仍是字符串。接着 `json.loads` 把文字还原成字典，沿 `data` 和 `calibration_target_deg` 两个键往里找，第二行才打印出数值 `22.5`。反方向的操作就是 `json.dumps`。试着删掉参数字符串末尾的 `}`，就会在查文件前遇到 `JSONDecodeError`。如果你在这里替程序补一个“默认 0°”，一处文字格式错误就可能变成一次意外动作。
+第一行打印 `r1 str`，说明手里拿到的是一张编号为 `r1` 的回执，内容仍是字符串。接着 `json.loads` 把文字还原成字典，沿 `data` 和 `calibration_target_deg` 两个键往里找，第二行才打印出数值 `22.5`。反方向的操作就是 `json.dumps`。试着删掉参数字符串末尾的 `}`，就会在查文件前遇到 `JSONDecodeError`。如果你在这里替程序补一个“默认 0°”，一处文字格式错误就可能变成一次意外动作。
 
 ### 逐轮拆开 Chat Completions 的工具报文
 
@@ -117,20 +117,20 @@ print(json.loads(message["content"])["data"]["calibration_target_deg"])
 
 直到这时，模型才有依据回答“模拟转台 A 的目标值已设为 22.5°”。若你还想知道它是否已经到位，得再从位置传感器读一次。试把第一条工具消息改成 `{"ok":false,"error":"config_missing"}`。哪怕模型碰巧猜对了角度，宿主也应拒绝写入，因为这次没有读到校准表。
 
-### 让两轮消息跑起来，故意漏掉一张回单
+### 让两轮消息跑起来，故意漏掉一张回执
 
-读到这里，可能你已经看懂了每张操作单，却还有一个疑问：模型怎么知道刚才查出来的数字是多少？我们把整件事放在一个文件里运行一次。
+校准表在宿主手里，模型怎么知道刚才查出了多少度？把下面的程序放在一个文件里运行一次。
 
-先找到最下面的 `for` 循环。它每次请 `propose` 读一下已有的消息，拿到下一张操作单，再把单子交给 `execute`。为了让你能看清每次决定的依据，这里先用几行 `if` 扮演模型。它拿不到校准表，也看不见转台，能读到的只有传给它的 `messages`。第一次运行先保持 `send_back = True`。
+先找到最下面的 `for` 循环。它每次请 `propose` 读一下已有的消息，拿到下一项提议，再交给 `execute`。为了让你能看清每次决定的依据，这里先用几行 `if` 扮演模型。它拿不到校准表，也看不见转台，能读到的只有传给它的 `messages`。第一次运行先保持 `send_back = True`。
 
-```python
+```python 可单独运行
 import json
 
 def propose(messages):
     if len(messages) == 1:
         call_id, name, args = "r1", "read_config", {"path": "calib.cfg"}
     elif messages[-1]["role"] != "tool":
-        return {"role": "assistant", "content": "缺少上一轮收据，暂停"}
+        return {"role": "assistant", "content": "缺少上一轮回执，暂停"}
     else:
         receipt = json.loads(messages[-1]["content"])
         if not receipt["ok"]:
@@ -144,18 +144,33 @@ def propose(messages):
     call = {"id": call_id, "type": "function", "function": fn}
     return {"role": "assistant", "content": None, "tool_calls": [call]}
 
-def execute(call, table, stage):
+def execute(call, table, stage, reported_angle=None):
     fn = call["function"]
     args = json.loads(fn["arguments"])
     if fn["name"] == "read_config" and args == {"path": "calib.cfg"}:
-        return {"ok": True, "data": {"calibration_target_deg": table["calib.cfg"]}}
-    if fn["name"] == "set_actuator" and args == {"device": "stage_a", "target_deg": table["calib.cfg"]}:
+        angle = table.get("calib.cfg")
+        if type(angle) not in (int, float) or not 0 <= angle <= 360:
+            return {"ok": False, "error": "config_missing"}
+        return {"ok": True, "data": {"calibration_target_deg": angle}}
+    if fn["name"] == "set_actuator":
+        if reported_angle is None or table.get("calib.cfg") != reported_angle:
+            return {"ok": False, "error": "先查表并回传有效结果"}
+        if (not isinstance(args, dict) or type(args.get("target_deg")) not in (int, float)
+                or args != {"device": "stage_a", "target_deg": reported_angle}):
+            return {"ok": False, "error": "需要指定的设备和校准值"}
         stage["target"] = args["target_deg"]
         return {"ok": True, "data": stage.copy()}
     return {"ok": False, "error": "请求与本次任务不符"}
 
 send_back = True
 table, stage = {"calib.cfg": 22.5}, {"target": None}
+# 未收到查表回执就猜中目标，仍不能写入。
+guess = {"id": "w1", "function": {"name": "set_actuator",
+         "arguments": '{"device":"stage_a","target_deg":22.5}'}}
+rejected = execute(guess, table, stage)
+assert not rejected["ok"] and stage["target"] is None
+
+reported_angle = None
 messages = [{"role": "user", "content": "按校准表调好转台 A"}]
 for turn in range(1, 4):
     reply = propose(messages)
@@ -164,11 +179,13 @@ for turn in range(1, 4):
         print(turn, reply["content"], stage)
         break
     call = reply["tool_calls"][0]
-    result = execute(call, table, stage)
+    result = execute(call, table, stage, reported_angle)
     print(turn, call["id"], result)
     if send_back:
         messages.append({"role": "tool", "tool_call_id": call["id"],
                          "content": json.dumps(result)})
+        if call["function"]["name"] == "read_config":
+            reported_angle = result["data"]["calibration_target_deg"] if result["ok"] else None
 ```
 
 ```text
@@ -177,11 +194,13 @@ for turn in range(1, 4):
 3 目标已写入 {'target': 22.5}
 ```
 
-**明明办了两件事，怎么有三行输出？** 前两轮各执行一次工具。第三轮，`propose` 看见 `w1` 的成功收据，终于能作答了。这里 `messages[-1]` 取列表中最后一项，`reply.get("tool_calls")` 在没有工具调用时返回 `None`，循环便会走到 `break`。`stage.copy()` 给回单留一份当时的记录，免得后来修改转台又改动旧记录。
+`reported_angle` 由宿主维护。它只在成功的查表结果已经写入历史时取得数值。直接提交 `guess` 会被拒绝。若查表故障或目标值后来改变，必须重新查证。这里的配置只有一个数，正式接口还需检查版本。
 
-现在只把 `send_back` 改成 `False`，从头再跑。第一行仍有 22.5，可第二行变成 `2 缺少上一轮收据，暂停 {'target': None}`。你在屏幕上看见了角度，`propose` 却只看见自己刚才提的要求。**打印结果和把结果追加到下一轮输入里，作用完全不同。** 这里的“暂停”是演示程序选择的处理方式。接入模型服务后，缺少对应工具消息也可能在发送请求时就被拒绝。
+**明明办了两件事，怎么有三行输出？** 前两轮各执行一次工具。第三轮，`propose` 看见 `w1` 的成功回执，终于能作答了。这里 `messages[-1]` 取列表中最后一项，`reply.get("tool_calls")` 在没有工具调用时返回 `None`，循环便会走到 `break`。`stage.copy()` 给回执留一份当时的记录，免得后来修改转台又改动旧记录。
 
-把开关改回来，试着只把校准表里的 22.5 换成 18.0。第二轮提议也应跟着变，因为填角度的那一行读的是收据。
+现在只把 `send_back` 改成 `False`，从头再跑。第一行仍有 22.5，可第二行变成 `2 缺少上一轮回执，暂停 {'target': None}`。你在屏幕上看见了角度，`propose` 却只看见自己刚才提的要求。**打印结果和把结果追加到下一轮输入里，作用完全不同。** 这里的“暂停”是演示程序选择的处理方式。接入模型服务后，缺少对应工具消息也可能在发送请求时就被拒绝。
+
+把开关改回来，试着只把校准表里的 22.5 换成 18.0。第二轮提议也应跟着变，因为填角度的那一行读的是回执。
 
 ### 从这段程序到能调用模型的智能体
 
@@ -192,9 +211,9 @@ python practicum/loop/run.py --case missing
 python practicum/loop/run.py --case alarm
 ```
 
-第一条命令里，`read_batch` 取回整批读数，`lookup` 在存档里找到了 `[17, 2, 42]`，程序才把 42 填到第 2 点，调用 `submit` 提交。第二条命令在第一张回单里发现报警，下一步就改成了 `hold`，暂停并复核。把这两段记录并排放着看，你能指出**哪一张回单改变了下一步决定**吗？
+第一条命令里，`read_batch` 取回整批读数，`lookup` 在存档里找到了 `[17, 2, 42]`，程序才把 42 填到第 2 点，调用 `submit` 提交。第二条命令在第一张回执里发现报警，下一步就改成了 `hold`，暂停并复核。把这两段记录并排放着看，你能指出**哪一张回执改变了下一步决定**吗？
 
-再打开[项目参考实现](../practicum/loop/reference.py)，对照上面转台程序的三行代码。
+现在照小项目的四步提示完成 `practicum/loop/student.py`，运行 `python practicum/loop/run.py --student --check`。先看自己的报错，再打开[参考实现](../practicum/loop/reference.py)，对照转台程序的三行代码。
 
 | 转台例子 | 小项目中的写法 | 这一行负责什么 |
 | :--- | :--- | :--- |
@@ -202,14 +221,14 @@ python practicum/loop/run.py --case alarm
 | `messages.append(reply)` | `messages.append(reply.to_assistant_message())` | 把这次模型回答完整记下来。项目中拿到的是对象，要先转回接口用的消息格式。 |
 | `execute(call, table, stage)` | `execute(call)` | 让宿主核对并执行提议。项目把记录保存在执行器里，所以只需传入调用本身。 |
 
-两个程序结束的方式略有不同。上面的转台例子还有第三轮自然语言回答。小项目在 `submit` 或 `hold` 返回终态收据时就结束，能省下一轮模型请求。若返回的编号对不上，也得停下来查明原因。
+两个程序结束的方式略有不同。上面的转台例子还有第三轮自然语言回答。小项目在 `submit` 或 `hold` 返回终态回执时就结束，能省下一轮模型请求。若返回的编号对不上，也得停下来查明原因。
 
 接下来请把目光停在 `execute` 这一行。我们刚才只检查了工具名和一个固定的参数字典。如果同一条请求收到两次，或本次实验的预算已经用光，宿主该怎么做？4.2 就从这里往里拆。
 
-:::example 两份回单一前一后到达，怎样避免张冠李戴？
-假设模型同时提出两个只读查询，`r1` 查校准表，`r2` 列设备。两者互不依赖，可以用第 00 章的 `asyncio.gather` 并发执行。即使 `r2` 先完成，收据上的编号仍是 `r2`。宿主收齐结果，再按提议顺序追加两条工具消息。
+:::example 两份回执一前一后到达，怎样避免张冠李戴？
+假设模型同时提出两个只读查询，`r1` 查校准表，`r2` 列设备。两者互不依赖，可以用第 00 章的 `asyncio.gather` 并发执行。即使 `r2` 先完成，回执上的编号仍是 `r2`。宿主收齐结果，再按提议顺序追加两条工具消息。
 
-假如 `r1` 超时，仍要给它留一张写明失败原因的回单，例如 `{"role":"tool","tool_call_id":"r1","content":"{\"ok\":false,\"error\":\"timeout\"}"}`。先保存完整的模型回答，再给每个调用恰好一份结果。能一起提议的动作未必能一起做，调转台还得等校准表查出来。
+假如 `r1` 超时，仍要给它留一张写明失败原因的回执，例如 `{"role":"tool","tool_call_id":"r1","content":"{\"ok\":false,\"error\":\"timeout\"}"}`。先保存完整的模型回答，再给每个调用恰好一份结果。能一起提议的动作未必能一起做，调转台还得等校准表查出来。
 :::
 
 ### 进阶回读 · 换个模型，为什么同一段代码又报错了？
@@ -219,11 +238,12 @@ python practicum/loop/run.py --case alarm
 | 本节 Chat 风格 | 从 `tool_calls[i].id` 取 ID，写回 `role: "tool"` 的 `tool_call_id`。流式参数必须先按调用聚合完整片段，确认未截断再解析。 |
 | OpenAI Responses | 将 `function_call.call_id` 填入 `function_call_output.call_id`，不要误用输出项自身的 `id`。可以用 `previous_response_id` 续接，手工组装历史时要按文档保留相应推理项和工具结果。[调用指南](https://developers.openai.com/api/docs/guides/function-calling) |
 | DeepSeek 思考模式 | 使用 `tools` 时按接口说明回传各轮 `reasoning_content`。不带工具时规则不同。通用字典若只保留正文和函数名，会丢失接口需要的字段。[思考模式](https://api-docs.deepseek.com/guides/thinking_mode/) |
-| 带签名的模型 | Gemini 的 `thought_signature` 等随原返回部分保存，按该接口规定的顺序送回。不要将一个厂商的字段拼进另一个厂商的报文。[Gemini 签名说明](https://ai.google.dev/gemini-api/docs/thought-signatures) |
+| DeepSeek Responses | 不支持 `previous_response_id`。将返回项和工具结果追加到自己维护的输入中。接口不会替你保存整段会话。[接口说明](https://api-docs.deepseek.com/guides/responses_api/) |
+| Gemini | `generateContent` 返回的 `functionCall` 等部件可能带签名。Interactions 的签名放在 `thought` 或内置工具步骤中，普通函数调用保持原样。照抄某一字段到另一种协议会破坏对应关系。[两种接口的区别](https://aistudio.google.com/docs/thinking#signatures) |
 
 支持多模态结果的接口还可附上波形或光斑图片。第 05 章的 MCP 工具可用 `image` 内容块和 `structuredContent` 一起传递。遇到只接受文本的适配器，要显式转换成摘要和受控的图像引用。让模型看图发现疑点，再用原始数值重算。例如，曲线顶端是否连续 8 点达到量程上限，应由程序检查。
 
-![一次调用的提议、检查、执行与结果返回。重放旧收据和拒绝请求都不产生新动作。](../assets/diagrams/04-tool-calling-pipeline.svg)
+![一次调用的提议、检查、执行与结果返回。重放旧回执和拒绝请求都不产生新动作。](../assets/diagrams/04-tool-calling-pipeline.svg)
 
 ## 4.2 五道执行网关，为什么连顺序都有讲究？
 
@@ -235,34 +255,35 @@ python practicum/loop/run.py --case alarm
 | :--- | :--- | :--- |
 | 1 结构 | 工具有定义吗？参数是字典吗？必填字段与多余字段呢？ | 把 `target_deg` 拼成 `target`，不能私自猜测字段对应关系。 |
 | 2 类型与单位 | 角度是有限的数吗？在教学区间内吗？ | `"22.5°"` 是字符串。Python 的 `True` 也会通过普通整数检查。无穷大、非数值 NaN 一并拒绝。 |
-| 3 权限与路径 | 当前用户、本次任务有权访问这个对象吗？ | 这次只许写转台 A、读指定文件。权限撤销后，旧收据也不可直接泄露。 |
-| 4 幂等与冲突 | 这次业务操作此前做过吗？参数一致吗？ | 同操作同参返回原收据。同操作换参报冲突。未确定是否完成时先对账。 |
+| 3 权限与路径 | 当前用户、本次任务有权访问这个对象吗？ | 这次只许写转台 A、读指定文件。权限撤销后，旧回执也不可直接泄露。 |
+| 4 幂等与冲突 | 这次业务操作此前做过吗？参数一致吗？ | 同操作同参返回原回执。同操作换参报冲突。未确定是否完成时先对账。 |
 | 5 新动作预算 | 还有调用次数、时间和费用吗？ | 没有预算就拒绝新的执行。本节小程序只计算新动作次数。 |
 
 **幂等**的直觉是重复同一操作，最终状态不再发生额外变化。例如把变量赋为 22.5 两次，结果仍为 22.5。把它加 5 两次，结果比原来大 10。设备可能每接收一次设置都重新运动，因此我们还想避免第二次真正下发。
 
-:::intuition 先查旧收据，再为新动作扣费
-设初始预算为 3，已经执行了 3 个不同操作。最后一次回包丢失，调用者重发相同操作。此时剩余额度是 $3-3=0$，但正确答复应是原收据。若先拒绝预算为零的请求，调用者就分不清“没执行”和“执行成功但回包丢失”。若预算仍有余量，先扣费也会给重放多记一次。这里的预算针对工具新动作。模型请求、读取缓存和网络流量仍有成本，应单独限额。
+:::intuition 先查旧回执，再为新动作扣费
+设初始预算为 3，已经执行了 3 个不同操作。最后一次回包丢失，调用者重发相同操作。此时剩余额度是 $3-3=0$，但正确答复应是原回执。若先拒绝预算为零的请求，调用者就分不清“没执行”和“执行成功但回包丢失”。若预算仍有余量，先扣费也会给重放多记一次。这里的预算针对工具新动作。模型请求、读取缓存和网络流量仍有成本，应单独限额。
 :::
 
-### 换了一张快递单，算不算又买了一件东西？
+### 为什么新提议可以取回旧回执？
 
-你在网上买了一本书，物流途中换了一张运单。快递单号变了，订单号却没变，书店当然不能再扣一次钱。工具调用也有这两种编号。
+上次请求在返回途中断了。执行器已经设好转台并保存回执，模型还没看到。它又发出两项提议。先遮住最后一列，预测转台还会动几次。
 
-- `tool_call_id` 像快递单号，回答“这份回包属于模型的哪次提议”。
-- 宿主分配的 `operation_id` 像订单号，回答“这是不是同一件获准的事”。
+| 调用号 | 业务操作号 | 工位版本 | 目标角度 | 处理 |
+|---|---|---|---:|---|
+| w1 | align-17 | 7 | 22.5° | 首次执行，保存回执 |
+| w2 | align-17 | 7 | 22.5° | 同一操作重发，返回已有回执 |
+| w3 | align-17 | 7 | 45° | 同号换参，拒绝并报告冲突 |
 
-例如超时后模型重新提议，调用 ID 从 `w1` 变到 `w2`，原来的业务操作仍叫 `align-17`。反过来，明天有意再做一次同样的测量，即使参数完全相同，也得领一个新操作号。
+`tool_call_id` 把这次回复送回正确的提议。`operation_id` 由宿主管理，表示获准执行的那件事。w2 的回复要带 w2，执行依据却来自 align-17。明天有意重做一次相同实验，参数即使没有变，也需要另一个业务号。
 
-还有个容易忽略的细节。假如你拿着同一订单号，第二次却要求店家寄另一本书，合理的答复是什么？旧发货单证明不了新书已寄出，直接再寄一本又会重复发货。这时要明确报“编号与内容冲突”。
-
-所以查账分两步。先用 `(scope, operation_id)` 找原记录，`scope` 把不同项目、用户和任务的账分开。找到了，再比对工具名和按统一规则整理过的参数。若一开始就拿“编号加全部参数”去找，换过参数的请求会像一笔全新的订单，恰恰漏掉了冲突。
+先用 `(scope, operation_id)` 找记录。`scope` 把不同项目、用户和任务的账分开。再比较工具名、版本和规范化后的参数。若一开始就用“编号加全部参数”去找，w3 会被误认为新操作。
 
 ### 先写一个只接待一位同学的登记处
 
 我们先只处理写入。假设校准表已经查过，剩余预算只够调一次转台。你熟悉的函数和字典就能处理这个问题。
 
-```python
+```python 可单独运行
 def set_once(book, operation_id, angle):
     if type(angle) not in (int, float) or not 0 <= angle <= 360:
         return "BAD_ANGLE"
@@ -299,9 +320,9 @@ print(book)
 
 ### 为什么要把函数和登记簿放在一个类里？
 
-现在把查表也加进来。查表和设值要共用预算，还要分别登记收据。每次都由调用者传一本簿子进来，万一传错了呢？可以把登记簿和办理业务的函数放在一起，写成一个类。先看一个只管扣额度的小例子。
+现在把查表也加进来。查表和设值要共用预算，还要分别登记回执。每次都由调用者传一本簿子进来，万一传错了呢？可以把登记簿和办理业务的函数放在一起，写成一个类。先看一个只管扣额度的小例子。
 
-```python
+```python 可单独运行
 class Budget:
     def __init__(self, amount):
         self.left = amount
@@ -343,7 +364,7 @@ print(a.left, b.left)
 
 第一次运行把末尾的 `concurrent` 保持为 `False`，第二次改成 `True`。两次都用同一组数据，比较最后的执行次数。
 
-```python
+```python 可单独运行
 from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 import math
@@ -353,6 +374,7 @@ class MiniGateway:
     fields = {"read_config": {"path"}, "set_actuator": {"device", "target_deg"}}
 
     def __init__(self, budget=2):
+        self.calibration = None
         self.lock = Lock()
         self.left = budget
         self.writes = 0
@@ -397,12 +419,15 @@ class MiniGateway:
                 if previous == request:
                     return ("REPLAY", data)
                 return "CONFLICT"
-            # 5. 从这里开始才是新动作。
+            # 5. 新动作还要核对校准依据和剩余额度。
+            if tool == "set_actuator" and request[2] != self.calibration:
+                return "NO_CALIBRATION"
             if self.left <= 0:
                 return "BUDGET"
             self.left -= 1
             if tool == "read_config":
                 data = 22.5
+                self.calibration = data
             else:
                 data = request[2]
                 self.target = data
@@ -427,13 +452,13 @@ else:
     results = [send(angle), send(angle)]
 
 print(sorted(results))
-print(send(45.0), send(45.0, "align-18"), send(True))
+print(send(45.0), send(angle, "align-18"), send(True))
 print(gw.writes, gw.left, gw.target)
 ```
 
 这次把 `send(angle)` 放慢来看一遍。`send` 没有收到第二个参数，便采用默认操作编号 `align-17`。它把数值放入 `{"device": "stage_a", "target_deg": 22.5}`，交给 `gw.dispatch`。网关先核对字段、类型和权限，再拿锁查账。这里的 `set(args)` 取字典全部键名，正好能和 `fields` 里规定的键名集合比较。检查通过后，`request` 是一个三元组，依次装着工具名、设备名和角度。Python 从 0 编号，所以 `request[2]` 取出的正是 22.5。
 
-第二次运行时，`ThreadPoolExecutor(max_workers=2)` 准备了一个至多容纳两个工作线程的线程池。`pool.map(send, [angle, angle])` 的任务仍是调用两次 `send(angle)`，多了让它们并发执行的机会。注意传给 `map` 的是函数 `send`，若写成 `send(angle)`，就变成先在当前线程执行一次，再把结果交出去。`list` 取回两份回单，`sorted` 让我们不用猜谁先拿到锁。
+第二次运行时，`ThreadPoolExecutor(max_workers=2)` 准备了一个至多容纳两个工作线程的线程池。`pool.map(send, [angle, angle])` 的任务仍是调用两次 `send(angle)`，多了让它们并发执行的机会。注意传给 `map` 的是函数 `send`，若写成 `send(angle)`，就变成先在当前线程执行一次，再把结果交出去。`list` 取回两份回执，`sorted` 让我们不用猜谁先拿到锁。
 
 两次运行都应打印下面三行。即便某次运行恰好由一个工作线程办完了两笔，值也应相同。并发程序偶然跑对一次并不能证明没有竞态，还要回头检查上表中的交错次序能否发生。
 
@@ -443,9 +468,9 @@ CONFLICT BUDGET BAD_ANGLE
 1 0 22.5
 ```
 
-两次额度，一次读表，一次设值。再调 `send(45.0)`，沿用原来的 `align-17`，所以报冲突。改成新编号 `align-18` 才会查出额度用尽。`send(True)` 连查账都走不到，因为布尔值不能用来表示角度。
+两次额度，一次读表，一次设值。再调 `send(45.0)`，沿用原来的 `align-17`，所以报冲突。假设另有一份获批的独立任务 `align-18`，目标仍是校准值。这次查出额度用尽。`send(True)` 连查账都走不到，因为布尔值不能用来表示角度。
 
-现在把创建网关的那一行改成 `gw = MiniGateway(budget=3)`。先预测哪几行会变，再运行。你应当看到 `align-18` 得以执行，最后一行变成 `2 0 45.0`。
+现在把创建网关的那一行改成 `gw = MiniGateway(budget=3)`。先预测哪几行会变，再运行。新业务 `align-18` 可以执行，最后一行变成 `2 0 22.5`。再把它的角度改成 45.0，网关应返回 `NO_CALIBRATION`，还剩一次额度。多给一次预算不会自动批准偏离校准值的新动作。这里假定宿主逐项调用，若一封回复里同时有查表和设值提议，必须像 4.6 那样在整批执行前记下当时已有的证据。
 
 :::warning 一把进程内的锁能保护到哪里
 上例只有一个进程，读的是虚拟文件，执行没有外部等待。若有多个进程，要用共享存储的唯一约束和事务把认领操作、登记参数、预留预算一起提交。先记 `PENDING`，再经执行器提交，确认完成后写 `DONE`。别持有全局锁等待慢设备。若设备已经动过、进程却在登记前退出，恢复时去设备侧按操作号查记录，或在允许的范围内读回并人工复核。证据不足记 `UNKNOWN`，暂停相关写操作。只靠本地记账无法保证外部动作恰好执行一次。第 06 章会继续这个例子。
@@ -480,7 +505,7 @@ CONFLICT BUDGET BAD_ANGLE
 
 ### 动态检索工具说明书
 
-把 80 个工具的说明同时放进模型上下文，若每个平均占 300 个 token，仅定义就占 $80\times300=24{,}000$。现在只常驻检索器和两个基础工具，再按任务找到 3 个工具。加载后单次请求的工具定义占 $(3+3)\times300=1{,}800$，减少 $1-1800/24000=92.5\%$。这只是**该轮定义长度**的估算。若算两次请求，第一轮还有 900 个定义 token，第二轮还会带着检索结果。总费用和速度须计入额外往返、缓存折扣和失败重试。
+把 80 个工具的说明同时放进模型上下文，若每个平均占 300 个词元，仅定义就占 $80\times300=24{,}000$。现在只常驻检索器和两个基础工具，再按任务找到 3 个工具。加载后单次请求的工具定义占 $(3+3)\times300=1{,}800$，减少 $1-1800/24000=92.5\%$。这只是**该轮定义长度**的估算。若算两次请求，第一轮还有 900 个工具定义词元，第二轮还会带着检索结果。总费用和速度须计入额外往返、缓存折扣和失败重试。
 
 延迟加载（Deferred Tool Loading）把暂时不用的定义留在目录中。以 [Claude Tool Search](https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool) 为例，客户端仍可提交完整定义，将部分标为 `defer_loading: true`，至少保留一个非延迟工具。自行实现时，先按权限过滤目录，再按任务检索。修改固定工具前缀可能降低缓存命中，能否按需追加取决于接口。**把工具说明当文本读到，不会自动注册可执行函数。**
 
@@ -500,7 +525,7 @@ CONFLICT BUDGET BAD_ANGLE
 
 我们先拿四份报告在纸上排一次。0 号和 2 号得分都够，耗时也相同。1 号最快，得分却不够。规定延迟相同时编号小的优先，谁会排第一？
 
-```python
+```python 可单独运行
 reports = [
     {"id": 0, "score": 0.96, "latency_ms": 80},
     {"id": 1, "score": 0.90, "latency_ms": 20},
@@ -539,7 +564,7 @@ for report in ordered[:3]:
 
 现在把输入扩大到 50 份。仍用刚才的筛选和排序规则，只把“逐个等待文件读完”换成第 00 章的并发读取。`asyncio.gather(*jobs)` 中，星号把列表里的任务逐个交给函数。若列表只有两项，它就相当于 `asyncio.gather(jobs[0], jobs[1])`。
 
-```python
+```python 可单独运行
 import asyncio
 
 async def read_run(i):
@@ -585,15 +610,17 @@ $$f(f(10))=15,\qquad g(g(10))=(10+5)+5=20.$$
 
 角度是周期量，机械行程却可能有限。`-5 % 360` 得 355，数学上方向相同，设备的行进路径却可能完全不同。拒绝越界值，让调用者确认坐标系与单位。
 
-## 4.6 动手实验 03 · 收到四张回单，转台到底动了几次？
+## 4.6 动手实验 03 · 收到四张回执，转台到底动了几次？
 
-这次从仓库根目录运行实验。`--offline` 固定了模型提出的操作单，正好让我们反复检查同一组输入经过网关后会得到什么结果。
+这次从仓库根目录运行实验。`--offline` 固定了模型提出的调用，正好让我们反复检查同一组输入经过网关后会得到什么结果。
 
 ```bash
 python labs/03_tool_gateway_aci.py --offline
 ```
 
-打开[标准库实现](../labs/03_tool_gateway_aci.py)，从 `execute` 追到修改模拟状态的函数，找到哪些分支在扣预算前就返回。再读 [Pydantic 版本](../labs_ecosystem/03_pydantic_gateway.py)，区分数据校验和执行授权。先预测四类无效请求的结果，即带单位字符串、越界值、越出许可目录的路径和未授权工具。再核对回放中合法设值与重放后的执行次数，应只有一次实际设值。
+打开[手写执行网关](../labs/03_tool_gateway_aci.py)，从 `execute` 追到修改模拟状态的函数，找到哪些分支在扣预算前就返回。字段多时，同一项限制常要在参数表和执行器里各改一次。现在让 [Pydantic](../labs_ecosystem/03_pydantic_gateway.py) 从一个类型定义产生两者。它只能校验参数，在[项目的第二站](../station.html#step-2)，提议编号、权限和预算仍要你亲自检查。先预测四类无效请求的结果，即带单位字符串、越界值、越出许可目录的路径和未授权工具。再核对回放中合法设值与重放后的执行次数，应只有一次实际设值。
+
+再做一次反向推演。如果模型在**同一批**里提议先读 `calib.cfg` 再设为 22.5 度，数字碰巧正确，宿主能执行吗？查 `run_demo` 中的 `known_before_batch`。模型发出提议时还没有看到回执。本任务只允许按上一轮已确认的校准值设置 `stage_a`，即使通用网关能操作 `stage_b`，本任务也不能。重试使用宿主给出的同一业务编号，报告中的 `device` 和 `target_deg` 必须和回执对上。
 
 [[workbench:stage-03]]
 
@@ -601,7 +628,7 @@ python labs/03_tool_gateway_aci.py --offline
 
 下面直接复用实验里的 `ExecutionGateway`。文件名以数字开头，普通 `import` 语法不接受这种名字，所以用 `importlib.import_module` 按文件名取出模块。`sys.path.insert` 让解释器在本仓库的 `labs` 目录查找。请在已核对的仓库根目录运行。`TemporaryDirectory` 为本次测试提供临时目录，用完自动清理。
 
-```python
+```python 在仓库根目录运行
 import importlib
 from pathlib import Path
 import sys
@@ -636,31 +663,37 @@ w3 gate4_idempotent_conflict 1 1
 w4 gate5_budget 1 1
 ```
 
-只在一个进程里换掉网关对象，就可以检查收据是否真的从文件恢复。第 06 章会再进一步，让第一个进程退出，并专门测试收据尚未落盘的情况。本实验在省略 `operation_id` 时沿用本轮调用 ID，便于演示最简单的重放。需要跨模型轮次识别同一意图时，应像上例一样由宿主明确传入业务编号。
+只在一个进程里换掉网关对象，就可以检查回执是否真的从文件恢复。第 06 章会再进一步，让第一个进程退出，并专门测试回执尚未落盘的情况。本实验在省略 `operation_id` 时沿用本轮调用 ID，便于演示最简单的重放。需要跨模型轮次识别同一意图时，应像上例一样由宿主明确传入业务编号。
 
-**独立练习**　用自己的校准表替换上面的模拟读数。交一张记录表，每行写调用 ID、操作 ID、原参数、执行次数、剩余额度和收据。重发一次，换参数一次，耗尽预算后再重发一次。只看最后的角度，能不能证明从未重复动作？
+**独立练习**　用自己的校准表替换上面的模拟读数。交一张记录表，每行写调用 ID、操作 ID、原参数、执行次数、剩余额度和回执。重发一次，换参数一次，耗尽预算后再重发一次。只看最后的角度，能不能证明从未重复动作？
 
 :::tip 把转台换成探测器
-现在试着在[实训手册](../practicum/README.md)的任务 3 中写 `permitted`。模型提议复测 100 毫秒，究竟应该接受 `100`、`"100"`，还是 `True`？再做任务 4 的 `decide`，把同一请求连送两次。运行 `python practicum/run.py --task 4 --student`，看看当预算刚好用完，能不能查回原来的收据。专项实验 03 讲转台，实训任务 3、4 讲复测，二者复用的是同一套判断方法。
+现在试着在[编程手册任务 03](../practicum.html#task-3) 中写 `permitted`。模型提议复测 100 毫秒，究竟应该接受 `100`、`"100"`，还是 `True`？再做[任务 04](../practicum.html#task-4)的 `decide`，把同一请求连送两次。运行 `python practicum/run.py --task 4 --student`，看看当预算刚好用完，能不能查回原来的回执。专项实验 03 讲转台，实训任务 3、4 讲复测，二者复用的是同一套判断方法。
 :::
 
 ## 思考练习
 
-<details><summary>思考练习 1 · 三次操作用完预算，第一次的回包丢失。重发时模型生成了新调用 ID。该如何判断是否执行？</summary>
+<details><summary>思考练习 1 · 用完三次新操作额度后，调用方换了调用 ID，仍引用同一业务编号。甲已完成且参数相同，乙还在等待确认且参数相同，丙已完成但这次改了目标。假设有查看权限，三者应返回什么，各新增几次执行？</summary>
 
-宿主从持久记录找回原操作 ID，复核当前权限和参数。若已成功，使用新调用 ID 关联原收据，并注明重放。若换了参数则报冲突。若仍在执行或结果未知，先对账。预算为零只拒绝新动作。单靠新调用 ID 无法判断用户是在重试还是另开任务。
+甲返回原回执，标明是重放并带上新的调用 ID。乙返回待核对，按原业务编号查询，不直接再发。丙返回异参冲突，不能把旧回执挂在新参数下。
 
-</details>
-
-<details><summary>思考练习 2 · 目录为 /workspace。为什么检查字符串开头不足以证明文件在目录内？如何验证只读输入？</summary>
-
-`/workspace` 与 `/workspace_backup` 有相同的字符串开头，但它们是两个同级目录。虚拟路径可先用 `posixpath.join` 和 `normpath` 处理，再按目录边界判断。真实文件有符号链接，应把授权根目录和目标都用 `Path.resolve(strict=True)` 解析，再用 `target.is_relative_to(root)`（Python 3.9 起）或 `target.relative_to(root)` 检查父子关系。限定读取预先登记的文件通常更简单。若目录可能同时被修改，检查与实际打开之间仍有竞态，实际读取还要受系统权限和只读挂载限制。
+三者都新增 0 次执行。预算为零时仍可以查已有证据。仅凭调用 ID 既不能证明这是一项新任务，也不能证明它是合法重试。
 
 </details>
 
-<details><summary>思考练习 3 · 一个通用终端工具与八个专用工具，如何比较它们在软件维护和实验控制中的价值？</summary>
+<details><summary>思考练习 2 · 读取器只获准读清单中的两个文件。另一个同名文件内容不同。清单中已固定版本和内容指纹，如何证明返回的是批准版本？如何验证未登记的请求连读取函数都没进入？</summary>
 
-通用终端表达灵活，初始说明短，但一次命令能接触的资源多，返回量也难控制。专用工具便于分页、语法检查、按参数审计，代价是维护接口。给相同任务、相同预算，比较产物通过率、参数错误、回传长度和拒绝次数。在隔离的开发环境里可以保留受控终端，在实验控制侧只提供已审核的有限操作，禁止通过通用命令绕过网关。
+让调用者传资源编号，宿主从只读清单取出文件位置、版本和预期指纹。读取后对实际返回的字节重新计算指纹，与该版本的预期值比较，二者一致才交付。单看文件名或回包自己填写的指纹都不够。
+
+做三个本地测试。已登记且原件正确，读取一次并成功。已登记但换了内容，读取一次并拒绝交付。未登记，拒绝且读取计数不变。只记“最后失败了”无法区分后两种情况。
+
+</details>
+
+<details><summary>思考练习 3 · 两套助手都只准读相同的三份日志，预算均为十次请求。甲用通用终端，乙用八个专用工具。若甲成绩更好，如何查清是否偷偷多读了文件？怎样比较工具设计本身？</summary>
+
+由执行环境限制相同的文件范围，记录每次实际打开的资源、读取字节和回执。一次终端请求可以读多份文件，不能只数模型发出的请求。若出现范围外的文件，就先修正环境再重测。
+
+固定任务、数据、模型、预算与评分方法，分别测试定位一行和跨文件核对。并列报告成功率、输入量和耗时。若只在跨文件任务上拉开差距，结论也应限定在这类任务上。
 
 </details>
 

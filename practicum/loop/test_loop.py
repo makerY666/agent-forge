@@ -119,6 +119,17 @@ class TestLoop(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "模型调用次数"):
             run.Examiner(model.OfflineClient(), run.PROBES["short"], False).grade(ignore_budget)
 
+    def test_caught_execution_error_still_counts(self):
+        def careless(client, messages, tools, execute, budget):
+            try:
+                execute(ToolCall("ghost", "read_batch", {"batch": 17}))
+            except ValueError:
+                pass
+            return run_agent(client, messages, tools, execute, budget)
+
+        with self.assertRaisesRegex(ValueError, "无效的执行尝试"):
+            run.Examiner(model.OfflineClient(), run.CASES["complete"], False).grade(careless)
+
     def test_student_cli_without_reference(self):
         with tempfile.TemporaryDirectory(dir=HERE) as tmp:
             root = Path(tmp)

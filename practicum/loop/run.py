@@ -74,6 +74,7 @@ class Examiner:
         self.rounds = 0
         self.pending = None
         self.path = []
+        self.attempts = 0
 
     def check_history(self, messages):
         require(messages == self.history,
@@ -115,6 +116,7 @@ class Examiner:
         return reply
 
     def execute(self, call):
+        self.attempts += 1
         require(self.pending is not None and call == self.pending, "请执行模型刚提出的那个调用。")
         self.history.append(self.assistant)
         self.check_history(self.messages)
@@ -135,6 +137,7 @@ class Examiner:
     def grade(self, run_agent):
         client = SimpleNamespace(chat=self.chat)
         status = run_agent(client, self.messages, desk.tools(), self.execute, self.case.budget)
+        require(self.attempts == len(self.path), "出现重复或无效的执行尝试，请检查每轮是否只调用一次 execute。")
         self.check_history(self.messages)
         case = self.case
         expected = "READY" if isinstance(case.answer, tuple) else "HOLD"

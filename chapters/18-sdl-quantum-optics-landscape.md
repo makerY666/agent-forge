@@ -57,8 +57,8 @@ workbench: false
 
 下面从一条记录出发，给智能体写一个小小的判断函数。约定传入的数据已经通过基本的 JSON 结构检查，任务目标和校准版本由本地保存。返回值只描述**下一步允许做什么**，不执行设备操作。
 
-```python
-def review(row, station="A", run_id="r42", calibration="cal-3"):
+```python 可单独运行
+def review(row, station="A", run_id="r42", calibration="cal-3", planned=10):
     if row.get("alarm") is not False:
         return "HOLD"          # 有报警，或当前无法确认报警状态
     if (row.get("station"), row.get("run_id")) != (station, run_id):
@@ -66,34 +66,45 @@ def review(row, station="A", run_id="r42", calibration="cal-3"):
     if row.get("calibration") != calibration:
         return "CHECK_VERSION"
     expected, received = row.get("expected"), row.get("received")
-    if type(expected) is not int or type(received) is not int:
+    if any(type(n) is not int or n <= 0 for n in (planned, expected, received)):
         return "CHECK_RECORD"
-    if row.get("status") != "success" or expected <= 0 or received != expected:
+    if row.get("status") != "success" or expected != planned or received != planned:
         return "CHECK_RECORD"
     return "ANALYZE"
 
 row = dict(station="A", run_id="r42", status="success",
            received=6, expected=10, alarm=False, calibration="cal-3")
 print(review(row))                         # CHECK_RECORD
+print(review(dict(row, expected=6)))       # CHECK_RECORD，回包两项都是 6，本地计划是 10
 print(review(dict(row, received=10)))      # ANALYZE
 print(review(dict(row, run_id="r41")))     # WRONG_RUN
 print(review(dict(row, alarm=True)))       # HOLD
 ```
 
-你可以把 `dict(row, received=10)` 看成把原记录复印一份，只改其中一个字段，方便做对照实验。最后一行既缺数据又报警，为什么返回 `HOLD`？因为还没确认能否继续操作，先处理报警比追查缺了哪四条更重要。真正的接入层还要核验来源、授权范围、时间、单位和每条明细的编号。只看数量相等，仍有可能收到了重复记录。
+第二次运行只改回包里的应到数量。服务声称已收齐 6 条，本地任务单却仍是 10 条，所以还要核查。你可以把 `dict(row, received=10)` 看成把原记录复印一份，只改其中一个字段，方便做对照实验。最后一行既缺数据又报警，为什么返回 `HOLD`？因为还没确认能否继续操作，先处理报警比追查缺了哪四条更重要。真正的接入层还要核验来源、授权范围、时间、单位和每条明细的编号。只看数量相等，仍有可能收到了重复记录。
+
+**把“10 条”换成真实的编号。** 应到 1 至 10 号，返回的最后一个编号却是重复的 9。上面的 `review` 只能检查总数，你要在进入分析前补一道明细检查。
+
+```python 可单独运行
+expected = set(range(1, 11))
+received = [1, 2, 3, 4, 5, 6, 7, 8, 9, 9]
+print(len(received) == len(expected))        # True
+print(expected - set(received))             # {10}
+print(len(received) - len(set(received)))    # 1
+```
+
+这正是[第一站的样本核对](../station.html#step-1)。若还有一条别的工位传来的 10 号，先按工位和批次筛选。遇到两份互相矛盾的 9 号，补回 10 号也无法消除冲突。
 
 :::intuition 数值为零、没有数据和读数失效，分别意味着什么？
 假设接口返回 `0`，表示这一段时间里仪器确实没有记到事件。返回 `None`，表示程序没有拿到数字。若它给了一个很大的数，却同时标明 `saturated=true`，说明读数超出了可用范围。三者需要的后续动作不同。把缺失值统一补零，智能体就可能把网络中断写成实验现象。
 
-先运行 `python practicum/run.py --task 1` 看参考结果。按[编程手册](../practicum/README.md)写好 `quality` 后，运行 `python practicum/run.py --task 1 --student` 检查自己的函数。把一个正常样例改成“缺少一个通道，同时有报警”，检查自己的代码把哪条信息排在了前面。
+先运行 `python practicum/run.py --task 1` 看参考结果。按[编程手册任务 01](../practicum.html#task-1)写好 `quality` 后，运行 `python practicum/run.py --task 1 --student` 检查自己的函数。把一个正常样例改成“缺少一个通道，同时有报警”，检查自己的代码把哪条信息排在了前面。
 :::
 
-:::optional 拿到原始计数时，怎样检查单位、积分时间和缺测？
+### 计数与计数率怎样换算？
 假设实验同学拿来两份记录，昨天数了 100 次，今天数了 150 次。他想知道光是否变强了。只用除法就能看出，回答前还缺一个字段。
 
-假设让你站在校门口数来往的自行车。昨天数了 1 分钟，有 100 辆通过，今天数了 2 分钟，有 150 辆通过。你一定会先算出今天平均每分钟只有 75 辆，然后再和昨天的 100 辆比较。
-
-探测器的道理完全一样。光到达探测器时，电子线路可能产生一个可以记录的电脉冲。程序打开一个计数窗口，等一段时间，再看这段时间内一共数到了多少次脉冲。这段时间就叫**积分时间（Integration Time）**。
+光到达探测器时，电子线路可能产生一个可以记录的电脉冲。程序打开一个计数窗口，等一段时间，再看这段时间内一共数到了多少次脉冲。这段时间就叫**积分时间（Integration Time）**。
 
 现在翻开记录，你发现昨天只数了 100 毫秒，今天却数了 200 毫秒。1 秒有 1000 毫秒，所以要先把两段时间换成 0.1 秒和 0.2 秒。用计数 $N$ 除以对应的秒数 $T$，得到**平均计数率** $R=N/T$，单位写成 cps（counts per second，每秒计数）。
 
@@ -104,7 +115,7 @@ print(review(dict(row, alarm=True)))       # HOLD
 
 把两行的最后一列相减，今天每秒少了 $1000-750=250$ 次，降幅是 $250/1000=25\%$。要是只看中间的 100 和 150，你会以为信号增强了 50%！
 
-那么，能给师兄回复“光源变弱了 25%”吗？先别急。比如今天光源一点没变，镜子却歪了一点，送到探测器上的光也会变少。再比如探测器的设置变了，原来能记下的脉冲有些漏掉了。**我们已经算准了计数率的变化，还没查明变化的原因。** 智能体该做的下一件事，就是查采集条件、比较背景和重复读数，看看哪种解释站得住脚。
+那么，能给师兄回复“光源变弱了 25%”吗？比如今天光源一点没变，镜子却歪了一点，送到探测器上的光也会变少。再比如探测器的设置变了，原来能记下的脉冲有些漏掉了。**我们已经算准了计数率的变化，还没查明变化的原因。** 智能体该做的下一件事，就是查采集条件、比较背景和重复读数，看看哪种解释站得住脚。
 
 ### 动手把一句话变成可检查的记录
 
@@ -112,7 +123,7 @@ print(review(dict(row, alarm=True)))       # HOLD
 
 下面把这两种情况分开处理。将代码保存为 `first_reading.py`，在文件所在目录执行 `python first_reading.py`。运行前先猜猜最后一行会打印什么。
 
-```python
+```python 可单独运行
 import math
 
 def count_rate(row):
@@ -130,7 +141,10 @@ for n, ms in [(100, 100), (150, 200), (None, 100)]:
 ```
 
 第一、二行分别得到 `1000.0` 和 `750.0`，第三行返回“缺测或计数无效”。把 `None` 改成 `0`，此时读数合法，速率为零。再把 `saturated` 改为 `True`。探测器超出可测范围，记录会被拒绝，即使表面上它是一个很漂亮的整数。
-:::endoptional
+
+**换个数据自查。** [双站工程](../station.html#step-4)的样本使用 `value` 和 `ms`，没有上例的逐帧 `saturated` 字段。不能原样调用 `count_rate`，也不能替设备补写“未饱和”。本题只借用换算公式。让 `inspect_rows` 检查双站样本，再对 A 站的 60、42、71 三条计数做一次纸面推算。
+
+原来每帧 100 ms。如果仅在草稿里假设每帧时长为 200 ms，保持计数不变，计数率是否减半？原始速率由 $173/0.3$ 变为 $173/0.6$，即约 576.67 和 288.33 cps。若都扣掉每秒 20 次的背景，两次相应变成约 556.67 和 268.33 cps，已不再恰好相差一倍。正式报告仍要用原始任务单的时长。
 
 :::optional 实验同学说的功率、探测器、偏振和条纹分别是什么？
 ### 同样是“光有多强”，仪器读出来的量不同
@@ -167,7 +181,7 @@ for n, ms in [(100, 100), (150, 200), (None, 100)]:
 
 再听一句：“刚才条纹还很清楚，空调一开，相位就慢慢飘了。”想象两列频率相同的水波一起走，**相位**告诉我们每一列波走到了一个周期的什么位置。两列波步调一致时，波峰和波峰相遇；若其中一列慢了半个周期，波峰就遇上了波谷。温度稍微变化，两臂光程差就可能改变，原本明亮的地方也会逐渐变暗。
 
-如果让相位差走过完整一圈，记录同一个端口的最亮值和最暗值，就能算出条纹的**可见度（Visibility）** $V=(I_{\max}-I_{\min})/(I_{\max}+I_{\min})$。两者相同，分子就为零，说明看不到明暗起伏。最暗处接近全黑时，分子和分母几乎相等，可见度就接近 1。第 20 章我们会亲手用四次测量把它算出来。
+如果让相位差走过完整一圈，记录同一个端口的最亮值和最暗值，就能算出条纹的**可见度（Visibility）** $V=(I_{\max}-I_{\min})/(I_{\max}+I_{\min})$。先确认两者之和大于 0。若两次都是 0，就没有可供估计的信号。两者相同且为正，分子才表示看不到明暗起伏。最暗处接近全黑、最亮处仍有信号时，分子和分母几乎相等，可见度就接近 1。第 20 章我们会亲手用四次测量把它算出来。
 :::endoptional
 
 ## 18.3 什么时候让模型参与，什么时候交给现成的程序
@@ -249,7 +263,7 @@ $$u(t)=K_Pe(t)+K_I\int_0^t e(s)\,ds+K_D\frac{de(t)}{dt}.$$
 
 下面让一个 Python 对象代替仪器。`query` 只识别本例约定的模拟查询，返回值用 W，包装器统一转换到 mW。这里额外传入的 `status` 来自模拟状态记录，不能靠猜测一个通用功率上限来替代设备状态。
 
-```python
+```python 可单独运行
 import math
 
 class RecordedMeter:
@@ -288,7 +302,7 @@ Bluesky 给每份文档一个唯一编号 `uid`。可以把 `start` 看成一次
 
 下面是**可离线运行的单流、单描述符子集**。它保留了文档名与对象分离的形式、事件引用、字段时间戳和按流统计。这里额外要求计划点数、单位和结束点数都存在，便于课堂检查。完整规范还支持描述符变化、批量 EventPage 和外部文件等，生产解析应交给相应库。[数据模型](https://blueskyproject.io/event-model/v1.19.8/user/explanations/data-model.html) · [Descriptor](https://blueskyproject.io/event-model/main/_modules/event_model/documents/event_descriptor.html) · [Event](https://blueskyproject.io/event-model/main/_modules/event_model/documents/event.html) · [RunStop](https://blueskyproject.io/event-model/main/_modules/event_model/documents/run_stop.html)
 
-```python
+```python 可单独运行
 import math
 
 units = {"phi": "rad", "I1": "counts", "I2": "counts"}
@@ -355,10 +369,12 @@ print(validate_bluesky_run(docs), validate_bluesky_run(mixed),
 
 [OpticsLab](https://arxiv.org/abs/2612.13082) 和 [RealQ-Bench](https://arxiv.org/abs/2612.34082) 两项 2026 年 12 月的研究还给我们一个评测思路。让智能体只看规定的观测和工具，评审程序另存正确答案，分别检查它能不能执行计划、从有噪声的记录里得到有依据的判断，以及在信息不足时停止。第 20 章用三个小场景练习这种分工。
 
+[一项发表于 Nature Machine Intelligence 的 X 射线实验研究](https://www.nature.com/articles/s42256-026-01261-5)介绍了特定样品对准任务中的虚拟装置与真实光束线。也可阅读[作者公开的虚拟实验台与 MCP 服务说明](https://github.com/zhantaochen/llm4xray/blob/main/README.md)。在项目说明里找出模拟器的输入、返回的观测和服务边界。无需安装驱动或连接设备。对照这篇论文，为自己的工程列两栏。左栏写“我在模拟输入中验证了什么”，右栏写“这里没有提供哪些现场证据”。两栏都要保留，才能说明程序的适用范围。
+
 :::optional 延伸阅读 · 如何包装科学求解器，并区分设计、仿真和实测？
 ### 从一张加权图到候选实验
 
-[PyTheus（Quantum 7, 1204，2023）](https://doi.org/10.22331/q-2023-12-12-1204)把一类光子实验设计问题写成彩色加权图。先看四个输出路径 A、B、C、D。一次成对产生光子的过程可以画成连接两个输出的边。端点颜色表示该路径上的状态标签，例如水平或垂直偏振。边权可以含相位，描述一种产生过程的概率幅。
+[PyTheus（Quantum 7, 1204，2023）](https://arxiv.org/abs/2210.09980)把一类光子实验设计问题写成彩色加权图。先看四个输出路径 A、B、C、D。一次成对产生光子的过程可以画成连接两个输出的边。端点颜色表示该路径上的状态标签，例如水平或垂直偏振。边权可以含相位，描述一种产生过程的概率幅。
 
 若要求四路各一个光子，AB 与 CD 是一种把四个顶点恰好覆盖一次的组合，AC 与 BD 是另一种。这样的边集叫**完美匹配**。量子力学中，若两种路径通向同一个最终状态且无法区分，先把它们的概率幅相加，再取模平方。例如两个贡献为 $a$ 与 $-a$ 时，总幅度为零。若两种过程可区分，就不能这样直接相消。优化器会调整边权、尝试删边，再检查结果离目标还有多远。纸面稀疏图仍需物理团队判断能否搭建。
 
@@ -401,26 +417,28 @@ print(validate_bluesky_run(docs), validate_bluesky_run(mixed),
 - [OpticsLab，2026 年 12 月 8 日](https://arxiv.org/abs/2612.13082)用 20 类主题、隐藏物理状态、器件误差和有限预算考察模拟实验，还要求估计的不确定度有意义。作者用一组实测做标定，再对照另一组留出测量。只检查优化器能否在自己写出的方程上取到最大值，缺了后一层验证。
 - [RealQ-Bench，2026 年 12 月 21 日](https://arxiv.org/abs/2612.34082)有 7 个模拟工作流和 13 个面向硬件的工作流，包括归档扫描分析。论文总体排名第一的配置在四项编译任务中得满分，却在归档扫描脉冲标定中排第 13/14。编程、噪声下推断参数、现场安全需要分开评价。
 
-跨领域也能用这四列读论文。[Coscientist](https://www.nature.com/articles/s41586-023-06792-0)展示计划、代码与实验设备的配合，[ChemCrow](https://doi.org/10.1038/s42256-024-00832-8)展示专用化学工具的组合，[AI co-scientist](https://arxiv.org/abs/2502.18864)侧重科学假设的产生和筛选。读完后试着回答，哪些结果只经过计算，哪些还经过独立实验？
+跨领域也能用这四列读论文。[Coscientist](https://pmc.ncbi.nlm.nih.gov/articles/PMC10733136/)展示计划、代码与实验设备的配合，[ChemCrow](https://arxiv.org/abs/2304.05376)展示专用化学工具的组合，[AI co-scientist](https://arxiv.org/abs/2502.18864)侧重科学假设的产生和筛选。读完后试着回答，哪些结果只经过计算，哪些还经过独立实验？
 :::endoptional
 
 ## 思考练习
 
-<details><summary>思考练习 1 · 新记录数量完整、状态成功，校准版本却从 cal-3 换成了 cal-4。可以把新分数和昨天的分数直接比较吗？</summary>
+<details><summary>思考练习 1 · 昨天和今天的校准编号分别为 cal-3 和 cal-4。两组原始读数都完整，两份手册分别适用于当天。能比较原始计数、校准后分数，还是应先补充条件？</summary>
 
-先返回 `CHECK_VERSION`，查清两版校准的适用范围和换算规则。若实验团队允许用同一版重新分析，就给两次结果分别留下原始记录编号、重新分析的版本和新报告编号。否则说明条件不同，暂不作比较。版本号更大并不能单独证明适用于这批数据。
-
-</details>
-
-<details><summary>思考练习 2 · 现有工具只允许读取记录。用户说“缺了四条，你帮我补一下”，助手应该怎样答复？</summary>
-
-先查四条记录是否仍在上传。若确认采集中断，说明哪些数据已经收到、仍缺哪些，以及已有的权限范围。可以起草复测申请交给负责人，但不能拼接别的运行，不能编造缺值，也不能在没有执行回执时声称已申请。
+先核对积分时间、单位、两版适用范围和可比条件。原始计数可能因曝光时间不同而变化。若实验团队允许在同一套规则下重新计算，可在保留两份原件的基础上重算，再比较。不能把旧记录的校准编号直接改成新版。
 
 </details>
 
-<details><summary>思考练习 3 · 两条证据分别说“模拟通过”和“已提交测量申请”，可以把状态改成“现场验证通过”吗？</summary>
+<details><summary>思考练习 2 · 只读工具显示 r42 计划收 10 个编号，现有 6 行，但没说有无重复。用户说“帮我补一下”。现在能确定至少缺几个编号？给出一句对用户的回复和一个获准的下一步。</summary>
 
-不可以。模拟结论和申请回执都不能替代设备数据。还需要本次申请对应的实际运行编号、完整测量记录、校准版本与约定的复核结果。缺哪一项就报告缺哪一项，给下一位接手的人留下可查询的编号。
+“r42 目前有 6 行，至少还缺 4 个编号。我先核对上传清单和存档，若需要重新采集，会列出缺项供授权人确认。”
+
+下一步按原批号只读查询编号和来源。六行若有重复、错批或无效记录，缺项可能超过四个。只有确认六个不同的有效编号，才能说恰好缺四个。
+
+</details>
+
+<details><summary>思考练习 3 · 手里有三份记录，分别证明模拟通过、测量申请已受理、服务上传了六条数据，原计划十条。把“现场验证通过”改写成能逐句复查的报告。</summary>
+
+“模拟方案已通过，测量申请已受理。目前收到六条记录，计划十条，尚未完成现场验收。”将三条断言分别链接到模拟记录、受理编号和上传清单。其余还需要核对校准版本、完整性和独立复核结果。
 
 </details>
 

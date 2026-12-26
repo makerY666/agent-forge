@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Agent Forge Local Workbench Server (Python 3.8+ standard library only).
+"""Agent Forge Local Workbench Server (Python 3.11+ standard library only).
 
 Serves the static textbook PLUS local APIs for real OpenAI-compatible labs:
   GET  /api/status    - reports local Python version & whether env API key is set (NEVER leaks key!)
@@ -86,6 +86,11 @@ def _run_stage_with_overrides(
             reset_request_override(token)
 
 
+class WorkbenchServer(ThreadingHTTPServer):
+    # 浏览器同时请求章节、字体和图解，给多个页面的短连接留出等待位置。
+    request_queue_size = 64
+
+
 class WorkbenchHandler(BaseHTTPRequestHandler):
     def log_message(self, format: str, *args: Any) -> None:
         # Keep logs concise and never print headers/body that could contain keys
@@ -137,7 +142,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             parts = target.relative_to(ROOT).parts
             if (not parts or any(part.startswith(".") for part in parts) or
                     parts[0] not in {"index.html", "assets", "chapters", "labs", "labs_ecosystem",
-                                     "practicum", "practicum.html", "loop.html", "README.md", "pyproject.toml"} or
+                                     "practicum", "practicum.html", "loop.html", "station", "station.html",
+                                     "README.md", "MAINTENANCE.md", "pyproject.toml"} or
                     target.suffix.lower() not in {".html", ".js", ".css", ".svg", ".png", ".md", ".py", ".toml",
                                                   ".woff", ".woff2", ".ttf", ".json", ".csv", ".txt", ".jsonl"}):
                 self.send_error(404)
@@ -201,7 +207,8 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
             try:
                 client = OpenAICompatClient(api_key=key, base_url=base, model=model)
                 reply = client.chat(body.get("messages") or [], max_tokens=128)
-                self._send_json(200, {"ok": True, "response": {"model": model, "text": reply.content}})
+                self._send_json(200, {"ok": True, "response": {"model": model, "text": reply.content},
+                                      "usage": client.meter.snapshot()})
             except Exception as exc:
                 self._send_json(502, {"ok": False, "error": "模型请求失败，请核对地址、模型与账户权限。"
                                  + type(exc).__name__})
@@ -232,11 +239,11 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
 def main() -> None:
     port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", "3000"))
-    server = ThreadingHTTPServer(("127.0.0.1", port), WorkbenchHandler)
+    server = WorkbenchServer(("127.0.0.1", port), WorkbenchHandler)
     env_key, _, _ = detect_live_config()
     print(
         "Agent Forge Workbench Server running at http://127.0.0.1:{}/ (env_key_configured={})".format(
-            port, bool(env_key)
+            server.server_port, bool(env_key)
         ),
         flush=True,
     )

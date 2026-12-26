@@ -11,7 +11,7 @@ import time
 from typing import Any, Dict, List, Optional
 
 
-from agent_builder.candidates import CONTRAST, check_contrast
+from agent_builder.candidates import CONTRAST, check_contrast, suite_hash
 from agent_builder.llm_client import ChatResponse, make_client
 from agent_builder.types import AgentState, StageResult, ToolCall, ToolReceipt, ToolSpec, sha256_short
 
@@ -111,6 +111,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     ]  # type: List[Dict[str, Any]]
     openai_tools = [t.to_openai_tool() for t in TOOLS]
     final_answer = ""
+    seen = set()
 
     while state.steps_used < state.max_steps and state.status == "RUNNING":
         state.steps_used += 1
@@ -120,19 +121,19 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         state.cache_hit_tokens += resp.cache_hit_tokens
         messages.append(resp.to_assistant_message())
 
+        # 产物测过了，也可能只收到一条“还在整理”的进度消息。
         if not resp.tool_calls:
-            # 拦截纯口头结束：没有 passed 收据时退回闭环继续执行
-            if state.verify_status == "passed" and state.candidate_hash and resp.content.strip():
-                state.status = "DELIVERED"
-                final_answer = resp.content
-                steps.append({"step": state.steps_used, "role": "AGENT", "action": "stop", "ok": True, "detail": resp.content})
-                break
-            messages.append({
-                "role": "user",
-                "content": "执行层拒绝结束：当前 verify_status='{}'，尚未拿到匹配当前代码的 passed 收据。请继续调用工具完成验证。".format(state.verify_status),
-            })
-            steps.append({"step": state.steps_used, "role": "GATE", "action": "block_oral_finish", "ok": False, "detail": "缺少 passed 收据"})
+            hint = ("本版已通过，请单独调用 finish_task 并附上交付说明。"
+                    if state.verify_status == "passed" else "请先选择候选并取得本版的通过记录。")
+            messages.append({"role": "user", "content": hint})
+            steps.append({"step": state.steps_used, "role": "GATE", "action": "block_oral_finish", "ok": False, "detail": hint})
             continue
+
+        ids = [call.call_id for call in resp.tool_calls]
+        if any(not isinstance(k, str) or not k.strip() or k in seen for k in ids) or len(set(ids)) != len(ids):
+            state.status = "INVALID_CALL_ID"
+            break
+        seen.update(ids)
 
         for tc in resp.tool_calls:
             if state.status != "RUNNING":
@@ -157,15 +158,18 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                     receipt = ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name, error="请先用 write_candidate 选择候选，再用空参数测试。")
                 else:
                     res = check_contrast(workspace["candidate_id"])
-                    verdict = "passed" if res["passed"] else "failed"
+                    same = (res.get("artifact_hash") == state.candidate_hash
+                            and res.get("test_suite_hash") == suite_hash())
+                    verdict = ("passed" if res["passed"] else "failed") if same else "unknown"
                     state.verify_status = verdict
                     receipt = ToolReceipt(
-                        ok=True, call_id=tc.call_id, tool=tc.name, data=res,
-                        artifact_hash=state.candidate_hash, kind="verification", verdict=verdict,
+                        ok=same, call_id=tc.call_id, tool=tc.name, data=res,
+                        artifact_hash=res.get("artifact_hash", ""), kind="verification", verdict=verdict,
                     )
-            elif (tc.name == "finish_task" and set(tc.arguments) == {"summary"}
-                  and isinstance(tc.arguments["summary"], str) and tc.arguments["summary"].strip()):
-                if state.verify_status == "passed" and state.candidate_hash:
+            elif tc.name == "finish_task":
+                if (len(resp.tool_calls) == 1 and set(tc.arguments) == {"summary"}
+                        and isinstance(tc.arguments["summary"], str) and tc.arguments["summary"].strip()
+                        and state.verify_status == "passed" and state.candidate_hash):
                     state.status = "DELIVERED"
                     final_answer = str(tc.arguments.get("summary") or resp.content)
                     receipt = ToolReceipt(ok=True, call_id=tc.call_id, tool=tc.name, data={"status": "DELIVERED", "artifact_hash": state.candidate_hash})
@@ -173,7 +177,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                     receipt = ToolReceipt(
                         ok=False, call_id=tc.call_id, tool=tc.name,
                         stage="acceptance_gate",
-                        error="验收门拒绝结束：当前 verify_status='{}'，必须先通过 run_unit_tests。".format(state.verify_status),
+                        error="当前状态 {}。拿到通过回执后，单独调用 finish_task，并填写非空 summary。".format(state.verify_status),
                     )
             else:
                 receipt = ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name, stage="unknown_tool", error="未知工具")
@@ -194,6 +198,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     total_ms = (time.perf_counter() - t0) * 1000.0
     passed = state.status == "DELIVERED" and state.verify_status == "passed"
     result = StageResult(
+        client=client,
         stage_id="stage-01",
         title="最小闭环 Agent 与客观验收门",
         mode="live" if client.is_live else "offline",

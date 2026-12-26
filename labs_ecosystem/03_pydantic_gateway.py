@@ -1,10 +1,10 @@
-"""主流生态对照 S03：使用 Pydantic v2 构建强类型 ACI 工具契约与五道确定性执行网关。
+"""S03 · 合并参数声明和校验：使用 Pydantic v2 构建强类型 ACI 工具契约与五道确定性执行网关。
 
 安装与运行：
-    uv sync
-    uv run python labs_ecosystem/03_pydantic_gateway.py
+    uv sync --locked --active --inexact
+    python labs_ecosystem/03_pydantic_gateway.py
 
-核心亮点（对照 labs/03_tool_gateway_aci.py）：
+从手写网关迁移时，检查以下三项：
 - 用 Pydantic v2 StrictFloat / Literal / Field(ge, le) / ConfigDict(extra='forbid') 一体化完成 Schema 导出与运行期强校验
 - 天然拒绝 Python bool 冒充数字（StrictFloat 拒绝 True）与带单位字符串（"22.5°"）
 - 严格遵守执行顺序：Gate 1 Schema -> Gate 2 类型/物理界 -> Gate 3 路径/权限 -> Gate 4 幂等缓存 -> Gate 5 预算扣减
@@ -86,7 +86,7 @@ class SetActuatorArgs(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
     device: Literal["stage_a", "stage_b"] = Field(description="执行器唯一编号")
-    target_deg: StrictFloat = Field(ge=0.0, le=360.0, description="绝对目标角度（纯浮点数，不含 ° 符号）")
+    target_deg: StrictFloat = Field(ge=0.0, le=360.0, description="绝对目标角度（有限数值，不含 ° 符号）")
 
 
 class ReadConfigArgs(BaseModel):
@@ -101,7 +101,7 @@ class PydanticExecutionGateway:
         self.budget_used = 0
         self.receipt_cache: dict[tuple[str, str], dict[str, Any]] = {}
         self.lock = threading.Lock()
-        self.current_deg = {"stage_a": 10.0, "stage_b": 0.0}
+        self.targets_deg = {"stage_a": 10.0, "stage_b": 0.0}
 
     def export_openai_tools(self, *, portable: bool = False) -> list[dict[str, Any]]:
         """导出 Chat 工具列表。针对已核对过的模型和端点选择约束子集。"""
@@ -144,7 +144,7 @@ class PydanticExecutionGateway:
                 return {
                     "ok": False,
                     "stage": "gate1_2_pydantic",
-                    "error": f"参数契约校验失败：{exc.errors()[0]['msg']}。提示：target_deg 须为 [0, 360] 纯浮点数，当前位置 {self.current_deg}。",
+                    "error": f"参数契约校验失败：{exc.errors()[0]['msg']}。提示：target_deg 须为 [0, 360] 的有限数值，不能为布尔值或字符串，各轴上次目标值（度）为 {self.targets_deg}。",
                 }
         elif tool_name == "read_config":
             try:
@@ -176,7 +176,7 @@ class PydanticExecutionGateway:
 
         self.budget_used += 1
         if isinstance(args, SetActuatorArgs):
-            self.current_deg[args.device] = args.target_deg
+            self.targets_deg[args.device] = args.target_deg
             data = {"device": args.device, "target_deg": args.target_deg}
         else:
             data = {"path": args.path, "recommended_deg": 22.5}

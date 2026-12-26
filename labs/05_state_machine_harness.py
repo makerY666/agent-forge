@@ -198,6 +198,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
     total_ms = (time.perf_counter() - t0) * 1000.0
     result = StageResult(
+        client=client,
         stage_id="stage-05",
         title="显式状态机、双哈希收据与原子快照",
         mode="live" if client.is_live else "offline",

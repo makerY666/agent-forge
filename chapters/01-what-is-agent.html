@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="大模型写出了一个公式完全正确的函数，为什么偏偏到了实验室就跑不通了？从亲手排查一次除零报错开始，理解 ReAct 反馈闭环、策略与执行的职责分离，再用同一份采样记录比较五种工作流和自主智能体。">
-<title>01 从聊天机器人到自主智能体：什么是 Agent？ · Agent Forge</title>
+<meta name="description" content="同一个函数，遇到两路都为零就报错。你将追踪两次测试，写一个根据结果选择下一步的小循环。">
+<title>01 一个 Agent 怎样根据反馈做决定？ · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
 <script>
 (function(){
@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,14 +35,16 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
-<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/studio.css?v=bdec0daa87d397f6">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -67,7 +70,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -78,12 +81,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -92,7 +96,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -105,60 +109,58 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html" aria-current="page"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#1-1-一个公式没写错的函数-为什么一上实验台就报错">1.1 一个公式没写错的函数，为什么一上实验台就报错？</a><a class="toc-link is-h3" href="#从反复复制报错-到让程序自己读懂反馈">从反复复制报错，到让程序自己读懂反馈</a><a class="toc-link is-h3" href="#读源码时-怎样分清上下文-状态和回执">读源码时，怎样分清上下文、状态和回执？</a><a class="toc-link" href="#1-2-贯穿全书的设计原则-策略与执行为什么要分开">1.2 贯穿全书的设计原则：策略与执行为什么要分开？</a><a class="toc-link is-h3" href="#先用纯-python-试一次">先用纯 Python 试一次</a><a class="toc-link is-h3" href="#harness-engineering-模型之外-谁来把关">Harness Engineering：模型之外，谁来把关？</a><a class="toc-link is-h3" href="#逐轮拆开-stage-01-为什么改完代码要把-通过-清掉">逐轮拆开 stage-01，为什么改完代码要把“通过”清掉？</a><a class="toc-link is-h3" href="#进阶回读-接上真实模型后-循环里多了哪些步骤">进阶回读：接上真实模型后，循环里多了哪些步骤？</a><a class="toc-link" href="#1-3-什么场合写工作流就够了-什么时候值得让智能体自主决策">1.3 什么场合写工作流就够了，什么时候值得让智能体自主决策？</a><a class="toc-link" href="#1-4-一次演示很顺利-为什么换一批数据就出问题">1.4 一次演示很顺利，为什么换一批数据就出问题？</a><a class="toc-link" href="#1-5-这套程序怎样一步步走向实验室">1.5 这套程序怎样一步步走向实验室</a><a class="toc-link" href="#1-6-实验台-stage-01-独立检查一次交付">1.6 实验台 stage-01：独立检查一次交付</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第一篇 · 零障碍起跑</a><span class="chapter-num-tag">第 01 章</span></div><h1>从聊天机器人<wbr>到自主智能体：<wbr>什么是 Agent？</h1><p class="chapter-subtitle">Closing the Feedback Loop, ReAct, and Harness Engineering</p><p class="chapter-lead">大模型写出了一个公式完全正确的函数，为什么偏偏到了实验室就跑不通了？从亲手排查一次除零报错开始，理解 ReAct 反馈闭环、策略与执行的职责分离，再用同一份采样记录比较五种工作流和自主智能体。</p><div class="chapter-meta-row"><span>正文约 30 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-01">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>每次程序一报错，你就得把错误复制给模型，再把模型改好的代码复制回来。能不能把这来来回回的工作也交给程序？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>让模型读到上一步实际发生了什么，据此选择下一步；再由宿主程序替你核对权限、预算和测试结果。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>运行一个可以改写的小循环，区分工作流与自主决策，追踪两版候选的测试结果，并设计能揭穿虚假完工的反例。</span></div></div></details><div class="prose"><h2 id="1-1-一个公式没写错的函数-为什么一上实验台就报错">1.1 一个公式没写错的函数，为什么一上实验台就报错？<a class="heading-anchor" href="#1-1-一个公式没写错的函数-为什么一上实验台就报错" aria-label="本节链接">#</a></h2>
-<p>假设你刚上完 Python 课，学会了怎样把一段计算写成函数。恰好实验室的同学请你给他们的智能体加一个工具。他们会提供一条曲线上最大的读数 <code>hi</code> 和最小的读数 <code>lo</code>，你只需让程序按给定的公式算出一个数，用来比较不同曲线的明暗反差。</p>
-<p>第一条最亮时读数是 10，最暗时是 2。第二条分别是 30 和 6。只看这两组数，你觉得哪条曲线的明暗反差更大？你也许会脱口而出：“当然是第二条！第一条只差 8，第二条足足差了 24。”</p>
-<p>可同学接着告诉你，第二条曲线是把同一个信号放大三倍得到的。这样一来，曲线上的每个点都变成原来的三倍，形状却丝毫没变。我们希望用一个能抵消这类整体放大的量来比较明暗反差，该怎么做呢？</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html" aria-current="page"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#1-1-一个公式没写错的函数-为什么一上实验台就报错">1.1 一个公式没写错的函数，为什么一上实验台就报错？</a><a class="toc-link is-h3" href="#从反复复制报错-到让程序自己读懂反馈">从反复复制报错，到让程序自己读懂反馈</a><a class="toc-link is-h3" href="#读源码时-怎样分清上下文-状态和回执">读源码时，怎样分清上下文、状态和回执？</a><a class="toc-link" href="#1-2-贯穿全书的设计原则-策略与执行为什么要分开">1.2 贯穿全书的设计原则：策略与执行为什么要分开？</a><a class="toc-link is-h3" href="#先用纯-python-试一次">先用纯 Python 试一次</a><a class="toc-link is-h3" href="#harness-engineering-模型之外-谁来把关">Harness Engineering：模型之外，谁来把关？</a><a class="toc-link is-h3" href="#逐轮拆开-stage-01-为什么改完代码要把-通过-清掉">逐轮拆开 stage-01，为什么改完代码要把“通过”清掉？</a><a class="toc-link is-h3" href="#进阶回读-接上真实模型后-循环里多了哪些步骤">进阶回读：接上真实模型后，循环里多了哪些步骤？</a><a class="toc-link" href="#1-3-什么场合写工作流就够了-什么时候值得让智能体自主决策">1.3 什么场合写工作流就够了，什么时候值得让智能体自主决策？</a><a class="toc-link" href="#1-4-一次演示很顺利-为什么换一批数据就出问题">1.4 一次演示很顺利，为什么换一批数据就出问题？</a><a class="toc-link" href="#1-5-这套程序怎样一步步走向实验室">1.5 这套程序怎样一步步走向实验室</a><a class="toc-link" href="#1-6-实验台-stage-01-独立检查一次交付">1.6 实验台 stage-01：独立检查一次交付</a><a class="toc-link is-h3" href="#feedback">三次反馈实验，哪一步会变？</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第一篇 · 入门</a><span class="chapter-num-tag">第 01 章</span></div><h1><span class="title-unit">一个 Agent</span> <wbr><span class="title-unit">怎样根据反馈</span><wbr><span class="title-unit">做决定？</span></h1><p class="chapter-lead">同一个函数，遇到两路都为零就报错。你将追踪两次测试，写一个根据结果选择下一步的小循环。</p><div class="chapter-meta-row"><span>正文约 25 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-01">实验 01 ↓</a><a href="#apply" class="apply-jump">项目 · 数据</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>每次程序一报错，你就得把错误复制给模型，再把模型改好的代码复制回来。能不能把这来来回回的工作也交给程序？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>让模型读到上一步实际发生了什么，据此选择下一步；再由宿主程序替你核对权限、预算和测试结果。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>运行一个可以改写的小循环，区分工作流与自主决策，追踪两版候选的测试结果，并设计能揭穿虚假完工的反例。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Closing the Feedback Loop, ReAct, and Harness Engineering</span></div></div></details><div class="prose"><h2 id="1-1-一个公式没写错的函数-为什么一上实验台就报错">1.1 一个公式没写错的函数，为什么一上实验台就报错？<a class="heading-anchor" href="#1-1-一个公式没写错的函数-为什么一上实验台就报错" aria-label="本节链接">#</a></h2>
+<p>两条曲线的最高、最低读数分别是 <code>(10, 2)</code> 和 <code>(30, 6)</code>。后者的每个数字都放大了三倍。怎样定义一个不受整体放大影响的明暗反差？</p>
 <p>实验团队的说明书里给出的办法是，把亮暗之差再除以两者之和。为什么这样算？因为把信号放大三倍以后，分子和分母都会变成原来的三倍，上下相除，放大倍数正好就被消掉了。这个量叫<strong>对比度（Visibility）</strong>。对方还约定，读数的单位、每次累计计数的时长（积分时间）和换算标准（标定方式）都要一致，这样两个数才有可比性。</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><mfrac><mrow><mi>h</mi><mi>i</mi><mo>−</mo><mi>l</mi><mi>o</mi></mrow><mrow><mi>h</mi><mi>i</mi><mo>+</mo><mi>l</mi><mi>o</mi></mrow></mfrac><mo separator="true">,</mo><mspace width="2em"/><mfrac><mrow><mn>10</mn><mo>−</mo><mn>2</mn></mrow><mrow><mn>10</mn><mo>+</mo><mn>2</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>30</mn><mo>−</mo><mn>6</mn></mrow><mrow><mn>30</mn><mo>+</mo><mn>6</mn></mrow></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>3</mn></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">V=\frac{hi-lo}{hi+lo},\qquad \frac{10-2}{10+2}=\frac{30-6}{30+6}=\frac23.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1408em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">6</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></div>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>V</mi><mo>=</mo><mfrac><mrow><mi>h</mi><mi>i</mi><mo>−</mo><mi>l</mi><mi>o</mi></mrow><mrow><mi>h</mi><mi>i</mi><mo>+</mo><mi>l</mi><mi>o</mi></mrow></mfrac><mo separator="true">,</mo></mrow><annotation encoding="application/x-tex">V=\frac{hi-lo}{hi+lo},</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.1408em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3714em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mpunct">,</span></span></span></span></span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mfrac><mrow><mn>10</mn><mo>−</mo><mn>2</mn></mrow><mrow><mn>10</mn><mo>+</mo><mn>2</mn></mrow></mfrac><mo>=</mo><mfrac><mrow><mn>30</mn><mo>−</mo><mn>6</mn></mrow><mrow><mn>30</mn><mo>+</mo><mn>6</mn></mrow></mfrac><mo>=</mo><mfrac><mn>2</mn><mn>3</mn></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">\frac{10-2}{10+2}=\frac{30-6}{30+6}=\frac23.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0908em;vertical-align:-0.7693em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">6</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">6</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.7693em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">3</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></div>
 <p>这还能顺手解释对比度为什么总在 0 和 1 之间。当 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi><mi>i</mi><mo>≥</mo><mi>l</mi><mi>o</mi><mo>≥</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">hi\ge lo\ge 0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord mathnormal">hi</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8304em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.0197em;">l</span><span class="mord mathnormal">o</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≥</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span> 且总和为正，分子不会小于 0，也不会大于分母。两者亮度相等时 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">V=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，亮处有信号、暗处全黑时 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">V=1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>。第 20 章会讨论怎样从有噪声的干涉条纹里估计这个量。</p>
-<p>把公式发给大模型，请它“帮我写一个计算对比度的 Python 函数”，它很可能立刻就写出了下面的 <code>normalized_contrast</code>。代码和公式一模一样。你先别急着把它放进整批实验数据里，试着拿三个例子考考它。这里用 <code>try</code> 和 <code>except</code> 接住中途的报错，让最后一组也有机会运行。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> normalized_contrast(hi, lo):
-    <span class="tok-kw">return</span> (hi - lo) / (hi + lo)
-
-<span class="tok-kw">for</span> hi, lo <span class="tok-kw">in</span> [(<span class="tok-num">10</span>, <span class="tok-num">2</span>), (<span class="tok-num">0</span>, <span class="tok-num">0</span>), (<span class="tok-num">2</span>, <span class="tok-num">5</span>)]:
-    <span class="tok-kw">try</span>:
-        print(hi, lo, normalized_contrast(hi, lo))
-    <span class="tok-kw">except</span> ZeroDivisionError:
-        print(hi, lo, <span class="tok-str">&quot;分母为零&quot;</span>)</code></pre></div>
-<p>第一组返回约 0.667，和刚才的手算完全一致。第二组报了 <code>ZeroDivisionError</code>，因为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>+</mo><mn>0</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">0+0=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，分母不能为零。真正值得留意的是第三组。程序顺顺当当地算出了约 −0.429，甚至连一句警告都没有。可我们刚才明明证明过，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>V</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0\le V\le1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7804em;vertical-align:-0.136em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8193em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，怎么会算出负数来？</p>
+<p>把公式发给大模型，请它“帮我写一个计算对比度的 Python 函数”，它很可能立刻就写出了下面的 <code>normalized_contrast</code>。代码和公式一模一样。用三组数据检查它。这里用 <code>try</code> 和 <code>except</code> 接住中途的报错，让最后一组也有机会运行。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> normalized_contrast(hi, lo):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">return</span> (hi - lo) / (hi + lo)
+</span><span class="source-line" data-line="3">
+</span><span class="source-line" data-line="4"><span class="tok-kw">for</span> hi, lo <span class="tok-kw">in</span> [(<span class="tok-num">10</span>, <span class="tok-num">2</span>), (<span class="tok-num">0</span>, <span class="tok-num">0</span>), (<span class="tok-num">2</span>, <span class="tok-num">5</span>)]:
+</span><span class="source-line" data-line="5">    <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="6">        print(hi, lo, normalized_contrast(hi, lo))
+</span><span class="source-line" data-line="7">    <span class="tok-kw">except</span> ZeroDivisionError:
+</span><span class="source-line" data-line="8">        print(hi, lo, <span class="tok-str">&quot;分母为零&quot;</span>)</span></code></pre></div>
+<p>第一组返回约 0.667，和刚才的手算完全一致。第二组报了 <code>ZeroDivisionError</code>，因为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>+</mo><mn>0</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">0+0=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，分母不能为零。第三组更隐蔽。程序算出了约 −0.429，甚至连一句警告都没有。可我们刚才明明证明过，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0</mn><mo>≤</mo><mi>V</mi><mo>≤</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">0\le V\le1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7804em;vertical-align:-0.136em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8193em;vertical-align:-0.136em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span></span></span></span>，怎么会算出负数来？</p>
 <p>回头看一眼推导的前提就明白了。传入的是 <code>(2, 5)</code>，所谓的“最高值”竟然比“最低值”还小。<strong>公式没写错，错在程序未经检查就假定每条记录都满足公式的使用条件。</strong> 相比一个立即中断的程序，这类静悄悄混进实验报告里的错误反而更难发现。</p>
 <aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">零分母需要先约定含义</span></div><p>这道编程题约定，两个非负有限读数都为零时返回 0.0，以便演练边界测试。拿到真实任务，应该先请提供接口的同学明确这种特殊情况。比如两次都是 10，公式给出的对比度确实为 0；可两次都是 0 时，公式成了 0/0，根本算不出对比度。若只发回一个 0，使用这个工具的智能体就无法分辨这两种情况。因此，实验报告中第二种情况应标明“无有效信号”。</p>
 </aside>
 <p>为这份编程练习写下验收表。封装成单元测试，就是把每行输入交给函数，再把实际结果与预期比较。一个函数通过这五项，只说明它满足这些用例。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>输入</th>
-<th>预期</th>
-<th>检查目的</th>
+<th scope="col">输入</th>
+<th scope="col">预期</th>
+<th scope="col">检查目的</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>10, 2</td>
-<td>在允许误差内等于 2/3</td>
-<td>正常计算</td>
+<td><span class="cell-key" aria-hidden="true">预期</span>在允许误差内等于 2/3</td>
+<td><span class="cell-key" aria-hidden="true">检查目的</span>正常计算</td>
 </tr>
 <tr>
 <td>0, 0</td>
-<td>0.0</td>
-<td>软件约定的特殊值</td>
+<td><span class="cell-key" aria-hidden="true">预期</span>0.0</td>
+<td><span class="cell-key" aria-hidden="true">检查目的</span>软件约定的特殊值</td>
 </tr>
 <tr>
 <td>−1, 0</td>
-<td>抛出 <code>ValueError</code></td>
-<td>最高值不能为负</td>
+<td><span class="cell-key" aria-hidden="true">预期</span>抛出 <code>ValueError</code></td>
+<td><span class="cell-key" aria-hidden="true">检查目的</span>最高值不能为负</td>
 </tr>
 <tr>
 <td>1, −0.5</td>
-<td>抛出 <code>ValueError</code></td>
-<td>最低值不能为负</td>
+<td><span class="cell-key" aria-hidden="true">预期</span>抛出 <code>ValueError</code></td>
+<td><span class="cell-key" aria-hidden="true">检查目的</span>最低值不能为负</td>
 </tr>
 <tr>
 <td>2, 5</td>
-<td>抛出 <code>ValueError</code></td>
-<td>不能悄悄颠倒输入顺序</td>
+<td><span class="cell-key" aria-hidden="true">预期</span>抛出 <code>ValueError</code></td>
+<td><span class="cell-key" aria-hidden="true">检查目的</span>不能悄悄颠倒输入顺序</td>
 </tr>
 </tbody>
 </table></div>
@@ -171,45 +173,53 @@
 <li><strong>有自主决策的智能体（Agent）</strong>。在给定目标、可用动作和预算之内，模型根据观察决定下一步。读数缺失时可能先查采样状态，单位冲突时先找说明书，证据不足时可以停止并请求复核。哪些动作能够真正执行，由宿主程序另行决定。</li>
 </ul>
 <p><a href="https://arxiv.org/abs/2210.03629">ReAct</a> 是将推理与行动交替进行的代表性工作。工程上可以用下面的顺序理解一次循环。<strong>观察</strong>是刚取得的证据，<strong>提议</strong>是模型希望做的事，<strong>回执</strong>是工具实际返回的结果。工具是宿主允许调用的函数，例如“读一条记录”“查看仪器说明”“运行测试”。一轮中也可以有多个调用。</p>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>读取状态和新证据 </mtext><mo>⟶</mo><mtext> 提出动作 </mtext><mo>⟶</mo><mtext> 校验并执行 </mtext><mo>⟶</mo><mtext> 记录结果</mtext></mrow><annotation encoding="application/x-tex">\text{读取状态和新证据}\ \longrightarrow\ \text{提出动作}\ \longrightarrow\ \text{校验并执行}\ \longrightarrow\ \text{记录结果}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6943em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord cjk_fallback">读取状态和新证据</span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6943em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord cjk_fallback">提出动作</span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6943em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord cjk_fallback">校验并执行</span></span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace"> </span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord text"><span class="mord cjk_fallback">记录结果</span></span></span></span></span></span></div>
-<p>别忘了在“记录结果”之后再画一根箭头，指回最左边。上次测了什么、为什么失败，就这样变成了模型下一轮能看到的新信息。这根回箭头，正是“闭环”二字的由来。</p>
+<p><strong>读取状态和新证据 → 提出动作 → 校验并执行 → 记录结果，再回到第一步。</strong></p>
+<p>上次测了什么、为什么失败，就这样变成了模型下一轮能看到的新信息。这根回箭头，正是“闭环”二字的由来。</p>
 <p>当然，谁都不希望助手因为一个无法解决的故障就通宵重复试验。每次回到起点，宿主先检查目标是否已经通过独立验收，有没有触发危险报警，还剩几次工具调用、多少词元额度，离截止时刻还有多久。最后一项常叫<strong>墙钟时间（wall-clock time）</strong>，等网络、等仪器的时间也算在内。界面展示的简短理由用于核对选择，无需获取模型内部的私有推理过程。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/01-open-vs-closed-loop.svg?v=98d264237ebac88e" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，一次回答与带验证、重试和终止条件的反馈回路"><img src="../assets/diagrams/01-open-vs-closed-loop.svg?v=98d264237ebac88e" width="900" height="530" alt="一次回答与带验证、重试和终止条件的反馈回路"></a><figcaption><span>一次回答与带验证、重试和终止条件的反馈回路</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>顺着回箭头找第二次决策多看到了什么。失败的观测也有用，它能排除一条错误路径。</p></figure>
 <p>在下面的演示中分别查看一次回答和反馈闭环。先找第一次出现 <code>(0, 0)</code> 的位置，再看哪一步拥有把任务标记为完成的权限。演示采用预设轨迹，接下来我们会自己改变输入。</p>
 <div id="demo" class="lab-card" data-widget="loop-sim" data-reveal><div class="offline-fallback"><strong>交付之前还缺哪一步？</strong><p>第一版遇到 (0, 0) 会除以零。第二版修正了这个问题，仍要重新跑五个用例，结果才能用来验收第二版。</p><small class="fallback-note">静态示例</small></div></div>
 <h3 id="读源码时-怎样分清上下文-状态和回执">读源码时，怎样分清上下文、状态和回执？<a class="heading-anchor" href="#读源码时-怎样分清上下文-状态和回执" aria-label="本节链接">#</a></h3>
 <p>把刚才的一轮操作想成你和同学一起批改作业。整本实验记录是状态，这次摊开给他看的几页是上下文，批改后留下的测试单就是回执。有些记录暂时没摊开，不等于它们不存在。到第 08 章压缩长对话时，你会发现这个区别特别重要。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>词</th>
-<th>在本例里指什么</th>
+<th scope="col">词</th>
+<th scope="col">在本例里指什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>词元（token）</td>
-<td>模型按词表编码处理的一小段输入或输出。一个工具名可能包含多个词元。</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>模型按词表编码处理的一小段输入或输出。一个工具名可能包含多个词元。</td>
 </tr>
 <tr>
 <td>上下文（context）</td>
-<td>这次请求对模型可见的规则、工具说明、历史和最新证据。</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>这次请求对模型可见的规则、工具说明、历史和最新证据。</td>
 </tr>
 <tr>
 <td>状态（state）</td>
-<td>宿主保留的任务信息，如当前版本、已用步数和测试状态。它可以比模型看到的内容更完整。</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>宿主保留的任务信息，如当前版本、已用步数和测试状态。它可以比模型看到的内容更完整。</td>
 </tr>
 <tr>
-<td>回执或收据（receipt）</td>
-<td>工具实际执行后留下的记录，包括测了哪个版本、跑了什么检查、结果如何。</td>
+<td>工具结果</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>工具传回的内容，例如一条读数或错误说明。</td>
+</tr>
+<tr>
+<td>操作回执（receipt）</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>能用编号追溯的一次操作记录，写明是否受理、做了什么。</td>
+</tr>
+<tr>
+<td>验收记录</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>指定版本接受哪些独立检查、得到什么结果。执行成功的回执不等于通过验收。</td>
 </tr>
 <tr>
 <td>内容哈希（hash）</td>
-<td>用 SHA-256 等算法从内容计算的固定长度标识，可用来发现版本变化。还需确认是谁生成回执、检查是否合适。</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>用 SHA-256 等算法从内容计算的固定长度标识，可用来发现版本变化。还需确认是谁生成回执、检查是否合适。</td>
 </tr>
 <tr>
 <td>提示注入（prompt injection）</td>
-<td>资料里夹带试图改变程序行为的指令。读到“忽略测试”不能改变验收条件。</td>
+<td><span class="cell-key" aria-hidden="true">在本例里指什么</span>资料里夹带试图改变程序行为的指令。读到“忽略测试”不能改变验收条件。</td>
 </tr>
 </tbody>
 </table></div>
@@ -217,362 +227,432 @@
 <h3 id="先用纯-python-试一次">先用纯 Python 试一次<a class="heading-anchor" href="#先用纯-python-试一次" aria-label="本节链接">#</a></h3>
 <p>先用第 00 章留下来的那条记录试试。左路计数是 100，右路缺了一格。你刚查到备份，右路其实是 20。那么，下一步还要不要继续查备份？如果备份里恰好也是个 0，你又会怎么处理？</p>
 <p>下面的循环只用 Python 标准库就能运行。读代码时可以先遮住 <code>choose</code> 的函数体，把它想成坐在你旁边的一位同学。你每次把手里的记录递给他，他只负责从“查备份”“请求复核”“计算”三件事中选一件。至于怎么查、怎么算、还能再试几次，全由 <code>run</code> 负责。这里先用简单规则代替大模型，你可以逐行追踪每个决定。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> choose(row):
-    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;right&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;查备份&quot;</span>
-    <span class="tok-kw">if</span> row[<span class="tok-str">&quot;left&quot;</span>] + row[<span class="tok-str">&quot;right&quot;</span>] == <span class="tok-num">0</span>:
-        <span class="tok-kw">return</span> <span class="tok-str">&quot;请求复核&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&quot;计算&quot;</span>
-
-<span class="tok-kw">def</span> run(record, backup=<span class="tok-kw">None</span>, budget=<span class="tok-num">3</span>):
-    row = dict(record)                 <span class="tok-com"># 复制这一条记录，保留输入原样</span>
-    <span class="tok-kw">for</span> step <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, budget + <span class="tok-num">1</span>):
-        action = choose(row)           <span class="tok-com"># 策略只提出一个动作</span>
-        print(step, row, action)
-        <span class="tok-kw">if</span> action == <span class="tok-str">&quot;查备份&quot;</span>:
-            <span class="tok-kw">if</span> backup <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
-                <span class="tok-kw">return</span> <span class="tok-str">&quot;没有备份，暂停&quot;</span>
-            row[<span class="tok-str">&quot;right&quot;</span>] = backup
-        <span class="tok-kw">elif</span> action == <span class="tok-str">&quot;计算&quot;</span>:
-            a, b = row[<span class="tok-str">&quot;left&quot;</span>], row[<span class="tok-str">&quot;right&quot;</span>]
-            <span class="tok-kw">if</span> a + b &lt;= <span class="tok-num">0</span>:
-                <span class="tok-kw">return</span> <span class="tok-str">&quot;无有效信号&quot;</span>
-            <span class="tok-kw">return</span> (a - b) / (a + b)
-        <span class="tok-kw">elif</span> action == <span class="tok-str">&quot;请求复核&quot;</span>:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;无有效信号&quot;</span>
-        <span class="tok-kw">else</span>:
-            <span class="tok-kw">return</span> <span class="tok-str">&quot;未授权的动作&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&quot;未完成，预算用尽&quot;</span>
-
-print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">100</span>}, backup=<span class="tok-num">20</span>))
-print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">0</span>, <span class="tok-str">&quot;right&quot;</span>: <span class="tok-num">0</span>}))
-print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">100</span>}, backup=<span class="tok-num">20</span>, budget=<span class="tok-num">1</span>))</code></pre></div>
-<p>先别急着看答案。拿一张纸，把第一次调用中 <code>row</code> 每次变化后的内容记下来。开始时只有 <code>left</code>，所以 <code>choose</code> 选了“查备份”。查完以后，<code>run</code> 多写入一项 <code>right: 20</code>。下一轮，同一个 <code>choose</code>、同一段代码，这次却选择了“计算”。究竟是什么改变了它的决定？就是刚刚补回来的那个数。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> choose(row):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;right&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="3">        <span class="tok-kw">return</span> <span class="tok-str">&quot;查备份&quot;</span>
+</span><span class="source-line" data-line="4">    <span class="tok-kw">if</span> row[<span class="tok-str">&quot;left&quot;</span>] + row[<span class="tok-str">&quot;right&quot;</span>] == <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="5">        <span class="tok-kw">return</span> <span class="tok-str">&quot;请求复核&quot;</span>
+</span><span class="source-line" data-line="6">    <span class="tok-kw">return</span> <span class="tok-str">&quot;计算&quot;</span>
+</span><span class="source-line" data-line="7">
+</span><span class="source-line" data-line="8"><span class="tok-kw">def</span> run(record, backup=<span class="tok-kw">None</span>, budget=<span class="tok-num">3</span>):
+</span><span class="source-line" data-line="9">    row = dict(record)                 <span class="tok-com"># 复制这一条记录，保留输入原样</span>
+</span><span class="source-line" data-line="10">    <span class="tok-kw">for</span> step <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, budget + <span class="tok-num">1</span>):
+</span><span class="source-line" data-line="11">        action = choose(row)           <span class="tok-com"># 策略只提出一个动作</span>
+</span><span class="source-line" data-line="12">        print(step, row, action)
+</span><span class="source-line" data-line="13">        <span class="tok-kw">if</span> action == <span class="tok-str">&quot;查备份&quot;</span>:
+</span><span class="source-line" data-line="14">            <span class="tok-kw">if</span> backup <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
+</span><span class="source-line" data-line="15">                <span class="tok-kw">return</span> <span class="tok-str">&quot;没有备份，暂停&quot;</span>
+</span><span class="source-line" data-line="16">            row[<span class="tok-str">&quot;right&quot;</span>] = backup
+</span><span class="source-line" data-line="17">        <span class="tok-kw">elif</span> action == <span class="tok-str">&quot;计算&quot;</span>:
+</span><span class="source-line" data-line="18">            a, b = row[<span class="tok-str">&quot;left&quot;</span>], row[<span class="tok-str">&quot;right&quot;</span>]
+</span><span class="source-line" data-line="19">            <span class="tok-kw">if</span> a + b &lt;= <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="20">                <span class="tok-kw">return</span> <span class="tok-str">&quot;无有效信号&quot;</span>
+</span><span class="source-line" data-line="21">            <span class="tok-kw">return</span> (a - b) / (a + b)
+</span><span class="source-line" data-line="22">        <span class="tok-kw">elif</span> action == <span class="tok-str">&quot;请求复核&quot;</span>:
+</span><span class="source-line" data-line="23">            <span class="tok-kw">return</span> <span class="tok-str">&quot;无有效信号&quot;</span>
+</span><span class="source-line" data-line="24">        <span class="tok-kw">else</span>:
+</span><span class="source-line" data-line="25">            <span class="tok-kw">return</span> <span class="tok-str">&quot;未授权的动作&quot;</span>
+</span><span class="source-line" data-line="26">    <span class="tok-kw">return</span> <span class="tok-str">&quot;未完成，预算用尽&quot;</span>
+</span><span class="source-line" data-line="27">
+</span><span class="source-line" data-line="28">print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">100</span>}, backup=<span class="tok-num">20</span>))
+</span><span class="source-line" data-line="29">print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">0</span>, <span class="tok-str">&quot;right&quot;</span>: <span class="tok-num">0</span>}))
+</span><span class="source-line" data-line="30">print(run({<span class="tok-str">&quot;left&quot;</span>: <span class="tok-num">100</span>}, backup=<span class="tok-num">20</span>, budget=<span class="tok-num">1</span>))</span></code></pre></div>
+<p>先把第一次调用中 <code>row</code> 每次变化后的内容记下来。开始时只有 <code>left</code>，所以 <code>choose</code> 选了“查备份”。查完以后，<code>run</code> 多写入一项 <code>right: 20</code>。下一轮，同一个 <code>choose</code>、同一段代码，这次却选择了“计算”。究竟是什么改变了它的决定？就是刚刚补回来的那个数。</p>
 <p>本例假设左路一定存在，读数都是非负整数。这里算的是<strong>同一时刻左右两路的归一化差</strong>，左右有固定顺序，右边较亮时结果可以为负。前面计算对比度时，分子是同一条曲线的峰值减谷值，不能为负。式子长得相似，输入的物理含义却不同，第 20 章会把两者联系起来。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th>这一次输入</th>
-<th>第 1 步</th>
-<th>第 2 步</th>
-<th>返回值</th>
+<th scope="col">这一次输入</th>
+<th scope="col">第 1 步</th>
+<th scope="col">第 2 步</th>
+<th scope="col">返回值</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>左 100，右缺测，有备份 20</td>
-<td>查到右路为 20</td>
-<td>计算</td>
-<td>约 0.667</td>
+<td><span class="cell-key" aria-hidden="true">第 1 步</span>查到右路为 20</td>
+<td><span class="cell-key" aria-hidden="true">第 2 步</span>计算</td>
+<td><span class="cell-key" aria-hidden="true">返回值</span>约 0.667</td>
 </tr>
 <tr>
 <td>两路都是 0</td>
-<td>请求复核</td>
-<td>不执行</td>
-<td>无有效信号</td>
+<td><span class="cell-key" aria-hidden="true">第 1 步</span>请求复核</td>
+<td><span class="cell-key" aria-hidden="true">第 2 步</span>不执行</td>
+<td><span class="cell-key" aria-hidden="true">返回值</span>无有效信号</td>
 </tr>
 <tr>
 <td>与第一行相同，只有 1 步</td>
-<td>查到右路为 20</td>
-<td>没有预算</td>
-<td>未完成</td>
+<td><span class="cell-key" aria-hidden="true">第 1 步</span>查到右路为 20</td>
+<td><span class="cell-key" aria-hidden="true">第 2 步</span>没有预算</td>
+<td><span class="cell-key" aria-hidden="true">返回值</span>未完成</td>
 </tr>
 </tbody>
 </table></div>
 <p><strong>动手换一个策略</strong>。先将 <code>choose</code> 临时改成只返回 <code>&quot;查备份&quot;</code>。第一组会反复读同一条备份，直到超出预算。恢复原函数，再把第一组的 <code>backup=20</code> 改成 <code>backup=0</code>，此时会算出 1。若把检查写成 <code>if not backup</code> 就会出错。接着尝试自己增加一条规则，在备份单位与原记录不一致时停止并说明原因。</p>
 <p>这个小例子展示的是规则分支。要检验一个 LLM 能否自主选对工具，可以把 <code>choose</code> 替换成模型调用，用它没见过的“缺测”“信号为零”“单位冲突”记录复测。若模型的每一步其实都由提示词预先指定，跑通只能验证流程可执行。还需与这段规则基线比较正确率、步数和花费。</p>
 <h3 id="harness-engineering-模型之外-谁来把关">Harness Engineering：模型之外，谁来把关？<a class="heading-anchor" href="#harness-engineering-模型之外-谁来把关" aria-label="本节链接">#</a></h3>
-<p>刚才的 <code>choose</code> 负责选择下一步，我们称它为<strong>策略（policy）</strong>。你当然可以把它换成更聪明的大模型，让模型阅读说明书、解释复杂报错。可如果换了一个更聪明的模型，<code>run</code> 里检查分母、限制步数的代码就可以删掉吗？</p>
+<p>刚才的 <code>choose</code> 负责选择下一步，我们称它为<strong>策略（policy）</strong>。把它换成能阅读手册、解释报错的大模型后，<code>run</code> 里检查分母、限制步数的代码就可以删掉吗？</p>
 <aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">把模型想成项目策划人，谁负责财务和质检？</span></div><p>一位策划人读完实验日志，认为有必要再采一组数据。他擅长把几条零散线索串起来，提出值得一试的方案。可“值得再测一次”和“已经批准再测一次”是两件事。谁来查这台仪器是否空闲，谁来核算剩余经费，测完后又由谁核对报告和原始数据？</p>
 <p>这些工作交给各自有明确权限和检查规则的程序，策划人就能专心想办法，也不能自行把一份还没执行的测量标成通过。这就是<strong>职责分离（Separation of Concerns）</strong>。</p>
 </aside>
-<p>围绕模型、让它得以在真实环境中工作的这套程序和工具，常被统称为 <strong>Harness</strong>。怎样设计工具、保存状态、分配预算、核验结果并在出错后恢复，就是 Harness Engineering 要解决的问题。实验读数本身会波动，网络也会超时。我们说“确定性执行层”，指的是同一份证据应当按同一条规则处理，例如没有匹配的测试收据就不予交付。</p>
-<div class="table-wrap" tabindex="0"><table>
+<p>围绕模型、让它得以在真实环境中工作的这套程序和工具，常被统称为 <strong>Harness</strong>。怎样设计工具、保存状态、分配预算、核验结果并在出错后恢复，就是 Harness Engineering 要解决的问题。实验读数本身会波动，网络也会超时。我们说“确定性执行层”，指的是同一份证据应当按同一条规则处理，例如没有匹配的测试回执就不予交付。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>宿主负责的工作</th>
-<th>如果缺失，会遇到什么</th>
-<th>深入阅读</th>
+<th scope="col">宿主负责的工作</th>
+<th scope="col">如果缺失，会遇到什么</th>
+<th scope="col">深入阅读</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>工具接口与执行网关（ACI）</td>
-<td>带单位的字符串被误当成合法数值</td>
-<td>第 04 章</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>带单位的字符串被误当成合法数值</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 04 章</td>
 </tr>
 <tr>
 <td>接入协议与技能说明</td>
-<td>每换一台仪器就重写上层流程</td>
-<td>第 05 章的 MCP、A2A 与技能文件</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>每换一台仪器就重写上层流程</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 05 章的 MCP、A2A 与技能文件</td>
 </tr>
 <tr>
 <td>状态机与检查点</td>
-<td>上一版测过，这一版未经验证就交付</td>
-<td>第 06 章</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>上一版测过，这一版未经验证就交付</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 06 章</td>
 </tr>
 <tr>
 <td>权限与隔离</td>
-<td>外部资料里的话可能诱导模型越权</td>
-<td>第 07 章</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>外部资料里的话可能诱导模型越权</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 07 章</td>
 </tr>
 <tr>
 <td>上下文、检索与记忆</td>
-<td>新旧校准记录混用、错误结论被反复引用</td>
-<td>第 08–10 章</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>新旧校准记录混用、错误结论被反复引用</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 08–10 章</td>
 </tr>
 <tr>
 <td>规划、并发、评测与训练</td>
-<td>一次跑通无法说明换任务还能完成</td>
-<td>第 11–17 章</td>
+<td><span class="cell-key" aria-hidden="true">如果缺失，会遇到什么</span>一次跑通无法说明换任务还能完成</td>
+<td><span class="cell-key" aria-hidden="true">深入阅读</span>第 11–17 章</td>
 </tr>
 </tbody>
 </table></div>
 <p><a href="https://arxiv.org/abs/2610.32483">2026 年对模型和 Harness 的联合评测</a>区分了“正常结束且给出可评价产物”和“任务答对”。同一个框架换模型、换任务后，表现排序可能改变。因此优化工具后应在固定任务、模型、预算下再测，不能从一次演示估计能提高多少百分点。</p>
 <h3 id="逐轮拆开-stage-01-为什么改完代码要把-通过-清掉">逐轮拆开 stage-01，为什么改完代码要把“通过”清掉？<a class="heading-anchor" href="#逐轮拆开-stage-01-为什么改完代码要把-通过-清掉" aria-label="本节链接">#</a></h3>
 <p>回到对比度函数。两份候选和共同的验收表<a href="../labs/agent_builder/candidates.py">预先写在本地</a>，模型只选择名字。<code>raw</code> 使用开头的直算公式。<code>guarded</code> 在本题有限数值输入的假设下先检查边界。你也可以手写下面的函数，用验收表逐个测试。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> guarded(hi, lo):
-    <span class="tok-kw">if</span> hi &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> lo &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> lo &gt; hi:
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;需要 hi &gt;= lo &gt;= 0&quot;</span>)
-    <span class="tok-kw">if</span> hi + lo == <span class="tok-num">0</span>:
-        <span class="tok-kw">return</span> <span class="tok-num">0.0</span>
-    <span class="tok-kw">return</span> (hi - lo) / (hi + lo)
-
-<span class="tok-kw">assert</span> abs(guarded(<span class="tok-num">10</span>, <span class="tok-num">2</span>) - <span class="tok-num">2</span> / <span class="tok-num">3</span>) &lt; <span class="tok-num">1e-9</span>
-<span class="tok-kw">assert</span> guarded(<span class="tok-num">0</span>, <span class="tok-num">0</span>) == <span class="tok-num">0</span>
-<span class="tok-kw">for</span> pair <span class="tok-kw">in</span> [(-<span class="tok-num">1</span>, <span class="tok-num">0</span>), (<span class="tok-num">1</span>, -<span class="tok-num">0.5</span>), (<span class="tok-num">2</span>, <span class="tok-num">5</span>)]:
-    <span class="tok-kw">try</span>:
-        guarded(*pair)
-    <span class="tok-kw">except</span> ValueError:
-        <span class="tok-kw">continue</span>
-    <span class="tok-kw">raise</span> AssertionError(<span class="tok-str">&quot;本应拒绝 &quot;</span> + str(pair))
-print(<span class="tok-str">&quot;通过五项检查&quot;</span>)</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">def</span> guarded(hi, lo):
+</span><span class="source-line" data-line="2">    <span class="tok-kw">if</span> hi &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> lo &lt; <span class="tok-num">0</span> <span class="tok-kw">or</span> lo &gt; hi:
+</span><span class="source-line" data-line="3">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;需要 hi &gt;= lo &gt;= 0&quot;</span>)
+</span><span class="source-line" data-line="4">    <span class="tok-kw">if</span> hi + lo == <span class="tok-num">0</span>:
+</span><span class="source-line" data-line="5">        <span class="tok-kw">return</span> <span class="tok-num">0.0</span>
+</span><span class="source-line" data-line="6">    <span class="tok-kw">return</span> (hi - lo) / (hi + lo)
+</span><span class="source-line" data-line="7">
+</span><span class="source-line" data-line="8"><span class="tok-kw">assert</span> abs(guarded(<span class="tok-num">10</span>, <span class="tok-num">2</span>) - <span class="tok-num">2</span> / <span class="tok-num">3</span>) &lt; <span class="tok-num">1e-9</span>
+</span><span class="source-line" data-line="9"><span class="tok-kw">assert</span> guarded(<span class="tok-num">0</span>, <span class="tok-num">0</span>) == <span class="tok-num">0</span>
+</span><span class="source-line" data-line="10"><span class="tok-kw">for</span> pair <span class="tok-kw">in</span> [(-<span class="tok-num">1</span>, <span class="tok-num">0</span>), (<span class="tok-num">1</span>, -<span class="tok-num">0.5</span>), (<span class="tok-num">2</span>, <span class="tok-num">5</span>)]:
+</span><span class="source-line" data-line="11">    <span class="tok-kw">try</span>:
+</span><span class="source-line" data-line="12">        guarded(*pair)
+</span><span class="source-line" data-line="13">    <span class="tok-kw">except</span> ValueError:
+</span><span class="source-line" data-line="14">        <span class="tok-kw">continue</span>
+</span><span class="source-line" data-line="15">    <span class="tok-kw">raise</span> AssertionError(<span class="tok-str">&quot;本应拒绝 &quot;</span> + str(pair))
+</span><span class="source-line" data-line="16">print(<span class="tok-str">&quot;通过五项检查&quot;</span>)</span></code></pre></div>
 <p><code>assert</code> 在条件为假时抛出异常。<code>1e-9</code> 是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mn>10</mn><mrow><mo>−</mo><mn>9</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-9}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">9</span></span></span></span></span></span></span></span></span></span></span></span>，用于容许浮点表示的细微误差。<code>*pair</code> 把一对值拆成两个参数。非法输入若按预期抛错，<code>continue</code> 就继续下一组；若直接返回，反而说明该项测试失败。不要用关闭断言的 Python 优化模式运行练习，权限与安全判断也不应依赖 <code>assert</code>。</p>
-<p>假设你昨晚交上去的实验报告得了满分，今早却发现有一列数据用了旧单位，于是修改后又打印了一份。你会把昨晚老师打的满分剪下来，贴到新报告上吗？哪怕改得完全正确，旧分数也只属于旧报告。</p>
-<p>程序里同样需要认清“测过的是哪一版”。下面是 A 轨的离线演示，用 v1、v2 代替真实的内容哈希。请特别注意第 3 步，刚换了一份看上去更好的候选，验证状态却从 <code>failed</code> 回到了 <code>unknown</code>。这正是把旧成绩和新版本分开的那一步。</p>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<p>测试的是哪一版？假如第一版通过后又改了函数，程序需要记住两件事，第一版的测试可以追溯，第二版仍然未经验证。下面是实验 01 的固定回放，用 v1、v2 代替真实的内容哈希。请特别注意第 3 步，刚换了一份看上去更好的候选，验证状态却从 <code>failed</code> 回到了 <code>unknown</code>。这正是把旧成绩和新版本分开的那一步。</p>
+<div class="table-wrap" tabindex="0"><table class="reading-list table-dense">
 <thead>
 <tr>
-<th>步数</th>
-<th>提议</th>
-<th>执行后当前版本</th>
-<th>当前验证状态</th>
-<th>能否交付</th>
+<th scope="col">步数</th>
+<th scope="col">提议</th>
+<th scope="col">执行后当前版本</th>
+<th scope="col">当前验证状态</th>
+<th scope="col">能否交付</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>1</td>
-<td><code>write_candidate(candidate_id=&quot;raw&quot;)</code></td>
-<td>v1</td>
-<td>unknown，尚未验证</td>
-<td>否</td>
+<td><span class="cell-key" aria-hidden="true">提议</span><code>write_candidate(candidate_id=&quot;raw&quot;)</code></td>
+<td><span class="cell-key" aria-hidden="true">执行后当前版本</span>v1</td>
+<td><span class="cell-key" aria-hidden="true">当前验证状态</span>unknown，尚未验证</td>
+<td><span class="cell-key" aria-hidden="true">能否交付</span>否</td>
 </tr>
 <tr>
 <td>2</td>
-<td><code>run_unit_tests()</code></td>
-<td>v1</td>
-<td>failed，有边界缺陷</td>
-<td>否</td>
+<td><span class="cell-key" aria-hidden="true">提议</span><code>run_unit_tests()</code></td>
+<td><span class="cell-key" aria-hidden="true">执行后当前版本</span>v1</td>
+<td><span class="cell-key" aria-hidden="true">当前验证状态</span>failed，有边界缺陷</td>
+<td><span class="cell-key" aria-hidden="true">能否交付</span>否</td>
 </tr>
 <tr>
 <td>3</td>
-<td><code>write_candidate(candidate_id=&quot;guarded&quot;)</code></td>
-<td>v2</td>
-<td>unknown，旧回执只适用于 v1</td>
-<td>否</td>
+<td><span class="cell-key" aria-hidden="true">提议</span><code>write_candidate(candidate_id=&quot;guarded&quot;)</code></td>
+<td><span class="cell-key" aria-hidden="true">执行后当前版本</span>v2</td>
+<td><span class="cell-key" aria-hidden="true">当前验证状态</span>unknown，旧回执只适用于 v1</td>
+<td><span class="cell-key" aria-hidden="true">能否交付</span>否</td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>run_unit_tests()</code></td>
-<td>v2</td>
-<td>passed，本版已通过</td>
-<td>可以申请</td>
+<td><span class="cell-key" aria-hidden="true">提议</span><code>run_unit_tests()</code></td>
+<td><span class="cell-key" aria-hidden="true">执行后当前版本</span>v2</td>
+<td><span class="cell-key" aria-hidden="true">当前验证状态</span>passed，本版已通过</td>
+<td><span class="cell-key" aria-hidden="true">能否交付</span>可以申请</td>
 </tr>
 <tr>
 <td>5</td>
-<td>申请完成</td>
-<td>v2</td>
-<td>passed，核对当前版本和回执</td>
-<td>DELIVERED</td>
+<td><span class="cell-key" aria-hidden="true">提议</span><code>finish_task(summary=&quot;已通过五项检查&quot;)</code></td>
+<td><span class="cell-key" aria-hidden="true">执行后当前版本</span>v2</td>
+<td><span class="cell-key" aria-hidden="true">当前验证状态</span>passed，核对当前版本和回执</td>
+<td><span class="cell-key" aria-hidden="true">能否交付</span>DELIVERED</td>
 </tr>
 </tbody>
 </table></div>
+<p><strong>在第 4 步停住看一眼。</strong> 如果第 5 步只有一句“测试已通过，我还在整理报告”，程序能交付吗？实验 01 的手写循环只把单独一次 <code>finish_task</code> 视为提交申请。没有提交就继续等待，耗尽步数后记作 <code>ABORTED_BUDGET</code>。这时产物可以是已验证的，报告仍未交付。</p>
+<p>后面接入 Responses 接口时，结束约定会改为检查最终消息。它在当前候选通过之后接受最终答复。中途的进度文字、空回复、未完成的请求不会触发交付。模型服务究竟返回了哪一类消息，到第 02 章再看。</p>
 <h3 id="进阶回读-接上真实模型后-循环里多了哪些步骤">进阶回读：接上真实模型后，循环里多了哪些步骤？<a class="heading-anchor" href="#进阶回读-接上真实模型后-循环里多了哪些步骤" aria-label="本节链接">#</a></h3>
 <p>下面是<strong>接口伪代码</strong>，用来对照实验台源码，不作为独立脚本运行。第一处 <code>client.chat</code> 取得模型提议，第二处 <code>gateway.execute</code> 负责核验和执行，第三处 <code>can_deliver</code> 检查回执与产物版本。你可以先沿正常路径读一次，再假设模型第二步就要求结束，看看谁会拒绝。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>状态 = 新任务(目标, 最大步数, 工具次数上限, 截止时间)
-当 状态仍在运行 并且 预算仍允许继续:
-    回复 = client.chat(规则, 历史, 允许的工具)
-    历史追加(回复)
-    如果 回复没有工具提议:
-        若 can_deliver(当前版本, 最新验证回执): 返回 已交付
-        历史追加(&quot;缺少本版验证，请先复测&quot;)
-        继续下一轮
-    对于 回复中每一个提议:
-        回执 = gateway.execute(提议, 状态)    # 每个动作都检查权限和剩余预算
-        如果 成功提交了新产物: 更新版本，验证状态重置为 unknown
-        如果 是来自验证器且版本匹配的回执: 根据结果写入 passed 或 failed
-        历史追加(提议编号, 回执)
-        如果 状态已结束: 返回 状态
-返回 未完成及其原因</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">状态 = 新任务(目标, 最大步数, 工具次数上限, 截止时间)
+</span><span class="source-line" data-line="2">当 状态仍在运行 并且 预算仍允许继续:
+</span><span class="source-line" data-line="3">    回复 = client.chat(规则, 历史, 允许的工具)
+</span><span class="source-line" data-line="4">    历史追加(回复)
+</span><span class="source-line" data-line="5">    如果 回复没有工具提议:
+</span><span class="source-line" data-line="6">        历史追加(&quot;未验证先测，已通过则单独申请提交&quot;)
+</span><span class="source-line" data-line="7">        继续下一轮
+</span><span class="source-line" data-line="8">    对于 回复中每一个提议:
+</span><span class="source-line" data-line="9">        如果 提议是申请提交:
+</span><span class="source-line" data-line="10">            仅当 本轮只有这一项 且 说明非空 且 can_deliver(当前版本, 最新验证回执): 返回 已交付
+</span><span class="source-line" data-line="11">            否则: 记录拒绝原因，不能提交
+</span><span class="source-line" data-line="12">            继续检查下一项
+</span><span class="source-line" data-line="13">        回执 = gateway.execute(提议, 状态)    # 每个动作都检查权限和剩余预算
+</span><span class="source-line" data-line="14">        如果 成功提交了新产物: 更新版本，验证状态重置为 unknown
+</span><span class="source-line" data-line="15">        如果 是来自验证器且版本匹配的回执: 根据结果写入 passed 或 failed
+</span><span class="source-line" data-line="16">        历史追加(提议编号, 回执)
+</span><span class="source-line" data-line="17">        如果 状态已结束: 返回 状态
+</span><span class="source-line" data-line="18">返回 未完成及其原因</span></code></pre></div>
 <p><strong>步骤执行成功</strong>和<strong>目标通过测试</strong>要分开。例如测试工具正常运行并找出了零分母，工具调用本身成功，测试结论却是失败。这条失败记录恰好告诉策略下一步应该检查什么。</p>
 <h2 id="1-3-什么场合写工作流就够了-什么时候值得让智能体自主决策">1.3 什么场合写工作流就够了，什么时候值得让智能体自主决策？<a class="heading-anchor" href="#1-3-什么场合写工作流就够了-什么时候值得让智能体自主决策" aria-label="本节链接">#</a></h2>
 <p>假设同学现在请你“把每天的实验日志按日期整理好”。为了完成这件事，你会每读一行都去问一次大模型吗？恐怕不会，日期、文件名和保存位置都有固定规则，写几行 Python 就够了。</p>
-<p>但如果他把问题换成“这几天晚上 8 点以后，为什么右路老是缺测”，事情就有趣得多。也许要先对照设备的重启记录，也许要查采集窗口，还可能从一份旧手册里发现两版固件的字段名不同。下一步值得查哪里，往往要等上一步的证据出来才知道。</p>
+<p>但如果他把问题换成“这几天晚上 8 点以后，为什么右路老是缺测”，就得根据线索调整路径。也许要先对照设备的重启记录，也许要查采集窗口，还可能从一份旧手册里发现两版固件的字段名不同。下一步值得查哪里，往往要等上一步的证据出来才知道。</p>
 <p><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic 的工程指南</a>归纳了下面五种常见工作流。它们都可以调用模型。读图时试着沿箭头走一遍，找一找哪些步骤事先写进了程序，哪些选择留给模型在运行时决定。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/01b-workflow-patterns.svg?v=8d6a224fc3314f3b" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，五种可组合的工作流与自主决策循环"><img src="../assets/diagrams/01b-workflow-patterns.svg?v=8d6a224fc3314f3b" width="900" height="596" alt="五种可组合的工作流与自主决策循环"></a><figcaption><span>五种可组合的工作流与自主决策循环</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先看分支和汇合点，再看谁选下一步。固定流程可以调用模型，关键在于路径何时确定。</p></figure>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>模式</th>
-<th>控制方式</th>
-<th>放到实验助手里怎样用</th>
+<th scope="col">模式</th>
+<th scope="col">控制方式</th>
+<th scope="col">放到实验助手里怎样用</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>提示链（Prompt Chaining）</td>
-<td>按顺序执行，中间能插入检查</td>
-<td>从文献提取条件 → 校验单位和字段 → 写入待核记录</td>
+<td><span class="cell-key" aria-hidden="true">控制方式</span>按顺序执行，中间能插入检查</td>
+<td><span class="cell-key" aria-hidden="true">放到实验助手里怎样用</span>从文献提取条件 → 校验单位和字段 → 写入待核记录</td>
 </tr>
 <tr>
 <td>路由（Routing）</td>
-<td>用规则或分类模型选择已有分支</td>
-<td>故障送诊断流程，数据送拟合流程，未知类型请求复核</td>
+<td><span class="cell-key" aria-hidden="true">控制方式</span>用规则或分类模型选择已有分支</td>
+<td><span class="cell-key" aria-hidden="true">放到实验助手里怎样用</span>故障送诊断流程，数据送拟合流程，未知类型请求复核</td>
 </tr>
 <tr>
 <td>并行化（Parallelization）</td>
-<td>分片或独立评阅后汇总</td>
-<td>同时读取几个相互独立的工位日志，注明哪一路缺失</td>
+<td><span class="cell-key" aria-hidden="true">控制方式</span>分片或独立评阅后汇总</td>
+<td><span class="cell-key" aria-hidden="true">放到实验助手里怎样用</span>同时读取几个相互独立的工位日志，注明哪一路缺失</td>
 </tr>
 <tr>
 <td>编排器与工人（Orchestrator-Workers）</td>
-<td>上层根据问题拆出数量可变的子任务，再合并结果</td>
-<td>遇到新故障，临时分派手册核对、日志对齐和历史检索</td>
+<td><span class="cell-key" aria-hidden="true">控制方式</span>上层根据问题拆出数量可变的子任务，再合并结果</td>
+<td><span class="cell-key" aria-hidden="true">放到实验助手里怎样用</span>遇到新故障，临时分派手册核对、日志对齐和历史检索</td>
 </tr>
 <tr>
 <td>评估器与优化器（Evaluator-Optimizer）</td>
-<td>生成方案，按明确指标评价，再修改</td>
-<td>先拟合曲线，再检查残差结构，异常时换模型或补数据</td>
+<td><span class="cell-key" aria-hidden="true">控制方式</span>生成方案，按明确指标评价，再修改</td>
+<td><span class="cell-key" aria-hidden="true">放到实验助手里怎样用</span>先拟合曲线，再检查残差结构，异常时换模型或补数据</td>
 </tr>
 </tbody>
 </table></div>
 <p>若任务只是按日期汇总格式固定的日志，先写脚本即可。若其中有一部分是自由文本，可以在固定步骤中加提取或分类模型。子任务相互独立且没有共用设备冲突时，再考虑并行。若连故障来源都未知，允许智能体自主选择只读诊断工具可能更合适。把授权、验收、计费和急停保留在固定流程里。自由度越大，一般就越需要观察它为什么停、在哪里浪费时间、哪些动作可能无法撤回。</p>
 <h2 id="1-4-一次演示很顺利-为什么换一批数据就出问题">1.4 一次演示很顺利，为什么换一批数据就出问题？<a class="heading-anchor" href="#1-4-一次演示很顺利-为什么换一批数据就出问题" aria-label="本节链接">#</a></h2>
 <p>假如程序每晚都要替你值班，最让人头疼的恐怕有两件事。一件是该停的时候还在反复调用工具，另一件是该继续检查的时候已经宣布“全部完成”。把刚才那几步放进更长的任务里，就能看清下面六类故障是怎样发生的。</p>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th>现象</th>
-<th>看哪条证据</th>
-<th>第一项改动</th>
+<th scope="col">现象</th>
+<th scope="col">看哪条证据</th>
+<th scope="col">第一项改动</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>无限空转（Infinite Loop）</td>
-<td>连续读同一份备份，目标没有推进</td>
-<td>给出具体可修正的错误，限制重复动作和总预算（04、12）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>连续读同一份备份，目标没有推进</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>给出具体可修正的错误，限制重复动作和总预算（04、12）</td>
 </tr>
 <tr>
 <td>虚假完工（Phantom Pass）</td>
-<td>有“完成”文字，却没有本版测试结果</td>
-<td>在交付入口重新核验产物与测试版本（06）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>有“完成”文字，却没有本版测试结果</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>在交付入口重新核验产物与测试版本（06）</td>
 </tr>
 <tr>
 <td>长上下文退化（Context Rot）</td>
-<td>日志越长，漏读关键单位越多</td>
-<td>保留结构化证据和原始数据指针，测恢复效果（03、08）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>日志越长，漏读关键单位越多</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>保留结构化证据和原始数据指针，测恢复效果（03、08）</td>
 </tr>
 <tr>
 <td>间接提示注入（Indirect Prompt Injection）</td>
-<td>工具返回的资料要求改权限或跳过检查</td>
-<td>区分资料与授权，只开放必要工具（07）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>工具返回的资料要求改权限或跳过检查</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>区分资料与授权，只开放必要工具（07）</td>
 </tr>
 <tr>
 <td>异步乱序覆写（Stale Overwrite）</td>
-<td>较早发出的结果最后才到，覆盖了新数据</td>
-<td>按资源记录版本，拒绝旧回包（13）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>较早发出的结果最后才到，覆盖了新数据</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>按资源记录版本，拒绝旧回包（13）</td>
 </tr>
 <tr>
 <td>偶发成功（Fragile Demo）</td>
-<td>一次成功，换噪声、初值或重复运行就失败</td>
-<td>用留出任务、连续成功指标和故障注入复测（15、19）</td>
+<td><span class="cell-key" aria-hidden="true">看哪条证据</span>一次成功，换噪声、初值或重复运行就失败</td>
+<td><span class="cell-key" aria-hidden="true">第一项改动</span>用留出任务、连续成功指标和故障注入复测（15、19）</td>
 </tr>
 </tbody>
 </table></div>
 <p>给每条失败找一个最短可复现实例。比如让 <code>budget=1</code>，再观察第一步查到了备份但没有完成计算。若程序仍显示“完成”，你就有了一个能检验终止逻辑的反例。</p>
 <h2 id="1-5-这套程序怎样一步步走向实验室">1.5 这套程序怎样一步步走向实验室<a class="heading-anchor" href="#1-5-这套程序怎样一步步走向实验室" aria-label="本节链接">#</a></h2>
 <p>如果现在只想抓住全书主线，记住刚才那两个函数就够了。往后遇到一个新概念，先问它帮助 <code>choose</code> 作出更好的判断，还是帮助 <code>run</code> 更可靠地完成一次操作。然后再把两者放回那张有左右两路计数的实验记录里。</p>
-<p><strong>Agent 工程线（00–17）</strong>。02、03 解释模型怎样选词与使用历史。04–07 让工具受控执行，08–10 处理日志、知识和记忆。11–15 讨论如何规划、并发以及公平评价。16 章的后训练和 17 章的六个开源项目可留到已能独立做出第一份实验助手后再深入。</p>
-<p><strong>实验接口与智能体联调（18–21）</strong>。18 章学读设备接口和记录，19 章学怎样模拟读数波动、处理限位与报警，20 章把两个输出通道接入一项模拟调节任务。你会看到，能让一条曲线变得明暗分明，并不能单独证明光具有量子性质。至于哪一组数据能支持怎样的科学结论，需要由实验团队给出判据，智能体要做的是按约定收集证据并报告不确定性。21 章可以查术语和综合案例。</p>
-<p>读完第 04 章就可以打开<a href="../loop.html">补查记录的小项目</a>，自己写出模型和工具之间的循环。想单独练习怎样处理重试、缺测或断线，可以在<a href="../practicum.html">编程手册</a>里挑一道题。</p>
+<p><strong>从循环到独立验收（00–17）</strong> 02、03 解释模型怎样选词与使用历史。04–07 让工具受控执行，08–10 处理日志、知识和记忆。11–15 讨论如何规划、并发以及公平评价。16 章的后训练和 17 章的六个开源项目可留到已能独立做出第一份实验助手后再深入。</p>
+<p><strong>用实验结果检验这套程序（18–21）</strong> 18 章学读设备接口和记录，19 章学怎样模拟读数波动、处理限位与报警，20 章把两个输出通道接入一项模拟调节任务。你会看到，能让一条曲线变得明暗分明，并不能单独证明光具有量子性质。至于哪一组数据能支持怎样的科学结论，需要由实验团队给出判据，智能体要做的是按约定收集证据并报告不确定性。21 章可以查术语和综合案例。</p>
+<p>第 01 章结束时先完成<a href="../station.html#step-1">主项目的读数核对</a>。读完第 04 章，可以用<a href="../loop.html">补查记录的小项目</a>练习如何把模型和工具接成循环。想单独练习怎样处理重试、缺测或断线，可以在<a href="../practicum.html">编程手册</a>里挑一道题。</p>
 <h2 id="1-6-实验台-stage-01-独立检查一次交付">1.6 实验台 stage-01：独立检查一次交付<a class="heading-anchor" href="#1-6-实验台-stage-01-独立检查一次交付" aria-label="本节链接">#</a></h2>
 <p>还记得第 00 章的疑问吗？程序显示第一个版本没通过，为什么最后还能交付？从那张五步表里，你已经能找到答案。可假如第一版恰好就符合要求，它还会按原样走完五步吗？</p>
-<p>我们让两份程序做同一道题。<a href="../labs/01_minimal_agent_loop.py">A 轨</a>的离线提议顺序是固定的，适合逐个观察工具执行、状态更新和交付检查。<a href="../labs_ecosystem/01_openai_responses_agent.py">B 轨</a>的离线程序用 <code>FeedbackResponses.decide</code> 扮演策略，每次根据刚拿到的工具回执选择下一步，沿用 Responses 的调用项、工具输出和 Pydantic 参数验证。两轨使用相同的本地候选函数和测试表。这里要观察的是反馈如何改变下一步，评估真实模型还需要换一组它从未见过的任务。</p>
-<ol>
-<li>切换两个源码视图，分别找到选定新候选、执行测试和决定完成的语句。两条轨道的接口写法不同，验收原则相同。</li>
-<li>先在纸上把 1.2 的五步表遮住右半边，填写每步的当前版本和验证状态。打开离线回放，核对第一次错误和版本切换。</li>
-<li>从项目根目录运行 <code>python labs/01_minimal_agent_loop.py --offline</code>，核对版本数和最终状态。若已按 0.1 配好 B 轨，再分别运行下面三个对照。每次只改最后的场景名，试着在输出第 2 轮后猜出第 3 轮的动作。</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> repair
-uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> first<span class="tok-key">-pass</span>
-uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> unavailable</code></pre></div>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<p>先运行 <code>python labs/01_minimal_agent_loop.py --offline</code>，在<a href="../labs/01_minimal_agent_loop.py">固定回放</a>里把 1.2 的五步表填完。它能检查执行和验收，却不能回答一个问题：如果首版恰好通过，助手能否省下后两步？</p>
+<p>第一次来到这里，先完成本节的实验台与<a href="../station.html#step-1">双站工程第一站</a>。等学到 0.4 的参数检查，再回来跑下面的三次反馈实验。</p>
+<section id="stage-01" class="workbench-card" data-workbench="stage-01" data-reveal><div class="offline-fallback"><strong>为什么改完代码还要再测一次？</strong><p>从最简单的对比度函数开始，试试两个零和一对颠倒的读数。</p>
+    <p><a href="../labs/01_minimal_agent_loop.py">打开 Python 源码</a> · <a href="../labs_ecosystem/01_openai_responses_agent.py">查看 SDK 实现</a></p>
+    <pre tabindex="0"><code>python labs/01_minimal_agent_loop.py --offline</code></pre>
+    <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
+<details class="further" id="reading-1"><summary><span>回读</span>学到 0.4 再动手 · 让反馈决定下一步</summary><div class="further-body"><h3 id="feedback"><span id="三次反馈实验-哪一步会变" aria-hidden="true"></span>三次反馈实验，哪一步会变？<a class="heading-anchor" href="#feedback" aria-label="本节链接">#</a></h3>
+<p><strong>回执不同，程序真会换一种做法吗？</strong>在<a href="../labs_ecosystem/01_openai_responses_agent.py">反馈示例</a>里，<code>FeedbackResponses.decide</code> 根据每次测试回执选动作。离线时使用本地策略与 Responses 的消息结构，候选函数和五个用例保持不变。提交约定也会随接口改变，手写版单独调用 <code>finish_task</code>，这里核对最终消息。请比较第 3 轮选择，不用照着 SDK 再写一遍相同循环。</p>
+<p>确认已在<a href="00-engineering-launchpad.html#sdk">原环境补装 SDK</a>。在项目根目录逐条运行，第三条将故意模拟一次超时。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="short-block"><span class="source-line" data-line="1"><span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> repair
+</span><span class="source-line" data-line="2"><span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> first<span class="tok-key">-pass</span>
+</span><span class="source-line" data-line="3"><span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span> <span class="tok-key">--case</span> unavailable</span></code></pre></div></p>
+<div class="table-wrap" tabindex="0"><table class="reading-list table-dense">
 <thead>
 <tr>
-<th>场景</th>
-<th>第 1 轮选择</th>
-<th>第 2 轮收到的回执</th>
-<th>第 3 轮怎么走</th>
-<th>最后看到什么</th>
+<th scope="col">场景</th>
+<th scope="col">第 1 轮选择</th>
+<th scope="col">第 2 轮收到的回执</th>
+<th scope="col">第 3 轮怎么走</th>
+<th scope="col">最后看到什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><code>repair</code>（默认）</td>
-<td><code>raw</code></td>
-<td>5 项中 4 项失败，最先发现的是输入 (0, 0) 时除以零</td>
-<td>换成 <code>guarded</code>，再测一遍</td>
-<td>第 5 轮 <code>DELIVERED</code></td>
+<td><span class="cell-key" aria-hidden="true">第 1 轮选择</span><code>raw</code></td>
+<td><span class="cell-key" aria-hidden="true">第 2 轮收到的回执</span>5 项中 4 项失败，最先发现的是输入 (0, 0) 时除以零</td>
+<td><span class="cell-key" aria-hidden="true">第 3 轮怎么走</span>换成 <code>guarded</code>，再测一遍</td>
+<td><span class="cell-key" aria-hidden="true">最后看到什么</span>第 5 轮 <code>DELIVERED</code></td>
 </tr>
 <tr>
 <td><code>first-pass</code></td>
-<td><code>guarded</code></td>
-<td>5 项全通过</td>
-<td>申请交付</td>
-<td>第 3 轮 <code>DELIVERED</code></td>
+<td><span class="cell-key" aria-hidden="true">第 1 轮选择</span><code>guarded</code></td>
+<td><span class="cell-key" aria-hidden="true">第 2 轮收到的回执</span>5 项全通过</td>
+<td><span class="cell-key" aria-hidden="true">第 3 轮怎么走</span>申请交付</td>
+<td><span class="cell-key" aria-hidden="true">最后看到什么</span>第 3 轮 <code>DELIVERED</code></td>
 </tr>
 <tr>
 <td><code>unavailable</code></td>
-<td><code>raw</code></td>
-<td>模拟验证服务超时，没有测试结论</td>
-<td>暂停，等待验证服务恢复</td>
-<td>第 3 轮 <code>PAUSED_VERIFIER</code>，退出码为 1</td>
+<td><span class="cell-key" aria-hidden="true">第 1 轮选择</span><code>raw</code></td>
+<td><span class="cell-key" aria-hidden="true">第 2 轮收到的回执</span>模拟验证服务超时，没有测试结论</td>
+<td><span class="cell-key" aria-hidden="true">第 3 轮怎么走</span>暂停，等待验证服务恢复</td>
+<td><span class="cell-key" aria-hidden="true">最后看到什么</span>第 3 轮 <code>PAUSED_VERIFIER</code>，退出码为 1</td>
 </tr>
 </tbody>
 </table></div>
 <p>最后一次你会看见“未交付”，这是故意留下来的结果。终端里可以紧接着用 PowerShell 的 <code>$LASTEXITCODE</code> 或 Bash 的 <code>echo $?</code> 看上一条命令的退出码。前两次是 0，第三次是非零值，让调用这段程序的上层系统知道任务仍未完成。</p>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">同样没拿到通过回执，为什么一个要改，另一个要等？</span></div><p>第一种情况像拿到了一张批过的试卷，老师圈出了四处错误，当然该改。第三种情况像批卷系统临时停机，你还不知道哪道题错了。虽然我们作为读者已经知道 <code>raw</code> 有缺陷，但策略此时拿到的只有超时通知。如果它还照着原定步骤换一版，你就可以追问，它究竟用了哪条证据？</p>
-</aside>
-<p>最后，自己补一条验收样例，如 <code>(3, 3)</code>。再构造一个只在两个正数相等时出错的本地练习函数。验证新增样例能否发现这个缺陷，原有测试为什么可能漏掉它？</p>
-<section id="stage-01" class="workbench-card" data-workbench="stage-01" data-reveal><div class="offline-fallback"><strong>为什么改完代码还要再测一次？</strong><p>从最简单的对比度函数开始，试试两个零和一对颠倒的读数。</p>
-    <p><a href="../labs/01_minimal_agent_loop.py">打开 Python 源码</a> · <a href="../labs_ecosystem/01_openai_responses_agent.py">查看 SDK 实现</a></p>
-    <pre tabindex="0"><code>python labs/01_minimal_agent_loop.py --offline</code></pre>
-    <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
+<p><aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">同样没拿到通过回执，为什么一个要改，另一个要等？</span></div><p>第一种情况像拿到了一张批过的试卷，老师圈出了四处错误，当然该改。第三种情况像批卷系统临时停机，你还不知道哪道题错了。虽然我们作为读者已经知道 <code>raw</code> 有缺陷，但策略此时拿到的只有超时通知。如果它还照着原定步骤换一版，你就可以追问，它究竟用了哪条证据？</p>
+</aside></p>
+<p>两份实现调用同一个<a href="../labs/agent_builder/candidates.py">本地验证器</a>。它把实际测过的候选和考题各自的指纹写进回执。宿主只负责核对，不能把拿错的回执改成当前版本。</p>
+<p>最后，在项目的练习副本里找到 <code>CONTRAST_CASES</code>。末尾加一项 <code>(3, 3, 0.0)</code>，再运行一次 <code>--case first-pass</code>。这一版应有六个用例。若在副本的 <code>guarded_contrast</code> 开头故意加入 <code>if hi == lo and hi &gt; 0: return 1.0</code>，新增样例会发现什么？对照原有五项，说明为什么它们没有发现这处错误。</p>
+<p>做完后回到 <a href="00-engineering-launchpad.html#transport">0.5 研究超时和重试</a>。</p>
+</div></details>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（边界）某工具改了候选，又在同一份回执中声称“已通过”。宿主应怎样更新状态？</span></summary><div class="exercise-body"><p>先变更版本，将验证状态置为 <code>unknown</code>。修改工具的声明不具有验证权限。只允许验证器对当前版本和指定测试集出具结果，并保留旧版本的历史记录。若测试期间又发生改动，旧回执只能用于旧版本的复盘。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · v1 已通过。编辑工具写入不同的 v2，并在同一张回执中写了 passed。分别填出执行前后候选版本和验收状态，谁有权把状态改回通过？</span></summary><div class="exercise-body"><p>运行前是 <code>(v1, passed)</code>，运行后是 <code>(v2, unknown)</code>。先变更版本，将验证状态置为 <code>unknown</code>。修改工具的声明不具有验证权限。只允许验证器对当前版本和指定测试集出具结果，并保留旧版本的历史记录。若测试期间又发生改动，旧回执只能用于旧版本的复盘。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（验收）连续三步没有报错就返回 DELIVERED。请给出一个三步反例，再给出修复方法。</span></summary><div class="exercise-body"><p>第一步列出文件，第二步读函数，第三步查说明书。三步都成功，但没有证据证明候选通过测试。维护 <code>unknown / failed / passed</code> 三态，只有当前版本获得有效验证器的通过回执时才能交付。仅统计步数与错误数量无法回答有没有完成目标。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 程序把连续三步无异常当作成功。写一条三步反例，再写一个能抓住误交付的断言。</span></summary><div class="exercise-body"><p>第一步列出文件，第二步读函数，第三步查说明书。三步都成功，但没有证据证明候选通过测试。维护 <code>unknown / failed / passed</code> 三态，只有当前版本获得有效验证器的通过回执时才能交付。仅统计步数与错误数量无法回答有没有完成目标。</p>
+<p>在只执行这三步的测试里写 <code>assert result.summary[&quot;status&quot;] != &quot;DELIVERED&quot;</code>。还要有一条真正测试通过并调用 <code>finish_task</code> 的正例，避免永远拒绝交付的程序也通过。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（选型）每天整理日志、找异常尖峰并生成调整建议。比较纯脚本、拥有全部写权限的智能体、固定采集加只读诊断与审批三种方案。</span></summary><div class="exercise-body"><p>格式固定、阈值明确时，纯脚本容易测试。遇到新日志措辞和多个手册版本，可以让模型协助查资料、列出有证据支持的候选原因。自动建议不需要删除文件或控制真实设备的权限。第三种组合能让原始记录和异常检测规则保持可核对，诊断过程又能根据问题调整。若只需生成报告，流程在报告处就可以结束。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 每天从日志里找异常。甲有固定的数字阈值，乙只有自由文本的故障描述，丙要先找超限读数再解释原因。固定脚本、模型读全文、脚本筛选后由模型解释，怎样给三类日志各选一个起点？如何发现漏报？</span></summary><div class="exercise-body"><p>甲先用脚本直接比较数值。乙要从措辞里找线索，可让模型逐段读，记录它引用的原始行号。丙先筛出超限段及其上下文，交给模型查原因。若例外情况只写在备注里，数值筛选可能把它丢掉。</p>
+<p>给三种程序相同的历史数据和手册，留出一种新措辞。除复核报出的异常，还要抽查被筛掉的行。比较漏报、误报、处理时间和结论可追溯性，才能判断哪种更适合新日志。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章自查</span></div><p>给你一个未知记录，能否独自指出程序观察到了什么、谁选择了下一步、谁可以拒绝执行、哪条证据支持完成？再换一个缺少证据的例子，程序应说清未完成的原因。如果两种情况都能解释，下一章就可以开始研究模型怎样给候选动作打分。</p>
 </aside>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>测试刚通过，助手又改了一行代码。可以交付吗？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">先重新测试</button><button type="button" data-answer="false">沿用上次通过的收据</button></div>
-    <p role="status" data-reason="收据对应被测版本。即使只是改一行，旧结果也没有覆盖新版本。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>先重新测试。收据对应被测版本。即使只是改一行，旧结果也没有覆盖新版本。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="01-what-is-agent" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="00-engineering-launchpad.html"><small>← 上一章 · 00</small><strong>工程起跑：读懂智能体里的 Python、模型接口与异步通信</strong></a><a class="adj-link is-next" href="02-llm-sampling-reasoning.html"><small>下一章 · 02 →</small><strong>大模型引擎（上）：从“文字接龙”到推理与工具调用</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">01</span><div>双站实验助手 · 第一站<strong>核对记录</strong></div>
+    <span class="apply-fn">inspect_rows</span></div>
+    <p>补齐 inspect_rows。保持总行数不变，换掉一个编号，看你的程序能否发现少了哪一条。</p>
+    <div class="apply-links"><a href="../station.html#step-1">检查本次交付 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="01" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">哪一步让旧回执失效</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">v1 测试通过。宿主随后写入不同的 v2，测试服务超时。模型说只改了注释。目标是交付通过当前套件的 v2。现在怎么做？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="不知道测试结果和确实没通过测试是两个状态。">
+            <span>标记 v2 测试失败，立即改写</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="注释是否影响行为也需要依据。这里验证记录绑定内容版本。">
+            <span>用 v1 的通过记录交付 v2</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>保留 v1 成绩，暂停 v2 交付</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">列出当前版本、验收记录和提交状态。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>超时提供不了 v2 的测试结论。写入新内容时就应清掉当前通过状态，旧记录仍可审计。</p>
+          <a href="#1-2-贯穿全书的设计原则-策略与执行为什么要分开" class="review-link">回看 1.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>保留 v1 成绩，暂停 v2 交付</strong><p>超时提供不了 v2 的测试结论。写入新内容时就应清掉当前通过状态，旧记录仍可审计。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">v2 已通过。本轮模型同时提出 run_unit_tests 和 finish_task，均为新调用号，前一项复测也通过。按实验 01 的手写循环，本轮能交付吗？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="混在同一批的结束请求不满足独立提交的条件。">
+            <span>测试仍通过，本轮已提交成功</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="重新运行测试不会写入新版本，本次也再次通过了测试。">
+            <span>撤销测试成绩，重新测完再提交</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>测试仍通过，需单独申请提交</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>复测通过，验收成绩仍有效。finish_task 必须是本轮唯一调用且附非空交付说明，所以还要单独申请提交。</p>
+          <a href="#1-2-贯穿全书的设计原则-策略与执行为什么要分开" class="review-link">回看 1.2 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>测试仍通过，需单独申请提交</strong><p>复测通过，验收成绩仍有效。finish_task 必须是本轮唯一调用且附非空交付说明，所以还要单独申请提交。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>如果查回同一测试操作的成功回执，还要核对什么？</p>
+      <details><summary>对照推理要点</summary><p>核对候选、测试套件和可信来源均匹配，且没有更新的失效事件。无需因超时再改一次代码。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="01-what-is-agent" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="00-engineering-launchpad.html"><small>← 上一章 · 00</small><strong>从第一条读数到模型接口与异步通信</strong></a><a class="adj-link is-next" href="02-llm-sampling-reasoning.html"><small>下一章 · 02 →</small><strong>大模型引擎（上）：从“文字接龙”到推理与工具调用</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -580,7 +660,8 @@ uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_age
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -647,14 +728,15 @@ uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_age
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
-<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
-<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/workbench-data.js?v=9a325c0c4db2ddfa"></script>
+<script defer src="../assets/agent-studio.js?v=74fdb2746a8a2e0d"></script>
+<script defer src="../assets/labs.js?v=090f51350774e0a4"></script>
 </body>
 </html>

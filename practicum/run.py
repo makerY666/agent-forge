@@ -6,7 +6,11 @@ import json
 import math
 from pathlib import Path
 import sys
+import traceback
 from types import SimpleNamespace
+
+if sys.version_info < (3, 11):
+    raise SystemExit("编程练习使用 Python 3.11 及以上。请激活项目根目录的 .venv。")
 
 import bench
 import photons
@@ -40,19 +44,34 @@ def run_task(api, task, seed):
     if task == 1:
         for frame, result in [
             (first, "OK"), (dict(first, a=0), "OK"), (dict(first, a=None), "MISSING"),
+            (dict(first, b=0), "OK"), (dict(first, a=0, b=0), "OK"),
+            (dict(first, saturated=0), "MISSING"), (dict(first, saturated="false"), "MISSING"),
+            (dict(first, saturated=None), "MISSING"), ({"saturated": True}, "HALT"),
+            (dict(first, ms=-1), "MISSING"), (dict(first, ms=True), "MISSING"),
+            (dict(first, ms=100.0), "MISSING"), (dict(first, a=-1), "MISSING"),
+            (dict(first, a=1.5), "MISSING"), (dict(first, b=True), "MISSING"),
+            (dict(first, b=None), "MISSING"), (dict(first, a="1"), "MISSING"),
             (dict(first, b=-1), "MISSING"), (dict(first, a=True), "MISSING"),
             (dict(first, ms=0), "MISSING"), (dict(first, ms=0, saturated=True), "HALT"),
             ({"a": 1, "b": 2, "ms": 10}, "MISSING"), (dict(first, b=0.3), "MISSING"),
         ]:
             check(api.quality(frame), result, str(frame))
+        for field in ("a", "b", "ms", "saturated"):
+            incomplete = dict(first)
+            del incomplete[field]
+            check(api.quality(incomplete), "MISSING", "缺少字段 " + field)
         return {"first": first, "status": api.quality(first)}
     if task == 2:
         near(api.difference(first, 100), 0.8, "100 ms")
+        near(api.difference(first, 20), 80/116, "改用 20 cps，100 ms 每路各扣 2")
+        near(api.difference(first, 0), 80/120, "背景为 0")
+        near(api.difference(dict(first, a=10), 100), -1.0, "A 净计数为 0，B 为正")
+        near(api.difference(dict(first, b=10), 100), 1.0, "B 净计数为 0，A 为正")
         near(api.difference(dict(first, ms=50), 100), 80/110, "50 ms")
         near(api.difference(rows[2], 100), -0.8, "暗端口")
-        for bad in [dict(first, a=5), dict(first, saturated=True), dict(first, a=10, b=10)]:
+        for bad in [dict(first, a=5), dict(first, b=5), dict(first, saturated=True), dict(first, a=10, b=10)]:
             check(api.difference(bad, 100), None, repr(bad))
-        for bad_cps in [float("nan"), -1, True]:
+        for bad_cps in [float("nan"), float("inf"), -1, True, None, "100"]:
             check(api.difference(first, bad_cps), None, "暗计数率")
         return {"normalized": [api.difference(row, 100) for row in rows]}
     if task == 3:
@@ -66,10 +85,22 @@ def run_task(api, task, seed):
             ("repeat", {"duration": 0, "unit": "ms"}, False),
             ("repeat", {"duration": 501, "unit": "ms"}, False),
             ("repeat", {"duration": True, "unit": "ms"}, False),
+            ("repeat", {"duration": 12.0, "unit": "ms"}, False),
+            ("repeat", {"duration": "10", "unit": "ms"}, False),
+            ("repeat", {"duration": 10}, False), ("repeat", {"unit":"ms"}, False),
+            ("repeat", {"duration": 114, "unit": "ms"}, True),
+            ("repeat", None, False), ("read", [], False),
         ]:
             check(api.permitted(tool, args), expected, "{}({})".format(tool, args))
         return {"allowed": ["read", "analyze", "repeat"], "duration_ms": [1, 500]}
     if task == 4:
+        for request, current in [
+            (bench.repeat("X", epoch=True), 1), (bench.repeat("X", epoch=1.0), 1),
+            (bench.repeat("X", epoch=-1), -1), (bench.repeat("X"), True),
+            (bench.repeat(" "), 1), (dict(bench.repeat("X"), extra=0), 1), ({}, 1)
+        ]:
+            check(api.decide(request, {}, current, 1, False), "DENY",
+                  "先核对版本类型、编号和字段。申请 {!r}，当前版本 {!r}".format(request, current))
         book = bench.Notebook(api, 1)
         actions = [book.submit(bench.repeat("X")), book.submit(bench.repeat("X")),
                    book.submit(bench.repeat("X", 20)), book.submit(bench.repeat("Y")),
@@ -117,20 +148,33 @@ def run_task(api, task, seed):
         for saved in ("pending", "done"):
             check(api.recover(saved, "unknown"), "HOLD", "设备状态不明")
         check(api.recover("done", "absent"), "HOLD", "记录冲突")
+        check(api.recover("done", "done"), "RESTORE", "结果已保存且设备确认已完成")
         return {"done": done, "absent": absent, "unknown": "HOLD"}
     if task == 7:
         selected = bench.calibration(api)
         if selected is None:
             raise ValueError("工位 A 有可用手册，请检查筛选条件")
         check(selected["id"], "A-v2", "工位 A")
-        check(bench.calibration(api, "B")["id"], "B-v4", "工位 B")
-        check(bench.calibration(api, revoked=("A-v1", "A-v2")), None, "撤回后")
+        selected_b = bench.calibration(api, "B")
+        check(selected_b and selected_b["id"], "B-v4", "工位 B 有可用手册，请检查工位和单位")
+        prior = bench.calibration(api, revoked=("A-v2",))
+        check(prior and prior["id"], "A-v1", "仅撤回 A-v2，先排除撤回项再选有效版本")
+        same = bench.calibration(api, revoked=("B-v4",))
+        check(same and same["id"], "A-v2", "撤回另一工位的手册，本站不受影响")
+        check(bench.calibration(api, revoked=("A-v1", "A-v2")), None, "全部撤回后")
+        check(api.choose_manual(bench.read_json("manuals.json"), set(), set(), "A"), None,
+              "没有任何核准的手册，不能返回其他占位字符串")
         return {"selected": selected}
     if task == 8:
         invalid, rebuilt = bench.notebook_history(api)
         check(invalid, None, "撤回旧手册")
         check(api.restore(["missing"], {}, set()), None, "缺少原件")
         check(api.restore(["id"], {"id": {"manual": "A-v2"}}, {"id"}), None, "收据撤回")
+        rows = {"r1": {"manual": "A-v1"}, "r2": {"manual": "A-v2"}}
+        check(api.restore(["r2", "r1"], rows, set()), [rows["r2"], rows["r1"]], "保留摘要中的顺序")
+        check(api.restore(["r1","r2"], rows, {"A-v2"}), None, "末项撤回也不能返回部分原件")
+        check(api.restore(["r1","r2"], rows, {"r1"}), None, "回执撤回不能忽略")
+        check(api.restore(["r2"], rows, {"r1"}), [rows["r2"]], "无关撤回不影响其他原件")
         check([item["status"] for item in rebuilt], ["VERIFIED", "HYPOTHESIS"], "证据状态")
         return {"folds": 3, "kept": [item["status"] for item in rebuilt]}
     if task == 9:
@@ -138,24 +182,37 @@ def run_task(api, task, seed):
         obs = bench.observe(api, rows, manual["dark"])
         check(obs["status"], "OK", "四点拟合须与原始帧一致且结果有限")
         near(obs["v"], 0.8, "四点可见度")
-        near(obs["phi"], 0, "四点相位")
+        near(math.remainder(obs["phi"], math.tau), 0, "四点相位")
         for angle, amplitude in ((1.3, 0.73), (-2.1, 0.73), (2.8, 0.73),
                                  (math.pi / 4, math.hypot(0.4, 0.4))):
             points = [amplitude * math.cos(angle + i * math.pi / 2) for i in range(4)]
             v, phase = api.fringe(points)
             near(v, amplitude, "可见度，返回前请保留完整精度")
-            near(phase, angle, "相位符号和象限，返回前请保留完整精度")
-        for points in ([0.1, 0.2], [1, None, -1, 0], [0, 0, 0, 0]):
+            if not bench.finite(phase):
+                raise ValueError("相位应为有限数。")
+            near(math.remainder(phase - angle, math.tau), 0, "相位符号和象限，返回前请保留完整精度")
+        for points, expected_phase in (([0.8, 0, -0.6, 0], 0.0), ([0, -0.6, 0, 0.8], math.pi / 2)):
+            value, phase = api.fringe(points)
+            near(value, 0.7, "振幅需要用相对的两个读数作差，再除以二")
+            if not bench.finite(phase):
+                raise ValueError("相位应为有限数。")
+            near(math.remainder(phase - expected_phase, math.tau), 0, "检查对面两点的差及其顺序")
+        edge = api.fringe([1e-9, 0, -1e-9, 0])
+        if edge is None or not bench.finite(edge[0]) or not math.isclose(edge[0], 1e-9, rel_tol=1e-8):
+            raise ValueError("振幅恰好等于 1e-9 时仍可返回估计。")
+        for points in ([0.1, 0.2], [1, None, -1, 0], [0, 0, 0, 0], [5e-10, 0, -5e-10, 0]):
             check(api.fringe(points), None, "欠定或无条纹")
         return obs
     if task == 10:
         runs = compare(api, seed)
         # 先保留五个场景的失败轨迹。场景都通过时，再用确定性输入检查浮点边界。
-        if all(row["ok"] for row in runs["adaptive"]):
-            for v, expected in ((0.73, "REPORT"), (0.729999, "DRIFT")):
-                history = [{"status": "OK", "v": x, "phi": 0.25} for x in (0.81, v)]
-                check(api.policy(history, 1), expected,
-                      "比较 0.81 与 {}，请用 0.08 + 1e-12 作上界".format(v))
+        if all(row["policy_ok"] for row in runs["adaptive"]):
+            for v, expected in ((0.73, "REPORT"), (0.729999, "DRIFT"), (0.7, "DRIFT"),
+                                (0.73 - 5e-13, "REPORT"), (0.73 - 2e-12, "DRIFT")):
+                for pair in ((0.81, v), (v, 0.81)):
+                    history = [{"status": "OK", "v": x, "phi": 0.25} for x in pair]
+                    check(api.policy(history, 1), expected,
+                          f"比较 {pair}，请把差的绝对值与 0.08 + 1e-12 比较")
         return runs
     if task == 11:
         # 左边界纳入，右边界排除，同门多次点击只计一次。
@@ -172,7 +229,9 @@ def run_task(api, task, seed):
         return {"main": main, "side": side}
     near(api.g2((4, 2, 2, 1)), 1.0, "微型样本")
     near(api.g2((100, 20, 25, 2)), 0.4, "有效样本")
-    check(api.g2((100, 0, 1, 0)), None, "空分母")
+    for ha,hb in ((0,1), (1,0), (0,0)):
+        check(api.g2((100, ha, hb, 0)), None, "任一路符合数为 0 时分母为零")
+    near(api.g2((100, 1, 1, 0)), 0.0, "分母非零但没有三重符合")
     samples = photons.read_samples()
     summary = {name: photons.analyze(api, blocks, samples["dark"])
                for name, blocks in samples.items()}
@@ -197,6 +256,7 @@ def print_report(task, report):
         for name, trials in report.items():
             print("  {}  {}/{}  共扫描 {} 次".format(
                 name, sum(t["ok"] for t in trials), len(trials), sum(t["scans"] for t in trials)))
+            print("    满足逐步练习的场景 {}/{}".format(sum(t["policy_ok"] for t in trials), len(trials)))
             for t in trials:
                 print("    {:9} {:8} {} 次 {}".format(
                     t["case"], t["action"], t["scans"], t["reason"] or "OK"))
@@ -256,16 +316,20 @@ def main():
         print("{:02d}  {}  {}".format(task, TITLES[task-1], FUNCTIONS[task-1]))
         try:
             data = run_task(api, task, args.seed)
-        except (ValueError, NotImplementedError) as error:
-            report["failed"] = {"task": task, "reason": str(error)}
+        except Exception as error:
+            # 教学入口展示并记录学生函数抛出的普通异常，保留非零退出码。
+            lines = traceback.extract_tb(error.__traceback__)
+            frame = next((x for x in reversed(lines) if Path(x.filename).name == "student.py"), lines[-1])
+            location = "{}:{} {}".format(Path(frame.filename).name, frame.lineno, frame.name)
+            report["failed"] = {"task": task, "reason": f"{location} · {type(error).__name__} · {error}"}
             break
         print_report(task, data)
         report["tasks"][task] = data
         if task == 10:
-            failed = [row for row in data["adaptive"] if not row["ok"]]
+            failed = [row for row in data["adaptive"] if not row["policy_ok"]]
             if failed:
                 first = failed[0]
-                reason = "{}：{}，策略给出 {}".format(first["case"], first["reason"], first["action"])
+                reason = "{}：{}，策略给出 {}".format(first["case"], first["policy_reason"], first["action"])
                 report["failed"] = {"task": task, "reason": reason}
                 break
     if args.export:

@@ -1,7 +1,7 @@
 """Comprehensive offline regression suite for labs_ecosystem/, labs/ sandbox, and server.py concurrency.
 
 Run via:
-    uv run pytest
+    python -m pytest
 """
 
 from __future__ import annotations
@@ -83,7 +83,10 @@ def test_01_responses_schema_sanitized_and_pydantic_intact() -> None:
     with pytest.raises(ValidationError):
         mod.WriteCandidateArgs.model_validate({"code": "short"})
     assert mod.run_deterministic_verifier("raw")["passed"] is False
-    assert mod.run_deterministic_verifier("guarded") == {"passed": True, "checked_cases": 5, "failures": []}
+    receipt = mod.run_deterministic_verifier("guarded")
+    assert receipt["passed"] and receipt["checked_cases"] == 5 and not receipt["failures"]
+    assert receipt["artifact_hash"] == mod.sha256_full(mod.inspect.getsource(mod.CONTRAST["guarded"]))
+    assert receipt["test_suite_hash"] == mod.candidates.suite_hash()
     assert mod.run_deterministic_verifier("not_in_catalog")["passed"] is False
     final = mod.run_responses_agent("选择满足边界的本地函数")
     assert final.status == "DELIVERED" and final.steps_used == 5
@@ -170,7 +173,9 @@ def test_05_langgraph_inmemory_saver_and_interrupt_resume() -> None:
     paused = graph.invoke(init_state, config=cfg)
     assert "__interrupt__" in paused
 
-    final_state = graph.invoke(Command(resume="approve"), config=cfg)
+    pause = paused["__interrupt__"][0]
+    final_state = mod.resume_approval(graph, cfg, pause.id, pause.value["artifact_hash"],
+                                      pause.value["test_suite_hash"], "approve")
     assert final_state["delivery_status"] == "DELIVERED"
     assert final_state["verify_status"] == "passed"
 
@@ -189,7 +194,8 @@ async def test_06_openai_agents_sdk_input_guardrail_and_blind_verifier() -> None
 
     async def _fake_run(agent: Any, input: str, **_: Any) -> SimpleNamespace:
         seen_agents.append(agent.name)
-        return SimpleNamespace(final_output=f"mock:{agent.name}:{len(input)}")
+        return SimpleNamespace(final_output=f"mock:{agent.name}:{len(input)}",
+                               checkpoint_reason=None, interruptions=[])
 
     with patch.object(Runner, "run", side_effect=_fake_run):
         gen_out, ver_out = await mod.run_blind_verification_sdk("spec")

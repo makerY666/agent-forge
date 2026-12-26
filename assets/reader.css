@@ -136,6 +136,9 @@ article.manual {
 :is(.article-col,.manual) .table-wrap > table tbody tr:hover {background:var(--blue-soft)}
 .article-col .math-block {border:0;margin:24px 0;padding:18px 14px;background:var(--sky);border-radius:6px;line-break:auto}
 .article-col .math-block .katex-display {min-width:max-content}
+.article-col .math-block:has(.katex-display + .katex-display) {display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:safe center;align-items:center}
+.article-col .math-block .katex-display>.katex {text-align:left}
+.article-col .math-block .katex-display:only-child>.katex {text-align:center}
 .article-col .prose :is(p,li,.exercise-q) > .katex {display:inline-block;vertical-align:middle;max-width:100%;overflow:auto hidden;scrollbar-width:thin;line-break:auto}
 :is(.article-col,.manual) :is(.math-block,.table-wrap,pre):focus-visible {outline:2px solid var(--blue);outline-offset:2px}
 :is(.article-col,.manual) .reader-pan {display:flex;align-items:center;justify-content:center;gap:10px;color:var(--mute);font-size:14px;margin:-20px 0 16px}
@@ -180,6 +183,14 @@ article.manual {
 .article-col .finish-card {background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;margin:0;padding:0 0 24px}
 .article-col .finish-card .done-btn {min-height:44px;border:1px solid var(--blue);border-radius:6px;color:var(--blue);background:var(--blue-soft);box-shadow:none;font-size:15px}
 .article-col .finish-card .done-btn[aria-pressed=true] {background:var(--emerald-soft);color:var(--emerald);border-color:var(--emerald)}
+.article-col .reading-bridge {
+  display:grid;gap:4px;margin-block:24px 8px;padding:16px 20px;border-left:3px solid var(--jade);
+  background:linear-gradient(105deg,var(--emerald-soft),var(--paper));border-radius:0 9px 9px 0;
+  font-size:16px;color:var(--sub);line-height:1.65;text-decoration:none
+}
+.article-col .reading-bridge strong {color:var(--jade)}
+.article-col .reading-bridge:hover strong {text-decoration:underline;text-underline-offset:4px}
+.article-col .reading-bridge + .adj-nav {margin-top:8px}
 .article-col .adj-link {border:0;border-radius:6px;padding:12px 16px;gap:8px;background:var(--sky)}
 .article-col .adj-link:hover {transform:none;box-shadow:none;background:var(--blue-soft)}
 .article-col .adj-link small {font-size:14px;color:var(--blue)}
@@ -261,4 +272,112 @@ article.manual {
   .reader-layout,article.manual {display:block;max-width:none;padding:0}
   :is(.reader-layout,.manual) :is(.toc,.reader-pan,.code-head button,.heading-anchor,.diagram-zoom-hint) {display:none}
   :is(.article-col,.manual) .code-wrap pre,:is(.article-col,.manual) .code-wrap pre code {white-space:pre-wrap;overflow-wrap:anywhere}
+}
+
+/* Comparison tables keep column alignment. Text-heavy reference tables become
+   one entry per row only when their own column is narrow. */
+:is(.article-col,.manual) .table-wrap {container-type:inline-size}
+:is(.article-col,.manual) .table-wrap table th {white-space:normal}
+:is(.article-col,.manual) .table-wrap table.reading-list {min-width:0}
+:is(.article-col,.manual) .table-wrap table .cell-key {display:none}
+:is(.article-col,.manual) .table-wrap table.matrix :is(td,th):first-child {
+  position:sticky;left:0;z-index:1;background:var(--paper);border-right:1px solid var(--rule);
+  max-width:11em;min-width:4.7em
+}
+:is(.article-col,.manual) .table-wrap table.matrix th:first-child {background:var(--surface-alt)}
+:is(.article-col,.manual) .table-wrap table.matrix td:has(> code:only-child) {min-width:6em}
+:is(.article-col,.manual) .table-wrap table.matrix td:has(.katex) {white-space:nowrap}
+@container(max-width:620px) {
+  :is(.article-col,.manual) .table-wrap table.reading-list,
+  .reading-list :is(tbody,tr) {display:block;width:100%}
+  .reading-list thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .reading-list tbody tr {padding:0 0 12px}
+  :is(.article-col,.manual) .table-wrap table.reading-list tr:hover {background:none}
+  :is(.article-col,.manual) .table-wrap table.reading-list td {
+    display:block;text-align:left!important;line-height:1.7;min-width:0;border:0;
+    padding:10px 12px 3px;font-size:max(15px,calc(var(--reading) * .9));
+  }
+  :is(.article-col,.manual) .table-wrap table.reading-list td:first-child {background:var(--surface-alt);padding:12px;font-weight:650}
+  :is(.article-col,.manual) .table-wrap table.reading-list td:empty {display:none}
+  :is(.article-col,.manual) .table-wrap table.reading-list .cell-key {display:block;font-size:.88em;font-weight:600;color:var(--cyan);margin-bottom:3px}
+  :is(.article-col,.manual) .table-wrap table.matrix :is(th,td) {padding:9px;min-width:5.2em}
+  :is(.article-col,.manual) .table-wrap table.matrix tr :is(th,td):first-child {
+    min-width:min(4.2em,34cqi);max-width:min(6.4em,37cqi);white-space:normal;overflow-wrap:anywhere
+  }
+  :is(.article-col,.manual) .table-wrap table.matrix th {white-space:normal;overflow-wrap:anywhere}
+  :is(.article-col,.manual) .table-wrap table.matrix {min-width:100%}
+  :is(.article-col,.manual) .table-wrap table.matrix.table-dense {min-width:32em}
+}
+:is(.article-col,.manual) .code-head-left {display:flex;flex-wrap:wrap;gap:2px 10px;line-height:1.5;min-width:0}
+.code-use {font:500 13px/1.5 var(--font-sans);color:#c3e9ef}
+:is(.article-col,.manual) .code-wrap .source-line {
+  position:relative;display:block;width:max-content;min-width:100%;min-height:1.72em;
+  line-height:1.72;tab-size:4
+}
+:is(.article-col,.manual) .code-wrap .line-numbers {display:block;padding-left:3.2em}
+.line-numbers > .source-line::before {
+  content:attr(data-line);color:#9db4d1;position:absolute;right:calc(100% + .85em);
+  font:inherit;text-indent:0;width:3em;text-align:right;user-select:none
+}
+:is(.article-col,.manual) .code-wrap.reflow .source-line {width:100%;text-indent:-1.35em;padding-left:1.35em}
+:is(.article-col,.manual) .code-wrap.reflow .source-line:hover {background:#1c3054}
+:is(.article-col,.manual) .code-wrap.reflow :is(pre,pre code) {white-space:break-spaces}
+.article-col .tldr-row [lang=en] {text-wrap:pretty}
+.article-col .chapter-project a {text-wrap:nowrap}
+:is(.article-col,.manual) .code-wrap:not(.wrap-ready) :is(pre,pre code) {white-space:pre-wrap;overflow-wrap:anywhere}
+:is(.article-col,.manual) .code-wrap:not(.wrap-ready) .source-line {width:100%}
+@media(max-width:740px){
+  :is(.article-col,.manual) .code-wrap .line-numbers {padding-left:2.5em}
+  :is(.article-col,.manual) .code-wrap .code-head-left {gap:1px 8px}
+  .article-col .math-block {padding:14px 8px}
+  .article-col .chapter-project {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+  .article-col .chapter-project a {min-height:44px}
+}
+@media (max-width:390px){
+  .article-col .chapter-project a {font-size:14px}
+}
+
+
+/* KaTeX emits indivisible .base spans, separated at binary operators and
+   relations. Allow line breaks there. Scroll only an indivisible expression. */
+.article-col .math-block .katex-display {min-width:0;width:fit-content;max-width:100%;margin-inline:auto}
+.article-col .math-block .katex-display>.katex {white-space:normal;line-height:1.78}
+.article-col .math-block .katex-display>.katex>.katex-html {white-space:normal;line-height:1.78}
+.article-col .math-block .katex-display>.katex>.katex-html>.base {margin-block:.14em}
+@media(max-width:740px){
+  .article-col .math-block .katex-display>.katex>.katex-html {text-align:left}
+}
+/* Use the compact section index on wide screens in focus mode. */
+.af-type .af-sheet {flex-wrap:wrap;width:244px}
+.af-navigation .af-type .focus-toggle {
+  flex-basis:100%;font:600 15px/1.5 var(--font-sans);
+  background:var(--sky);border-radius:8px;color:var(--blue);margin-top:5px
+}
+.af-navigation .af-type .focus-toggle:hover {background:var(--blue-soft)}
+@media screen and (min-width:901px) {
+  html.focus-reading {scroll-padding-top:calc(var(--head) + 60px)}
+  .focus-reading .reader-layout,.focus-reading article.manual {
+    grid-template-columns:minmax(0,1fr);max-width:calc(44 * var(--reading) + var(--gutter) * 2);padding-top:0
+  }
+  .focus-reading .reader-layout .sidebar {display:none}
+  .focus-reading .reader-layout .article-col {grid-area:1/1;padding-top:78px;margin-inline:auto;min-width:0;width:100%}
+  .focus-reading .manual > a:first-child {grid-area:1/1;margin-top:56px}
+  .focus-reading .manual > .prose {grid-area:2/1}
+  .focus-reading .manual > a:last-child {grid-area:3/1}
+  .focus-reading :is(.reader-layout,.manual) .toc.ready {
+    grid-area:1/1;z-index:24;position:sticky;top:var(--head);max-height:calc(85dvh - var(--head));
+    width:var(--measure);margin:0 auto;border-bottom:1px solid var(--rule);
+    align-self:start;overflow-anchor:none
+  }
+  .focus-reading .manual .toc.ready {grid-row:1/4}
+  .focus-reading .reader-table .reader-pan {top:calc(var(--head) + 45px)}
+  .focus-reading :is(.reader-layout,.manual) .toc-title {padding:0 8px;min-height:44px;color:var(--blue)}
+  .focus-reading :is(.reader-layout,.manual) .toc-current {display:block;text-overflow:ellipsis;font-size:14px;color:var(--sub);font-weight:400;overflow:hidden}
+  .focus-reading .toc[open] {box-shadow:var(--shadow-md)}
+}
+.chapter-mast h1 .title-unit {display:inline-block;max-width:100%;vertical-align:top}
+.article-col .export-demo h3 {position:relative;padding-right:28px}
+:is(.chapter-mast,.manual .prose) h1 {word-break:normal;line-break:strict;overflow-wrap:break-word}
+@media(prefers-reduced-motion:reduce) {
+  .reader-layout .sidebar,.reader-layout .sidebar.open {transition:none!important}
 }

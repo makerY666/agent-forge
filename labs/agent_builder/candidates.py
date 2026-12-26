@@ -1,5 +1,6 @@
 """教材中可以直接调用的函数。模型只能选编号，不能上传源码或指定模块。"""
 
+import hashlib
 import inspect
 import math
 from typing import Any, Dict
@@ -18,14 +19,21 @@ def guarded_contrast(hi: float, lo: float) -> float:
 
 
 CONTRAST = {"raw": raw_contrast, "guarded": guarded_contrast}
+CONTRAST_CASES = ((10, 2, 8 / 12), (0, 0, 0.0), (-1, 0, None), (1, -0.5, None), (2, 5, None))
+
+
+def suite_hash():
+    body = repr(CONTRAST_CASES) + inspect.getsource(check_contrast)
+    return "sha256:" + hashlib.sha256(body.encode("utf8")).hexdigest()
 
 
 def check_contrast(candidate_id: str) -> Dict[str, Any]:
-    """A、B 两轨共用同一张试卷。每例单独记录，第一处失败不会掩盖下一处。"""
+    """固定回放和反馈分支共用同一张试卷。每例单独记录，第一处失败不会掩盖下一处。"""
     fn = CONTRAST.get(candidate_id)
     if fn is None:
         return {"passed": False, "error": "请选择 raw 或 guarded。"}
-    cases = [(10, 2, 8 / 12), (0, 0, 0.0), (-1, 0, None), (1, -0.5, None), (2, 5, None)]
+    cases = CONTRAST_CASES
+    identity = "sha256:" + hashlib.sha256(inspect.getsource(fn).encode("utf8")).hexdigest()
     failures = []
     for hi, lo, expected in cases:
         try:
@@ -37,7 +45,8 @@ def check_contrast(candidate_id: str) -> Dict[str, Any]:
         if not ok:
             failures.append({"args": [hi, lo], "expected": "ValueError" if expected is None else expected,
                              "got": actual})
-    return {"passed": not failures, "checked_cases": len(cases), "failures": failures}
+    return {"passed": not failures, "checked_cases": len(cases), "failures": failures,
+            "artifact_hash": identity, "test_suite_hash": suite_hash()}
 
 
 def raw_div(a: float, b: float) -> float:

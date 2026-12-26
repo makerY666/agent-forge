@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="同一份实验日志，为什么读一遍只占 2,000 个 Token，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。">
-<title>08 上下文工程：把每一枚 Token 都花在刀刃上 · Agent Forge</title>
+<meta name="description" content="同一份实验日志，为什么读一遍只占 2,000 个词元，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。">
+<title>08 上下文工程，怎样压缩历史又保住证据？ · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
 <script>
 (function(){
@@ -16,7 +16,8 @@
    if(!url || !url.includes('/assets/'))return;
    const file=url.split('/').pop().split('?')[0];
    const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
-   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   const extras={'study.js':'自测与项目进度','station.js':'项目回放','station-data.js':'项目数据'};
+   missing.add(labels[file] || extras[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
    show();
  }
  function show(){
@@ -34,14 +35,16 @@
 })();
 </script>
 <link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
-<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/style.css?v=5cb16207586821b8">
 <link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
-<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/course.css?v=0cec462381cdc789">
 <link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
-<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
-<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
-<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
-<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<link rel="stylesheet" href="../assets/navigation.css?v=b805664e49e27646">
+<link rel="stylesheet" href="../assets/find.css?v=ec9033982925cc58">
+<link rel="stylesheet" href="../assets/reader.css?v=128c875330848e04">
+<link rel="stylesheet" href="../assets/studio.css?v=bdec0daa87d397f6">
+<link rel="stylesheet" href="../assets/journey.css?v=804493a5ad10040a">
+<link rel="stylesheet" href="../assets/study.css?v=eed0a940176cb2d5">
 <script>try {
   const root=document.documentElement;
   root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
@@ -67,7 +70,7 @@
       <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
-      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+      <div class="af-sheet"><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
     </details>
       <details class="af-pop" name="af-navigation">
       <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
@@ -78,12 +81,13 @@
       <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
       <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
       <details class="af-pop af-type" name="af-navigation">
-        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <summary class="af-action" aria-label="字号与阅读设置" title="字号与阅读设置"><span aria-hidden="true">Aa</span></summary>
         <div class="af-sheet">
           <span>正文字号</span>
           <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
           <output id="font-size-value" aria-label="当前字号"></output>
           <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+          <button type="button" class="af-action focus-toggle" id="reading-focus" aria-pressed="false" hidden>专注阅读</button>
         </div>
       </details>
       <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
@@ -92,7 +96,7 @@
         <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
         <nav class="af-sheet" aria-label="主导航">
           <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
-          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>实战项目</strong><a data-place="station" href="../station.html"><svg class="af-glyph af-station" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><rect x="8" y="16" width="8" height="5" rx="1.5"/><path d="M6 9v3h12V9m-6 3v4"/></svg>双站实验助手 · 贯穿工程</a><a data-place="handoff" href="../station.html#handoff"><svg class="af-glyph af-handoff" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="m8 13 3 3 5-6M9 4V2h6v2"/></svg>为报告接入 SDK 审批</a><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>工具循环 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
           <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
           <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
         </nav>
@@ -105,7 +109,7 @@
 <noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html" aria-current="page"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#8-1-算一笔账-为什么每轮只加-2-000-个-token-20-轮下来竟然用了-42-万">8.1 算一笔账：为什么每轮只加 2,000 个 Token，20 轮下来竟然用了 42 万？</a><a class="toc-link is-h3" href="#把前三轮写在纸上-平方项就出来了">把前三轮写在纸上，平方项就出来了</a><a class="toc-link is-h3" href="#把词元数换成费用">把词元数换成费用</a><a class="toc-link" href="#8-2-四层上下文怎样排-哪些内容可以复用">8.2 四层上下文怎样排，哪些内容可以复用</a><a class="toc-link" href="#8-3-用文件保存证据-按需载入细节">8.3 用文件保存证据，按需载入细节</a><a class="toc-link is-h3" href="#1-filesystem-as-context-指针优于载荷-自动输出卸载">1. Filesystem-as-Context（指针优于载荷 + 自动输出卸载）</a><a class="toc-link is-h3" href="#2-渐进式披露-progressive-disclosure">2. 渐进式披露（Progressive Disclosure）</a><a class="toc-link is-h3" href="#3-不同接口怎样复用前缀">3. 不同接口怎样复用前缀</a><a class="toc-link" href="#8-4-结构化压缩-compaction-与水位线滞后策略">8.4 结构化压缩（Compaction）与水位线滞后策略</a><a class="toc-link is-h3" href="#为什么要等到七成满-才一次整理到三成">为什么要等到七成满，才一次整理到三成？</a><a class="toc-link is-h3" href="#进阶回读-原生压缩-应用摘要与可逆折叠">进阶回读：原生压缩、应用摘要与可逆折叠</a><a class="toc-link is-h3" href="#动手做三次压缩-再找回第一轮">动手做三次压缩，再找回第一轮</a><a class="toc-link" href="#8-5-进阶回读-让子智能体另开一张书桌-spatial-quarantine">8.5 进阶回读：让子智能体另开一张书桌（Spatial Quarantine）</a><a class="toc-link is-h3" href="#子智能体回传防失真核查表">子智能体回传防失真核查表</a><a class="toc-link is-h3" href="#什么时候派子智能体隔离-什么时候应该留在主窗口">什么时候派子智能体隔离，什么时候应该留在主窗口？</a><a class="toc-link" href="#8-6-动手实战-内嵌实验台-stage-07-四层编排-指针卸载与可核验的压缩">8.6 动手实战：内嵌实验台 stage-07（四层编排、指针卸载与可核验的压缩）</a><a class="toc-link is-h3" href="#自己动手-找回三次压缩前的记录">自己动手，找回三次压缩前的记录</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第三篇 · 上下文工程与长程记忆</a><span class="chapter-num-tag">第 08 章</span></div><h1>上下文工程：<wbr>把每一枚<wbr> Token 都花在<wbr>刀刃上</h1><p class="chapter-subtitle">Quadratic Cost Control, Filesystem-as-Context, Progressive Disclosure, and Compaction</p><p class="chapter-lead">同一份实验日志，为什么读一遍只占 2,000 个 Token，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。</p><div class="chapter-meta-row"><span>正文约 38 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-07">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>第 3 轮明明看到了异常电压，到了第 20 轮，助手却只记得一句“可能有供电干扰”。当时究竟测到了多少伏？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>想想你在图书馆写实验报告时会怎么做。桌上只摊开正在看的几页，摘录旁记好书名和页码。需要核对数字时，随时能翻回原文。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你会算清一轮请求和整段对话各用了多少 Token，学会给历史做摘要，还会亲手检查摘要有没有把猜测写成事实。</span></div></div></details><div class="prose"><h2 id="8-1-算一笔账-为什么每轮只加-2-000-个-token-20-轮下来竟然用了-42-万">8.1 算一笔账：为什么每轮只加 2,000 个 Token，20 轮下来竟然用了 42 万？<a class="heading-anchor" href="#8-1-算一笔账-为什么每轮只加-2-000-个-token-20-轮下来竟然用了-42-万" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 入门：Python、智能体循环与模型原理</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>从第一条读数到模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>一个 Agent 怎样根据反馈做决定？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>工具调用与 ACI，怎样让请求只生效一次？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html" aria-current="page"><span class="s-no">08</span><span>上下文工程，怎样压缩历史又保住证据？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟踪六个开源 Agent 的工具调用与交付</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样验收一个完整的实验智能体？</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#8-1-算一笔账-每轮只加-2-000-个词元-20-轮为什么会用到-42-万">8.1 算一笔账：每轮只加 2,000 个词元，20 轮为什么会用到 42 万？</a><a class="toc-link is-h3" href="#把前三轮写在纸上-平方项就出来了">把前三轮写在纸上，平方项就出来了</a><a class="toc-link is-h3" href="#把词元数换成费用">把词元数换成费用</a><a class="toc-link" href="#8-2-四层上下文怎样排-哪些内容可以复用">8.2 四层上下文怎样排，哪些内容可以复用</a><a class="toc-link" href="#8-3-用文件保存证据-按需载入细节">8.3 用文件保存证据，按需载入细节</a><a class="toc-link is-h3" href="#1-保存大文件-只传原件索引">1. 保存大文件，只传原件索引</a><a class="toc-link is-h3" href="#2-渐进式披露-progressive-disclosure">2. 渐进式披露（Progressive Disclosure）</a><a class="toc-link is-h3" href="#3-不同接口怎样复用前缀">3. 不同接口怎样复用前缀</a><a class="toc-link" href="#8-4-压缩历史时-哪些信息不能丢">8.4 压缩历史时，哪些信息不能丢？</a><a class="toc-link is-h3" href="#为什么要等到七成满-才一次整理到三成">为什么要等到七成满，才一次整理到三成？</a><a class="toc-link is-h3" href="#进阶回读-原生压缩-应用摘要与可逆折叠">进阶回读：原生压缩、应用摘要与可逆折叠</a><a class="toc-link is-h3" href="#动手做三次压缩-再找回第一轮">动手做三次压缩，再找回第一轮</a><a class="toc-link" href="#8-5-进阶回读-让子智能体另开一张书桌-spatial-quarantine">8.5 进阶回读：让子智能体另开一张书桌（Spatial Quarantine）</a><a class="toc-link is-h3" href="#子智能体回传防失真核查表">子智能体回传防失真核查表</a><a class="toc-link is-h3" href="#什么时候派子智能体隔离-什么时候应该留在主窗口">什么时候派子智能体隔离，什么时候应该留在主窗口？</a><a class="toc-link" href="#8-6-实验-07-三次压缩后-还能找到异常原件吗">8.6 实验 07 · 三次压缩后，还能找到异常原件吗？</a><a class="toc-link is-h3" href="#自己动手-找回三次压缩前的记录">自己动手，找回三次压缩前的记录</a><a class="toc-link" href="#思考练习">思考练习</a><a class="toc-link" href="#apply">双站工程</a><a class="toc-link" href="#check">章末自测</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第三篇 · 上下文工程与长程记忆</a><span class="chapter-num-tag">第 08 章</span></div><h1><span class="title-unit">上下文工程，</span><wbr><span class="title-unit">怎样压缩历史</span><wbr><span class="title-unit">又保住证据？</span></h1><p class="chapter-lead">同一份实验日志，为什么读一遍只占 2,000 个词元，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。</p><div class="chapter-meta-row"><span>正文约 31 分钟（不含练习与折叠内容）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-07">实验 07 ↓</a><a href="#apply" class="apply-jump">项目 · 溯源</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">学习目标与关键词</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>第 3 轮明明看到了异常电压，到了第 20 轮，助手却只记得一句“可能有供电干扰”。当时究竟测到了多少伏？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>想想你在图书馆写实验报告时会怎么做。桌上只摊开正在看的几页，摘录旁记好书名和页码。需要核对数字时，随时能翻回原文。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>你会算清一轮请求和整段对话各用了多少词元，学会给历史做摘要，还会亲手检查摘要有没有把猜测写成事实。</span></div><div class="tldr-row"><span class="tldr-label">关键词</span><span lang="en">Quadratic Cost Control, Filesystem-as-Context, Progressive Disclosure, and Compaction</span></div></div></details><div class="prose"><h2 id="8-1-算一笔账-每轮只加-2-000-个词元-20-轮为什么会用到-42-万">8.1 算一笔账：每轮只加 2,000 个词元，20 轮为什么会用到 42 万？<a class="heading-anchor" href="#8-1-算一笔账-每轮只加-2-000-个词元-20-轮为什么会用到-42-万" aria-label="本节链接">#</a></h2>
 <p>假设你请实验助手分析一份光学实验记录。你先交代了一句“只分析已有文件，不要重新采集”，接着让它把两个探测器的读数画在同一张图上。等图画出来，你才发现，第二条曲线在中间断了一截。</p>
 <p>“咦，这里怎么少了一段？你帮我回去查查。”</p>
 <p>为了答好这个问题，助手既要记得开头那句“不要重新采集”，又得知道两条曲线断在哪里、原始文件是哪一份。最省编程工夫的办法，是干脆把刚才的对话、工具调用、原始读数统统留在历史里。可这样一来，<strong>你明明只追问了十几个字，模型却可能又读了一遍几千行数据。</strong></p>
@@ -114,14 +118,14 @@
 </aside>
 <h3 id="把前三轮写在纸上-平方项就出来了">把前三轮写在纸上，平方项就出来了<a class="heading-anchor" href="#把前三轮写在纸上-平方项就出来了" aria-label="本节链接">#</a></h3>
 <p>还记得第 00 章的两种续接方式吗？有的请求每次上传完整历史，有的只交一个上次回复的编号。后者确实少传了数据，可服务器仍可能把以前的内容还原给模型阅读。下面我们先算<strong>每一轮送到模型面前的输入有多长</strong>，传输字节和实际账单稍后再谈。</p>
-<p>第一轮，任务说明、系统规则和工具定义合起来有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>2,000</mn></mrow><annotation encoding="application/x-tex">S=2{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> 个 Token。以后每次问答连同工具回执，都给下一轮添上 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>2,000</mn></mrow><annotation encoding="application/x-tex">m=2{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> 个 Token。先假定每次增加得一样多，也暂时不压缩历史。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<p>第一轮，任务说明、系统规则和工具定义合起来有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>2,000</mn></mrow><annotation encoding="application/x-tex">S=2{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> 个词元。以后每次问答连同工具回执，都给下一轮添上 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>2,000</mn></mrow><annotation encoding="application/x-tex">m=2{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> 个词元。先假定每次增加得一样多，也暂时不压缩历史。</p>
+<div class="table-wrap" tabindex="0"><table class="matrix table-wide">
 <thead>
 <tr>
-<th style="text-align:left">轮次</th>
-<th style="text-align:left">模型读到什么</th>
-<th style="text-align:left">本轮输入</th>
-<th style="text-align:left">累计输入</th>
+<th scope="col" style="text-align:left">轮次</th>
+<th scope="col" style="text-align:left">模型读到什么</th>
+<th scope="col" style="text-align:left">本轮输入</th>
+<th scope="col" style="text-align:left">累计输入</th>
 </tr>
 </thead>
 <tbody>
@@ -145,12 +149,12 @@
 </tr>
 </tbody>
 </table></div>
-<p>仔细看第三行。此刻桌面上只摊了 6,000 个 Token，可前三轮合起来已经读了 12,000 个。最初那份规则读过三遍，第 1 轮的结果读过两遍，第 2 轮的结果只读过一遍。</p>
+<p>仔细看第三行。此刻桌面上只摊了 6,000 个词元，可前三轮合起来已经读了 12,000 个。最初那份规则读过三遍，第 1 轮的结果读过两遍，第 2 轮的结果只读过一遍。</p>
 <p>这样数到第 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 轮，固定的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi></mrow><annotation encoding="application/x-tex">S</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span></span></span></span> 共出现 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span> 次，新增的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span></span></span></span> 分别出现 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>−</mo><mn>1</mn><mo separator="true">,</mo><mi>T</mi><mo>−</mo><mn>2</mn><mo separator="true">,</mo><mo>…</mo><mo separator="true">,</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">T-1,T-2,\ldots,1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="minner">…</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span></span></span></span> 次。把这一串数首尾配对，恰好就是高中学过的等差数列求和。</p>
 <div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>Total Input</mtext><mo stretchy="false">(</mo><mi>T</mi><mo stretchy="false">)</mo><mo>=</mo><munderover><mo>∑</mo><mrow><mi>t</mi><mo>=</mo><mn>1</mn></mrow><mi>T</mi></munderover><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">(</mo><mi>S</mi><mo>+</mo><mo stretchy="false">(</mo><mi>t</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo><mi>m</mi><mo fence="true" stretchy="true" minsize="1.2em" maxsize="1.2em">)</mo><mo>=</mo><mi>T</mi><mi>S</mi><mo>+</mo><mfrac><mrow><mi>T</mi><mo stretchy="false">(</mo><mi>T</mi><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mn>2</mn></mfrac><mtext> </mtext><mi>m</mi></mrow><annotation encoding="application/x-tex">\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-1)}{2}\,m</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">Total Input</span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:3.0954em;vertical-align:-1.2671em;"></span><span class="mop op-limits"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.8283em;"><span style="top:-1.8829em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">t</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.05em;"><span class="pstrut" style="height:3.05em;"></span><span><span class="mop op-symbol large-op">∑</span></span></span><span style="top:-4.3em;margin-left:0em;"><span class="pstrut" style="height:3.05em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:1.2671em;"><span></span></span></span></span></span><span class="mopen"><span class="delimsizing size1">(</span></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2em;vertical-align:-0.35em;"></span><span class="mord">1</span><span class="mclose">)</span><span class="mord mathnormal">m</span><span class="mclose"><span class="delimsizing size1">)</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.113em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">1</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">m</span></span></span></span></span></div>
 <aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同一个 20 轮任务，两种保留历史的办法</span></div><p><strong>第一种办法，原样保留。</strong> 第 20 轮的单次输入是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2,000</mn><mo>+</mo><mn>19</mn><mo>×</mo><mn>2,000</mn><mo>=</mo><mn>40,000</mn></mrow><annotation encoding="application/x-tex">2{,}000 + 19\times2{,}000=40{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">19</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">40</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span>。把 20 次输入加起来，就得到了标题里那笔账。</p>
 <p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>20</mn><mo>×</mo><mn>2,000</mn><mo>+</mo><mfrac><mrow><mn>20</mn><mo>×</mo><mn>19</mn></mrow><mn>2</mn></mfrac><mo>×</mo><mn>2,000</mn><mo>=</mo><mn>40,000</mn><mo>+</mo><mn>380,000</mn><mo>=</mo><mn>420,000</mn></mrow><annotation encoding="application/x-tex">20 \times 2{,}000 + \frac{20 \times 19}{2} \times 2{,}000 = 40{,}000 + 380{,}000 = 420{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">20</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">20</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">19</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">40</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">380</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">420</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span></span></div></p>
-<p><strong>第二种办法，保留最近三轮，早先的记录摘成 800 个 Token 的笔记。</strong> 第 4 轮开始时，历史里刚好有 3 轮，暂时不用摘记。到了第 5 轮，第一次遇到放不下的第 4 份记录，这时才需要摘要。</p>
+<p><strong>第二种办法，保留最近三轮，早先的记录摘成 800 个词元 的笔记。</strong> 第 4 轮开始时，历史里刚好有 3 轮，暂时不用摘记。到了第 5 轮，第一次遇到放不下的第 4 份记录，这时才需要摘要。</p>
 <ul>
 <li>前 4 轮照常读，合计 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2,000</mn><mo>+</mo><mn>4,000</mn><mo>+</mo><mn>6,000</mn><mo>+</mo><mn>8,000</mn><mo>=</mo><mn>20,000</mn></mrow><annotation encoding="application/x-tex">2{,}000+4{,}000+6{,}000+8{,}000=20{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">4</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">6</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">8</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">20</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span>。</li>
 <li>第 5 轮起，每次都读固定规则、摘要和最近三轮，加起来 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2,000</mn><mo>+</mo><mn>800</mn><mo>+</mo><mn>3</mn><mo>×</mo><mn>2,000</mn><mo>=</mo><mn>8,800</mn></mrow><annotation encoding="application/x-tex">2{,}000+800+3\times2{,}000=8{,}800</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">800</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">8</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span></span></span></span>。</li>
@@ -159,14 +163,14 @@
 <p>就这 20 次主请求而言，累计输入少了近 62%。如果另请模型撰写摘要，做摘要的开销也得算进去。</p>
 </aside>
 <p>为了把这笔账看得更透彻，下面列出第 1、5、10、15、20 轮在两种策略下的<strong>逐轮上下文体积快照对照</strong>：</p>
-<div class="table-wrap" tabindex="0"><table class="table-dense">
+<div class="table-wrap" tabindex="0"><table class="matrix table-dense">
 <thead>
 <tr>
-<th style="text-align:left">当前轮次</th>
-<th style="text-align:left">完整历史（单轮输入）</th>
-<th style="text-align:left">不裁剪累计消耗</th>
-<th style="text-align:left">状态机 + 3 轮滚动封顶（单轮输入）</th>
-<th style="text-align:left">封顶模式累计消耗</th>
+<th scope="col" style="text-align:left">当前轮次</th>
+<th scope="col" style="text-align:left">完整历史（单轮输入）</th>
+<th scope="col" style="text-align:left">不裁剪累计消耗</th>
+<th scope="col" style="text-align:left">状态机 + 3 轮滚动封顶（单轮输入）</th>
+<th scope="col" style="text-align:left">封顶模式累计消耗</th>
 </tr>
 </thead>
 <tbody>
@@ -208,53 +212,53 @@
 </tbody>
 </table></div>
 <h3 id="把词元数换成费用">把词元数换成费用<a class="heading-anchor" href="#把词元数换成费用" aria-label="本节链接">#</a></h3>
-<p>你可能会问：“输入少了近六成，账单也能便宜近六成吗？”先别急着下结论。第 03 章讲过，模型有机会复用一段已经处理过的开头，也就是<strong>前缀缓存（Prefix Cache）</strong>。命中缓存和重新处理的单价可能不同。</p>
-<p>就拿刚才的 8,800 个 Token 算一次。假设 6,000 个命中缓存，每千个只收 0.1 个费用单位，其余按每千个 1 单位算。本轮输入费是多少？</p>
+<p>你可能会问：“输入少了近六成，账单也能便宜近六成吗？”第 03 章讲过，模型有机会复用一段已经处理过的开头，也就是<strong>前缀缓存（Prefix Cache）</strong>。命中缓存和重新处理的单价可能不同。</p>
+<p>就拿刚才的 8,800 个词元 算一次。假设 6,000 个命中缓存，每千个只收 0.1 个费用单位，其余按每千个 1 单位算。本轮输入费是多少？</p>
 <ol>
 <li>没命中的有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>8,800</mn><mo>−</mo><mn>6,000</mn><mo>=</mo><mn>2,800</mn></mrow><annotation encoding="application/x-tex">8{,}800-6{,}000=2{,}800</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">8</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">6</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span></span></span></span> 个，花 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2.8</mn><mo>×</mo><mn>1</mn><mo>=</mo><mn>2.8</mn></mrow><annotation encoding="application/x-tex">2.8\times1=2.8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2.8</span></span></span></span>。</li>
 <li>命中的有 6,000 个，花 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>6</mn><mo>×</mo><mn>0.1</mn><mo>=</mo><mn>0.6</mn></mrow><annotation encoding="application/x-tex">6\times0.1=0.6</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.1</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.6</span></span></span></span>。</li>
-<li>两项合在一起只花了 <strong>3.4</strong>。另一份请求即便短到只有 5,000 个 Token，如果一个也没命中，反倒要花 <strong>5</strong>。</li>
+<li>两项合在一起只花了 <strong>3.4</strong>。另一份请求即便短到只有 5,000 个词元，如果一个也没命中，反倒要花 <strong>5</strong>。</li>
 </ol>
 <p>这是为方便手算而设的单价。实际比较还要加上模型输出、缓存写入、工具和额外摘要的费用，并量一量从发送请求到收到第一个词元要等多久（TTFT）。</p>
-<p><strong>再往前想一步</strong>　同样一份 5,000 个 Token 的日志，放在第 1 轮和第 19 轮，差别有多大？如果这次共跑 20 轮，第 1 轮产生的日志会在后面被读 19 遍，第 19 轮的只会再读 1 遍。用 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">m_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 表示第 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 轮的实际新增量，累计输入便是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mi>S</mi><mo>+</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>T</mi><mo>−</mo><mn>1</mn></mrow></msubsup><mo stretchy="false">(</mo><mi>T</mi><mo>−</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>m</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">TS + \sum_{i=1}^{T-1}(T-i)m_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2809em;vertical-align:-0.2997em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9812em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.2029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2997em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">i</span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。越早出现、越少用到的大段记录，越值得优先搬出窗口。</p>
+<p><strong>再往前想一步</strong>　同样一份 5,000 个词元 的日志，放在第 1 轮和第 19 轮，差别有多大？如果这次共跑 20 轮，第 1 轮产生的日志会在后面被读 19 遍，第 19 轮的只会再读 1 遍。用 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>m</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">m_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span> 表示第 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>i</mi></mrow><annotation encoding="application/x-tex">i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6595em;"></span><span class="mord mathnormal">i</span></span></span></span> 轮的实际新增量，累计输入便是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mi>S</mi><mo>+</mo><msubsup><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mrow><mi>T</mi><mo>−</mo><mn>1</mn></mrow></msubsup><mo stretchy="false">(</mo><mi>T</mi><mo>−</mo><mi>i</mi><mo stretchy="false">)</mo><msub><mi>m</mi><mi>i</mi></msub></mrow><annotation encoding="application/x-tex">TS + \sum_{i=1}^{T-1}(T-i)m_i</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.2809em;vertical-align:-0.2997em;"></span><span class="mop"><span class="mop op-symbol small-op" style="position:relative;top:0em;">∑</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.9812em;"><span style="top:-2.4003em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight">i</span><span class="mrel mtight">=</span><span class="mord mtight">1</span></span></span></span><span style="top:-3.2029em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">T</span><span class="mbin mtight">−</span><span class="mord mtight">1</span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.2997em;"><span></span></span></span></span></span></span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">i</span><span class="mclose">)</span><span class="mord"><span class="mord mathnormal">m</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span>。越早出现、越少用到的大段记录，越值得优先搬出窗口。</p>
 <p>这就是<strong>上下文工程（Context Engineering）</strong>每天要做的取舍。下一步准备做什么？做这件事究竟需要哪几条证据？其余资料能不能先收起来，等用到时再取？</p>
-<figure class="diagram-card" data-reveal><a href="../assets/diagrams/08-context-layers.svg?v=f5d6ac89279d7a53" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，四层上下文编排与子智能体空间隔离架构图"><img src="../assets/diagrams/08-context-layers.svg?v=f5d6ac89279d7a53" width="900" height="552" alt="四层上下文编排与子智能体空间隔离架构图"></a><figcaption><span>四层上下文编排与子智能体空间隔离架构图</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把相邻两次请求叠起来，找出第一处发生变化的词片。再看委派任务结束后哪些信息回到主会话。</p></figure>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/08-context-layers.svg?v=b257f1039b627ead" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，四层上下文编排与子智能体空间隔离架构图"><img src="../assets/diagrams/08-context-layers.svg?v=b257f1039b627ead" width="900" height="552" alt="四层上下文编排与子智能体空间隔离架构图"></a><figcaption><span>四层上下文编排与子智能体空间隔离架构图</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把相邻两次请求叠起来，找出第一处发生变化的词元。再看委派任务结束后哪些信息回到主会话。</p></figure>
 <h2 id="8-2-四层上下文怎样排-哪些内容可以复用">8.2 四层上下文怎样排，哪些内容可以复用<a class="heading-anchor" href="#8-2-四层上下文怎样排-哪些内容可以复用" aria-label="本节链接">#</a></h2>
 <p>假如程序在系统提示的第一行写了“现在是 14:03:21”，下一轮变成了“14:03:29”，两次请求从哪里开始不同？前缀缓存通常只能沿着相同的开头往后找，后面几千个字即便一字没改，也可能失去复用的机会。</p>
 <p>把时间戳移到靠近末尾的位置，再把整份输入按<strong>变化频率从低到高</strong>排一排，就得到图里的四层。这里讨论的是我们如何组织材料，具体接口还会用自己的模板拼接工具、角色和消息。</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="table-wrap" tabindex="0"><table class="reading-list table-wide">
 <thead>
 <tr>
-<th style="text-align:left">层级</th>
-<th style="text-align:left">放置内容</th>
-<th style="text-align:left">变化频率</th>
-<th style="text-align:left">这样排的理由</th>
+<th scope="col" style="text-align:left">层级</th>
+<th scope="col" style="text-align:left">放置内容</th>
+<th scope="col" style="text-align:left">变化频率</th>
+<th scope="col" style="text-align:left">这样排的理由</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Layer 1（最前）</strong></td>
-<td style="text-align:left">系统身份、不可变安全约束、输出格式契约</td>
-<td style="text-align:left">版本内固定</td>
-<td style="text-align:left">字节级稳定，增加前缀复用机会</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">放置内容</span>系统身份、不可变安全约束、输出格式契约</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">变化频率</span>版本内固定</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">这样排的理由</span>字节级稳定，增加前缀复用机会</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Layer 2</strong></td>
-<td style="text-align:left">当前要用的工具说明，按工具名排序后转成 JSON</td>
-<td style="text-align:left">阶段内不变</td>
-<td style="text-align:left">同一批工具的排列不变，暂时用不到的工具也不占位置</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">放置内容</span>当前要用的工具说明，按工具名排序后转成 JSON</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">变化频率</span>阶段内不变</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">这样排的理由</span>同一批工具的排列不变，暂时用不到的工具也不占位置</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Layer 3</strong></td>
-<td style="text-align:left">前面几轮的摘要和从手册里挑出的几段原文，附上出处</td>
-<td style="text-align:left">偶尔更新</td>
-<td style="text-align:left">有疑问时能循着出处找回原件</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">放置内容</span>前面几轮的摘要和从手册里挑出的几段原文，附上出处</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">变化频率</span>偶尔更新</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">这样排的理由</span>有疑问时能循着出处找回原件</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>Layer 4（最末）</strong></td>
-<td style="text-align:left">当前状态 <code>state</code>、最近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 轮记录和眼下要解决的问题</td>
-<td style="text-align:left">每轮必变</td>
-<td style="text-align:left">靠近当前问题。修改早期状态会缩短可复用前缀</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">放置内容</span>当前状态 <code>state</code>、最近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 轮记录和眼下要解决的问题</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">变化频率</span>每轮必变</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">这样排的理由</span>靠近当前问题。修改早期状态会缩短可复用前缀</td>
 </tr>
 </tbody>
 </table></div>
@@ -268,54 +272,54 @@
 <li><strong>Layer 2（按需挂载的工具 Schema）</strong>：约 <code>3K</code>（9%）</li>
 <li><strong>Layer 3（历史摘要和几段有关的手册原文）</strong>：约 <code>5K</code>（16%）</li>
 <li><strong>Layer 4（最新显式状态 JSON + 最近 3 轮原文）</strong>：约 <code>8K</code>（25%）</li>
-<li><strong>预留区（Thinking Tokens + 本轮输出 + 突发报错缓冲）</strong>：约 <strong><code>14K</code>（44%）</strong></li>
+<li><strong>预留区（推理、本轮输出和突发错误信息）</strong>：约 <strong><code>14K</code>（44%）</strong></li>
 </ul>
 </aside>
 <h2 id="8-3-用文件保存证据-按需载入细节">8.3 用文件保存证据，按需载入细节<a class="heading-anchor" href="#8-3-用文件保存证据-按需载入细节" aria-label="本节链接">#</a></h2>
 <p>面对大型仓库、长篇文档和数值监测数据，可以把“保存”和“让模型立即阅读”分开。</p>
-<h3 id="1-filesystem-as-context-指针优于载荷-自动输出卸载">1. Filesystem-as-Context（指针优于载荷 + 自动输出卸载）<a class="heading-anchor" href="#1-filesystem-as-context-指针优于载荷-自动输出卸载" aria-label="本节链接">#</a></h3>
-<p>当工具返回值超过阈值（例如 4 KB 或 1,000 行）时，宿主执行层不应把整块载荷直接塞回 <code>messages</code> 列表，而是自动将其<strong>落盘保存至本地工作区文件或对象存储</strong>（如 Parquet、HDF5、Zarr 或临时 <code>.log</code>），仅向模型回传一份极短的元数据信封（Pointer）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;uri&quot;</span>: <span class="tok-str">&quot;uri://runs/scan07.json&quot;</span>,
-  <span class="tok-key">&quot;sha256&quot;</span>: <span class="tok-str">&quot;sha256:a91f3c2b8d10&quot;</span>,
-  <span class="tok-key">&quot;rows&quot;</span>: <span class="tok-num">5000</span>,
-  <span class="tok-key">&quot;preview&quot;</span>: <span class="tok-str">&quot;head=0.5000,0.5010,0.5020 ... (4997 more)&quot;</span>,
-  <span class="tok-key">&quot;hint&quot;</span>: <span class="tok-str">&quot;数据体积较大，请调用分析脚本工具按 URI 读取并计算统计量&quot;</span>
-}</code></pre></div>
+<h3 id="1-保存大文件-只传原件索引">1. 保存大文件，只传原件索引<a class="heading-anchor" href="#1-保存大文件-只传原件索引" aria-label="本节链接">#</a></h3>
+<p>五千行数据中只要查第 52 行，值得把整份文件都发给模型吗？把原始内容存到任务目录，再告诉模型文件位置、行数、预览和核对方式。下面的标识仅为示意，实际比对要保留完整指纹。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">{
+</span><span class="source-line" data-line="2">  <span class="tok-key">&quot;uri&quot;</span>: <span class="tok-str">&quot;uri://runs/scan07.json&quot;</span>,
+</span><span class="source-line" data-line="3">  <span class="tok-key">&quot;sha256&quot;</span>: <span class="tok-str">&quot;sha256:a91f3c2b8d10&quot;</span>,
+</span><span class="source-line" data-line="4">  <span class="tok-key">&quot;rows&quot;</span>: <span class="tok-num">5000</span>,
+</span><span class="source-line" data-line="5">  <span class="tok-key">&quot;preview&quot;</span>: <span class="tok-str">&quot;head=0.5000,0.5010,0.5020 ... (4997 more)&quot;</span>,
+</span><span class="source-line" data-line="6">  <span class="tok-key">&quot;hint&quot;</span>: <span class="tok-str">&quot;数据体积较大，请调用分析脚本工具按 URI 读取并计算统计量&quot;</span>
+</span><span class="source-line" data-line="7">}</span></code></pre></div>
 <p>有了这张“借书卡”，助手想查第 52 行，就可以请分页工具只读附近的几行。想知道 5,000 个数的平均值，就调用经过验证的 Python 分析工具，把计算留在文件所在的位置。后面讲到 CodeAgent 时，你还会看到如何在隔离环境里执行这类计算。如果需要看图，也可以先传一张缩小的 PNG，保留高清 TIFF 或 HDF5 原件供复核。</p>
 <p>下面这段代码分两步读。先看最末尾，它生成 500 行模拟记录，读回文件，核对第 52 行。再回到开头看函数怎样判断哪些结果可以直接发给模型，哪些要另存成文件。上面的 JSON 为排版方便只显示了哈希开头，实际比对时要用完整值。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> hashlib, json, os
-
-<span class="tok-kw">def</span> maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int = <span class="tok-num">4096</span>) -&gt; str:
-    encoded = raw_text.encode(<span class="tok-str">&quot;utf-8&quot;</span>)
-    <span class="tok-kw">if</span> len(encoded) &lt;= max_inline_bytes:
-        <span class="tok-kw">return</span> raw_text
-    digest = hashlib.sha256(encoded).hexdigest()
-    out_path = os.path.join(run_dir, <span class="tok-str">&quot;tool_out_{}.txt&quot;</span>.format(digest))
-    <span class="tok-kw">with</span> open(out_path, <span class="tok-str">&quot;wb&quot;</span>) <span class="tok-kw">as</span> f:
-        f.write(encoded)
-    lines = raw_text.splitlines()
-    envelope = {
-        <span class="tok-str">&quot;offloaded&quot;</span>: <span class="tok-kw">True</span>,
-        <span class="tok-str">&quot;uri&quot;</span>: out_path,
-        <span class="tok-str">&quot;sha256&quot;</span>: <span class="tok-str">&quot;sha256:&quot;</span> + digest,
-        <span class="tok-str">&quot;bytes&quot;</span>: len(encoded),
-        <span class="tok-str">&quot;lines&quot;</span>: len(lines),
-        <span class="tok-str">&quot;preview_head&quot;</span>: <span class="tok-str">&quot;\n&quot;</span>.join(lines[:<span class="tok-num">5</span>])[:<span class="tok-num">240</span>],
-        <span class="tok-str">&quot;hint&quot;</span>: <span class="tok-str">&quot;输出过大已落盘，请使用 read_lines 或分析脚本按需查阅。&quot;</span>,
-    }
-    <span class="tok-kw">return</span> json.dumps(envelope, ensure_ascii=<span class="tok-kw">False</span>, separators=(<span class="tok-str">&quot;,&quot;</span>, <span class="tok-str">&quot;:&quot;</span>))
-
-<span class="tok-com"># 临时目录退出时会清理。需要跨天复核时应改用受控的持久目录。</span>
-<span class="tok-kw">import</span> tempfile
-<span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
-
-<span class="tok-kw">with</span> tempfile.TemporaryDirectory() <span class="tok-kw">as</span> folder:
-    text = <span class="tok-str">&quot;D1=90,D2=10\n&quot;</span> * <span class="tok-num">500</span>
-    info = json.loads(maybe_offload_tool_output(text, folder))
-    data = Path(info[<span class="tok-str">&quot;uri&quot;</span>]).read_bytes()
-    <span class="tok-kw">assert</span> <span class="tok-str">&quot;sha256:&quot;</span> + hashlib.sha256(data).hexdigest() == info[<span class="tok-str">&quot;sha256&quot;</span>]
-    print(info[<span class="tok-str">&quot;lines&quot;</span>], data.decode(<span class="tok-str">&quot;utf-8&quot;</span>).splitlines()[<span class="tok-num">51</span>])  <span class="tok-com"># 500 D1=90,D2=10</span></code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> hashlib, json, os
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">def</span> maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int = <span class="tok-num">4096</span>) -&gt; str:
+</span><span class="source-line" data-line="4">    encoded = raw_text.encode(<span class="tok-str">&quot;utf-8&quot;</span>)
+</span><span class="source-line" data-line="5">    <span class="tok-kw">if</span> len(encoded) &lt;= max_inline_bytes:
+</span><span class="source-line" data-line="6">        <span class="tok-kw">return</span> raw_text
+</span><span class="source-line" data-line="7">    digest = hashlib.sha256(encoded).hexdigest()
+</span><span class="source-line" data-line="8">    out_path = os.path.join(run_dir, <span class="tok-str">&quot;tool_out_{}.txt&quot;</span>.format(digest))
+</span><span class="source-line" data-line="9">    <span class="tok-kw">with</span> open(out_path, <span class="tok-str">&quot;wb&quot;</span>) <span class="tok-kw">as</span> f:
+</span><span class="source-line" data-line="10">        f.write(encoded)
+</span><span class="source-line" data-line="11">    lines = raw_text.splitlines()
+</span><span class="source-line" data-line="12">    envelope = {
+</span><span class="source-line" data-line="13">        <span class="tok-str">&quot;offloaded&quot;</span>: <span class="tok-kw">True</span>,
+</span><span class="source-line" data-line="14">        <span class="tok-str">&quot;uri&quot;</span>: out_path,
+</span><span class="source-line" data-line="15">        <span class="tok-str">&quot;sha256&quot;</span>: <span class="tok-str">&quot;sha256:&quot;</span> + digest,
+</span><span class="source-line" data-line="16">        <span class="tok-str">&quot;bytes&quot;</span>: len(encoded),
+</span><span class="source-line" data-line="17">        <span class="tok-str">&quot;lines&quot;</span>: len(lines),
+</span><span class="source-line" data-line="18">        <span class="tok-str">&quot;preview_head&quot;</span>: <span class="tok-str">&quot;\n&quot;</span>.join(lines[:<span class="tok-num">5</span>])[:<span class="tok-num">240</span>],
+</span><span class="source-line" data-line="19">        <span class="tok-str">&quot;hint&quot;</span>: <span class="tok-str">&quot;输出过大已落盘，请使用 read_lines 或分析脚本按需查阅。&quot;</span>,
+</span><span class="source-line" data-line="20">    }
+</span><span class="source-line" data-line="21">    <span class="tok-kw">return</span> json.dumps(envelope, ensure_ascii=<span class="tok-kw">False</span>, separators=(<span class="tok-str">&quot;,&quot;</span>, <span class="tok-str">&quot;:&quot;</span>))
+</span><span class="source-line" data-line="22">
+</span><span class="source-line" data-line="23"><span class="tok-com"># 临时目录退出时会清理。需要跨天复核时应改用受控的持久目录。</span>
+</span><span class="source-line" data-line="24"><span class="tok-kw">import</span> tempfile
+</span><span class="source-line" data-line="25"><span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+</span><span class="source-line" data-line="26">
+</span><span class="source-line" data-line="27"><span class="tok-kw">with</span> tempfile.TemporaryDirectory() <span class="tok-kw">as</span> folder:
+</span><span class="source-line" data-line="28">    text = <span class="tok-str">&quot;D1=90,D2=10\n&quot;</span> * <span class="tok-num">500</span>
+</span><span class="source-line" data-line="29">    info = json.loads(maybe_offload_tool_output(text, folder))
+</span><span class="source-line" data-line="30">    data = Path(info[<span class="tok-str">&quot;uri&quot;</span>]).read_bytes()
+</span><span class="source-line" data-line="31">    <span class="tok-kw">assert</span> <span class="tok-str">&quot;sha256:&quot;</span> + hashlib.sha256(data).hexdigest() == info[<span class="tok-str">&quot;sha256&quot;</span>]
+</span><span class="source-line" data-line="32">    print(info[<span class="tok-str">&quot;lines&quot;</span>], data.decode(<span class="tok-str">&quot;utf-8&quot;</span>).splitlines()[<span class="tok-num">51</span>])  <span class="tok-com"># 500 D1=90,D2=10</span></span></code></pre></div>
 <p>上例第 52 行对应下标 51。试着在校验前插入 <code>data = data[:-1]</code> 删掉最后一个字节，断言就应失败。哈希用于比对内容，不能单凭哈希判定来源可信。若预览含外部文本，仍然按不可信数据处理。</p>
 <p>这里的临时目录由程序创建。多人共用的系统还要在取文件时核查权限，不能让模型拿一个任意路径就去读。</p>
 <h3 id="2-渐进式披露-progressive-disclosure">2. 渐进式披露（Progressive Disclosure）<a class="heading-anchor" href="#2-渐进式披露-progressive-disclosure" aria-label="本节链接">#</a></h3>
@@ -323,36 +327,41 @@
 <p>从轻量索引到操作说明，再到具体脚本，<strong>用到哪一步，才载入哪一步</strong>。这就是渐进式披露。第 04 章按任务检索工具，用的也是同一个思路。</p>
 <h3 id="3-不同接口怎样复用前缀">3. 不同接口怎样复用前缀<a class="heading-anchor" href="#3-不同接口怎样复用前缀" aria-label="本节链接">#</a></h3>
 <p>在 <a href="https://developers.openai.com/api/docs/guides/prompt-caching">OpenAI</a> 和 <a href="https://api-docs.deepseek.com/guides/kv_cache">DeepSeek</a> 等自动匹配方式下，先保持相同模型、相同模板和相同工具顺序。对于允许显式断点的 <a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Claude 提示缓存</a>，还可用 <code>cache_control</code> 指明希望复用到哪一段，注意缓存的生存时间（TTL）。过短、路由变化或已过期都可能使可复用内容没有命中。先看返回的用量统计，再用服务商的实际价格算账。</p>
-<h2 id="8-4-结构化压缩-compaction-与水位线滞后策略">8.4 结构化压缩（Compaction）与水位线滞后策略<a class="heading-anchor" href="#8-4-结构化压缩-compaction-与水位线滞后策略" aria-label="本节链接">#</a></h2>
-<p>当上下文使用率逼近上限时，需要触发历史压缩（Compaction）。如果只是笼统地要求大模型“总结一下刚才做了什么”，极易发生两类隐蔽失真：</p>
-<ol>
-<li><strong>传话失真（Epistemic Collapse）</strong>：原始日志写着 <code>响应变慢，可能与上游限流有关（尚未复查监控）</code>；粗暴摘要改写成 <code>原因：上游限流导致响应变慢</code>。随后十余轮里模型都会把这个未证实猜测当成铁证去排查，错过真正根因。</li>
-<li><strong>负经验丢失</strong>：摘要只保留了“当前目标”，抹掉了“之前试过哪些错误方案”，导致模型失忆后重新走同一条死胡同。</li>
-</ol>
-<p>不妨把摘要当作交接班笔记。接班的同学需要知道“测到了什么”“试过什么却没用”“还有什么只是猜测”“原件到哪里查”。把这四个问题分别留出一栏，再把最近几轮的原始回执保留下来。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>1. 原封不动保留：Layer 1 系统规则 + 最新显式 state JSON（含 hash、verify_status、预算）
-2. 原封不动保留：最近 k = 3 轮完整 tool_calls 与收据（维持短期连贯排错手感）
-3. 更早历史（1..T-k）强制按四个槽位折叠：
-   - [VERIFIED FACTS]（仅限具备客观工具收据证实的结论，须附 hash 或行号引用）
-   - [FAILED ATTEMPTS]（已失败路径与简短错误码，防止重复踩坑）
-   - [OPEN HYPOTHESES]（尚未核实的猜测，严禁混写成既定事实）
-   - [KEY FILE POINTERS]（关键文件路径、行号范围与数据 URI）</code></pre></div>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">实景对比：同一段 10 轮排障历史，粗暴摘要 vs 四类结构化摘要</span></div><ul>
-<li><strong>原始日志片段</strong>：第 3 轮实测 <code>p95 = 420 ms</code>（<code>sha256:a1b2</code>）；第 5 轮尝试把并发从 4 改到 8 导致大量 <code>HTTP 429</code> 失败；第 7 轮模型顺嘴猜了一句“怀疑可能是机房供电电压波动，但尚未检查电源监控”。</li>
-<li><strong>遗漏关键信息的摘要</strong>：“经过排查，当前系统延迟 420ms，由机房供电电压波动引发。接下来继续优化并发配置。”（既把猜想写成了事实，又删掉了并发调到 8 已经撞 429 的负经验。）</li>
-<li><strong>四类结构化摘要输出</strong>：
-<ul>
-<li><code>[VERIFIED FACTS]</code>：实测 <code>p95 = 420 ms</code>（<code>receipt:a1b2</code>）。</li>
-<li><code>[FAILED ATTEMPTS]</code>：并发调至 <code>8</code> 触发 <code>HTTP 429</code> 限流（禁止重复尝试无退避增并发）。</li>
-<li><code>[OPEN HYPOTHESES]</code>：供电波动猜测（<strong>尚未查电源监控，未证实</strong>）。</li>
-<li><code>[KEY FILE POINTERS]</code>：<code>uri://runs/scan07.json</code>（5,000 点原始曲线，已落盘）。</li>
-</ul>
-</li>
-</ul>
+<h2 id="8-4-压缩历史时-哪些信息不能丢">8.4 压缩历史时，哪些信息不能丢？<a class="heading-anchor" href="#8-4-压缩历史时-哪些信息不能丢" aria-label="本节链接">#</a></h2>
+<p>第 3 轮，助手在一份五千行的电压记录里发现第 52 行偏高。第 5 轮，它想提高并发取回监测日志，请求却收到 429。到第 7 轮，它猜测可能是供电干扰。现在要把这段历史交给下一班。</p>
+<p>如果只写“供电异常，继续调高并发”，下一班就会接过两个错误。原始读数没有证明供电有故障，而调高并发的尝试已经失败过。</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">交给下一班的四行记录</span></div><div class="table-wrap" tabindex="0"><table class="reading-list">
+<thead>
+<tr>
+<th scope="col">留下什么</th>
+<th scope="col">本次记录</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已核实的事实</td>
+<td><span class="cell-key" aria-hidden="true">本次记录</span>第 3 轮记录 R3，第 52 行电压高于检查线。</td>
+</tr>
+<tr>
+<td>失败的尝试</td>
+<td><span class="cell-key" aria-hidden="true">本次记录</span>第 5 轮并发从 4 调到 8，日志服务返回 429。</td>
+</tr>
+<tr>
+<td>待证的解释</td>
+<td><span class="cell-key" aria-hidden="true">本次记录</span>可能有供电干扰，尚未取得同一时段的电源记录。</td>
+</tr>
+<tr>
+<td>原件位置</td>
+<td><span class="cell-key" aria-hidden="true">本次记录</span>R3 指向本批次的电压文件，附内容指纹。R5 保存请求参数和错误码。</td>
+</tr>
+</tbody>
+</table></div>
+<p>把原文合上。现在你能回答“电压是多少伏”吗？不能。摘要里没有数值，但可以沿 R3 找回第 52 行。若摘要保留了数值却丢了单位，也应这样核对。</p>
 </aside>
+<p>这就是本章的结构化压缩（Compaction）。先保留系统规则、最新状态和预算。最近三轮的工具提议与对应回执整组保留，避免只剩下半次对话。更早的内容按上表整理。三轮是这次练习的选择，实际要看每轮大小和下一步需要的证据。</p>
 <h3 id="为什么要等到七成满-才一次整理到三成">为什么要等到七成满，才一次整理到三成？<a class="heading-anchor" href="#为什么要等到七成满-才一次整理到三成" aria-label="本节链接">#</a></h3>
 <p>想想空调的温控器。假如 25℃ 以上开机，25℃ 以下关机，室温刚好在 25℃ 附近波动，压缩机就得来回启停。换个办法，升到 26℃ 才开始制冷，降到 24℃ 再停，情况就好多了。把启动和停止的界线错开，叫作<strong>滞后（Hysteresis）</strong>。</p>
-<p>上下文也是一样。刚整理完只腾出 200 个 Token，下一条工具回执就可能让你再做一次摘要。还是用 32,000 个 Token 的预算算一算。到七成满，也就是 22,400 个时，集中整理到三成，即 9,600 个。中间便留出了 12,800 个 Token 的余量。</p>
+<p>上下文也是一样。刚整理完只腾出 200 个词元，下一条工具回执就可能让你再做一次摘要。还是用 32,000 个词元 的预算算一算。到七成满，也就是 22,400 个时，集中整理到三成，即 9,600 个。中间便留出了 12,800 个词元 的余量。</p>
 <p>假设以后每轮添 2,000 个，试着猜一猜，下一次整理会发生在哪一轮？第 6 轮后是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>9,600</mn><mo>+</mo><mn>6</mn><mo>×</mo><mn>2,000</mn><mo>=</mo><mn>21,600</mn></mrow><annotation encoding="application/x-tex">9{,}600+6\times2{,}000=21{,}600</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">9</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">6</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">2</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">21</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">600</span></span></span></span>，还差 800。再追加一轮就到了 23,600，正好触发下一次压缩。图里把窗口分成十块，每轮添一块。沿着蓝线从三块数到七块，再看看下一轮发生了什么。</p>
 <figure class="diagram-card" data-reveal><a href="../assets/diagrams/08b-hysteresis-compaction.svg?v=9bc412dcf41187a7" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，高低水位与每轮滑动窗口的变化，分别比较占用和前缀复用"><img src="../assets/diagrams/08b-hysteresis-compaction.svg?v=9bc412dcf41187a7" width="900" height="642" alt="高低水位与每轮滑动窗口的变化，分别比较占用和前缀复用"></a><figcaption><span>高低水位与每轮滑动窗口的变化，分别比较占用和前缀复用</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>同一条横轴上追踪上下文占用。每次回落都意味着一次整理，缓存实际命中量还需读取服务端统计。</p></figure>
 <p>看图时先找哪一轮重写了摘要，再找第一处变化。即使整段摘要改了，前面的静态规则仍有机会命中。反过来，只追加消息也不能保证命中。70% 和 30% 是本章用来算题的两个数，部署时需要用自己的数据选。</p>
@@ -362,115 +371,116 @@
 <li><strong>应用摘要</strong>由我们决定哪些信息要保留。例如把仪器编号、计数单位和未完成操作放在受程序校验的字段里。可对照 <a href="https://opencode.ai/docs/compaction/">OpenCode 的压缩实现说明</a>，区分预留空间、近期记录和后台生成摘要。后台摘要完成时，须检查它涵盖到哪一轮，不能覆盖此后收到的新证据。</li>
 <li><strong>可逆折叠</strong>保留可回读的原始块。2026 年 12 月的 <a href="https://arxiv.org/abs/2612.01681">Self-Context 预印本</a>还把尝试与发现记在可编辑的工作图里，按需要折起或展开交互历史。下面只复现一个小机制，即用编号找回原始轮次。原始记录需受权限和保留期约束。</li>
 </ul>
-<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">使用带签名的思考块时</span></div><p>有些 Claude 模型会检查思考块之前的前缀。检查失败后，按 <code>prefix_mismatch_behavior</code> 等配置可能报 400，也可能丢弃失配块，响应中的 <code>input_transformations</code> 有助于诊断。还在处理工具调用的这一轮，应按要求保留完整、顺序不变的返回块。不能随意拆块、重排或把部分内容拼入一份新摘要。参看 <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">跨轮保留规则</a> 和 <a href="https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks">思考块回传契约</a>。</p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">改写早期内容，可能使后面的推理项失效</span></div><p>在 GPT-6.2 及以后的相关 Responses 接口中，如果先改了第三轮工具结果，再原样送回第四轮的推理项，服务可能以 <code>prefix_mismatch</code> 为由移除它。单纯在尾部追加第五轮不会触发这一原因。若创建和复用时的 <code>safety_identifier</code> 不一致，还可能出现 <code>end_user_mismatch</code>。核对<a href="https://developers.openai.com/api/docs/guides/reasoning">推理项移除原因</a>，不要把保留了字节误认为服务仍在使用该项。</p>
+<p>有些 Claude 模型会检查思考块之前的前缀。检查失败后，按 <code>prefix_mismatch_behavior</code> 等配置可能报 400，也可能丢弃失配块，响应中的 <code>input_transformations</code> 有助于诊断。还在处理工具调用的这一轮，应按要求保留完整、顺序不变的返回块。不能随意拆块、重排或把部分内容拼入一份新摘要。参看 <a href="https://platform.claude.com/docs/en/build-with-claude/preserved-thinking">跨轮保留规则</a> 和 <a href="https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks">思考块回传契约</a>。</p>
 </aside>
 <h3 id="动手做三次压缩-再找回第一轮">动手做三次压缩，再找回第一轮<a class="heading-anchor" href="#动手做三次压缩-再找回第一轮" aria-label="本节链接">#</a></h3>
 <p>先用可数的字节代替依赖具体模型的词元。代码用 <code>list</code> 中的一项表示完整的已结束轮次，工具提议和所有对应回执不可拆分。<code>archive</code> 保存原文，<code>recent</code> 保留轮次编号。<code>data</code> 里故意填入大量重复字符，便于触发水位。实际项目应像 8.3 节那样将其落盘，保留版本和完整哈希。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
-
-<span class="tok-kw">def</span> size(obj):
-    <span class="tok-kw">return</span> len(json.dumps(obj, ensure_ascii=<span class="tok-kw">False</span>).encode(<span class="tok-str">&quot;utf-8&quot;</span>))
-
-<span class="tok-kw">def</span> compact(static, summary, recent, archive, budget=<span class="tok-num">4000</span>, keep=<span class="tok-num">1</span>):
-    <span class="tok-kw">def</span> footprint(note, ids):
-        <span class="tok-kw">return</span> size([static, note, [archive[i] <span class="tok-kw">for</span> i <span class="tok-kw">in</span> ids]])
-
-    <span class="tok-kw">if</span> footprint(summary, recent) &lt; <span class="tok-num">0.70</span> * budget:
-        <span class="tok-kw">return</span> summary, recent, <span class="tok-kw">False</span>
-
-    <span class="tok-com"># 在副本上整理，检查通过后再让调用者替换旧摘要。</span>
-    trial = {key: values.copy() <span class="tok-kw">for</span> key, values <span class="tok-kw">in</span> summary.items()}
-    count = min(keep, len(recent))
-    split = len(recent) - count
-    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> recent[:split]:
-        row = archive[i]
-        <span class="tok-kw">for</span> key <span class="tok-kw">in</span> (<span class="tok-str">&quot;verified&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;hypotheses&quot;</span>):
-            <span class="tok-kw">if</span> row.get(key):
-                trial[key].append([i, row[key]])
-        trial[<span class="tok-str">&quot;pointers&quot;</span>].append(i)
-    remaining = recent[split:]
-    <span class="tok-kw">if</span> footprint(trial, remaining) &gt; <span class="tok-num">0.30</span> * budget:
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;保留内容超出低水位，先卸载大回执或分段重新索引&quot;</span>)
-    <span class="tok-kw">return</span> trial, remaining, <span class="tok-kw">True</span>
-
-summary = {k: [] <span class="tok-kw">for</span> k <span class="tok-kw">in</span> (<span class="tok-str">&quot;verified&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;hypotheses&quot;</span>, <span class="tok-str">&quot;pointers&quot;</span>)}
-archive, recent = {}, []
-<span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">13</span>):
-    archive[i] = {<span class="tok-str">&quot;data&quot;</span>: <span class="tok-str">&quot;x&quot;</span> * <span class="tok-num">700</span>}
-    <span class="tok-kw">if</span> i == <span class="tok-num">1</span>:
-        archive[i].update(verified=<span class="tok-str">&quot;D1=90 counts&quot;</span>, failed=<span class="tok-str">&quot;unit mismatch&quot;</span>,
-                          hypotheses=<span class="tok-str">&quot;power drift&quot;</span>)
-    recent.append(i)
-    summary, recent, changed = compact(<span class="tok-str">&quot;只读&quot;</span>, summary, recent, archive)
-    <span class="tok-kw">if</span> changed:
-        print(<span class="tok-str">&quot;压缩到轮次&quot;</span>, summary[<span class="tok-str">&quot;pointers&quot;</span>][-<span class="tok-num">1</span>])
-first = summary[<span class="tok-str">&quot;pointers&quot;</span>][<span class="tok-num">0</span>]
-<span class="tok-kw">assert</span> archive[first][<span class="tok-str">&quot;verified&quot;</span>] == <span class="tok-str">&quot;D1=90 counts&quot;</span>
-<span class="tok-kw">assert</span> summary[<span class="tok-str">&quot;hypotheses&quot;</span>] == [[<span class="tok-num">1</span>, <span class="tok-str">&quot;power drift&quot;</span>]]
-<span class="tok-kw">assert</span> summary[<span class="tok-str">&quot;failed&quot;</span>] == [[<span class="tok-num">1</span>, <span class="tok-str">&quot;unit mismatch&quot;</span>]]
-print(first, archive[first][<span class="tok-str">&quot;verified&quot;</span>])</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">Python</span><span class="code-use">可单独运行</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1"><span class="tok-kw">import</span> json
+</span><span class="source-line" data-line="2">
+</span><span class="source-line" data-line="3"><span class="tok-kw">def</span> size(obj):
+</span><span class="source-line" data-line="4">    <span class="tok-kw">return</span> len(json.dumps(obj, ensure_ascii=<span class="tok-kw">False</span>).encode(<span class="tok-str">&quot;utf-8&quot;</span>))
+</span><span class="source-line" data-line="5">
+</span><span class="source-line" data-line="6"><span class="tok-kw">def</span> compact(static, summary, recent, archive, budget=<span class="tok-num">4000</span>, keep=<span class="tok-num">1</span>):
+</span><span class="source-line" data-line="7">    <span class="tok-kw">def</span> footprint(note, ids):
+</span><span class="source-line" data-line="8">        <span class="tok-kw">return</span> size([static, note, [archive[i] <span class="tok-kw">for</span> i <span class="tok-kw">in</span> ids]])
+</span><span class="source-line" data-line="9">
+</span><span class="source-line" data-line="10">    <span class="tok-kw">if</span> footprint(summary, recent) &lt; <span class="tok-num">0.70</span> * budget:
+</span><span class="source-line" data-line="11">        <span class="tok-kw">return</span> summary, recent, <span class="tok-kw">False</span>
+</span><span class="source-line" data-line="12">
+</span><span class="source-line" data-line="13">    <span class="tok-com"># 在副本上整理，检查通过后再让调用者替换旧摘要。</span>
+</span><span class="source-line" data-line="14">    trial = {key: values.copy() <span class="tok-kw">for</span> key, values <span class="tok-kw">in</span> summary.items()}
+</span><span class="source-line" data-line="15">    count = min(keep, len(recent))
+</span><span class="source-line" data-line="16">    split = len(recent) - count
+</span><span class="source-line" data-line="17">    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> recent[:split]:
+</span><span class="source-line" data-line="18">        row = archive[i]
+</span><span class="source-line" data-line="19">        <span class="tok-kw">for</span> key <span class="tok-kw">in</span> (<span class="tok-str">&quot;verified&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;hypotheses&quot;</span>):
+</span><span class="source-line" data-line="20">            <span class="tok-kw">if</span> row.get(key):
+</span><span class="source-line" data-line="21">                trial[key].append([i, row[key]])
+</span><span class="source-line" data-line="22">        trial[<span class="tok-str">&quot;pointers&quot;</span>].append(i)
+</span><span class="source-line" data-line="23">    remaining = recent[split:]
+</span><span class="source-line" data-line="24">    <span class="tok-kw">if</span> footprint(trial, remaining) &gt; <span class="tok-num">0.30</span> * budget:
+</span><span class="source-line" data-line="25">        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;保留内容超出低水位，先卸载大回执或分段重新索引&quot;</span>)
+</span><span class="source-line" data-line="26">    <span class="tok-kw">return</span> trial, remaining, <span class="tok-kw">True</span>
+</span><span class="source-line" data-line="27">
+</span><span class="source-line" data-line="28">summary = {k: [] <span class="tok-kw">for</span> k <span class="tok-kw">in</span> (<span class="tok-str">&quot;verified&quot;</span>, <span class="tok-str">&quot;failed&quot;</span>, <span class="tok-str">&quot;hypotheses&quot;</span>, <span class="tok-str">&quot;pointers&quot;</span>)}
+</span><span class="source-line" data-line="29">archive, recent = {}, []
+</span><span class="source-line" data-line="30"><span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">13</span>):
+</span><span class="source-line" data-line="31">    archive[i] = {<span class="tok-str">&quot;data&quot;</span>: <span class="tok-str">&quot;x&quot;</span> * <span class="tok-num">700</span>}
+</span><span class="source-line" data-line="32">    <span class="tok-kw">if</span> i == <span class="tok-num">1</span>:
+</span><span class="source-line" data-line="33">        archive[i].update(verified=<span class="tok-str">&quot;D1=90 counts&quot;</span>, failed=<span class="tok-str">&quot;unit mismatch&quot;</span>,
+</span><span class="source-line" data-line="34">                          hypotheses=<span class="tok-str">&quot;power drift&quot;</span>)
+</span><span class="source-line" data-line="35">    recent.append(i)
+</span><span class="source-line" data-line="36">    summary, recent, changed = compact(<span class="tok-str">&quot;只读&quot;</span>, summary, recent, archive)
+</span><span class="source-line" data-line="37">    <span class="tok-kw">if</span> changed:
+</span><span class="source-line" data-line="38">        print(<span class="tok-str">&quot;压缩到轮次&quot;</span>, summary[<span class="tok-str">&quot;pointers&quot;</span>][-<span class="tok-num">1</span>])
+</span><span class="source-line" data-line="39">first = summary[<span class="tok-str">&quot;pointers&quot;</span>][<span class="tok-num">0</span>]
+</span><span class="source-line" data-line="40"><span class="tok-kw">assert</span> archive[first][<span class="tok-str">&quot;verified&quot;</span>] == <span class="tok-str">&quot;D1=90 counts&quot;</span>
+</span><span class="source-line" data-line="41"><span class="tok-kw">assert</span> summary[<span class="tok-str">&quot;hypotheses&quot;</span>] == [[<span class="tok-num">1</span>, <span class="tok-str">&quot;power drift&quot;</span>]]
+</span><span class="source-line" data-line="42"><span class="tok-kw">assert</span> summary[<span class="tok-str">&quot;failed&quot;</span>] == [[<span class="tok-num">1</span>, <span class="tok-str">&quot;unit mismatch&quot;</span>]]
+</span><span class="source-line" data-line="43">print(first, archive[first][<span class="tok-str">&quot;verified&quot;</span>])</span></code></pre></div>
 <p>看输出里的 3、6、9。第一次折叠发生在第 4 轮，保留了最新的第 4 轮，收起的是第 1–3 轮，所以打印出来的是 3。第二次会收起第 4–6 轮。到第三次以后，你还能沿着 <code>pointers</code> 里的第一个编号找回 <code>D1=90 counts</code> 吗？最后一行给出了答案。</p>
 <p>把 <code>700</code> 改成 <code>4000</code> 再试一次。最新一条回执自己就占满了窗口，连一轮也塞不下，程序会提示先把大回执存到文件里。摘要积累得太长时也会遇到同一问题。可以把更早的记录分段编目，循着编号去查，不能悄悄删掉失败证据。</p>
 <p><strong>迁移到真实请求</strong>时，将 <code>size</code> 换成针对目标模型和完整请求的计数器。先给输出留空间，再纳入工具定义、待处理输入和当前状态。若当前工具组尚未结束，延后折叠它。若低水位不可达，先检查静态规则和必须保留的内容，不能靠无限重复压缩解决。生成摘要后复核总量、数值和出处，失败时保留以前的版本。</p>
 <h2 id="8-5-进阶回读-让子智能体另开一张书桌-spatial-quarantine">8.5 进阶回读：让子智能体另开一张书桌（Spatial Quarantine）<a class="heading-anchor" href="#8-5-进阶回读-让子智能体另开一张书桌-spatial-quarantine" aria-label="本节链接">#</a></h2>
 <p>主智能体需要翻阅十几篇资料或检查 3,000 行日志时，可以交给一个<strong>临时子智能体（Subagent）</strong>。让它用独立上下文查阅材料，保留证据供复核，只把下面这样的结果回传给主窗口。分开上下文不会自动隔离文件权限，也不会免掉子任务的调用费用。</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;subtask&quot;</span>: <span class="tok-str">&quot;核查 ERR-429 限流退避规范&quot;</span>,
-  <span class="tok-key">&quot;conclusion&quot;</span>: <span class="tok-str">&quot;须优先遵循 Retry-After 头，否则使用带 Full Jitter 的指数退避，最多重试 3 次。&quot;</span>,
-  <span class="tok-key">&quot;confidence&quot;</span>: <span class="tok-str">&quot;verified&quot;</span>,
-  <span class="tok-key">&quot;evidence_refs&quot;</span>: [<span class="tok-str">&quot;api_gateway_manual.md#L118-L134&quot;</span>],
-  <span class="tok-key">&quot;unresolved&quot;</span>: <span class="tok-str">&quot;文档未说明多租户并发配额的独立突发阈值&quot;</span>
-}</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code class="line-numbers"><span class="source-line" data-line="1">{
+</span><span class="source-line" data-line="2">  <span class="tok-key">&quot;subtask&quot;</span>: <span class="tok-str">&quot;核查 ERR-429 限流退避规范&quot;</span>,
+</span><span class="source-line" data-line="3">  <span class="tok-key">&quot;conclusion&quot;</span>: <span class="tok-str">&quot;须优先遵循 Retry-After 头，否则使用带 Full Jitter 的指数退避，最多重试 3 次。&quot;</span>,
+</span><span class="source-line" data-line="4">  <span class="tok-key">&quot;confidence&quot;</span>: <span class="tok-str">&quot;verified&quot;</span>,
+</span><span class="source-line" data-line="5">  <span class="tok-key">&quot;evidence_refs&quot;</span>: [<span class="tok-str">&quot;api_gateway_manual.md#L118-L134&quot;</span>],
+</span><span class="source-line" data-line="6">  <span class="tok-key">&quot;unresolved&quot;</span>: <span class="tok-str">&quot;文档未说明多租户并发配额的独立突发阈值&quot;</span>
+</span><span class="source-line" data-line="7">}</span></code></pre></div>
 <h3 id="子智能体回传防失真核查表">子智能体回传防失真核查表<a class="heading-anchor" href="#子智能体回传防失真核查表" aria-label="本节链接">#</a></h3>
 <ul>
 <li><code>conclusion</code> 是否把尚未证实的猜测误写成确定事实（检查与 <code>confidence</code> 标签是否一致）？</li>
 <li><code>evidence_refs</code> 是否精确到可回查的文件路径、行号或数据哈希，而非模糊写“来自手册”？</li>
 <li><code>unresolved</code> 是否诚实列出了未能确认、存在版本歧义或权限受限未查到的内容？</li>
-<li>返回载荷长度是否严格受控（如不超过 300 Tokens），若超出是否已落盘改传指针？</li>
+<li>返回载荷长度是否严格受控（如不超过 300 个词元），若超出是否已落盘改传指针？</li>
 </ul>
 <p>需要注意：<strong>空间隔离存在有损转述风险</strong>——子智能体可能按自己对子任务的局部理解漏掉某个与主任务暗中关联的细节。因此，回传契约中强制保留 <code>evidence_refs</code>（精确出处指针）与 <code>unresolved</code>（未核实/存疑点）尤为重要，主智能体在遇到前后矛盾时可按指针直接回读原文核验。</p>
 <h3 id="什么时候派子智能体隔离-什么时候应该留在主窗口">什么时候派子智能体隔离，什么时候应该留在主窗口？<a class="heading-anchor" href="#什么时候派子智能体隔离-什么时候应该留在主窗口" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table>
+<div class="table-wrap" tabindex="0"><table class="reading-list">
 <thead>
 <tr>
-<th style="text-align:left">典型任务形态</th>
-<th style="text-align:left">推荐策略</th>
-<th style="text-align:left">背后原因</th>
+<th scope="col" style="text-align:left">典型任务形态</th>
+<th scope="col" style="text-align:left">推荐策略</th>
+<th scope="col" style="text-align:left">背后原因</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left">在 30 篇论文或 50 个日志文件中查找特定错误码线索</td>
-<td style="text-align:left"><strong>可试用 Subagent 隔离</strong></td>
-<td style="text-align:left">若多数中间结果无关，只回传证据和索引可节约主窗口空间</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">推荐策略</span><strong>可试用 Subagent 隔离</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">背后原因</span>若多数中间结果无关，只回传证据和索引可节约主窗口空间</td>
 </tr>
 <tr>
 <td style="text-align:left">并发调研 3 个互相独立的开源方案做对比表</td>
-<td style="text-align:left"><strong>可试用 Subagent 并行</strong></td>
-<td style="text-align:left">有并发资源时可减少等待，需统一术语和计费口径</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">推荐策略</span><strong>可试用 Subagent 并行</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">背后原因</span>有并发资源时可减少等待，需统一术语和计费口径</td>
 </tr>
 <tr>
 <td style="text-align:left">修改紧密耦合的核心模块接口（涉及 5 个互相调用的文件）</td>
-<td style="text-align:left"><strong>留在主窗口 + 分页精读</strong></td>
-<td style="text-align:left">子智能体看不到全局依赖，有损摘要极易导致接口签名对不上</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">推荐策略</span><strong>留在主窗口 + 分页精读</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">背后原因</span>子智能体看不到全局依赖，有损摘要极易导致接口签名对不上</td>
 </tr>
 <tr>
 <td style="text-align:left">只需要调 1 次工具就能完成的简单查询</td>
-<td style="text-align:left"><strong>直接主窗口调用</strong></td>
-<td style="text-align:left">额外开子智能体反而多付一轮启动延迟与系统提示开销</td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">推荐策略</span><strong>直接主窗口调用</strong></td>
+<td style="text-align:left"><span class="cell-key" aria-hidden="true">背后原因</span>额外开子智能体反而多付一轮启动延迟与系统提示开销</td>
 </tr>
 </tbody>
 </table></div>
-<h2 id="8-6-动手实战-内嵌实验台-stage-07-四层编排-指针卸载与可核验的压缩">8.6 动手实战：内嵌实验台 <code>stage-07</code>（四层编排、指针卸载与可核验的压缩）<a class="heading-anchor" href="#8-6-动手实战-内嵌实验台-stage-07-四层编排-指针卸载与可核验的压缩" aria-label="本节链接">#</a></h2>
+<h2 id="8-6-实验-07-三次压缩后-还能找到异常原件吗">8.6 实验 07 · 三次压缩后，还能找到异常原件吗？<a class="heading-anchor" href="#8-6-实验-07-三次压缩后-还能找到异常原件吗" aria-label="本节链接">#</a></h2>
 <p>在仓库根目录运行 <code>python labs/07_context_engineering.py --offline</code>，或打开下面的实验台，看看 <a href="../labs/07_context_engineering.py">S07</a> 怎样处理一条有 5,000 个读数的电压曲线。别急着看最后的 PASS，先替接班的同学核对这三件事。</p>
 <ol>
 <li><strong>原始记录和摘要对得上吗？</strong> 包含 4 个异常点在内的平均值应为 <code>0.504595 V</code>。数值和单位都要保留。</li>
-<li><strong>摘要里哪一句还没有证据？</strong> “可能有供电干扰”仍然是猜想。哪怕它在笔记里出现了三次，也不能就此认定是干扰所致。</li>
+<li><strong>摘要里哪一句还没有证据？</strong> 终端的 <code>preserves_epistemic_tags=True</code> 只报告检查结果。打开 S07 源码找 <code>OPEN_HYPOTHESES</code>，其中的“供电干扰”仍然是猜想。哪怕它在笔记里出现了三次，也不能就此认定是干扰所致。</li>
 <li><strong>能翻回原件吗？</strong> 在这个 12,000 字节的模拟窗口里，<code>folds=3</code> 表示压缩过三次，<code>restored=True</code> 表示原始记录能读回。原始数组和指针摘要的字节数相差约 154 倍，费用未必也相差 154 倍。</li>
 </ol>
 <h3 id="自己动手-找回三次压缩前的记录">自己动手，找回三次压缩前的记录<a class="heading-anchor" href="#自己动手-找回三次压缩前的记录" aria-label="本节链接">#</a></h3>
-<p>在仓库根目录运行 <code>python practicum/run.py --task 8</code>，先看参考实现怎样还原收据。你会看到 <code>folds</code> 是 3，保留下来的两条记录一条已经验证（<code>VERIFIED</code>），另一条还是猜想（<code>HYPOTHESIS</code>）。</p>
-<p>轮到你了。打开 <code>practicum/student.py</code>，找到 <code>restore(summary, archive, revoked)</code>。把 <code>summary</code> 当作一张按顺序写好的借书单，<code>archive</code> 是按编号存放原件的书柜，<code>revoked</code> 记着已撤回的编号。按借书单的顺序取出收据。如果缺少原件、收据本身已撤回，或者收据引用的手册已撤回，就返回 <code>None</code>。第 10 章会进一步解释为什么一份手册失效，整组收据都要重新检查。</p>
+<p>在<a href="../practicum.html#task-8">编程手册任务 08</a>中，回到仓库根目录运行 <code>python practicum/run.py --task 8</code>，先看参考实现怎样还原回执。你会看到 <code>folds</code> 是 3，保留下来的两条记录一条已经验证（<code>VERIFIED</code>），另一条还是猜想（<code>HYPOTHESIS</code>）。</p>
+<p>轮到你了。打开 <code>practicum/student.py</code>，找到 <code>restore(summary, archive, revoked)</code>。把 <code>summary</code> 当作一张按顺序写好的借书单，<code>archive</code> 是按编号存放原件的书柜，<code>revoked</code> 记着已撤回的编号。按借书单的顺序取出回执。如果缺少原件、回执本身已撤回，或者回执引用的手册已撤回，就返回 <code>None</code>。第 10 章会进一步解释为什么一份手册失效，整组回执都要重新检查。</p>
 <p>保存后运行 <code>python practicum/run.py --task 8 --student</code>。看到“学生练习”才表示程序读了你写的函数。如果提示“第 2 次还原改变了证据”，先查查你有没有遗漏较早的记录，或调换了原本的顺序。</p>
 <p><strong>进阶挑战</strong>　把一条异常说明留在原文里，不把它写入摘要。三次压缩后，助手还能找出它所在的行号和读数单位吗？</p>
 <p>试着比较三种做法。第一组只用模型服务自带的压缩，第二组再加上四类摘要，第三组还允许沿编号找回原文。三组使用相同的任务、模型、费用上限和服务端压缩设置。分别记录服务端和程序各自在哪一轮整理了历史，以及输入量、缓存命中量、总耗时和总费用。离线练习没测的费用填“未测”。哪怕第三组最省钱，只要它把猜测当成了事实，这道题仍然算错。</p>
@@ -479,31 +489,93 @@ print(first, archive[first][<span class="tok-str">&quot;verified&quot;</span>])<
     <pre tabindex="0"><code>python labs/07_context_engineering.py --offline</code></pre>
     <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（定量推导）：某长任务固定规则占 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>S</mi><mo>=</mo><mn>3,000</mn></mrow><annotation encoding="application/x-tex">S = 3{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">S</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens，每轮新增观测 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>m</mi><mo>=</mo><mn>1,500</mn></mrow><annotation encoding="application/x-tex">m = 1{,}500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">m</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span></span></span></span> Tokens。若完全不裁剪并连续运行 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi><mo>=</mo><mn>40</mn></mrow><annotation encoding="application/x-tex">T = 40</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">40</span></span></span></span> 轮，第 40 轮<strong>单轮</strong>输入是多少？40 轮<strong>累计</strong>输入总计多少？同时说明水位线滞后策略在节省缓存失效成本上的直觉。</span></summary><div class="exercise-body"><ol>
-<li><strong>第 40 轮单轮输入</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,000</mn><mo>+</mo><mn>39</mn><mo>×</mo><mn>1,500</mn><mo>=</mo><mn>61,500</mn></mrow><annotation encoding="application/x-tex">3{,}000 + 39 \times 1{,}500 = 61{,}500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">39</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">61</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span></span></span></span> Tokens。</li>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 第一轮只有 3,000 个固定词元，从第二轮起每轮比前一轮多 1,500 个。若不裁剪，第 40 轮输入多少？40 轮累计多少？为什么要把压缩的启动线与停止线分开？</span></summary><div class="exercise-body"><ol>
+<li><strong>第 40 轮单轮输入</strong>：<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3,000</mn><mo>+</mo><mn>39</mn><mo>×</mo><mn>1,500</mn><mo>=</mo><mn>61,500</mn></mrow><annotation encoding="application/x-tex">3{,}000 + 39 \times 1{,}500 = 61{,}500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">39</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">61</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span></span></span></span> 个词元。</li>
 <li><strong>40 轮累计输入</strong>：</li>
 </ol>
-<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>40</mn><mo>×</mo><mn>3,000</mn><mo>+</mo><mfrac><mrow><mn>40</mn><mo>×</mo><mn>39</mn></mrow><mn>2</mn></mfrac><mo>×</mo><mn>1,500</mn><mo>=</mo><mn>120,000</mn><mo>+</mo><mn>1,170,000</mn><mo>=</mo><mn>1,290,000</mn><mtext> Tokens</mtext></mrow><annotation encoding="application/x-tex">40 \times 3{,}000 + \frac{40 \times 39}{2} \times 1{,}500 = 120{,}000 + 1{,}170{,}000 = 1{,}290{,}000\text{ Tokens}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">40</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">40</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">39</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">120</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">170</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">290</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mord text"><span class="mord"> Tokens</span></span></span></span></span></span></div></p>
+<p><div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mn>40</mn><mo>×</mo><mn>3,000</mn><mo>+</mo><mfrac><mrow><mn>40</mn><mo>×</mo><mn>39</mn></mrow><mn>2</mn></mfrac><mo>×</mo><mn>1,500</mn><mo>=</mo><mn>120,000</mn><mo>+</mo><mn>1,170,000</mn><mo>=</mo><mn>1,290,000</mn><mtext> 个词元</mtext></mrow><annotation encoding="application/x-tex">40 \times 3{,}000 + \frac{40 \times 39}{2} \times 1{,}500 = 120{,}000 + 1{,}170{,}000 = 1{,}290{,}000\text{ 个词元}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">40</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">3</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.0074em;vertical-align:-0.686em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.3214em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">2</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord">40</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mord">39</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">120</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">170</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8778em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">290</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span><span class="mord text"><span class="mord"> </span><span class="mord cjk_fallback">个词元</span></span></span></span></span></span></div></p>
 <ol start="3">
 <li><strong>滞后策略价值</strong>：减少重写历史的次数，两次压缩之间可以只追加新内容。实际复用多少要查接口返回的用量。</li>
 </ol>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（故障诊断）：某工程师为了节省摘要长度，在四槽位压缩模板中删去了 <code>[FAILED ATTEMPTS]</code>，仅保留 <code>[VERIFIED FACTS]</code> 与当前目标。请推演任务在后续 10 轮最可能出现的重复错误。</span></summary><div class="exercise-body"><p>系统容易陷入<strong>失忆式循环（Amnesic Loop）</strong>：模型在第 5 轮尝试方案 X 并失败，第 12 轮压缩把失败记录丢弃后，第 13 轮模型在相似上下文下又认为“方案 X 看起来很合理”，于是再次发起相同尝试，直至消耗完预算。简短保留“已尝试路径 + 失败原因码”是打破长程死循环的关键负经验索引。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 10:00:00，8 路并发收到 429，响应头是 Retry-After: 30。把它压成一句话，留给 10 秒后接手的同学。什么时候最早可以再试，还须核对什么？</span></summary><div class="exercise-body"><p>可写“R5，10:00:00，8 路并发被限流，服务指定至少等 30 秒，10:00:30 前不重发”。10 秒后仍要等至少 20 秒。还需核对操作能否重试、是否有在途请求、截止时间和预算，必要时降低并发。只写“查日志失败”，这些依据就丢了。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（隔离契约权衡）：把大量探索任务外包给临时子智能体能显著降低主窗口噪声，但会带来哪项主要信息风险？在什么类型的任务中反而不应过度拆分子智能体？</span></summary><div class="exercise-body"><p><strong>交接时丢掉的细节（Lossy Handoff）</strong>，往往恰好是下一步最需要的。假设甲把函数参数的单位从秒改成了毫秒，乙负责改调用它的三个文件。如果甲只汇报“接口已更新”，乙会漏掉什么？这样的改动最好让同一个助手对照函数定义和调用处一起检查。文件太长时，可以分页读取，把参数名、单位和每处调用记在一张表里。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 接口表 M7 第 4 行把 duration 从秒改为整数毫秒。甲只改了定义，A、B、C 三处调用尚未检查。给乙留一句能直接指导修改和验证的交接消息。</span></summary><div class="exercise-body"><p>“按 M7 第 4 行把 A、B、C 的 duration 改为整数毫秒，定义已改，调用点未查，用 0.1 秒应发 100 毫秒验证实际请求。”若只写“接口已更新”，读者无法判断还有哪些调用待改，也不容易发现重复换算。</p>
 </div></details>
 <aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
 <li><strong>累计输入量</strong>：每轮增加同样多的内容，完整历史的累计输入量里就有了平方项。给单轮输入设上限，可以让累计输入量至多随轮数线性增长。</li>
-<li><strong>四层排版</strong>：静态规则（放在固定前缀）→ 排序固定工具 Schema → 摘要和查到的原文 → 动态状态 JSON 与最近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 轮（靠近当前任务）。</li>
-<li><strong>窗口管理</strong>：Filesystem-as-Context（指针优于载荷）+ 渐进式披露（按需加载）+ 水位线滞后压缩。</li>
+<li><strong>四层上下文</strong>：静态规则（放在固定前缀）→ 排序固定工具 Schema → 摘要和查到的原文 → 动态状态 JSON 与最近 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>k</mi></mrow><annotation encoding="application/x-tex">k</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0315em;">k</span></span></span></span> 轮（靠近当前任务）。</li>
+<li>过长的工具结果先落盘，记录原件位置。需要时只读相关片段。整理后重算总量，确认仍有空间接收下一份回执。</li>
 <li><strong>可核验的压缩与空间隔离</strong>：强制分离 <code>[VERIFIED FACTS]</code>、<code>[FAILED ATTEMPTS]</code>、<code>[OPEN HYPOTHESES]</code> 与 <code>[KEY FILE POINTERS]</code>；子智能体回传须保留原文引用指针。</li>
 </ul>
 </aside>
 <p>延伸阅读：<a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic · Effective Context Engineering</a>、<a href="https://arxiv.org/abs/2510.04618">ACE: Agentic Context Engineering (2025)</a>。</p>
-</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>第三次压缩后摘要丢了单位，最可靠的补救是哪种？</h2>
-    <div class="check-actions"><button type="button" data-answer="true">按指针取回原始记录</button><button type="button" data-answer="false">让模型根据数值猜</button></div>
-    <p role="status" data-reason="只有能复查来源和版本，摘要才可以作为索引。找不到原始记录时应标记未知。"></p>
-    <details class="fallback-answer"><summary>查看答案</summary><p>按指针取回原始记录。只有能复查来源和版本，摘要才可以作为索引。找不到原始记录时应标记未知。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="08-context-engineering" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="07-security-sandbox.html"><small>← 上一章 · 07</small><strong>智能体的安全防线：提示词、权限与沙箱隔离</strong></a><a class="adj-link is-next" href="09-hybrid-rag.html"><small>下一章 · 09 →</small><strong>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</strong></a></nav></article></div>
+</div><aside class="apply-station" id="apply" aria-label="本章项目实践">
+    <div class="apply-head"><span class="apply-number">04</span><div>双站实验助手 · 第四站<strong>追溯证据</strong></div>
+    <span class="apply-fn">report</span></div>
+    <p>将原始回执保存在本地，连续交接三次。遮住摘要，凭 book.save 返回的索引（编号和指纹）回读样本。</p>
+    <div class="apply-links"><a href="../station.html#step-4">打开本次任务 →</a>
+    <a href="../station.html#replay">逐步看回执</a></div>
+  </aside><section id="check" class="checkpoint" data-chapter="08" aria-labelledby="check-title">
+    <header class="check-head"><span>章末自测</span><span class="check-score" aria-live="polite"></span></header>
+    <h2 id="check-title">压缩之后还知道什么</h2>
+    <div class="check-round" data-round="0">
+      <p class="check-stage">01　先做判断</p>
+      <p id="prompt-0" class="check-stem" tabindex="-1">原始请求记录 R5 写着“并发 8 时收到 429，原因未查明”。三次压缩后，摘要只剩“发现上游限流，改用 8”。给交接记录留一行，哪种写法能支持下一步排查？</p>
+      <form aria-labelledby="prompt-0" autocomplete="off">
+        <fieldset aria-labelledby="prompt-0" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="错误码不能单独定位原因，也没有说明这次失败的参数。">
+            <span>上游限流已确认，降低并发，见记录 R5</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="false" data-note="缺少并发数，下一班难以知道哪些尝试已经做过。">
+            <span>出现 429，待排查原因，已读取记录 R5</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="true" data-note="">
+            <span>并发 8 → 429，原因待查，见记录 R5</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-0">列出需要保留的内容或用量。<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-0" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>R5 里能核对并发参数与错误码。R3 存的是电压读数。要把观测和原因假设分开，不能从 429 断言哪一级服务出了问题。</p>
+          <a href="#8-4-压缩历史时-哪些信息不能丢" class="review-link">回看 8.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>并发 8 → 429，原因待查，见记录 R5</strong><p>R5 里能核对并发参数与错误码。R3 存的是电压读数。要把观测和原因假设分开，不能从 429 断言哪一级服务出了问题。</p></details>
+    </div><div class="check-round" data-round="1">
+      <p class="check-stage">02　改变条件</p>
+      <p id="prompt-1" class="check-stem" tabindex="-1">下一轮只能容纳 4000 个词元。固定规则占 1200，输出预留 600，三份完整回执各占 900。最早一份可替换成摘要和原件索引，合计 200 个词元。替换后余多少？</p>
+      <form aria-labelledby="prompt-1" autocomplete="off">
+        <fieldset aria-labelledby="prompt-1" disabled>
+          <label class="answer-item">
+            <input name="choice" type="radio" value="0" data-answer="false" data-note="800 仍包括计划留给输出的 600。">
+            <span>800</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="1" data-answer="true" data-note="">
+            <span>200</span></label><label class="answer-item">
+            <input name="choice" type="radio" value="2" data-answer="false" data-note="还要算上超过一份的完整回执。按条列出保留的内容。">
+            <span>1100</span></label>
+        </fieldset>
+        <div class="think" hidden>
+          <label for="thought-1">条件改变后，依据有什么不同？<small>可以口述，或写在这里。草稿不保存。</small></label>
+          <textarea id="thought-1" rows="2" placeholder="写下关键一步或算式（选填）"></textarea>
+          <button type="submit" class="check-go">核对答案</button><span class="need-choice" role="status"></span>
+        </div>
+        <div data-reason tabindex="-1" hidden><strong></strong><p class="diagnosis"></p>
+          <p>4000 − 1200 − 600 − 1800 − 200 = 200。要保留最近两份原件和最早一份的索引。</p>
+          <a href="#8-4-压缩历史时-哪些信息不能丢" class="review-link">回看 8.4 节</a>
+        </div>
+      </form>
+      <details class="fallback-answer"><summary>核对判断</summary><strong>200</strong><p>4000 − 1200 − 600 − 1800 − 200 = 200。要保留最近两份原件和最早一份的索引。</p></details>
+    </div>
+    <div class="reflect">
+      <p class="check-stage">03　讲给同伴听</p>
+      <p>原件在交接后被撤回，摘要还能作为依据吗？举一个可以重新试验的条件变化。</p>
+      <details><summary>对照推理要点</summary><p>先暂停使用相关结论，不能只凭摘要恢复可信状态。例如，服务已解除限流，核对授权、预算和当前并发上限后，可以重新发起一次受控的只读查询，留下新的回执。</p></details>
+      <p class="check-finish" role="status"></p>
+      <button type="button" class="check-retry" hidden>再做一次</button>
+    </div>
+  </section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="08-context-engineering" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="07-security-sandbox.html"><small>← 上一章 · 07</small><strong>智能体的安全防线：提示词、权限与沙箱隔离</strong></a><a class="adj-link is-next" href="09-hybrid-rag.html"><small>下一章 · 09 →</small><strong>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
@@ -511,7 +583,8 @@ print(first, archive[first][<span class="tok-str">&quot;verified&quot;</span>])<
     <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
       <a href="../index.html#curriculum">教程目录</a>
-      <a href="../loop.html">完整项目</a>
+      <a href="../station.html">双站实验助手</a>
+      <a href="../loop.html">工具循环</a>
       <a href="../practicum.html">编程练习</a>
       <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
       <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
@@ -578,14 +651,15 @@ print(first, archive[first][<span class="tok-str">&quot;verified&quot;</span>])<
   </div>
 </dialog>
 
-<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
-<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
-<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
-<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
-<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
-<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
-<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
-<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
-<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script>
+<script defer src="../assets/search-index.js?v=2299b69a0805677d"></script>
+<script defer src="../assets/reader.js?v=badf280f27c34fed"></script>
+<script defer src="../assets/app.js?v=04279d5ef8fa16c8"></script>
+<script defer src="../assets/navigation.js?v=c65b90d94bd395d4"></script>
+<script defer src="../assets/find.js?v=c64f13d2c590adfb"></script>
+<script defer src="../assets/course.js?v=59a7500a69388e0b"></script>
+<script defer src="../assets/study.js?v=12e3b845c663fcf4"></script>
+<script defer src="../assets/workbench-data.js?v=9a325c0c4db2ddfa"></script>
+<script defer src="../assets/agent-studio.js?v=74fdb2746a8a2e0d"></script>
+<script defer src="../assets/labs.js?v=090f51350774e0a4"></script>
 </body>
 </html>

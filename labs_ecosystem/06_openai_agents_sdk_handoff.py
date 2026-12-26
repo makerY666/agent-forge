@@ -1,6 +1,6 @@
 """S11 对照实验 · 使用真实 Runner 与本地模拟模型，逐步验证交接和阻塞护栏。
 
-uv run python labs_ecosystem/06_openai_agents_sdk_handoff.py
+python labs_ecosystem/06_openai_agents_sdk_handoff.py
 只有加 --live 且设置 OPENAI_API_KEY 才发起付费推理。
 生成者选择候选编号，验证者提供测试数据，宿主独立检查两者。
 """
@@ -89,6 +89,17 @@ def config(model: ReplayModel | None) -> RunConfig:
     return RunConfig(model=model, tracing_disabled=True, run_handoff_input_guardrails=True)
 
 
+def final_text(result) -> str:
+    """本课只发布已返回的文字结论。暂停时保留状态，由调用方另行决定如何恢复。"""
+    if result.checkpoint_reason is not None:
+        raise RuntimeError("模型暂停，保留 result.to_state() 后再恢复，不需要代为审批。")
+    if result.interruptions:
+        raise RuntimeError("有工具等待人工审批，本次没有最终报告。")
+    if not isinstance(result.final_output, str) or not result.final_output.strip():
+        raise RuntimeError("没有取得可发布的最终文字。")
+    return result.final_output
+
+
 async def run_blind_verification_sdk(spec: str, *, live: bool = False) -> tuple[str, str]:
     """两个独立 Runner 请求共享规格，不共享对方的回答。"""
     model = os.environ.get("OPENAI_MODEL", "gpt-6.2-sol")
@@ -99,7 +110,31 @@ async def run_blind_verification_sdk(spec: str, *, live: bool = False) -> tuple[
         Runner.run(generator, input=spec, run_config=settings),
         Runner.run(verifier, input=spec, run_config=settings),
     )
-    return str(gen_res.final_output), str(ver_res.final_output)
+    return final_text(gen_res), final_text(ver_res)
+
+
+async def compare_guards():
+    """仅用本地模型和无工具的角色，拉开检查耗时，实测拒绝前模型是否已经启动。"""
+    counts = {}
+    for parallel in (False, True):
+        replay = ReplayModel()
+
+        @input_guardrail(run_in_parallel=parallel)
+        async def delayed_review(ctx, agent, input_data):
+            await asyncio.sleep(0.08)
+            return GuardrailFunctionOutput(output_info={"blocked": True}, tripwire_triggered=True)
+
+        # 复制只回答问题的角色，不修改原来的护栏，也不开放任何设备操作。
+        probe = Agent(name="Probe", instructions=data_analyst_agent.instructions,
+                      model=replay, input_guardrails=[delayed_review])
+        try:
+            await Runner.run(probe, input="这是一个不准发布的模拟问题。", run_config=config(replay))
+        except InputGuardrailTripwireTriggered:
+            counts[parallel] = replay.calls
+            print("并行检查" if parallel else "先检查", "· 已拒绝 · 本地模型调用", replay.calls, "次")
+        else:
+            raise RuntimeError("检查没有拦截模拟输入。")
+    return counts
 
 
 async def main(live: bool = False) -> None:
@@ -119,7 +154,7 @@ async def main(live: bool = False) -> None:
 
     route = await Runner.run(triage_agent, input="扫描曲线出现尖峰，该怎么拟合？",
                              run_config=settings, max_turns=3)
-    print("接手角色", route.last_agent.name, route.final_output)
+    print("接手角色", route.last_agent.name, final_text(route))
     if route.last_agent.name != data_analyst_agent.name:
         raise RuntimeError("未交给拟合专家")
 
@@ -131,4 +166,9 @@ async def main(live: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main(live="--live" in sys.argv))
+    if "--compare" in sys.argv:
+        if "--live" in sys.argv:
+            raise SystemExit("--compare 只运行本地模拟。请去掉 --live。")
+        asyncio.run(compare_guards())
+    else:
+        asyncio.run(main(live="--live" in sys.argv and "--offline" not in sys.argv))

@@ -198,6 +198,26 @@ class TestPracticum(unittest.TestCase):
         self.assertEqual(rebuilt[0]["value"], 0.8)
         self.assertEqual(rebuilt[1]["status"], "HYPOTHESIS")
 
+    def test_missing_rows_cannot_be_promoted_to_valid_results(self):
+        samples = bench.read_json("scan.json")
+        with patch.object(api, "quality", return_value="MISSING"):
+            self.assertEqual(bench.observe(api, samples, 100), {"status": "INVALID"})
+        self.assertEqual(api.recover("done", "done"), "RESTORE")
+        self.assertEqual(api.recover("done", "unknown"), "HOLD")
+        restore = api.restore
+        with patch.object(api, "restore", side_effect=lambda *args: list(reversed(restore(*args)))):
+            with self.assertRaises(ValueError):
+                bench.notebook_history(api)
+
+    def test_empty_blocks_are_not_independent_evidence(self):
+        sample = photons.read_samples()
+        blanks = [{"H": [], "A": [], "B": []} for _ in range(12)]
+        for left, right in [(sample["split"][:9] + blanks, sample["dark"]),
+                            (sample["split"], sample["dark"][:9] + blanks)]:
+            result = photons.analyze(api, left, right)
+            self.assertEqual("INSUFFICIENT", result["decision"])
+            self.assertIsNone(result["ci95"])
+
     def test_random_phases(self):
         for index in range(-15, 16):
             phase = index / 5
@@ -248,7 +268,65 @@ class TestPracticum(unittest.TestCase):
             return api.policy(history, remaining)
 
         for policy, case in ((too_early, "blank"), (too_late, "stable")):
-            self.assertFalse(bench.trial(api, policy, case, 9)["ok"])
+            self.assertFalse(bench.trial(api, policy, case, 9)["policy_ok"])
+
+    def test_same_actions_get_same_scores(self):
+        for case in ("stable", "lost", "abnormal", "drift", "blank"):
+            fixed = bench.trial(api, bench.fixed, case, 46)
+            wrapped = bench.trial(api, lambda h, r: bench.fixed(h, r), case, 46)
+            self.assertEqual(fixed, wrapped)
+        self.assertTrue(fixed["ok"])
+        self.assertFalse(fixed["policy_ok"])
+
+    def test_equivalent_phase_and_manual_fallback(self):
+        fringe = api.fringe
+        def positive_phase(points):
+            result = fringe(points)
+            return result if result is None else (result[0], result[1] % math.tau)
+        with patch.object(api, "fringe", positive_phase):
+            run.run_task(api, 9, 0)
+        choose = api.choose_manual
+        with patch.object(api, "choose_manual", side_effect=lambda r, t, v, s:
+                          None if v == {"A-v2"} else choose(r,t,v,s)), self.assertRaises(ValueError):
+            run.run_task(api, 7, 0)
+
+    def test_symmetric_boundaries_and_manual_absence(self):
+        original = api.choose_manual
+        with patch.object(api, "choose_manual", side_effect=lambda *a: original(*a) or "NO-MANUAL"):
+            with self.assertRaises(ValueError):
+                run.run_task(api, 7, 0)
+        difference = api.difference
+        def unchecked_right(frame, dark):
+            if frame.get("a") == 100 and frame.get("b") == 5:
+                return 1.117
+            return difference(frame,dark)
+        with patch.object(api, "difference", unchecked_right), self.assertRaises(ValueError):
+            run.run_task(api, 2, 0)
+        original_g = api.g2
+        with patch.object(api, "g2", side_effect=lambda row: 1.0 if row[1] and not row[2] else original_g(row)):
+            with self.assertRaises(ValueError):
+                run.run_task(api, 12, 0)
+        with patch.object(api, "fringe", side_effect=lambda p:(math.hypot(p[0], p[1]), math.atan2(-p[1],p[0]))):
+            with self.assertRaises(ValueError):
+                run.run_task(api, 9, 0)
+
+    def test_bounds_for_first_frame_dark_subtraction_and_drift(self):
+        original_quality = api.quality
+        with patch.object(api, "quality", side_effect=lambda f:"MISSING" if f.get("b")==0 else original_quality(f)):
+            with self.assertRaises(ValueError):
+                run.run_task(api,1,0)
+        difference = api.difference
+        with patch.object(api, "difference", side_effect=lambda f, d:difference(f,100 if d==20 else d)):
+            with self.assertRaises(ValueError):
+                run.run_task(api,2,0)
+        original_policy = api.policy
+        def falling_only(history, remaining):
+            good = [x["v"] for x in history if x["status"]=="OK"]
+            if len(good)==2 and good[-1]>good[-2]:
+                return "REPORT"
+            return original_policy(history,remaining)
+        with patch.object(api,"policy",falling_only), self.assertRaises(ValueError):
+            run.run_task(api,10,119)
 
     def test_no_hidden_state_in_policy_interface(self):
         def observing(history, remaining):
@@ -271,9 +349,17 @@ class TestPracticum(unittest.TestCase):
         original = api.fringe
         def filled(points):
             return (0.8, 0.0) if None in points else original(points)
-        with patch.object(api, "fringe", side_effect=filled):
-            for case in ("blank", "lost"):
-                self.assertFalse(bench.trial(api, api.policy, case, 123)["ok"])
+        with patch.object(api, "fringe", side_effect=filled) as fit:
+            empty = bench.read_json("scan.json")
+            empty[1]["a"] = None
+            self.assertEqual(bench.observe(api, empty, 100), {"status":"MISSING"})
+            fit.assert_not_called()
+            # 单帧是有效的整数，扣暗底后却出现负值。拟合函数不能自造缺点。
+            empty[1]["a"] = 1
+            self.assertEqual(bench.observe(api, empty, 100), {"status":"INVALID"})
+            fit.assert_called_once()
+        with patch.object(api, "quality", side_effect=lambda frame: "MISSING" if frame["quarter"] else "OK"):
+            self.assertFalse(bench.trial(api, api.policy, "stable", 123)["ok"])
         # 即使结论方向合理，伪造的小偏差也不应通过原始帧复核。
         def biased(points):
             v, phi = original(points)
@@ -292,6 +378,10 @@ class TestPracticum(unittest.TestCase):
 
     def test_controls_and_evidence_limits(self):
         samples = photons.read_samples()
+        padding = [{"H": [], "A": [], "B": []}] * 9
+        for source, dark in [(samples["split"][:6] + padding, samples["dark"]),
+                             (samples["split"], samples["dark"][:1] + padding)]:
+            self.assertEqual(photons.analyze(api, source, dark)["decision"], "INSUFFICIENT")
         main = samples["split"]
         self.assertEqual(main, photons.generate("split", 20261226))
         self.assertEqual(photons.analyze(api, main, main)["decision"], "INSUFFICIENT")

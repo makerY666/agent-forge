@@ -112,27 +112,31 @@
   }
   if(probe) probe.querySelector('.probe-controls').hidden=false;
   });
-  initPart('自测',()=>{
-  const quiz=document.querySelector('.checkpoint');
-  if(quiz)quiz.querySelectorAll('[data-answer]').forEach(btn=>btn.onclick=()=>{
-    quiz.querySelectorAll('[data-answer]').forEach(x=>x.setAttribute('aria-pressed',String(btn===x)));
-    const note=quiz.querySelector('[data-reason]'),good=btn.dataset.answer==='true';
-    note.textContent=(good?'判断正确。':'再想一步。')+note.dataset.reason;
-    note.dataset.good=String(good);
-  });
-  if(quiz){
-    quiz.querySelector('.fallback-answer')?.remove();
-    quiz.dataset.ready='true';
-  }
-  });
   // The following small, deterministic experiments use no credentials or real devices.
   const pct=x=>(100*x).toFixed(1)+'%';
   const range=(name,label,min,max,val,step=1,unit='')=>
-    `<label class="tune"><span>${label} <output for="ex-${name}">${val}${unit}</output></span><input id="ex-${name}" data-unit="${unit}" name="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
+    `<label class="tune" for="ex-${name}"><span>${label} <output for="ex-${name}">${val}${unit}</output></span><input id="ex-${name}" aria-label="${label}" data-unit="${unit}" name="${name}" type="range" min="${min}" max="${max}" step="${step}" value="${val}"></label>`;
   const options=(name,label,items)=>`<label class="tune">${label}<select name="${name}">${items.map((s,i)=>`<option value="${i}">${s}</option>`).join('')}</select></label>`;
   const bar=(title,n,max,value=n)=>`<div class="ex-bar"><span>${title}</span><i><b style="width:${Math.min(100,Math.max(0,n/max*100))}%"></b></i><strong>${value}</strong></div>`;
   const flow=items=>`<div class="ex-flow">${items.map(s=>`<span>${s}</span>`).join('<b aria-hidden="true">→</b>')}</div>`;
   const experiments = {
+    gradient:['两点靠近时，斜率怎样变化？','蓝线是平均奖励 J，绿色直线经过左右两个取样点。先固定中心 θ=0 缩小 h，再把两个动作的奖励调成一样。',
+      range('theta','中心 θ',-2,2,0,.1)+range('delta','左右距离 h',.01,1,1,.01)+range('direct','直接交卷的奖励',0,1,.2,.05),
+      ({theta,delta,direct})=>{
+        const p=t=>1/(1+Math.exp(-t)),score=t=>direct+(1-direct)*p(t);
+        const lo=theta-delta,hi=theta+delta,slope=(score(hi)-score(lo))/(2*delta),derivative=(1-direct)*p(theta)*(1-p(theta));
+        const x=t=>222+60*t,y=r=>182-144*r;
+        const curve=Array.from({length:121},(_,i)=>-3+i*.05).map((t,i)=>(i?'L':'M')+x(t)+' '+y(score(t))).join(' ');
+        const secant=t=>score(lo)+(t-lo)*slope;
+        const a=Math.max(-3,lo-.38),b=Math.min(3,hi+.38);
+        return [`<svg viewBox="0 0 426 218" role="img" aria-label="横轴为策略参数，纵轴为平均奖励。两点间斜率 ${slope.toFixed(4)}">
+          <g stroke="var(--edge)" stroke-width="1" fill="none"><path d="M42 22V182H402"/><path stroke-dasharray="3 5" d="M42 38H402M42 110H402M222 26V182"/></g>
+          <g fill="currentColor" font-size="16" text-anchor="middle"><text x="21" y="43">1</text><text x="21" y="115">0.5</text><text x="21" y="187">0</text><text x="42" y="206">−3</text><text x="222" y="206">0</text><text x="402" y="206">3</text><text x="21" y="18">J</text><text x="417" y="184">θ</text></g>
+          <path d="${curve}" stroke="var(--blue)" stroke-width="3" fill="none"/>
+          <path d="M${x(a)} ${y(secant(a))} L${x(b)} ${y(secant(b))}" stroke="var(--jade)" stroke-width="2.5" stroke-dasharray="6 3"/>
+          ${[lo,hi].map(t=>`<path d="M${x(t)} 182V${y(score(t))}" stroke="var(--jade)" opacity=".65"/><circle cx="${x(t)}" cy="${y(score(t))}" fill="var(--jade)" stroke="var(--paper)" stroke-width="2" r="6"/>`).join('')}</svg>`,
+          `在 θ=${theta.toFixed(1)}，两端得分为 ${score(lo).toFixed(5)} 和 ${score(hi).toFixed(5)}。连线斜率约 ${slope.toFixed(5)}，中心的导数约 ${derivative.toFixed(5)}。${direct===1?'两种动作同分，调高复测概率不再带来收益。':'试着改变中心，看看哪里最陡。'}`];
+      }],
     protocol:['同一条 stdio 管道，试两套协议','这里重现本地教学服务的两条兼容路径。切换入口，再试试设备没有的通道。',
       options('version','第一条消息',['server/discover','initialize'])+options('channel','请求通道',['1','9']),
       ({version,channel})=>[flow([version?'initialize':'server/discover',version?'2025-11-25':'2026-07-28','tools/list','tools/call']),

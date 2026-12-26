@@ -48,6 +48,7 @@ class TransferTests(unittest.TestCase):
         self.assertTrue(self.grade("short", ["south"]))
         self.assertTrue(self.grade("short", ["guide", "south"], ("south", "105", 7)))
         self.assertIsNone(self.grade("none", ["south", "east", "west"]))
+        self.assertTrue(self.grade("none", ["south", "east", "west", "guide"]))
 
     def test_unreliable_guide_costs_one_hall(self):
         self.assertTrue(self.grade("three", ["guide", "east", "west"]))
