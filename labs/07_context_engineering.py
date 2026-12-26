@@ -164,9 +164,9 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                       "ok": True, "detail": canonical_json(envelope)})
 
         # 压缩任务仅确认已有证据。由宿主决定事实内容和允许使用的文件。
-        request = ("旧接口 HTTP 400。供电干扰尚未验证。测量收据：" + canonical_json(envelope) +
+        request = ("旧接口 HTTP 400。待验证原因的名称：供电干扰。测量回执：" + canonical_json(envelope) +
                    "\n仅返回四个字段的 JSON。VERIFIED_FACTS 原样复制 facts 对象，"
-                   "FAILED_ATTEMPTS 列表记错误码（格式 HTTP 数字），OPEN_HYPOTHESES 列表记未验证的原因，"
+                   "FAILED_ATTEMPTS 列表记错误码（格式 HTTP 数字），OPEN_HYPOTHESES 列表只记原因名称，不要附加“尚未验证”等状态词，"
                    "KEY_FILE_POINTERS 列表仅记文件名。")
         compact = client.chat([{"role": "user", "content": request}], temperature=0.0,
                               max_tokens=350, response_format={"type": "json_object"})

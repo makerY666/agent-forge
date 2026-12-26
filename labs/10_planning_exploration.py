@@ -164,7 +164,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     scenario = "search" if any(k in incident for k in ("搜索", "检索", "召回")) else "api"
     client = make_client(live=live, script=_offline_script(scenario))
     response = client.chat([
-        {"role": "system", "content": "只返回复盘 JSON。EVIDENCE 选 HTTP 400 或 same_hits，"
+        {"role": "system", "content": "只返回一个扁平 JSON 对象，恰好三个字符串字段 EVIDENCE、CAUSE_HYPOTHESIS 和 NEXT_EXPERIMENT。禁止增加 type 或其他字段。EVIDENCE 选 HTTP 400 或 same_hits，"
          "CAUSE_HYPOTHESIS 选 schema_mismatch 或 missing_alias，"
          "NEXT_EXPERIMENT 选 inspect_schema（核对必填字段）或 compare_alias（查同义词）。"},
         {"role": "user", "content": incident},

@@ -269,7 +269,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     client = make_client(live=live, script=_offline_script())
     prompt = (custom_prompt or "加载 diagnose-timeout，按技能要求核对运行状态。若正常，读取 MCP 通道 1 的读数，委派 A2A 分析，用 JSON 汇报结果。").strip()
     messages = [
-        {"role": "system", "content": "每轮只提一个工具。先加载 diagnose-timeout，按步骤读取运行状态资源并检查队列，状态正常再读通道 1，然后委派专家汇总。最终只输出 JSON，包含整数 channel、数字 reading 和专家产物的 artifactId。"},
+        {"role": "system", "content": "每轮只提一个工具。先加载 diagnose-timeout，按步骤读取运行状态资源并检查队列，状态正常再读通道 1，然后委派专家汇总。收到产物后只输出一个原始 JSON 对象。仅含整数 channel、数字 reading 和专家返回的完整 artifactId。不要使用 Markdown 或代码围栏。"},
         {"role": "user", "content": prompt},
     ]  # type: List[Dict[str, Any]]
     pt = ct = ch = 0
@@ -282,7 +282,11 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     report_ok = False
 
     for turn in range(1, 7):
-        resp = client.chat(messages, tools=[s.to_openai_tool() for s in tool_specs], temperature=0.0, max_tokens=280)
+        # 已取得报告后关闭工具，只允许用 JSON 交付。宿主仍须核对每个字段。
+        finishing = artifact is not None
+        resp = client.chat(messages, tools=None if finishing else [s.to_openai_tool() for s in tool_specs],
+                           temperature=0.0, max_tokens=280,
+                           response_format={"type":"json_object"} if finishing else None)
         pt += resp.prompt_tokens
         ct += resp.completion_tokens
         ch += resp.cache_hit_tokens
