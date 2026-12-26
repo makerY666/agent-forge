@@ -200,10 +200,27 @@ def path_arrow(d_str: str, color: str = BLUE, marker: str = "ab",
     )
 
 
+# Embedded SVGs follow the color-scheme of their host page. Keep the
+# original palette for print and for viewers without media-query support.
+DARK = {
+    BG: "#111E31", BG_GRID: "#2D415C", CARD_FILL: "#1B2C43", CARD_BORDER: "#466181",
+    INK: "#F4F8FF", SUB: "#C9D9F0", MUTE: "#AFBFDA",
+    BLUE: "#99C5FF", BLUE_SOFT: "#1B3354", BLUE_BORDER: "#5377A5",
+    CYAN: "#78DCF6", CYAN_SOFT: "#103748", CYAN_BORDER: "#377C94",
+    EMERALD: "#74E2C1", EMERALD_SOFT: "#133C3C", EMERALD_BORDER: "#3B8379",
+    AMBER: "#FFD08F", AMBER_SOFT: "#403121", AMBER_BORDER: "#98764B",
+    CORAL: "#FFAB9F", CORAL_SOFT: "#462931", CORAL_BORDER: "#A36164",
+    SLATE_SOFT: "#1A293E", SLATE_BORDER: "#4C647B", "#CFDDF0": "#415776",
+    "#DAF2EE": "#103B39", "#9AD9CE": "#215B53", "#B3D0FB": "#2C4A78",
+    "#C2E6F3": "#23506A", "white": "#111E31", "#FFF": "#111E31",
+    "#fff": "#111E31", "#ffffff": "#111E31",
+}
+
+
 def save_svg(filename: str, aria_label: str, body: List[str], w: int = 900, h: int = 380) -> None:
     svg = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" role="img" aria-label="{aria}" font-family='{font}'>
   <style>
-    .flow-dash {{ stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }}
+    .flow-dash {{ stroke-dasharray: 6 5; animation: afFlow 2.4s linear 2; }}
     @keyframes afFlow {{ to {{ stroke-dashoffset: -22; }} }}
     @media (prefers-reduced-motion: reduce) {{ .flow-dash {{ animation: none; }} }}
   </style>
@@ -243,6 +260,14 @@ def save_svg(filename: str, aria_label: str, body: List[str], w: int = 900, h: i
         font=FONT, grid=BG_GRID, blue=BLUE, cyan=CYAN, em=EMERALD, am=AMBER, cr=CORAL, sub=SUB,
         bg=BG, content="\n  ".join(body),
     )
+    rules = []
+    for day, night in DARK.items():
+        for attr in ("fill", "stroke"):
+            match = f'{attr}="{day}"'
+            if match in svg:
+                rules.append(f'      [{match}] {{ {attr}: {night}; }}')
+    dark = "    @media screen and (prefers-color-scheme: dark) {\n" + "\n".join(rules) + "\n    }\n"
+    svg = svg.replace("  </style>", dark + "  </style>")
     (OUT / filename).write_text(svg, encoding="utf-8")
 
 

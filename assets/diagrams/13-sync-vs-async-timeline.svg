@@ -1,8 +1,27 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 729" width="900" height="729" role="img" aria-label="7 秒是这组独立任务的完成时间。若出现故障，还要计入重新采集与验证的时间。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
-    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.4s linear 2; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
     @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+    @media screen and (prefers-color-scheme: dark) {
+      [fill="#F7FAFF"] { fill: #111E31; }
+      [fill="#D5E2F2"] { fill: #2D415C; }
+      [fill="#FFFFFF"] { fill: #1B2C43; }
+      [stroke="#C3D3E8"] { stroke: #466181; }
+      [fill="#101F38"] { fill: #F4F8FF; }
+      [stroke="#101F38"] { stroke: #F4F8FF; }
+      [fill="#304B68"] { fill: #C9D9F0; }
+      [fill="#425779"] { fill: #AFBFDA; }
+      [fill="#1B53CD"] { fill: #99C5FF; }
+      [fill="#08688C"] { fill: #78DCF6; }
+      [fill="#0D6956"] { fill: #74E2C1; }
+      [fill="#8F4F0C"] { fill: #FFD08F; }
+      [fill="#A32E22"] { fill: #FFAB9F; }
+      [fill="#B9C9DC"] { fill: #4C647B; }
+      [stroke="#CFDDF0"] { stroke: #415776; }
+      [stroke="white"] { stroke: #111E31; }
+      [fill="#fff"] { fill: #111E31; }
+    }
   </style>
   <defs>
     <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">

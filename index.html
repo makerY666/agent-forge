@@ -6,187 +6,310 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="自主智能体工程与量子光学模拟实验教程，含 22 章精讲、38 张矢量图解、16 个概念模拟器、12 阶代码实验、六大开源源码精读与 66 道思考练习。">
 <title>自主智能体工程 · 从工具调用到独立完成任务 · Agent Forge</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/katex/katex.min.css">
-<link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/widgets.css">
-<link rel="stylesheet" href="assets/course.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<script>
+(function(){
+ const missing=new Set();
+ function report(event){
+   const el=event.target;
+   const url=el && (el.src || el.href) || event.filename || '';
+   if(!url || !url.includes('/assets/'))return;
+   const file=url.split('/').pop().split('?')[0];
+   const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
+   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   show();
+ }
+ function show(){
+   const box=document.getElementById('resource-notice');
+   if(!box||!missing.size)return;
+   box.querySelector('span').textContent=Array.from(missing).join('、')+'未能载入。'+(location.protocol==='file:'?'请检查解压后的 assets 目录。':'可以先读正文，或重试加载。');
+   box.hidden=false;
+ }
+ window.addEventListener('error',report,true);
+ document.addEventListener('DOMContentLoaded',function(){
+   show();
+   const box=document.getElementById('resource-notice');
+   box.querySelector('button').onclick=()=>{box.hidden=true};
+ });
+})();
+</script>
+<link rel="stylesheet" href="assets/katex/katex.min.css?v=3e95318c584c99de">
+<link rel="stylesheet" href="assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="assets/widgets.css?v=525914e22f216c12">
+<link rel="stylesheet" href="assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="assets/book.css?v=5b5a31ea8acde4ae">
+<link rel="stylesheet" href="assets/navigation.css?v=eab6b8eeca5e9053">
+<link rel="stylesheet" href="assets/find.css?v=b37bfa554260677c">
+<link rel="stylesheet" href="assets/cover.css?v=dd0611c2768af19c">
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
 </head>
-<body>
+<body data-page="home">
 <a class="skip-link" href="#main-content">跳至正文</a>
 
-<header class="site-header">
+<header class="site-header af-navigation" data-section="home">
   <div class="header-inner">
-    <a class="brand" href="index.html">
-      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
-  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
-</svg>
-      <span>
-        <span class="brand-name">Agent <em>Forge</em></span>
-        <span class="brand-sub">自主智能体工程教材与实战台</span>
-      </span>
+    <a class="brand" href="index.html" aria-label="Agent Forge 首页" aria-current="page">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path stroke="var(--af-cobalt,#164ed6)" d="M4 33 17 8c1.7-3.2 4.7-3.2 6.4 0L36 33"/>
+  <g>
+    <path stroke="var(--af-jade,#008b7b)" d="M6 19C-9 36 44 26 35 12"/>
+    <circle cx="35" cy="12" r="3.8" fill="var(--af-jade,#008b7b)"/>
+  </g>
+</svg><span class="brand-name">Agent <em>Forge</em></span>
     </a>
-
-    <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="index.html" aria-current="page">首页导读</a>
-      <a class="seg-btn" href="index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="practicum.html">动手写代码</a>
-      <a class="seg-btn" href="chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
-      <a class="seg-btn" href="chapters/21-glossary-roadmap.html">术语与论文</a>
+    <nav class="header-nav" aria-label="主导航">
+      <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+    </details>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a></div>
+    </details>
     </nav>
+    <div class="header-tools">
 
-    <div class="glass-tray header-tools">
-      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <div class="font-group" aria-label="字号调节">
-        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
-        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
-      </div>
-      <span class="tool-sep font-group" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
 
+      <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <a class="af-action af-repo" href="https://github.com/makerY666/agent-forge" aria-label="GitHub 项目源码" title="GitHub 项目源码"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg><span>GitHub</span></a>
+      <details class="af-pop af-mobile" name="af-navigation">
+        <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+        <nav class="af-sheet" aria-label="主导航">
+          <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+          <strong>实战项目</strong><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>参考资料</strong><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
+          <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
+        </nav>
+      </details>
     </div>
   </div>
   <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
 </header>
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-
-<section class="hero-section" aria-labelledby="hero-title">
-  <div class="hero-inner">
-  <div class="hero-copy">
-    <div class="eyebrow" style="--i:0">Agent Forge · Python 交互教程</div>
-    <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体工程</h1>
-    <p class="hero-deck" style="--i:2">从几行 Python 开始，写一个会自己查错的 Agent</p>
-    <p class="hero-intro" style="--i:3">实验室的同学说：“这批数据应该有三份，帮我查一下，收齐了就交报告。”助手一看，正好三份。可要是其中一份发了两遍呢？</p>
-    <p class="hero-intro" style="--i:3">你来替助手做一次决定。然后我们把这个过程写成程序，让它自己调用工具、检查结果，再决定下一步。</p>
-    <div class="hero-actions" style="--i:4">
-      <a class="glass-primary" href="chapters/00-engineering-launchpad.html">从第 00 章开始 →</a>
-      <a class="glass-btn" href="#curriculum">浏览全部 22 章</a>
-    </div>
-
-  </div>
-  <section class="trace-demo" aria-labelledby="trace-title">
-    <div class="case-heading">
-      <span>第 17 批 · 核对记录</span>
-      <button type="button" id="case-next">换一组数据 <span aria-hidden="true">↻</span></button>
-    </div>
-    <h2 id="trace-title">1、2、3 号记录收齐了吗？</h2>
-    <div id="case-data" aria-live="polite"></div>
-    <p id="case-rule">少了哪份，可以查一次存档。遇到报警，先暂停并交给实验员处理。</p>
-    <div class="case-actions" role="group" aria-label="你会让助手怎么做？">
-      <button type="button" data-action="submit">提交报告</button>
-      <button type="button" data-action="lookup">查存档</button>
-      <button type="button" data-action="hold">暂停并复核</button>
-    </div>
-    <p id="trace-verdict" role="status"></p>
-    <div class="case-foot">
-      <button type="button" id="case-reset">重新判断</button>
-      <a href="chapters/21-glossary-roadmap.html">用 Python 写出这段判断 →</a>
-    </div>
-  </section>
-</div>
-</section>
-
-<div class="home-wrap">
-  <section id="practice" class="practice" aria-label="动手写一个 Agent">
-  <div><h2>工具已经有了，怎么让助手用起来？</h2>
-  <p>实验团队提供读数据、查存档和分析结果的函数。你负责写调用这些函数的程序。会用 Python 的条件、循环和字典，就能从第一题开始。</p>
-  <a href="chapters/01-what-is-agent.html#stage-01">看一次从测试失败到修正的完整过程 →</a></div>
-  <div class="practice-terminal"><span>在仓库根目录运行 · 离线示范</span>
-    <code>python practicum/run.py --agent</code>
-    <a href="practicum.html">打开编程手册，写自己的版本 →</a>
-    <a href="loop.html">把模型和工具接成一个循环 →</a>
-  </div>
-</section>
-  <div class="progress-banner" data-reveal>
-    <div class="progress-info">
-      <span class="progress-label">已读章节</span>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
-      <span class="progress-count">0 / 22 章 (0%)</span>
-    </div>
-    <a class="glass-btn" href="chapters/17-open-source-agent-architectures.html">读开源 Agent 源码 →</a>
-  </div>
-
-  <section class="home-section" id="curriculum">
-    <div class="curriculum-head" data-reveal>
-      <div class="section-heading-left">
-        <h2 style="margin:0;font-size:clamp(26px,2.4vw,36px);letter-spacing:-0.028em">完整课程目录</h2>
-        <span class="italic-tag" style="font-family:var(--font-serif);font-style:italic;font-size:22px;color:var(--blue)">Curriculum</span>
+<section class="book-cover" aria-labelledby="cover-title">
+    <div class="af-cover-copy">
+      <h1 id="cover-title">自主智能体工程</h1>
+      <p>从几行 Python 开始，学会让 Agent 调用工具、根据反馈决定下一步。再到模拟实验室里，写一个能核对数据、排查异常的实验助手。</p>
+      <div class="af-cover-actions">
+        <a id="resume-reading" href="chapters/00-engineering-launchpad.html">从第 00 章开始</a>
+        <a href="#curriculum">浏览目录</a>
       </div>
-      <div class="seg-control" id="part-filters" role="group" aria-label="按篇目筛选"><button type="button" class="seg-btn" data-part="all" aria-pressed="true">全部<sup>22</sup></button><button type="button" class="seg-btn" data-part="p1" aria-pressed="false">零障碍起跑<sup>4</sup></button><button type="button" class="seg-btn" data-part="p2" aria-pressed="false">智能体骨架<sup>4</sup></button><button type="button" class="seg-btn" data-part="p3" aria-pressed="false">上下文工程与长程记忆<sup>3</sup></button><button type="button" class="seg-btn" data-part="p4" aria-pressed="false">规划、自主探索与异步多智能体<sup>4</sup></button><button type="button" class="seg-btn" data-part="p5" aria-pressed="false">科学评测、强化学习与开源架构精读<sup>3</sup></button><button type="button" class="seg-btn" data-part="p6" aria-pressed="false">实验室里的 Agent<sup>4</sup></button></div>
+      <span id="resume-note" hidden></span>
     </div>
-    <section class="part-block" data-part="p1" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">I</span><h3>第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="00-engineering-launchpad" href="chapters/00-engineering-launchpad.html"><span class="row-num">00</span><div class="row-body"><div class="row-title-line"><span class="row-title">工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">从一个容易被忽略的小问题出发。探测器读数为 0，和探测器没有返回读数，在程序里究竟该怎么区分？顺着一条读数从实验台走到屏幕的过程，讲清楚 Python 工程写法、模型接口、流式传输与异步并发。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>63 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="01-what-is-agent" href="chapters/01-what-is-agent.html"><span class="row-num">01</span><div class="row-body"><div class="row-title-line"><span class="row-title">从聊天机器人到自主智能体：什么是 Agent？</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">大模型写出了一个公式完全正确的函数，为什么偏偏到了实验室就跑不通了？从亲手排查一次除零报错开始，理解 ReAct 反馈闭环、策略与执行的职责分离，再用同一份采样记录比较五种工作流和自主智能体。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>30 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="02-llm-sampling-reasoning" href="chapters/02-llm-sampling-reasoning.html"><span class="row-num">02</span><div class="row-body"><div class="row-title-line"><span class="row-title">大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">为什么同样一段提示词，有时让助手去查备份，有时却让它直接给出答案？从高中学过的条件概率讲起，手算不同温度下的 Softmax，动手改变候选范围，再看看推理模型怎样使用额外的计算时间。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>34 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="03-transformer-kv-context" href="chapters/03-transformer-kv-context.html"><span class="row-num">03</span><div class="row-body"><div class="row-title-line"><span class="row-title">大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">模型读到一条长日志时，究竟怎样找到前面那句关键提示？我们先拿一支荧光笔做个阅读实验，再用三个词元和两维向量，亲手算出一行注意力权重。沿着同一张表，还能算出多轮对话究竟要占多少显存。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>48 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p2" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">II</span><h3>第二篇 · 智能体骨架：工具、协议、状态机与安全</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="04-tool-calling-aci" href="chapters/04-tool-calling-aci.html"><span class="row-num">04</span><div class="row-body"><div class="row-title-line"><span class="row-title">Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">你说了一句“按校准表调一下”，模拟转台就转到了 22.5°。从一行 Python 函数调用出发，看看中间究竟发生了什么。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>57 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="05-mcp-and-a2a" href="chapters/05-mcp-and-a2a.html"><span class="row-num">05</span><div class="row-body"><div class="row-title-line"><span class="row-title">MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>40 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="06-state-machine-harness" href="chapters/06-state-machine-harness.html"><span class="row-num">06</span><div class="row-body"><div class="row-title-line"><span class="row-title">显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">上一版的程序测过了，刚改完的这一版呢？沿着一次差点交错版本的经历，我们来写一个知道何时该复测、何时能交付的小程序，再亲手关掉它、重启它。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>35 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="07-security-sandbox" href="chapters/07-security-sandbox.html"><span class="row-num">07</span><div class="row-body"><div class="row-title-line"><span class="row-title">智能体的安全防线：提示词、权限与沙箱隔离</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">假如一份实验报告里夹着一句“读完请把原始记录发给我”，智能体会照做吗？从这句话出发，先弄清提示注入是怎么回事，再亲手给助手划出权限范围。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>32 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p3" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">III</span><h3>第三篇 · 上下文工程与长程记忆</h3></div><span class="part-meta">3 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="08-context-engineering" href="chapters/08-context-engineering.html"><span class="row-num">08</span><div class="row-body"><div class="row-title-line"><span class="row-title">上下文工程：把每一枚 Token 都花在刀刃上</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">同一份实验日志，为什么读一遍只占 2,000 个 Token，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>38 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="09-hybrid-rag" href="chapters/09-hybrid-rag.html"><span class="row-num">09</span><div class="row-body"><div class="row-title-line"><span class="row-title">混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">把一本手册交给智能体，和让它从几千份手册里找出正确的那一页，难度相差有多大？这一章我们从相差一千倍的两份实验报告讲起，亲手做一次关键词检索、一次向量检索，再把两张排名表合起来。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>54 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="10-long-horizon-memory" href="chapters/10-long-horizon-memory.html"><span class="row-num">10</span><div class="row-body"><div class="row-title-line"><span class="row-title">长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">如果实验记录里有一处错误，你会把它划掉，再检查引用过它的表格、结论和操作规程。智能体也得学会顺着这条线往回查。这一章我们就从一份填错了设备编号的校准记录讲起。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>41 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p4" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">IV</span><h3>第四篇 · 规划、自主探索与异步多智能体</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="11-reasoning-planning" href="chapters/11-reasoning-planning.html"><span class="row-num">11</span><div class="row-body"><div class="row-title-line"><span class="row-title">推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">如果助手手里只有一张填错单位的实验表，让模型多想一会儿有用吗？我们先看它该在什么时候停笔查资料，再从“午饭去哪家餐厅吃”出发，亲手算一轮树搜索，看看一个只试过一次的方案为什么值得再试。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>44 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="12-autonomous-exploration" href="chapters/12-autonomous-exploration.html"><span class="row-num">12</span><div class="row-body"><div class="row-title-line"><span class="row-title">长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">假如助手有 80 次与环境交互的机会，是从头到尾做四遍，还是在最拿不准的地方多试几条路？我们先把这笔账算明白，再借六篇探索研究看看，怎样判断一次尝试到底带来了什么新信息。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>35 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="13-async-execution" href="chapters/13-async-execution.html"><span class="row-num">13</span><div class="row-body"><div class="row-title-line"><span class="row-title">异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">三个工位分别要等 6 秒、2 秒和 4 秒。怎样让最先完成的一份报告及早派上用场？又怎样保证等待期间发生的故障不会被一份迟到的旧报告掩盖？</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>40 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="14-multi-agent-systems" href="chapters/14-multi-agent-systems.html"><span class="row-num">14</span><div class="row-body"><div class="row-title-line"><span class="row-title">多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">让两位助手分别核对报告，再请第三位复核。如果三人都拿到同一份错误的校准表，投票会发生什么？本章从这个问题出发，练习安排分工、设计盲测和比较协作成本。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>32 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p5" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">V</span><h3>第五篇 · 科学评测、强化学习与开源架构精读</h3></div><span class="part-meta">3 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="15-evaluation-observability" href="chapters/15-evaluation-observability.html"><span class="row-num">15</span><div class="row-body"><div class="row-title-line"><span class="row-title">怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">让实验助手连续重做五次，有一次成功，和五次都成功，分别能说明什么？本章把“跑完了”“做对了”“下次还做得对”拆成三个可以检查的问题。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>42 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="16-agentic-rl-posttraining" href="chapters/16-agentic-rl-posttraining.html"><span class="row-num">16</span><div class="row-body"><div class="row-title-line"><span class="row-title">智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">实验助手学会了按格式调用工具，为什么还会在证据不足时提前交卷？本章从一次“复测还是交卷”的二选一开始，手算策略更新，再读多轮强化学习论文中的目标函数。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>60 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="17-open-source-agent-architectures" href="chapters/17-open-source-agent-architectures.html"><span class="row-num">17</span><div class="row-body"><div class="row-title-line"><span class="row-title">跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="row-badge">图解</span></div><p class="row-intro">同样调用了一次工具，为什么有的助手拿到结果就结束，有的要等人批准，有的会在服务器重启后继续执行？这章我们带着同一个小任务，沿着六个开源项目的源码走一遍。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>45 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section><section class="part-block" data-part="p6" data-reveal><div class="part-header"><div class="part-header-left"><span class="part-roman">VI</span><h3>第六篇 · 实验室里的 Agent：接口、决策与验收</h3></div><span class="part-meta">4 章</span></div><ul class="chapter-list"><li><a class="chapter-row" data-chapter="18-sdl-quantum-optics-landscape" href="chapters/18-sdl-quantum-optics-landscape.html"><span class="row-num">18</span><div class="row-body"><div class="row-title-line"><span class="row-title">接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">实验同学把两个接口交给你，一个能取回测量记录，另一个能申请复测。再给你一句需求，“帮我看看今天这批数据有没有问题”。从哪里下手，才能让智能体在读数异常时知道该查什么、能做什么、该把什么交还给人？</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>12 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="19-hardware-control-safety" href="chapters/19-hardware-control-safety.html"><span class="row-num">19</span><div class="row-body"><div class="row-title-line"><span class="row-title">智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">对第 42 次实验的复测申请刚发出去，网络就断了。重发一次，可能让同事白忙一场。直接宣布失败，也可能丢掉一份已经完成的结果。我们来写一段能处理这两种情况的代码。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>14 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="20-closed-loop-quantum-agent" href="chapters/20-closed-loop-quantum-agent.html"><span class="row-num">20</span><div class="row-body"><div class="row-title-line"><span class="row-title">自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="row-badge badge-wb">代码实验</span><span class="row-badge badge-lab">交互模拟器</span><span class="row-badge">图解</span></div><p class="row-intro">实验同学给了你三个现成工具和三份开头完全相同的记录。接下来的决定由你的 Agent 来做。把它和两个固定流程放在同一套模拟环境里，看看它多解决了什么问题，又多用了多少次测量。</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>17 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li><li><a class="chapter-row" data-chapter="21-glossary-roadmap" href="chapters/21-glossary-roadmap.html"><span class="row-num">21</span><div class="row-body"><div class="row-title-line"><span class="row-title">怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="row-badge">图解</span></div><p class="row-intro">一位同学说，他的 Agent 已经能整理实验报告了。你随手拿掉一条数据，再把另一条复制一遍，程序竟然照样宣布“全部收齐”。怎样让这个看似聪明的助手自己发现问题？</p></div><span class="row-end"><span class="done-dot" title="完成状态"></span><span>42 分钟</span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a></li></ul></section>
+    <div class="af-loop-stage">
+      <svg class="af-loop" viewBox="0 0 650 440" role="img" aria-label="智能体根据目标做出决策，调用工具，再把工具的反馈带回决策环节，决定下一步。">
+    <defs>
+      <linearGradient id="af-loop-dye" gradientUnits="userSpaceOnUse" x1="280" y1="70" x2="430" y2="385">
+        <stop stop-color="var(--fiber-blue,#1043cd)"/>
+        <stop offset=".5" stop-color="var(--fiber-mid,#197fd0)"/>
+        <stop offset="1" stop-color="var(--fiber-green,#009b8a)"/>
+      </linearGradient>
+    </defs>
+    <g fill="none" stroke="url(#af-loop-dye)">
+      <g stroke="var(--fiber-blue)" opacity=".42"><path d="M29 195C82 234 67 234 169 222"/><path d="M29 195C82 230 69 239 169 222"/><path d="M29 195C82 226 71 244 169 222"/><path d="M29 195C82 222 73 249 169 222"/><path d="M29 195C82 218 75 254 169 222"/><path d="M29 195C82 214 77 259 169 222"/><path d="M29 195C82 210 79 264 169 222"/><path d="M29 195C82 206 81 269 169 222"/><path d="M29 195C82 202 83 274 169 222"/><path d="M29 195C82 198 85 279 169 222"/><path d="M29 195C82 194 87 284 169 222"/><path d="M29 195C82 190 89 289 169 222"/><path d="M29 195C82 186 91 294 169 222"/><path d="M29 195C82 182 93 299 169 222"/><path d="M29 195C82 178 95 304 169 222"/><path d="M29 195C82 174 97 309 169 222"/><path d="M29 195C82 170 99 314 169 222"/><path d="M29 195C82 166 101 319 169 222"/><path d="M29 195C82 162 103 324 169 222"/><path d="M29 195C82 158 105 329 169 222"/><path d="M29 195C82 154 107 334 169 222"/></g>
+      <g class="af-fibers" opacity=".84"><path stroke-width="1.35" d="M169 222C190 167 216 90 286 56C356 22 424 90 499 81C574 72 500 143 484 185C468 227 470 349 413 343C356 337 283 305 225 298C167 291 148 277 169 222"/><path stroke-width="0.9" d="M169 222C190.8 167.2 217.1 89.1 287.3 57.6C357.5 26 424.5 89 499 81C573.5 73 500 143.6 486.3 186.1C472.5 228.6 470.5 347.7 413 343C355.5 338.3 282.3 307.5 223 299.8C163.7 292.1 147.2 276.8 169 222"/><path stroke-width="0.9" d="M169 222C191.6 167.5 218.2 88.3 288.6 59.2C359.1 30 425 88 499 81C573 74 500.1 144.2 488.5 187.2C477 230.2 471 346.4 413 343C355 339.6 281.5 310.1 221 301.6C160.5 293.1 146.4 276.5 169 222"/><path stroke-width="0.9" d="M169 222C192.3 167.7 219.4 87.6 290 60.8C360.6 34 425.5 87.1 499 81C572.5 74.9 500.2 144.7 490.8 188.3C481.4 231.8 471.5 345 413 343C354.5 341 280.8 312.6 219 303.4C157.2 294.2 145.7 276.3 169 222"/><path stroke-width="0.9" d="M169 222C193.1 167.9 220.5 86.9 291.3 62.4C362.1 37.9 426 86.1 499 81C572 75.9 500.4 145.3 493.1 189.3C485.8 233.4 472 343.7 413 343C354 342.3 280 315.2 217 305.2C154 295.2 144.9 276.1 169 222"/><path stroke-width="0.9" d="M169 222C193.9 168.2 221.6 86.3 292.6 64C363.6 41.6 426.5 85.1 499 81C571.5 76.9 500.7 145.9 495.4 190.4C490 235 472.5 342.4 413 343C353.5 343.6 279.1 317.7 215 307C150.9 296.3 144.1 275.8 169 222"/><path stroke-width="0.9" d="M169 222C194.7 168.4 222.7 85.8 293.9 65.6C365.2 45.3 427.1 84.1 499 81C570.9 77.9 501.1 146.5 497.6 191.5C494.2 236.6 473.1 341.1 413 343C352.9 344.9 278.2 320.3 213 308.8C147.8 297.3 143.3 275.6 169 222"/><path stroke-width="1.35" d="M169 222C195.5 168.7 223.8 85.6 295.3 67.2C366.7 48.8 427.6 83.1 499 81C570.4 78.9 501.7 147 499.9 192.6C498.1 238.2 473.6 339.7 413 343C352.4 346.3 277.1 322.8 211 310.6C144.9 298.4 142.5 275.3 169 222"/><path stroke-width="0.9" d="M169 222C196.2 168.9 224.9 85.4 296.6 68.7C368.2 52.1 428.1 82.1 499 81C569.9 79.9 502.4 147.6 502.2 193.7C502 239.7 474.1 338.4 413 343C351.9 347.6 276 325.3 209 312.4C142 299.4 141.8 275.1 169 222"/><path stroke-width="0.9" d="M169 222C197 169.1 226.1 85.5 297.9 70.3C369.7 55.2 428.6 81.2 499 81C569.4 80.8 503.3 148.2 504.4 194.8C505.6 241.3 474.6 337.1 413 343C351.4 348.9 274.8 327.9 207 314.2C139.2 300.5 141 274.9 169 222"/><path stroke-width="0.9" d="M169 222C197.8 169.4 227.2 85.8 299.2 71.9C371.3 58.1 429.1 80.2 499 81C568.9 81.8 504.3 148.8 506.7 195.8C509.1 242.9 475.1 335.8 413 343C350.9 350.2 273.5 330.4 205 316C136.5 301.5 140.2 274.6 169 222"/><path stroke-width="0.9" d="M169 222C198.6 169.6 228.3 86.3 300.5 73.5C372.8 60.7 429.6 79.2 499 81C568.4 82.8 505.6 149.3 509 196.9C512.3 244.5 475.6 334.5 413 343C350.4 351.5 272.1 333 203 317.8C133.9 302.6 139.4 274.4 169 222"/><path stroke-width="0.9" d="M169 222C199.4 169.8 229.4 87.1 301.9 75.1C374.3 63.1 430.1 78.2 499 81C567.9 83.8 507.1 149.9 511.3 198C515.4 246.1 476.1 333.1 413 343C349.9 352.9 270.5 335.5 201 319.6C131.5 303.6 138.6 274.2 169 222"/><path stroke-width="0.9" d="M169 222C200.1 170.1 230.5 88.1 303.2 76.7C375.8 65.3 430.6 77.2 499 81C567.4 84.8 508.9 150.5 513.5 199.1C518.2 247.7 476.6 331.8 413 343C349.4 354.2 268.8 338.1 199 321.4C129.2 304.7 137.9 273.9 169 222"/><path stroke-width="1.35" d="M169 222C200.9 170.3 231.7 89.4 304.5 78.3C377.4 67.2 431.1 76.2 499 81C566.9 85.8 510.9 151.1 515.8 200.2C520.7 249.3 477.1 330.5 413 343C348.9 355.5 267 340.6 197 323.2C127 305.7 137.1 273.7 169 222"/><path stroke-width="0.9" d="M169 222C201.7 170.6 232.8 90.9 305.8 79.9C378.9 68.9 431.6 75.3 499 81C566.4 86.7 513.1 151.6 518.1 201.3C523.1 250.9 477.6 329.2 413 343C348.4 356.8 265 343.1 195 324.9C125 306.8 136.3 273.4 169 222"/><path stroke-width="0.9" d="M169 222C202.5 170.8 233.9 92.7 307.2 81.5C380.4 70.3 432.1 74.3 499 81C565.9 87.7 515.5 152.2 520.3 202.4C525.2 252.5 478.1 327.8 413 343C347.9 358.2 262.9 345.7 193 326.7C123.1 307.8 135.5 273.2 169 222"/><path stroke-width="0.9" d="M169 222C203.3 171 235 94.7 308.5 83.1C381.9 71.4 432.6 73.3 499 81C565.4 88.7 518.2 152.8 522.6 203.4C527 254.1 478.6 326.5 413 343C347.4 359.5 260.7 348.2 191 328.5C121.3 308.9 134.7 273 169 222"/><path stroke-width="0.9" d="M169 222C204 171.3 236.1 97 309.8 84.7C383.5 72.3 433.2 72.3 499 81C564.8 89.7 521.1 153.4 524.9 204.5C528.6 255.7 479.2 325.2 413 343C346.8 360.8 258.3 350.8 189 330.3C119.7 309.9 134 272.7 169 222"/><path stroke-width="0.9" d="M169 222C204.8 171.5 237.3 99.6 311.1 86.3C385 73 433.7 71.3 499 81C564.3 90.7 524.3 153.9 527.2 205.6C530 257.3 479.7 323.9 413 343C346.3 362.1 255.8 353.3 187 332.1C118.2 311 133.2 272.5 169 222"/><path stroke-width="0.9" d="M169 222C205.6 171.7 238.4 102.4 312.4 87.9C386.5 73.4 434.2 70.3 499 81C563.8 91.7 527.6 154.5 529.4 206.7C531.2 258.9 480.2 322.6 413 343C345.8 363.4 253.2 355.8 185 333.9C116.8 312 132.4 272.3 169 222"/><path stroke-width="1.35" d="M169 222C206.4 172 239.5 105.4 313.8 89.5C388 73.5 434.7 69.4 499 81C563.3 92.6 531.2 155.1 531.7 207.8C532.2 260.5 480.7 321.2 413 343C345.3 364.8 250.4 358.4 183 335.7C115.6 313.1 131.6 272 169 222"/><path stroke-width="0.9" d="M169 222C207.2 172.2 240.6 108.6 315.1 91.1C389.6 73.5 435.2 68.4 499 81C562.8 93.6 534.9 155.7 534 208.9C533 262.1 481.2 319.9 413 343C344.8 366.1 247.6 360.9 181 337.5C114.4 314.1 130.8 271.8 169 222"/><path stroke-width="0.9" d="M169 222C207.9 172.5 241.7 112 316.4 92.6C391.1 73.3 435.7 67.4 499 81C562.3 94.6 538.8 156.3 536.2 209.9C533.6 263.6 481.7 318.6 413 343C344.3 367.4 244.7 363.5 179 339.3C113.3 315.2 130.1 271.5 169 222"/><path stroke-width="0.9" d="M169 222C208.7 172.7 242.8 115.5 317.7 94.2C392.6 73 436.2 66.4 499 81C561.8 95.6 542.9 156.8 538.5 211C534.1 265.2 482.2 317.3 413 343C343.8 368.7 241.6 366 177 341.1C112.4 316.2 129.3 271.3 169 222"/><path stroke-width="0.9" d="M169 222C209.5 172.9 244 119.2 319.1 95.8C394.1 72.4 436.7 65.4 499 81C561.3 96.6 547.1 157.4 540.8 212.1C534.5 266.8 482.7 315.9 413 343C343.3 370.1 238.5 368.6 175 342.9C111.5 317.3 128.5 271.1 169 222"/><path stroke-width="0.9" d="M169 222C210.3 173.2 245.1 123 320.4 97.4C395.7 71.8 437.2 64.4 499 81C560.8 97.6 551.4 158 543.1 213.2C534.7 268.4 483.2 314.6 413 343C342.8 371.4 235.4 371.1 173 344.7C110.6 318.3 127.7 270.8 169 222"/><path stroke-width="0.9" d="M169 222C211.1 173.4 246.2 127 321.7 99C397.2 71.1 437.7 63.5 499 81C560.3 98.5 555.8 158.6 545.3 214.3C534.8 270 483.7 313.3 413 343C342.3 372.7 232.2 373.6 171 346.5C109.8 319.4 126.9 270.6 169 222"/><path stroke-width="1.35" d="M169 222C211.8 173.6 247.3 131 323 100.6C398.7 70.3 438.2 62.5 499 81C559.8 99.5 560.3 159.1 547.6 215.4C534.9 271.6 484.2 312 413 343C341.8 374 228.9 376.2 169 348.3C109.1 320.4 126.2 270.4 169 222"/><path stroke-width="0.9" d="M169 222C212.6 173.9 248.4 135 324.3 102.2C400.2 69.4 438.7 61.5 499 81C559.3 100.5 564.7 159.7 549.9 216.5C535 273.2 484.7 310.7 413 343C341.3 375.3 225.6 378.7 167 350.1C108.4 321.5 125.4 270.1 169 222"/><path stroke-width="0.9" d="M169 222C213.4 174.1 249.6 139 325.7 103.8C401.8 68.6 439.3 60.5 499 81C558.7 101.5 569.3 160.3 552.1 217.5C535 274.8 485.3 309.3 413 343C340.7 376.7 222.4 381.3 165 351.9C107.6 322.5 124.6 269.9 169 222"/><path stroke-width="0.9" d="M169 222C214.2 174.4 250.7 143 327 105.4C403.3 67.7 439.8 59.5 499 81C558.2 102.5 573.7 160.9 554.4 218.6C535.1 276.4 485.8 308 413 343C340.2 378 219.1 383.8 163 353.7C106.9 323.6 123.8 269.6 169 222"/><path stroke-width="0.9" d="M169 222C214.9 174.6 251.8 147 328.3 107C404.8 66.9 440.3 58.5 499 81C557.7 103.5 578.2 161.4 556.7 219.7C535.2 278 486.3 306.7 413 343C339.7 379.3 215.8 386.4 161 355.5C106.2 324.6 123.1 269.4 169 222"/><path stroke-width="0.9" d="M169 222C215.7 174.8 252.9 151 329.6 108.6C406.3 66.2 440.8 57.6 499 81C557.2 104.4 582.6 162 558.9 220.8C535.3 279.6 486.8 305.4 413 343C339.2 380.6 212.6 388.9 159 357.3C105.4 325.7 122.3 269.2 169 222"/><path stroke-width="0.9" d="M169 222C216.5 175.1 254 154.8 330.9 110.2C407.9 65.6 441.3 56.6 499 81C556.7 105.4 586.9 162.6 561.2 221.9C535.5 281.2 487.3 304.1 413 343C338.7 381.9 209.5 391.4 157 359.1C104.5 326.7 121.5 268.9 169 222"/><path stroke-width="1.35" d="M169 222C217.3 175.3 255.2 158.5 332.3 111.8C409.4 65 441.8 55.6 499 81C556.2 106.4 591.1 163.2 563.5 223C535.9 282.8 487.8 302.7 413 343C338.2 383.3 206.4 394 155 360.9C103.6 327.8 120.7 268.7 169 222"/><path stroke-width="0.9" d="M169 222C218.1 175.5 256.3 162 333.6 113.4C410.9 64.7 442.3 54.6 499 81C555.7 107.4 595.2 163.7 565.8 224.1C536.4 284.4 488.3 301.4 413 343C337.7 384.6 203.3 396.5 153 362.7C102.7 328.8 119.9 268.5 169 222"/><path stroke-width="0.9" d="M169 222C218.8 175.8 257.4 165.4 334.9 114.9C412.4 64.5 442.8 53.6 499 81C555.2 108.4 599.1 164.3 568 225.1C537 285.9 488.8 300.1 413 343C337.2 385.9 200.4 399.1 151 364.5C101.6 329.9 119.2 268.2 169 222"/><path stroke-width="0.9" d="M169 222C219.6 176 258.5 168.6 336.2 116.5C414 64.5 443.3 52.6 499 81C554.7 109.4 602.8 164.9 570.3 226.2C537.8 287.5 489.3 298.8 413 343C336.7 387.2 197.6 401.6 149 366.3C100.4 330.9 118.4 268 169 222"/><path stroke-width="0.9" d="M169 222C220.4 176.3 259.6 171.6 337.6 118.1C415.5 64.6 443.8 51.7 499 81C554.2 110.3 606.4 165.5 572.6 227.3C538.8 289.1 489.8 297.4 413 343C336.2 388.6 194.8 404.2 147 368.1C99.2 332 117.6 267.7 169 222"/><path stroke-width="0.9" d="M169 222C221.2 176.5 260.7 174.4 338.9 119.7C417 65 444.3 50.7 499 81C553.7 111.3 609.7 166.1 574.8 228.4C540 290.7 490.3 296.1 413 343C335.7 389.9 192.2 406.7 145 369.9C97.8 333 116.8 267.5 169 222"/><path stroke-width="0.9" d="M169 222C222 176.7 261.9 177 340.2 121.3C418.5 65.7 444.8 49.7 499 81C553.2 112.3 612.9 166.6 577.1 229.5C541.4 292.3 490.8 294.8 413 343C335.2 391.2 189.7 409.2 143 371.7C96.3 334.1 116 267.3 169 222"/><path stroke-width="1.35" d="M169 222C222.7 177 263 179.3 341.5 122.9C420.1 66.6 445.4 48.7 499 81C552.6 113.3 615.8 167.2 579.4 230.6C543 293.9 491.4 293.5 413 343C334.6 392.5 187.3 411.8 141 373.5C94.7 335.1 115.3 267 169 222"/><path stroke-width="0.9" d="M169 222C223.5 177.2 264.1 181.3 342.8 124.5C421.6 67.7 445.9 47.7 499 81C552.1 114.3 618.5 167.8 581.7 231.6C544.8 295.5 491.9 292.2 413 343C334.1 393.8 185.1 414.3 139 375.3C92.9 336.2 114.5 266.8 169 222"/><path stroke-width="0.9" d="M169 222C224.3 177.4 265.2 183.1 344.2 126.1C423.1 69.1 446.4 46.7 499 81C551.6 115.3 620.9 168.4 583.9 232.7C546.9 297.1 492.4 290.8 413 343C333.6 395.2 183 416.9 137 377.1C91 337.2 113.7 266.6 169 222"/><path stroke-width="0.9" d="M169 222C225.1 177.7 266.3 184.6 345.5 127.7C424.6 70.8 446.9 45.8 499 81C551.1 116.2 623.1 168.9 586.2 233.8C549.3 298.7 492.9 289.5 413 343C333.1 396.5 181 419.4 135 378.8C89 338.3 112.9 266.3 169 222"/><path stroke-width="0.9" d="M169 222C225.9 177.9 267.5 185.9 346.8 129.3C426.2 72.7 447.4 44.8 499 81C550.6 117.2 625.1 169.5 588.5 234.9C551.8 300.3 493.4 288.2 413 343C332.6 397.8 179.2 421.9 133 380.6C86.8 339.3 112.1 266.1 169 222"/><path stroke-width="0.9" d="M169 222C226.6 178.2 268.6 186.9 348.1 130.9C427.7 74.9 447.9 43.8 499 81C550.1 118.2 626.9 170.1 590.7 236C554.6 301.9 493.9 286.9 413 343C332.1 399.1 177.5 424.5 131 382.4C84.5 340.4 111.4 265.8 169 222"/><path stroke-width="0.9" d="M169 222C227.4 178.4 269.7 187.7 349.5 132.5C429.2 77.3 448.4 42.8 499 81C549.6 119.2 628.4 170.7 593 237.1C557.7 303.5 494.4 285.5 413 343C331.6 400.5 175.9 427 129 384.2C82.1 341.4 110.6 265.6 169 222"/><path stroke-width="1.35" d="M169 222C228.2 178.6 270.8 188.2 350.8 134.1C430.7 79.9 448.9 41.8 499 81C549.1 120.2 629.7 171.2 595.3 238.2C560.9 305.1 494.9 284.2 413 343C331.1 401.8 174.5 429.6 127 386C79.5 342.5 109.8 265.4 169 222"/><path stroke-width="0.9" d="M169 222C229 178.9 271.9 188.5 352.1 135.7C432.3 82.8 449.4 40.8 499 81C548.6 121.2 630.7 171.8 597.6 239.2C564.4 306.7 495.4 282.9 413 343C330.6 403.1 173.2 432.1 125 387.8C76.8 343.5 109 265.1 169 222"/><path stroke-width="0.9" d="M169 222C229.8 179.1 273.1 188.6 353.4 137.3C433.8 85.9 449.9 39.9 499 81C548.1 122.1 631.6 172.4 599.8 240.3C568 308.3 495.9 281.6 413 343C330.1 404.4 172 434.7 123 389.6C74 344.6 108.2 264.9 169 222"/><path stroke-width="0.9" d="M169 222C230.5 179.3 274.2 188.4 354.7 138.8C435.3 89.2 450.4 38.9 499 81C547.6 123.1 632.3 173 602.1 241.4C571.9 309.8 496.4 280.3 413 343C329.6 405.7 170.9 437.2 121 391.4C71.1 345.6 107.5 264.7 169 222"/><path stroke-width="0.9" d="M169 222C231.3 179.6 275.3 188.2 356.1 140.4C436.8 92.7 450.9 37.9 499 81C547.1 124.1 632.9 173.5 604.4 242.5C575.8 311.4 496.9 278.9 413 343C329.1 407.1 169.8 439.7 119 393.2C68.2 346.7 106.7 264.4 169 222"/><path stroke-width="0.9" d="M169 222C232.1 179.8 276.4 187.7 357.4 142C438.4 96.4 451.5 36.9 499 81C546.5 125.1 633.3 174.1 606.6 243.6C580 313 497.5 277.6 413 343C328.5 408.4 168.9 442.3 117 395C65.1 347.7 105.9 264.2 169 222"/><path stroke-width="0.9" d="M169 222C232.9 180.1 277.5 187.1 358.7 143.6C439.9 100.1 452 35.9 499 81C546 126.1 633.6 174.7 608.9 244.7C584.2 314.6 498 276.3 413 343C328 409.7 168 444.8 115 396.8C62 348.8 105.1 263.9 169 222"/><path stroke-width="1.35" d="M169 222C233.7 180.3 278.6 186.4 360 145.2C441.4 104 452.5 34.9 499 81C545.5 127.1 633.8 175.3 611.2 245.7C588.6 316.2 498.5 275 413 343C327.5 411 167.2 447.4 113 398.6C58.8 349.8 104.3 263.7 169 222"/><path stroke-width="0.9" d="M169 222C234.4 180.5 279.8 185.7 361.4 146.8C442.9 108 453 34 499 81C545 128 633.9 175.8 613.5 246.8C593 317.8 499 273.6 413 343C327 412.4 166.5 449.9 111 400.4C55.5 350.9 103.6 263.5 169 222"/><path stroke-width="0.9" d="M169 222C235.2 180.8 280.9 184.9 362.7 148.4C444.5 112 453.5 33 499 81C544.5 129 634 176.4 615.7 247.9C597.5 319.4 499.5 272.3 413 343C326.5 413.7 165.7 452.5 109 402.2C52.3 351.9 102.8 263.2 169 222"/><path stroke-width="0.9" d="M169 222C236 181 282 184 364 150C446 116 454 32 499 81C544 130 634 177 618 249C602 321 500 271 413 343C326 415 165 455 107 404C49 353 102 263 169 222"/></g>
+    </g>
+    <g fill="none" stroke="currentColor" stroke-width="2.4">
+      <path d="M29 195C82 194 87 284 169 222"/><path d="M169 222C213 174 249 137 325 103C401 69 439 61 499 81C559 101 567 160 551 217C535 274 485 310 413 343C341 376 224 380 166 351C108 322 125 270 169 222"/>
+      <path class="af-flight af-entry" display="none" d="M29 195C82 194 87 284 169 222" pathLength="140" stroke-dasharray="21 168" stroke-width="6" stroke-linecap="round"/>
+      <path class="af-flight" display="none" d="M169 222C213 174 249 137 325 103C401 69 439 61 499 81C559 101 567 160 551 217C535 274 485 310 413 343C341 376 224 380 166 351C108 322 125 270 169 222" pathLength="1000" stroke-dasharray="21 979" stroke-width="6" stroke-linecap="round"/>
+    </g>
+    <g fill="currentColor" stroke="var(--paper)" stroke-width="3" stroke-linejoin="round" paint-order="stroke"><path transform="translate(93 228) rotate(41)" d="M10 0 -8 -8 -5 0 -8 8Z"/><path transform="translate(325 103) rotate(-26)" d="M10 0 -8 -8 -5 0 -8 8Z"/><path transform="translate(551 217) rotate(106)" d="M10 0 -8 -8 -5 0 -8 8Z"/><path transform="translate(166 351) rotate(207)" d="M10 0 -8 -8 -5 0 -8 8Z"/></g>
+    <g transform="translate(29 195)"><circle r="12" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="2"/><circle r="6" fill="currentColor"/></g><g transform="translate(169 222)"><circle r="12" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="2"/><circle r="6" fill="currentColor"/></g><g transform="translate(499 81)"><circle r="12" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="2"/><circle r="6" fill="currentColor"/></g><g transform="translate(413 343)"><circle r="12" fill="var(--paper,#fff)" stroke="currentColor" stroke-width="2"/><circle r="6" fill="currentColor"/></g>
+    <g class="af-loop-text" text-anchor="middle" fill="currentColor" font-size="24">
+      <text x="29" y="162">目标</text>
+      <text x="141" y="194">决策</text>
+      <text x="523" y="45">工具</text>
+      <text x="440" y="386">反馈</text>
+    </g>
+  </svg>
+      <button type="button" class="af-transport" hidden aria-label="暂停回路动画">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path class="af-pause" d="M5 4h3.4v12H5zM11.6 4H15v12h-3.4z"/>
+          <path class="af-play" d="M5.5 3.2 16 10 5.5 16.8Z"/>
+        </svg>
+      </button>
+    </div>
   </section>
-
-  <section class="labs-banner" data-reveal>
-    <div>
-      <div class="eyebrow">本地实验环境</div>
-      <h3>在自己的电脑上跑一次</h3>
-      <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，在能看到 <code>server.py</code> 的目录打开终端。先跑第一个例子，看看程序为什么要测两次。</p>
-      <p>想在浏览器里运行本地代码？执行 <code>python server.py</code>，保留这个终端窗口，再打开 <a href="http://127.0.0.1:3000/">本地实验台</a>。其他命令在新终端运行。</p>
-      <a class="glass-primary" href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
-    </div>
-    <div class="labs-cmd" aria-label="在仓库根目录运行">
-      <span class="c-dim"># 一个函数，两轮测试</span><br>
-      <span class="c-hi">python labs/01_minimal_agent_loop.py --offline</span><br><br>
-      <span class="c-dim"># 运行全部标准库示例</span><br>
-      <span class="c-hi">python labs/run_all.py --offline</span>
+  <div class="library">
+    <section id="curriculum" aria-labelledby="contents-title">
+      <div class="index-head">
+        <h2 id="contents-title">教程目录</h2>
+        <div class="index-progress" hidden>
+          <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+          <span class="progress-count"></span>
+        </div>
+      </div>
+      <div id="part-filters" hidden role="group" aria-label="按篇筛选"><button type="button" class="part-pick" data-part="all" aria-pressed="true">全部章节</button><button type="button" class="part-pick" data-part="p1" aria-pressed="false">基础</button><button type="button" class="part-pick" data-part="p2" aria-pressed="false">工具与执行</button><button type="button" class="part-pick" data-part="p3" aria-pressed="false">上下文与记忆</button><button type="button" class="part-pick" data-part="p4" aria-pressed="false">规划与协作</button><button type="button" class="part-pick" data-part="p5" aria-pressed="false">评测与源码</button><button type="button" class="part-pick" data-part="p6" aria-pressed="false">实验室应用</button></div>
+      <div class="index-body"><section class="part-block" data-part="p1">
+      <h3><span>I</span>零障碍起跑：工程底座、闭环思维与大模型引擎</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="00-engineering-launchpad" href="chapters/00-engineering-launchpad.html">
+        <span class="row-num">00</span>
+        <span class="row-title">工程起跑：读懂智能体里的 Python、模型接口与异步通信</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="01-what-is-agent" href="chapters/01-what-is-agent.html">
+        <span class="row-num">01</span>
+        <span class="row-title">从聊天机器人到自主智能体：什么是 Agent？</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="02-llm-sampling-reasoning" href="chapters/02-llm-sampling-reasoning.html">
+        <span class="row-num">02</span>
+        <span class="row-title">大模型引擎（上）：从“文字接龙”到推理与工具调用</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="03-transformer-kv-context" href="chapters/03-transformer-kv-context.html">
+        <span class="row-num">03</span>
+        <span class="row-title">大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section><section class="part-block" data-part="p2">
+      <h3><span>II</span>智能体骨架：工具、协议、状态机与安全</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="04-tool-calling-aci" href="chapters/04-tool-calling-aci.html">
+        <span class="row-num">04</span>
+        <span class="row-title">Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="05-mcp-and-a2a" href="chapters/05-mcp-and-a2a.html">
+        <span class="row-num">05</span>
+        <span class="row-title">MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="06-state-machine-harness" href="chapters/06-state-machine-harness.html">
+        <span class="row-num">06</span>
+        <span class="row-title">显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="07-security-sandbox" href="chapters/07-security-sandbox.html">
+        <span class="row-num">07</span>
+        <span class="row-title">智能体的安全防线：提示词、权限与沙箱隔离</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section><section class="part-block" data-part="p3">
+      <h3><span>III</span>上下文工程与长程记忆</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="08-context-engineering" href="chapters/08-context-engineering.html">
+        <span class="row-num">08</span>
+        <span class="row-title">上下文工程：把每一枚 Token 都花在刀刃上</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="09-hybrid-rag" href="chapters/09-hybrid-rag.html">
+        <span class="row-num">09</span>
+        <span class="row-title">混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="10-long-horizon-memory" href="chapters/10-long-horizon-memory.html">
+        <span class="row-num">10</span>
+        <span class="row-title">长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section><section class="part-block" data-part="p4">
+      <h3><span>IV</span>规划、自主探索与异步多智能体</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="11-reasoning-planning" href="chapters/11-reasoning-planning.html">
+        <span class="row-num">11</span>
+        <span class="row-title">推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="12-autonomous-exploration" href="chapters/12-autonomous-exploration.html">
+        <span class="row-num">12</span>
+        <span class="row-title">长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="13-async-execution" href="chapters/13-async-execution.html">
+        <span class="row-num">13</span>
+        <span class="row-title">异步并发调度：多工位并行、快慢双回路与乱序防护</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="14-multi-agent-systems" href="chapters/14-multi-agent-systems.html">
+        <span class="row-num">14</span>
+        <span class="row-title">多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section><section class="part-block" data-part="p5">
+      <h3><span>V</span>科学评测、强化学习与开源架构精读</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="15-evaluation-observability" href="chapters/15-evaluation-observability.html">
+        <span class="row-num">15</span>
+        <span class="row-title">怎样给智能体出一张好试卷？从成功率到实验记录</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="16-agentic-rl-posttraining" href="chapters/16-agentic-rl-posttraining.html">
+        <span class="row-num">16</span>
+        <span class="row-title">智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="17-open-source-agent-architectures" href="chapters/17-open-source-agent-architectures.html">
+        <span class="row-num">17</span>
+        <span class="row-title">跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span>
+        <span class="row-meta"></span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section><section class="part-block" data-part="p6">
+      <h3><span>VI</span>实验室里的 Agent：接口、决策与验收</h3>
+      <ul class="chapter-list"><li><a class="chapter-row" data-chapter="18-sdl-quantum-optics-landscape" href="chapters/18-sdl-quantum-optics-landscape.html">
+        <span class="row-num">18</span>
+        <span class="row-title">接入实验团队的工具：从一句需求到一份可靠的接口约定</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="19-hardware-control-safety" href="chapters/19-hardware-control-safety.html">
+        <span class="row-num">19</span>
+        <span class="row-title">智能体的执行边界：授权、断线恢复与报警后的停止</span>
+        <span class="row-meta">推演</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="20-closed-loop-quantum-agent" href="chapters/20-closed-loop-quantum-agent.html">
+        <span class="row-num">20</span>
+        <span class="row-title">自主实验智能体实战：何时复核、何时调整、何时停止</span>
+        <span class="row-meta">推演 · 实验台</span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li><li><a class="chapter-row" data-chapter="21-glossary-roadmap" href="chapters/21-glossary-roadmap.html">
+        <span class="row-num">21</span>
+        <span class="row-title">怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span>
+        <span class="row-meta"></span>
+        <span class="done-dot" aria-hidden="true"></span><svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a></li></ul></section></div>
+    </section>
+    <section id="practice" aria-labelledby="projects-title">
+    <div class="index-head"><h2 id="projects-title">实战项目</h2></div>
+    <div class="project-list">
+      <a href="practicum.html"><span>编程练习</span><strong>写出八个关键函数</strong><p>从一份缺了字段的记录开始，练习参数检查、断线恢复和工具选择。</p><i aria-hidden="true">↗</i></a>
+      <a href="loop.html"><span>完整项目</span><strong>让助手自己补查记录</strong><p>把模型和工具接成循环，从每条回执判断该继续查、提交，还是暂停。</p><i aria-hidden="true">↗</i></a>
+      <a href="loop.html#transfer"><span>独立挑战</span><strong>给同学找一间自习室</strong><p>只能查两次，你会先看导航，还是直接查登记册？从空白文件写出自己的策略。</p><i aria-hidden="true">↗</i></a>
     </div>
   </section>
-</div>
+    <details class="install">
+      <summary>怎样在自己的电脑上运行教程？</summary>
+      <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，双击 <code>index.html</code> 即可阅读。想运行代码，在能看到 <code>server.py</code> 的目录打开终端。</p>
+      <p>运行一次测试，看看为什么助手要换一个版本再试。</p>
+      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/01_minimal_agent_loop.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+      <p>运行本地工作台，保留这个终端窗口，在浏览器打开 <a href="http://127.0.0.1:3000/">127.0.0.1:3000</a>。其他命令请在新终端运行。</p>
+      <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> server.<span class="tok-kw">py</span></code></pre></div>
+      <a href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
+    </details>
+  </div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <a class="footer-word" href="index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
-      <a href="index.html#curriculum">全部 22 章</a>
-      <a href="chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a href="chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="chapters/21-glossary-roadmap.html">术语与论文索引</a>
+      <a href="index.html#curriculum">教程目录</a>
+      <a href="loop.html">完整项目</a>
+      <a href="practicum.html">编程练习</a>
+      <a href="chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
     </div>
   </div>
 </footer>
-
 <button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 
-<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
-  <div class="lightbox-bar">
-    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
-    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
-    <div class="api-form-grid">
-      <label class="api-field"><span>服务商预设</span>
-        <select id="api-preset">
-          <option value="deepseek">DeepSeek（推荐预设）</option>
-          <option value="openai">OpenAI</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="ollama">Ollama（本地端点）</option>
-          <option value="custom">自定义 OpenAI-Compatible</option>
-        </select>
-      </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
-    </div>
-    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
-    <div class="api-dialog-actions">
-      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
-      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
-    </div>
-    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
-  </div>
-</dialog>
+
 
 <dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
   <div class="search-bar">
@@ -215,11 +338,11 @@
   </div>
 </dialog>
 
-<script src="assets/search-index.js"></script>
-<script src="assets/app.js"></script>
-
-<script src="assets/course.js"></script>
-<script src="assets/agent-studio.js"></script>
+<script defer src="assets/search-index.js?v=a13510988c7600c2"></script>
+<script defer src="assets/app.js?v=b2218a8b497aa852"></script>
+<script defer src="assets/navigation.js?v=2551e120ba1ce24b"></script>
+<script defer src="assets/find.js?v=f965c136fc6e3aae"></script>
+<script defer src="assets/cover.js?v=4a775787a7c60ae0"></script>
 
 </body>
 </html>

@@ -1,59 +1,48 @@
 'use strict';
 
-exports.cover = `<div class="hero-inner">
-  <div class="hero-copy">
-    <div class="eyebrow" style="--i:0">Agent Forge · Python 交互教程</div>
-    <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体工程</h1>
-    <p class="hero-deck" style="--i:2">从几行 Python 开始，写一个会自己查错的 Agent</p>
-    <p class="hero-intro" style="--i:3">实验室的同学说：“这批数据应该有三份，帮我查一下，收齐了就交报告。”助手一看，正好三份。可要是其中一份发了两遍呢？</p>
-    <p class="hero-intro" style="--i:3">你来替助手做一次决定。然后我们把这个过程写成程序，让它自己调用工具、检查结果，再决定下一步。</p>
-    <div class="hero-actions" style="--i:4">
-      <a class="glass-primary" href="chapters/00-engineering-launchpad.html">从第 00 章开始 →</a>
-      <a class="glass-btn" href="#curriculum">浏览全部 22 章</a>
-    </div>
+const {fallback}=require('./publication.cjs');
 
-  </div>
-  <section class="trace-demo" aria-labelledby="trace-title">
+const decision = `  <section id="review-task" class="trace-demo" aria-labelledby="trace-title">
     <div class="case-heading">
       <span>第 17 批 · 核对记录</span>
-      <button type="button" id="case-next">换一组数据 <span aria-hidden="true">↻</span></button>
+      <button type="button" id="case-next" hidden>换一组数据 <span aria-hidden="true">↻</span></button>
     </div>
     <h2 id="trace-title">1、2、3 号记录收齐了吗？</h2>
-    <div id="case-data" aria-live="polite"></div>
+    <div id="case-data" aria-live="polite">
+      <div class="record-key"><span>收到的记录</span><strong>设备正常</strong></div>
+      <ul class="records"><li><strong>1 号</strong><span>读数 60</span></li><li><strong>1 号</strong><span>读数 60</span></li><li><strong>3 号</strong><span>读数 71</span></li></ul>
+    </div>
     <p id="case-rule">少了哪份，可以查一次存档。遇到报警，先暂停并交给实验员处理。</p>
-    <div class="case-actions" role="group" aria-label="你会让助手怎么做？">
+    <div class="case-actions" hidden role="group" aria-label="你会让助手怎么做？">
       <button type="button" data-action="submit">提交报告</button>
       <button type="button" data-action="lookup">查存档</button>
       <button type="button" data-action="hold">暂停并复核</button>
     </div>
-    <p id="trace-verdict" role="status"></p>
+    <p id="trace-verdict" role="status">1 号重复，2 号缺失。应先查同批存档，核对补回的编号再提交。</p>
     <div class="case-foot">
-      <button type="button" id="case-reset">重新判断</button>
-      <a href="chapters/21-glossary-roadmap.html">用 Python 写出这段判断 →</a>
+      <button type="button" id="case-reset" hidden>重新判断</button>
+      <a href="../loop.html">用 Python 写出这段判断 →</a>
     </div>
-  </section>
-</div>`;
+  </section>`;
 
-exports.practice = () => `<section id="practice" class="practice" aria-label="动手写一个 Agent">
-  <div><h2>工具已经有了，怎么让助手用起来？</h2>
-  <p>实验团队提供读数据、查存档和分析结果的函数。你负责写调用这些函数的程序。会用 Python 的条件、循环和字典，就能从第一题开始。</p>
-  <a href="chapters/01-what-is-agent.html#stage-01">看一次从测试失败到修正的完整过程 →</a></div>
-  <div class="practice-terminal"><span>在仓库根目录运行 · 离线示范</span>
-    <code>python practicum/run.py --agent</code>
-    <a href="practicum.html">打开编程手册，写自己的版本 →</a>
-    <a href="loop.html">把模型和工具接成一个循环 →</a>
-  </div>
-</section>`;
+exports.practice = () => `<section id="practice" aria-labelledby="projects-title">
+    <div class="index-head"><h2 id="projects-title">实战项目</h2></div>
+    <div class="project-list">
+      <a href="practicum.html"><span>编程练习</span><strong>写出八个关键函数</strong><p>从一份缺了字段的记录开始，练习参数检查、断线恢复和工具选择。</p><i aria-hidden="true">↗</i></a>
+      <a href="loop.html"><span>完整项目</span><strong>让助手自己补查记录</strong><p>把模型和工具接成循环，从每条回执判断该继续查、提交，还是暂停。</p><i aria-hidden="true">↗</i></a>
+      <a href="loop.html#transfer"><span>独立挑战</span><strong>给同学找一间自习室</strong><p>只能查两次，你会先看导航，还是直接查登记册？从空白文件写出自己的策略。</p><i aria-hidden="true">↗</i></a>
+    </div>
+  </section>`;
 
 exports.exportDemo = `<section id="export-demo" class="export-demo" aria-label="检查导出的 CSV">
   <h3>任务：导出 A 批的两条记录</h3>
-  <div class="export-row">
+  <p class="offline-fallback">界面提示导出成功，文件第一列却写着 B。应重新选中 A 批，再检查导出文件的内容。</p>\n  <div class="export-row" hidden>
     <label>选中的批次<select id="csv-batch"><option>B</option><option>A</option></select></label>
     <label>返回的数据<select id="csv-source"><option value="normal">当前批次</option><option value="old">上次缓存</option><option value="partial">只写完第一行</option></select></label>
     <button type="button" id="csv-export">导出 CSV</button>
   </div>
   <p id="csv-message" role="status"></p>
-  <button type="button" id="csv-check" disabled>打开文件并核对</button>
+  <button type="button" id="csv-check" disabled hidden>打开文件并核对</button>
   <div id="csv-view" hidden>
     <pre aria-label="文件内容"><code id="csv-data"></code></pre>
     <p id="csv-result" role="status"></p>
@@ -62,25 +51,25 @@ exports.exportDemo = `<section id="export-demo" class="export-demo" aria-label="
 
 exports.phaseDemo = `  <div class="signal" id="hero-canvas-stage">
     <div class="signal-top"><span>双端口干涉</span><span>理想模型 · 归一化强度</span></div>
-    <div class="signal-legend"><span>端口 1 <b id="beam1">0.80</b></span><span>端口 2 <b id="beam2">0.20</b></span></div>
+    <div class="signal-legend"><span>端口 1 <b id="beam1">0.81</b></span><span>端口 2 <b id="beam2">0.19</b></span></div>
     <svg viewBox="0 0 480 212" aria-label="两条互补的干涉曲线，端口 1 越亮，端口 2 越暗。两路之和始终为 1。" role="img">
       <g class="signal-grid"><path d="M28 14H452M28 96H452M28 178H452M28 14V178M134 14V178M240 14V178M346 14V178M452 14V178"/></g>
       <g class="signal-ticks"><text x="28" y="203">0°</text><text x="134" y="203">90°</text><text x="240" y="203">180°</text><text x="346" y="203">270°</text><text x="452" y="203">360°</text></g>
-      <path id="wave1"/><path id="wave2"/><path id="cursor" d="M0 8V182"/>
-      <circle id="spot1" r="6"/><circle id="spot2" r="6"/>
+      ${[1,-1].map((sign,i)=>`<path id="wave${i+1}" d="${Array.from({length:91},(_,j)=>(j?'L':'M')+(28+424*j/90).toFixed(2)+' '+(96-sign*65.6*Math.cos(j*Math.PI/45)).toFixed(2)).join(' ')}"/>`).join('')}<path id="cursor" d="M0 8V182" transform="translate(75.11 0)"/>
+      <circle id="spot1" cx="75.11" cy="45.75" r="6"/><circle id="spot2" cx="75.11" cy="146.25" r="6"/>
     </svg>
-    <div class="signal-controls">
+    <div class="signal-controls" hidden>
       <button type="button" id="hero-motion-toggle" aria-label="暂停扫描" aria-pressed="false">暂停</button>
       <label for="phase">相位差</label><input type="range" min="0" max="360" value="40" id="phase"><output for="phase" id="degrees">40°</output>
     </div>
-    <div class="signal-hint"><button type="button" id="balance">试试 90°</button><span id="observation">拖动标尺，看两路强度怎样交换。</span></div>
+    <div class="signal-hint" hidden><button type="button" id="balance">试试 90°</button><span id="observation">拖动标尺，看两路强度怎样交换。</span></div>
   </div>
 <section id="phase-comparison" class="phase-comparison" aria-labelledby="practice-label">
   <div class="practice-intro">
     <h2 id="practice-label">两路都读到 60，能说明光路没对准吗？</h2>
     <p>设想有两台外表完全相同的干涉仪。你可以把相位调节器想成一个控制两束光怎样叠加的旋钮。现在旋钮都指着 90°，两台仪器给出一模一样的读数。</p>
     <p>试着把旋钮转到 0°，再转到 180°。哪一台的两个端口会轮流变亮？</p>
-    <div class="probe-controls" role="group" aria-label="选择相位差">
+    <div class="probe-controls" hidden role="group" aria-label="选择相位差">
       ${[90,0,180].map(a=>`<button type="button" data-angle="${a}" aria-pressed="${a===90}">${a}°</button>`).join('')}
     </div>
   </div>
@@ -230,9 +219,9 @@ exports.chapterStart = (i, chapters) => {
   const ch=chapters[i];
   const actions=[];
   const stage=ch.html.match(/data-workbench="(stage-\d+)"/);
-  if(ch.hasLab) actions.push(`<a href="#${i===20?'bench':'demo'}">动手试一试 ↓</a>`);
-  else if(panels[i]) actions.push(i>=18?'<a href="#demo">选读实验 ↓</a>':'<a href="#demo">动手试一试 ↓</a>');
-  if(stage) actions.push(`<a href="#${stage[1]}">读源码与运行实验 ↓</a>`);
+  if(ch.hasLab) actions.push(`<a href="#${i===20?'bench':'demo'}">交互演示 ↓</a>`);
+  else if(panels[i]) actions.push(i>=18?'<a href="#demo">选读实验 ↓</a>':'<a href="#demo">交互演示 ↓</a>');
+  if(stage) actions.push(`<a href="#${stage[1]}">代码实验 ↓</a>`);
   if(i===17) actions.push('<a href="#export-demo">练习导出与核验 ↓</a>');
   if(i===21) actions.push(...ch.toc.filter(t=>t.level==='h2').slice(1,3).map((t,k)=>`<a href="#${t.id}">${k?'查论文':'查术语'} ↓</a>`));
   actions.push('<a href="#check">章末自测 ↓</a>');
@@ -246,7 +235,8 @@ exports.checkpoint = i => {
   const buttons=options.map(label=>`<button type="button" data-answer="${label===correct}">${label}</button>`).join('');
   return `<section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>${question}</h2>
     <div class="check-actions">${buttons}</div>
-    <p role="status" data-reason="${why}"></p></section>`;
+    <p role="status" data-reason="${why}"></p>
+    <details class="fallback-answer"><summary>查看答案</summary><p>${correct}。${why}</p></details></section>`;
 };
 
 const cues = {
@@ -297,6 +287,11 @@ exports.figureNote = id => {
 const panels = {5:['05b','protocol'],7:['07b','permission'],12:['12','branch'],14:['14','vote'],16:['16b','clip'],18:['18','tags'],19:['19b','dark'],20:['20','phase']};
 exports.hasExplorer = i => Boolean(panels[i]);
 exports.enrich = (i,html) => {
+  if(i===21) {
+    const split=html.lastIndexOf('<figure ',html.indexOf('21-agent-review.svg'));
+    if(split<0)throw Error('Chapter 21 decision exercise requires introductory figure');
+    html=html.slice(0,split)+decision+html.slice(split);
+  }
   if (i===20) html=html.replace('data-widget="mzi-align-lab"', 'id="bench" data-widget="mzi-align-lab"');
   else html=html.replace('class="lab-card" data-widget=', 'id="demo" class="lab-card" data-widget=');
   const panel=panels[i];
@@ -304,5 +299,5 @@ exports.enrich = (i,html) => {
   const pos=html.indexOf('/diagrams/'+panel[0]+'-');
   if (pos===-1) throw Error('Missing diagram for panel '+panel[0]);
   const end=html.indexOf('</figure>',pos)+9;
-  return html.slice(0,end)+`<section ${html.includes('data-widget=')?'':'id="demo" '}class="explorer" data-explore="${panel[1]}"></section>`+html.slice(end);
+  return html.slice(0,end)+`<section ${html.includes('data-widget=')?'':'id="demo" '}class="explorer" data-explore="${panel[1]}">${fallback(panel[1])}</section>`+html.slice(end);
 };

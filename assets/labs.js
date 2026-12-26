@@ -14,7 +14,7 @@
   // The visual readout, the abbreviated calculation and the screen-reader text
   // all use the same local state. No external requests or hardware writes.
   function labShell(tag, title, desc, bodyHtml) {
-    return `<header class="lab-head"><div class="lab-tag">动手演示</div>
+    return `<header class="lab-head"><div class="lab-tag"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h5m4 0h9"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg>动手演示</div>
       <h3 class="lab-title">${title}</h3></header><p class="lab-desc">${desc}</p>${bodyHtml}`;
   }
 
@@ -68,20 +68,50 @@
     element.innerHTML = svg + '</svg>';
   }
 
+  // Each demo owns its timers, observers and error boundary, including after first paint.
+  const sessions = new WeakMap();
+  function guarded(el, callback) {
+    const session = sessions.get(el.closest('.lab-live'));
+    return (...args) => {
+      if (!session.active) return;
+      try { callback(...args); }
+      catch (error) { session.fail(error); }
+    };
+  }
+  function on(el, type, callback) {
+    el.addEventListener(type, guarded(el, callback));
+  }
+  function cleanup(el, callback) {
+    sessions.get(el.closest('.lab-live')).dispose.push(callback);
+  }
+  function pauseWhenHidden(root, pause) {
+    const visibility = guarded(root, () => { if (document.hidden) pause(); });
+    document.addEventListener('visibilitychange', visibility);
+    cleanup(root, () => document.removeEventListener('visibilitychange', visibility));
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(guarded(root, entries => {
+      if (!entries[entries.length - 1].isIntersecting) pause();
+    }));
+    observer.observe(root);
+    cleanup(root, () => observer.disconnect());
+  }
   function renderResponsive(el, render) {
     render();
     if (typeof ResizeObserver !== 'undefined') {
       let width = el.clientWidth;
-      new ResizeObserver(() => {
+      const observer = new ResizeObserver(guarded(el, () => {
         if (width !== el.clientWidth) {
           width = el.clientWidth;
           render();
         }
-      }).observe(el);
+      }));
+      observer.observe(el);
+      cleanup(el, () => observer.disconnect());
     }
   }
 
-  var LABS = {};
+  const LABS = Object.create(null);
+  const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   /* ----------------------------------------------------------------------
      1. loop-sim (Ch 01): Open-Loop Chat LLM vs Closed-Loop Autonomous Agent
@@ -90,11 +120,13 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 01 · OPEN vs CLOSED LOOP',
       '同一段代码，交付前多做一次检查',
-      '把 (0, 0) 代入公式，分母就变成了 0。试试两种做法，哪一种能在交付前发现这个错误？',
+      '输入两个数，算它们的差除以和。两数都为 0 时会发生什么？分别运行两种流程，比较交付前留下的记录。',
       '<div class="lab-controls">' +
       '<button type="button" class="lab-btn-sm is-active" data-mode="open">只生成答案</button>' +
       '<button type="button" class="lab-btn-sm" data-mode="closed">根据测试结果修改</button>' +
+      '</div><div class="lab-controls">' +
       '<button type="button" class="lab-btn-sm is-primary" data-act="run">运行演示</button><button type="button" class="lab-btn-sm" data-act="trace-step">下一步</button>' +
+      '<button type="button" class="lab-btn-sm" data-act="trace-reset">重置</button>' +
       '</div>' +
       '<div class="lab-stage" data-out="trace"></div>' +
       '<div class="lab-readout" data-out="summary" role="status" aria-live="polite">先猜一猜，程序在哪一步会发现分母为零？</div>'
@@ -107,9 +139,9 @@
     var count = 1;
 
     var OPEN_STEPS = [
-      { role: 'USER', text: '帮我写一个算干涉对比度 V = (I_max - I_min) / (I_max + I_min) 的函数。' },
-      { role: 'LLM', text: '直接输出：def visibility(i_max, i_min): return (i_max - i_min) / (i_max + i_min)' },
-      { role: 'END', text: '对话结束。没有调用测试工具，未发现 (0, 0) 会触发 ZeroDivisionError。' }
+      { role: '需求', text: '写一个函数，计算 V = (I_max − I_min) / (I_max + I_min)。' },
+      { role: '生成', text: 'def visibility(i_max, i_min): return (i_max - i_min) / (i_max + i_min)' },
+      { role: '交付', text: '没有调用测试工具，未发现 (0, 0) 会触发 ZeroDivisionError。' }
     ];
     var CLOSED_STEPS = [
       { role: '选版本', text: 'write_candidate("raw") 选用第一版，直接计算 (hi − lo) / (hi + lo)。' },
@@ -119,35 +151,48 @@
       { role: '交付', text: 'finish_task() 核对通过测试的版本与当前版本一致，交付第二版。' }
     ];
 
-    function renderTrace(steps, count) {
-      traceEl.innerHTML = '<div class="lab-progress"><span style="width:' + count*100/steps.length + '%"></span></div>' + steps.slice(0, count).map(function (st, idx) {
-        var cls = st.role === 'OBS' && st.text.indexOf('FAIL') !== -1 ? 'is-bad'
-          : (st.role === 'OBS' && st.text.indexOf('PASS') !== -1 ? 'is-ok' : '');
-        return '<div class="lab-readout ' + cls + '" style="margin-top:' + (idx ? '8px' : '0') + '">' +
-          '<strong>[' + st.role + ']</strong> ' + esc(st.text) + '</div>';
-      }).join('');
-    }
-
-    root.querySelectorAll('[data-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        mode = btn.getAttribute('data-mode');
-        count = 1;
-        selectButton(root.querySelectorAll('[data-mode]'), btn);
-        root.querySelectorAll('[data-mode]').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-        if (timer) clearInterval(timer);
-        renderTrace(mode === 'open' ? OPEN_STEPS : CLOSED_STEPS, 1);
-        sumEl.className = 'lab-readout';
-        sumEl.textContent = mode === 'open' ? '只看函数，能看出哪组输入会报错吗？' : '先看第一版通过了几个用例，再看助手怎样处理失败。';
-      });
-    });
-
     const steps = () => mode === 'open' ? OPEN_STEPS : CLOSED_STEPS;
+    const run = root.querySelector('[data-act="run"]');
+    const next = root.querySelector('[data-act="trace-step"]');
+    const modes = root.querySelectorAll('[data-mode]');
+    function stop() { clearInterval(timer); timer = null; }
+    function renderTrace() {
+      const complete = count === steps().length;
+      run.textContent = timer ? '暂停演示' : complete ? '重新播放' : count > 1 ? '继续演示' : '运行演示';
+      next.disabled = complete;
+      traceEl.querySelector('.lab-progress span').style.width = count*100/steps().length+'%';
+      const list = traceEl.querySelector('ol');
+      steps().slice(list.children.length,count).forEach(st => {
+        const li = document.createElement('li');
+        if (st.role === 'OBS') li.className = st.text.startsWith('FAIL') ? 'is-bad' : 'is-ok';
+        li.innerHTML = '<strong>' + (st.role === 'OBS' ? '测试' : st.role) + '</strong><span>' + esc(st.text) + '</span>';
+        list.append(li);
+      });
+    }
+    function reset() {
+      stop();
+      count = 1;
+      traceEl.innerHTML = '<div class="lab-progress"><span></span></div><ol class="lab-trace"></ol>';
+      renderTrace();
+      sumEl.className = 'lab-readout';
+      sumEl.textContent = mode === 'open' ? '只看函数，能看出哪组输入会报错吗？' : '先看第一版通过了几个用例，再看助手怎样处理失败。';
+    }
+    function pause() {
+      if (!timer) return;
+      stop();
+      renderTrace();
+      sumEl.textContent = '已暂停，停在第 ' + count + ' / ' + steps().length + ' 步。';
+    }
+    modes.forEach(btn => on(btn,'click',() => {
+      mode = btn.dataset.mode;
+      selectButton(modes,btn);
+      reset();
+    }));
 
     function advance() {
       count++;
-      renderTrace(steps(), count);
       if (count >= steps().length) {
-        clearInterval(timer);
+        stop();
         sumEl.className = 'lab-readout ' + (mode === 'open' ? 'is-bad' : 'is-ok');
         sumEl.textContent = mode === 'open'
           ? '没有测试记录。若把 (0, 0) 代入这段代码，分母会是 0。'
@@ -156,24 +201,30 @@
         sumEl.className = 'lab-readout';
         sumEl.textContent = '第 ' + count + ' / ' + steps().length + ' 步。现在能交付吗？';
       }
+      renderTrace();
     }
-    root.querySelector('[data-act="run"]').addEventListener('click', () => {
-      clearInterval(timer);
-      count = 1;
-      renderTrace(steps(), count);
-      sumEl.textContent = '正在播放示例轨迹…';
+    on(run,'click',() => {
+      if (timer) return pause();
+      if (count === steps().length) reset();
+      sumEl.textContent = '正在逐步展示操作记录…';
       sumEl.className = 'lab-readout';
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (reducedMotion()) {
         count = steps().length - 1;
         advance();
-      } else timer = setInterval(advance, 340);
+      } else {
+        timer = setInterval(guarded(root,advance), 480);
+        renderTrace();
+      }
     });
-    root.querySelector('[data-act="trace-step"]').addEventListener('click', () => {
-      clearInterval(timer);
-      if (count === steps().length) count = 0;
+    on(next,'click',() => {
+      stop();
       advance();
+      if (next.disabled) run.focus({preventScroll:true});
     });
-    renderTrace(OPEN_STEPS, 1);
+    on(root.querySelector('[data-act="trace-reset"]'),'click',reset);
+    pauseWhenHidden(root,pause);
+    cleanup(root,stop);
+    reset();
   };
 
   /* ----------------------------------------------------------------------
@@ -199,7 +250,7 @@
         ${slider('ts-minp','相对门槛 Min-p',0,1,.1,.01)}
       </div>
       <div class="lab-controls">
-        ${[.5,1,2,.1,1.6].map(t => `<button type="button" class="lab-btn-sm" data-preset="${t},${t===.1 ? .9 : '1.0'}">T = ${t}</button>`).join('')}
+        ${[.1,.5,1,1.6,2].map(t => `<button type="button" class="lab-btn-sm" data-preset="${t},${t===.1 ? .9 : '1.0'}">T = ${t}</button>`).join('')}
       </div>
       <div class="lab-stage">
         <div id="ts-bars"></div><div id="ts-calc" class="lab-math"></div>
@@ -213,10 +264,11 @@
     const get = id => root.querySelector('#ts-' + id);
     let actions = examples.text;
     let rule = 'p';
-    let probabilities = [];
+    let probabilities = [], draws = 0;
     const percent = p => p > 0 && p < .00005 ? '＜0.01%' : p < 1 && p > .99995 ? '＞99.99%' : (100 * p).toFixed(2) + '%';
 
     function compute() {
+      draws = 0;
       const T = +get('temp').value, cutoff = +get('topp').value;
       get('temp-out').textContent = T.toFixed(2);
       get('topp-out').textContent = cutoff.toFixed(2);
@@ -270,20 +322,21 @@
       }
       const dangerous = counts[counts.length - 1] > 0;
       get('result').className = 'lab-readout ' + (dangerous ? 'is-warn' : 'is-ok');
-      get('result').textContent = '抽样结果（' + n + ' 次） ' +
+      draws += n;
+      get('result').textContent = '抽样结果（本次 ' + n + ' 次，累计 ' + draws.toLocaleString() + ' 次） ' +
         actions.map(([name],i) => counts[i] ? name+' × '+counts[i] : '').filter(Boolean).join('，') +
         (dangerous ? '。出现了高风险提议，仍应由执行层检查权限。' : '。这次没抽到的动作也可能有非零概率。');
     }
-    get('text').onclick = () => { actions = examples.text; compute(); };
-    get('lab').onclick = () => { actions = examples.lab; compute(); };
-    ['p','k','min'].forEach(name => get('use-'+name).onclick = () => { rule = name; compute(); });
-    root.querySelectorAll('input').forEach(input => input.oninput = compute);
-    root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => {
+    on(get('text'), 'click', () => { actions = examples.text; compute(); });
+    on(get('lab'), 'click', () => { actions = examples.lab; compute(); });
+    ['p','k','min'].forEach(name => on(get('use-'+name),'click',() => { rule = name; compute(); }));
+    root.querySelectorAll('input').forEach(input => on(input, 'input', compute));
+    root.querySelectorAll('[data-preset]').forEach(b => on(b, 'click', () => {
       get('temp').value = parseFloat(b.dataset.preset);
       compute();
-    });
-    get('draw').onclick = () => sample(1);
-    get('repeat').onclick = () => sample(1000);
+    }));
+    on(get('draw'), 'click', () => sample(1));
+    on(get('repeat'), 'click', () => sample(1000));
     compute();
   };
 
@@ -316,7 +369,7 @@
 
     function show(p, step, message, hit = false) {
       const stages = root.querySelector('#tv-stages');
-      stages.innerHTML = `<div class="lab-math">${p ? esc(JSON.stringify(p)) : '等待请求 · 先试一次合法调用'}</div>` +
+      stages.innerHTML = `<div class="lab-math">${p ? esc(JSON.stringify(p)) : '等待请求'}</div>` +
         gates.map((name,i) => {
           const status = i < step ? '✓ 通过' : i > step || !p ? '— 未执行' : hit ? '↺ 复用收据' : '× 拒绝';
           return `<div class="lab-gate"><span>${i + 1}　${name}</span>
@@ -343,9 +396,15 @@
       seen.set(p.call_id,p.args);
       show(p,5,`已执行模拟动作，保存 ${p.call_id} 的 ${p.args.angle_deg}° 收据。`);
     }
-    root.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => check(presets[b.dataset.preset][1]));
-    function reset() { seen.clear(); show(null,0,'缓存为空。'); }
-    root.querySelector('#tv-reset').onclick = reset;
+    root.querySelectorAll('[data-preset]').forEach(b => on(b, 'click', () => {
+      const name = b.dataset.preset;
+      if ((name === 'replay' || name === 'conflict') && !seen.has('c-101')) {
+        return show(null,0,'尚无 c-101 的收据。' + (seen.size ? '请重置后先试「合法调用」。' : '请先试「合法调用」。'));
+      }
+      check(presets[name][1]);
+    }));
+    function reset() { seen.clear(); show(null,0,'缓存为空。先试一次合法调用。'); }
+    on(root.querySelector('#tv-reset'), 'click', reset);
     reset();
   };
 
@@ -398,7 +457,7 @@
       '<span class="lab-badge" id="sm-idx">0 / 5</span>' +
       '</div>' +
       '<div class="lab-stage"><div id="sm-strip" class="lab-strip"></div><div style="font-weight:700;margin-bottom:8px;color:var(--blue)" id="sm-title"></div>' +
-      '<pre class="lab-log" id="sm-json" style="margin:0"></pre></div>' +
+      '<pre class="lab-log" id="sm-json" aria-label="当前任务状态 JSON" style="margin:0"></pre></div>' +
       '<div class="lab-controls">' + button('sm-old','尝试提交 v1 收据') + button('sm-check','申请交付') + '</div>' +
       '<div class="lab-readout" id="sm-note" role="status" aria-live="polite"></div>'
     );
@@ -431,11 +490,11 @@
       else if (state.compile === 'passed' && state.tests === 'passed') { cur = 5; render(); }
       else msg.textContent = '缺少本版本的全部通过记录，不能交付。';
     }
-    root.querySelector('#sm-old').onclick = () => challenge(true);
-    root.querySelector('#sm-check').onclick = () => challenge(false);
-    root.querySelector('#sm-prev').addEventListener('click', function () { if (cur > 0) { cur--; render(); } });
-    root.querySelector('#sm-next').addEventListener('click', function () { if (cur < STEPS.length - 1) { cur++; render(); } });
-    root.querySelector('#sm-reset').addEventListener('click', function () { cur = 0; render(); });
+    on(root.querySelector('#sm-old'), 'click', () => challenge(true));
+    on(root.querySelector('#sm-check'), 'click', () => challenge(false));
+    on(root.querySelector('#sm-prev'), 'click', function () { if (cur > 0) { cur--; render(); } });
+    on(root.querySelector('#sm-next'), 'click', function () { if (cur < STEPS.length - 1) { cur++; render(); } });
+    on(root.querySelector('#sm-reset'), 'click', function () { cur = 0; render(); });
     render();
   };
 
@@ -446,7 +505,7 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 05 · CONTEXT ENGINEERING',
       '32k 的工作窗口，还能放下多少内容？',
-      '这里用 32k 个 token 做预算练习，1k = 1,000。假设系统指令和工具定义固定，先改变日志长度，看什么时候需要压缩。70% 和 30% 是本例的参数。',
+      '这里用 32k 个 token 做预算练习，1k = 1,000。先保持系统指令和工具定义不变，调整日志长度，看什么时候需要压缩。70% 和 30% 是本例的参数。',
       '<div class="lab-grid-2" style="margin-bottom:12px">' +
       '<div class="lab-field"><label for="cb-sys">系统指令与安全护栏 <output id="cb-sys-o">2k</output></label><input id="cb-sys" type="range" min="1" max="8" value="2"></div>' +
       '<div class="lab-field"><label for="cb-tools">工具 Schema 定义 <output id="cb-tools-o">6k</output></label><input id="cb-tools" type="range" min="1" max="14" value="6"></div>' +
@@ -480,10 +539,10 @@
       const high = total >= cap * .7;
 
       var segs = [
-        { name: '系统护栏', val: sys, color: '#1b53cd' },
-        { name: '工具Schema', val: tools, color: '#0b8fb8' },
-        { name: 'RAG证据', val: rag, color: '#0d6956' },
-        { name: '原始日志', val: logs, color: '#d46a2c' }
+        { name: '系统护栏', val: sys, color: 'var(--blue)' },
+        { name: '工具Schema', val: tools, color: 'var(--cyan-bright)' },
+        { name: 'RAG证据', val: rag, color: 'var(--emerald)' },
+        { name: '原始日志', val: logs, color: 'var(--amber)' }
       ];
       root.querySelector('#cb-bar').innerHTML =
         `<div class="lab-track-context"><span class="lab-cap" style="left:${100*cap/scale}%"></span>` +
@@ -499,7 +558,7 @@
           : `健康状态。尚余 ${reserve}k。占用量不能直接推出回答质量或实际的缓存命中率。`;
     }
 
-    root.querySelector('#cb-compact').onclick = () => {
+    on(root.querySelector('#cb-compact'), 'click', () => {
       const [sys,tools,rag,logs] = ids.map(id => +root.querySelector('#' + id).value);
       const history = root.querySelector('#cb-history');
       const fixed = sys + tools + rag;
@@ -507,25 +566,29 @@
         history.textContent = '低于 70%，本轮保留上下文。';
         return;
       }
+      if (logs <= 1) {
+        history.textContent = '已没有可折叠的日志。请先精简工具表或减少召回资料。';
+        return;
+      }
       const retained = Math.min(logs,Math.max(1,Math.floor(9.6 - fixed)));
       root.querySelector('#cb-logs').value = retained;
       render();
       history.textContent = `本轮示意保留 ${retained}k 摘要和近期日志，节省 ${logs-retained}k。` +
         (fixed + retained > 9.6 ? '其余内容已占 ' + fixed + 'k，达不到 30% 目标。换精简工具表，减少低相关召回，并重新核算。' : '占用已回到 30% 以内。对照原始收据检查摘要后再继续。');
-    };
-    root.addEventListener('input', () => {root.querySelector('#cb-history').textContent = '';});
-    root.querySelectorAll('#cb-opt, #cb-bloat').forEach(b => b.onclick = () => {
-      root.querySelector('#cb-history').textContent = '';
     });
-    ids.forEach(function (id) { root.querySelector('#' + id).addEventListener('input', render); });
-    root.querySelector('#cb-opt').addEventListener('click', function () {
+    on(root, 'input', () => {root.querySelector('#cb-history').textContent = '';});
+    root.querySelectorAll('#cb-opt, #cb-bloat').forEach(b => on(b, 'click', () => {
+      root.querySelector('#cb-history').textContent = '';
+    }));
+    ids.forEach(function (id) { on(root.querySelector('#' + id), 'input', render); });
+    on(root.querySelector('#cb-opt'), 'click', function () {
       root.querySelector('#cb-sys').value = 2;
       root.querySelector('#cb-tools').value = 2;
       root.querySelector('#cb-rag').value = 4;
-      root.querySelector('#cb-logs').value = 2;
+      root.querySelector('#cb-logs').value = 1;
       render();
     });
-    root.querySelector('#cb-bloat').addEventListener('click', function () {
+    on(root.querySelector('#cb-bloat'), 'click', function () {
       root.querySelector('#cb-sys').value = 4;
       root.querySelector('#cb-tools').value = 9;
       root.querySelector('#cb-rag').value = 6;
@@ -543,19 +606,19 @@
       'INTERACTIVE LAB 06 · RECIPROCAL RANK FUSION',
       '两条检索路径给出的名次不同时，如何合并？',
       '调整平滑常数 k（业界常取 60）以及三篇候选文档在 Dense 语义路和 BM25 关键词路中的名次，实时计算 RRF(d) = Σ 1/(k + rank)。',
-      '<div class="lab-field" style="max-width:340px;margin-bottom:14px">' +
+      '<div class="lab-field" >' +
       '<label for="rrf-k">平滑常数 k <output id="rrf-ko">60</output></label>' +
       '<input id="rrf-k" type="range" min="1" max="100" value="60"></div>' +
       '<div class="lab-grid-3" style="margin-bottom:14px">' +
-      '<div style="padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--surface-alt)"><strong style="font-size:13px">文档 A（双命中）</strong>' +
+      '<div class="lab-document"><strong class="doc-name">文档 A（双命中）</strong>' +
       '<div class="lab-field"><label for="ra-d">Dense 排名 <output id="ra-do">2</output></label><input id="ra-d" type="range" min="1" max="50" value="2"></div>' +
       '<div class="lab-field"><label for="ra-b">BM25 排名 <output id="ra-bo">1</output></label><input id="ra-b" type="range" min="1" max="50" value="1"></div></div>' +
-      '<div style="padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--surface-alt)"><strong style="font-size:13px">文档 B（仅语义）</strong>' +
+      '<div class="lab-document"><strong class="doc-name">文档 B（仅语义）</strong>' +
       '<div class="lab-field"><label for="rb-d">Dense 排名 <output id="rb-do">1</output></label><input id="rb-d" type="range" min="1" max="50" value="1"></div>' +
-      '<div style="font-size:12px;color:var(--mute);margin-top:8px">BM25：未进 Top-100</div></div>' +
-      '<div style="padding:10px;border:1px solid var(--rule);border-radius:10px;background:var(--surface-alt)"><strong style="font-size:13px">文档 C（仅关键词）</strong>' +
+      '<div class="lab-hint">BM25：未进 Top-100</div></div>' +
+      '<div class="lab-document"><strong class="doc-name">文档 C（仅关键词）</strong>' +
       '<div class="lab-field"><label for="rc-b">BM25 排名 <output id="rc-bo">2</output></label><input id="rc-b" type="range" min="1" max="50" value="2"></div>' +
-      '<div style="font-size:12px;color:var(--mute);margin-top:8px">Dense：未进 Top-100</div></div>' +
+      '<div class="lab-hint">Dense：未进 Top-100</div></div>' +
       '</div>' +
       '<div class="lab-stage" id="rrf-out"></div>' + readout('rrf-note')
     );
@@ -591,7 +654,7 @@
           '<span style="font-family:var(--font-mono);text-align:right">' + r.score.toFixed(5) + '</span></div>';
       }).join('');
     }
-    root.querySelectorAll('input[type="range"]').forEach(function (inp) { inp.addEventListener('input', render); });
+    root.querySelectorAll('input[type="range"]').forEach(function (inp) { on(inp, 'input', render); });
     render();
   };
 
@@ -645,7 +708,7 @@
         (revoked ? '唯一证据已撤回，保留度再高也不能引用。'
           : value >= th ? '达到阈值，可以进入热检索。是否可信仍要核对来源。' : '低于阈值，移入冷归档。这不代表结论错误。');
     }
-    root.querySelectorAll('input').forEach(inp => inp.oninput = render);
+    root.querySelectorAll('input').forEach(inp => on(inp, 'input', render));
     renderResponsive(root.querySelector('#md-svg-wrap'),render);
   };
 
@@ -655,7 +718,7 @@
   LABS['uct-tree'] = function (root) {
     root.innerHTML = labShell(
       '08','多试一次，下一步还会选同一条路吗？',
-      '先按正文连续扩展三次，然后重置并把探索系数 c 调到 0。深色段为历史均分，浅色段为探索加成，两段共用同一刻度。',
+      '先按正文连续扩展三次，然后重置并把探索系数 c 调到 0。蓝色段为历史均分，青色段为探索加成，两段共用同一刻度。',
       `${slider('uct-c','探索系数 c',0,3,1.4,.1)}
       <div class="lab-controls">${button('uct-step','模拟扩展一次',true)}${button('uct-reset','重置访问数')}</div>
       <div class="lab-stage" id="uct-list"></div>${readout('uct-msg')}`
@@ -680,21 +743,21 @@
         </div>`).join('');
       root.querySelector('#uct-msg').textContent = update + `下一次选 ${selected.id}，得分最高（并列时按字母顺序）。`;
     }
-    root.querySelector('#uct-step').onclick = () => {
+    on(root.querySelector('#uct-step'), 'click', () => {
       const x = selected;
       const r = x.id === 'C' ? (x.n === 1 ? .2 : .15) : x.id === 'B' ? .85 : .65;
       update = `选中 ${x.id}，本次模拟回报 ${r}。累计分由 ${x.w.toFixed(2)} 增至 ${(x.w+r).toFixed(2)}，子节点和父节点访问次数各加 1。`;
       x.n++;
       x.w += r;
       render();
-    };
+    });
     function reset() {
       nodes = [{id:'A',w:4.2,n:6},{id:'B',w:2.5,n:5},{id:'C',w:.7,n:1}];
       update = '初始 A 和 C 均分相同，C 只试过一次。';
       render();
     }
-    root.querySelector('#uct-c').oninput = render;
-    root.querySelector('#uct-reset').onclick = reset;
+    on(root.querySelector('#uct-c'), 'input', render);
+    on(root.querySelector('#uct-reset'), 'click', reset);
     reset();
   };
 
@@ -726,8 +789,8 @@
       '<div class="lab-field"><label for="as-c">C 仿真耗时<output id="as-co">4s</output></label><input id="as-c" type="range" min="1" max="10" value="4"></div>' +
       '</div>' +
       '<div class="lab-controls">' +
-      '<label style="display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:600;cursor:pointer">' +
-      '<input id="as-stale" type="checkbox"> 模拟 A 派发后、返回前其资源版本升级</label><label class="lab-toggle"><input type="checkbox" id="as-lpt">最长任务先派发</label>' +
+      '<label class="lab-toggle">' +
+      '<input id="as-stale" type="checkbox"> A 执行时资源版本升级</label><label class="lab-toggle"><input type="checkbox" id="as-lpt">最长任务先派发</label>' +
       '</div>' +
       '<div class="lab-stage" id="as-svg"></div>' +
       '<div class="lab-readout" id="as-msg" role="status" aria-live="polite"></div>'
@@ -755,14 +818,14 @@
       const first = Math.min(...future.map(t => t.start+t.length));
       const earliest = future.filter(t=>t.start+t.length===first).map(t=>t.name).join('、');
       root.querySelector('#as-svg').innerHTML =
-        timeline('同步串行',serial,time) + timeline('整批并行',batch,time) + timeline('Future 异步',future,time,stale);
+        timeline('同步串行',serial,time,stale) + timeline('整批并行',batch,time,stale) + timeline('Future 异步',future,time,stale);
       const msg = root.querySelector('#as-msg');
       msg.className = 'lab-readout ' + (stale ? 'is-warn' : 'is-ok');
       msg.textContent = `异步模式第 ${first} 秒先收到 ${earliest}，最后一项在 max(${future.map(t=>t.start+t.length).join(', ')}) 秒结束。` +
-        (stale ? '迟到报告拦截。A 持有旧版本 v1，已不能改写 v2。B 和 C 属于独立资源域，仍可使用。图中未计重新测量的耗时。'
+        (stale ? '迟到报告拦截。A 持有旧版本 v1，已不能改写 v2。B 和 C 属于独立资源域，仍可使用。条纹标出失效的结果，图中未计重测耗时。'
           : '可以提前处理结果，但只有验证任务产物后，才能评价是否更快交付。');
     }
-    root.querySelectorAll('input').forEach(inp => inp.oninput = render);
+    root.querySelectorAll('input').forEach(inp => on(inp, 'input', render));
     render();
   };
 
@@ -784,6 +847,7 @@
 
     const get = id => root.querySelector('#pk-' + id);
     let fromSample = false;
+    const attempts = {true:2, false:5};
     function choose(n,k) {
       if (k > n) return 0;
       let c = 1;
@@ -819,16 +883,18 @@
         : `每次独立且成功率固定。至少一次成功为 1 − (1 − ${p})^${k}，全部成功为 ${p}^${k}。共用一个会漂移的仪器时，这些假设可能不成立。`;
     }
     function mode(sample) {
+      attempts[fromSample] = +get('k').value;
       fromSample = sample;
       selectButton(root.querySelectorAll('#pk-sample,#pk-ideal'),get(sample?'sample':'ideal'));
       get('settings').hidden = sample;
       get('records').hidden = !sample;
-      get('k').value = sample?2:5;
+      get('k').max = sample ? +get('n').value : 10;
+      get('k').value = attempts[sample];
       render();
     }
-    get('ideal').onclick = () => mode(false);
-    get('sample').onclick = () => mode(true);
-    root.querySelectorAll('input').forEach(inp => inp.oninput = render);
+    on(get('ideal'), 'click', () => mode(false));
+    on(get('sample'), 'click', () => mode(true));
+    root.querySelectorAll('input').forEach(inp => on(inp, 'input', render));
     mode(false);
     renderResponsive(get('svg'), render);
   };
@@ -842,9 +908,9 @@
       '同一道题的四条轨迹，谁高于平均分？',
       '拖动四条轨迹的奖励，横条从中间的 0 向两侧延伸，范围为 −2 到 +2。组内方差用 4 作分母。只有 σ 大于零才计算 Aᵢ = (Rᵢ − R̄) / σ。',
       '<div class="lab-controls">' +
-      '<button type="button" class="lab-btn-sm is-active" id="gp-mix">混合得分 (有区分度)</button>' +
-      '<button type="button" class="lab-btn-sm" id="gp-all1">全对陷阱 (1,1,1,1)</button>' +
-      '<button type="button" class="lab-btn-sm" id="gp-all0">全错陷阱 (0,0,0,0)</button>' +
+      '<button type="button" class="lab-btn-sm is-active" id="gp-mix">混合得分</button>' +
+      '<button type="button" class="lab-btn-sm" id="gp-all1">全部答对</button>' +
+      '<button type="button" class="lab-btn-sm" id="gp-all0">全部答错</button>' +
       '</div>' +
       '<div class="lab-grid-2" style="margin-bottom:12px">' +
       '<div class="lab-field"><label for="gp-1">轨迹 1 奖励 R₁ <output id="gp-1o">1.0</output></label><input id="gp-1" type="range" min="0" max="1" step="0.1" value="1.0"></div>' +
@@ -898,10 +964,10 @@
       [1, 2, 3, 4].forEach(function (i) { root.querySelector('#gp-' + i).value = arr[i - 1]; });
       render();
     }
-    root.querySelector('#gp-mix').addEventListener('click', function () { setPreset([1, 0.2, 0, 0.8]); });
-    root.querySelector('#gp-all1').addEventListener('click', function () { setPreset([1, 1, 1, 1]); });
-    root.querySelector('#gp-all0').addEventListener('click', function () { setPreset([0, 0, 0, 0]); });
-    root.querySelectorAll('input').forEach(function (inp) { inp.addEventListener('input', render); });
+    on(root.querySelector('#gp-mix'), 'click', function () { setPreset([1, 0.2, 0, 0.8]); });
+    on(root.querySelector('#gp-all1'), 'click', function () { setPreset([1, 1, 1, 1]); });
+    on(root.querySelector('#gp-all0'), 'click', function () { setPreset([0, 0, 0, 0]); });
+    root.querySelectorAll('input').forEach(function (inp) { on(inp, 'input', render); });
     render();
   };
 
@@ -911,29 +977,30 @@
   LABS['mzi-align-lab'] = function (root) {
     root.innerHTML = labShell(
       '12','看不到最佳位置，怎样让两束光重新对准？',
-      '先把扫描预算调到 1 轮，再启动助手。它能找到亮点吗？它还有机会复测吗？恢复预算后注入温漂，观察助手怎样根据新读数调整位置。',
+      '把扫描预算设为 1 轮，启动闭环准直。助手还有机会复测吗？重置后保留 64 轮预算再试一次。',
       `<div class="lab-kpis">
         ${kpi('mz-v','扫描估计 V') }${kpi('mz-i1','D₁ · 实线') }${kpi('mz-i2','D₂ · 虚线')}
-        <div class="lab-kpi"><small>控制状态</small><span class="lab-badge" id="mz-safe" role="status">SAFE · 就绪</span></div>
       </div>
       <div class="lab-stage mz-panel">
         <div class="mz-view"><canvas id="mz-canvas" width="360" height="360" role="img" aria-label="倾角和相位决定的条纹示意图"></canvas>
           <div id="mz-plot"></div></div>
-        <p class="mz-caption">模拟条纹与互补输出 · 圆点为 8 次采样，竖线为当前相位。功率单位 mW。</p>
+        <p class="mz-caption">空心点是 8 次采样，实心点是当前相位下的读数。横轴为相位（rad），纵轴为功率（mW）。</p>
       </div>
       <div class="lab-grid-3">
         ${slider('mz-tx','x 指令 / mrad',-2,2,1.1,.01)}
         ${slider('mz-ty','y 指令 / mrad',-2,2,-.86,.01)}
         ${slider('mz-ph','相位 / rad',-3.142,3.142,1.8,.001)}
       </div>
-      <div class="lab-controls">
-        ${button('mz-auto','启动闭环准直',true) }${button('mz-pause','暂停') }${button('mz-drift','注入温漂扰动')}
-        ${button('mz-spike','测试危险大步长') }${button('mz-trip','模拟探测器饱和') }${button('mz-reset','重置仿真')}
-      </div>
       ${slider('mz-budget','自动扫描预算 / 轮',1,96,64)}
-      <div class="mz-meter"><progress id="mz-used" value="0" max="64" aria-label="扫描预算已用"></progress><output id="mz-count">0 / 64 轮</output></div>
+      <div class="lab-controls mz-run">
+        ${button('mz-auto','启动闭环准直',true) }${button('mz-pause','暂停') }${button('mz-reset','重置仿真')}
+      </div>
+      <div class="mz-meter"><span class="lab-badge" id="mz-safe" role="status"></span><progress id="mz-used" value="0" max="64" aria-label="扫描预算已用"></progress><span id="mz-count">0 / 64 轮</span></div>
+      <div class="lab-controls mz-test">
+        ${button('mz-drift','注入温漂扰动') }${button('mz-spike','测试危险大步长') }${button('mz-trip','模拟探测器饱和') }
+      </div>
       <div class="lab-math" id="mz-fit"></div>
-      <div class="lab-log" id="mz-log" role="log" tabindex="0" aria-label="本轮操作记录"></div>
+      <div class="lab-log" id="mz-log" role="log" aria-live="off" tabindex="0" aria-label="仿真操作记录"></div>
       <details class="lab-help"><summary>查看八个采样点，自己算一次</summary>
       <p>每行先算两路功率的差除以和，记作 S。把八行的 S 分别乘上对应相位的余弦，加起来除以 4 得到 b。换成正弦再算一次，就得到 c。这里保留四位小数，拟合使用完整精度。</p>
       <div id="mz-data"></div></details>
@@ -949,16 +1016,21 @@
     let hold, running, paused, timer, used, state, fit, point, target, seed;
     let shifts, step, direction, improved, confirm, best;
     function log(text) {
-      logEl.textContent += (logEl.textContent ? '\n' : '') + text;
-      logEl.scrollTop = logEl.scrollHeight;
+      const follow = !running || logEl.scrollHeight - logEl.scrollTop <= logEl.clientHeight + 4;
+      const row = document.createElement('div');
+      row.textContent = text;
+      logEl.append(row);
+      if (follow) logEl.scrollTop = logEl.scrollHeight;
     }
 
     function status(text, level='') {
+      gate.removeAttribute('aria-label');
       gate.className = 'lab-badge ' + level;
       gate.textContent = text;
     }
 
     function controls() {
+      const active = document.activeElement;
       get('auto').disabled = hold || running;
       get('budget').disabled = hold || running;
       get('pause').disabled = !running;
@@ -967,6 +1039,9 @@
       get('trip').disabled = hold;
       get('drift').disabled = hold || running;
       sliders.forEach(s => s.disabled = hold || running);
+      if (root.contains(active) && active.disabled) {
+        get(hold ? 'reset' : running ? 'pause' : 'auto').focus({preventScroll:true});
+      }
     }
 
     function meter() {
@@ -975,6 +1050,7 @@
       get('count').textContent = used + ' / ' + budget + ' 轮';
       get('used').max = budget;
       get('used').value = used;
+      syncRanges(root);
     }
 
     // The simulated specimen and the camera are isolated from the search rule.
@@ -1088,6 +1164,7 @@
       running = paused = false;
       status(label,level);
       log(reason);
+      gate.setAttribute('aria-label', label + '。' + reason);
       controls();
     }
     function move(axis, delta) {
@@ -1103,7 +1180,7 @@
     function scan(offset) {
       if (hold) return false;
       if (used >= +get('budget').value) {
-        finish('预算耗尽','未取得两次达标的扫描和亮峰复测，不能确认锁定。');
+        finish('预算耗尽','没有剩余的扫描次数，无法确认锁定。');
         return false;
       }
       used++;
@@ -1119,7 +1196,7 @@
         point = measure(state.ph);
         draw();
         if (fit.v>.980 && point.i>.985) {
-          finish('LOCKED · 复测达标',`VERIFIED · 两次 V 分别为 ${best.toFixed(4)}、${fit.v.toFixed(4)}，亮峰 I₁ = ${point.i.toFixed(4)} mW。`,'');
+          finish('LOCKED · 复测达标',`VERIFIED · 第 ${used-1}、${used} 轮 V 分别为 ${best.toFixed(4)}、${fit.v.toFixed(4)}，亮峰 I₁ = ${point.i.toFixed(4)} mW。`,'');
         } else finish('未通过复测','错开半格后可见度或亮峰低于要求，保留记录。','is-bad');
         return;
       }
@@ -1128,10 +1205,6 @@
         best = fit.v;
         log(`第 1 轮 · 起点 V = ${fit.v.toFixed(4)}。`);
       } else {
-        if (used >= +get('budget').value) {
-          finish('预算耗尽','已到扫描上限，停止试探，当前结果未经复测。');
-          return;
-        }
         const axis = direction < 2 ? 'x' : 'y';
         const d = direction % 2 === 0 ? step : -step;
         const previous = {fit,point};
@@ -1158,47 +1231,50 @@
       }
       draw();
       confirm = best > .980;
+      if (used === +get('budget').value) {
+        finish('预算耗尽', confirm ? '初测达标，预算不足以复测。提高预算后重新启动。' : '已到扫描上限，结果未经复测。提高预算后重新启动。');
+        return;
+      }
       if (confirm) status('正在复测','is-warn');
-      timer = setTimeout(nextProbe,matchMedia('(prefers-reduced-motion: reduce)').matches?32:115);
+      timer = setTimeout(guarded(root,nextProbe),150);
     }
-    get('auto').onclick = () => {
+    on(get('auto'), 'click', () => {
       if (running || hold) return;
       running = true;
       paused = improved = confirm = false;
       used = direction = 0;
       step = .24;
       controls();
-      status('SEARCH · 试探中');
+      status('SEARCH · 试探中','is-idle');
       log('开始新一轮搜索。门槛为 V > 0.980 且 I₁ > 0.985 mW。');
       nextProbe();
-    };
+    });
     function pause() {
       if (!running || hold) return;
       paused = !paused;
       clearTimeout(timer);
       controls();
-      status(paused ? '暂停中' : '继续搜索','is-warn');
+      status(paused ? '暂停中' : confirm ? '正在复测' : '继续搜索','is-warn');
+      log(`${paused ? '暂停' : '继续'} · 已用 ${used} 轮，保留当前扫描位置。`);
       if (!paused) nextProbe();
     }
-    get('pause').onclick = pause;
-    document.addEventListener('visibilitychange', () => { if(document.hidden && !paused) pause(); });
-    if (typeof IntersectionObserver !== 'undefined')
-      new IntersectionObserver(entries => {
-        if(!entries[0].isIntersecting && !paused) pause();
-      }).observe(root);
-    get('spike').onclick = () => {
+    on(get('pause'), 'click', pause);
+    pauseWhenHidden(root, () => { if (running && !paused) pause(); });
+    cleanup(root, () => clearTimeout(timer));
+    on(get('spike'), 'click', () => {
       if (hold) return;
       move('x',1.8);
-      if (!running) status('已拒绝越界请求','is-warn');
-    };
-    get('trip').onclick = () => {
+      status(running ? (paused ? '已拒绝 · 暂停中' : '已拒绝 · 搜索中') : '已拒绝越界请求','is-warn');
+    });
+    on(get('trip'), 'click', () => {
       if (hold) return;
       hold = true;
       finish('TRIPPED · 已闭锁','饱和告警。阻止后续写入，保留最后一组有效曲线。仅能重置仿真。','is-bad');
       ['v','i1','i2'].forEach(id=>get(id).textContent = '未知');
-      get('fit').textContent = '上图为故障前的历史记录。当前读数无效，不能拟合。';
-    };
-    get('drift').onclick = () => {
+      get('fit').textContent = '探测器饱和，当前读数无效。上图仅保留故障前的记录。请重置仿真。';
+      root.querySelector('.mz-caption').textContent = '历史记录 · 探测器饱和前最后一次有效扫描。';
+    });
+    on(get('drift'), 'click', () => {
       if (hold || running) return;
       shifts++;
       target = {x:.5*Math.cos(shifts*1.8),y:.6*Math.sin(shifts*1.8),bias:Math.sin(shifts*2)*2.5};
@@ -1207,38 +1283,41 @@
       draw();
       status('DRIFT · 等待校准','is-warn');
       log('温漂改变了隐藏的最佳点。指令保持不变，比较两次测量的差异。');
-    };
-    sliders.forEach(s => s.oninput = () => {
+    });
+    sliders.forEach(s => on(s, 'input', () => {
       if (hold || running) return;
       state = {x:+get('tx').value,y:+get('ty').value,ph:+get('ph').value};
       used = 0;
-      status('手动设定初态');
+      status('手动预览','is-idle');
       observe();
       draw();
-    });
-    get('budget').oninput = () => {
+    }));
+    on(get('budget'), 'input', () => {
       if (!running && !hold) {
         used = 0;
         meter();
-        status('待重新测量','is-warn');
+        status('预算已更新','is-idle');
       }
-    };
+    });
+    const caption = root.querySelector('.mz-caption');
+    const originalCaption = caption.textContent;
     function reset() {
       clearTimeout(timer);
+      caption.textContent = originalCaption;
       running = hold = paused = false;
       seed = 20261226;
       state = {x:1.1,y:-.86,ph:1.8};
       target = {x:.14,y:-.18,bias:.68};
       shifts = used = 0;
       get('budget').value = 64;
-      status('SAFE · 就绪');
+      status('SAFE · 就绪','is-idle');
       logEl.textContent = '';
       log('仿真已重置。当前显示手动预览，未扣除自动扫描预算。');
       controls();
       observe();
       draw();
     }
-    get('reset').onclick = reset;
+    on(get('reset'), 'click', reset);
     reset();
     renderResponsive(get('plot'),chart);
   };
@@ -1298,7 +1377,7 @@
       '<button type="button" class="lab-btn-sm" data-att-sc="small">句 B：因为它太【小】了</button>' +
       '</div>' +
       '<div class="lab-stage">' +
-      '<div style="font-size:12px;color:var(--mute);margin-bottom:8px">点击任意词片设为当前查询词 Query（蓝色边框 = 当前词，灰色虚线 = 被因果掩码屏蔽的未来词）：</div>' +
+      '<div class="lab-hint">点选查询词。实心为当前词，虚线框表示它看不到的后续词。</div>' +
       '<div id="att-toks" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:14px"></div>' +
       '<div id="att-bars"></div>' +
       '</div>' +
@@ -1310,35 +1389,39 @@
     function render() {
       var sc = SCENARIOS[curKey];
       var row = sc.weights[focusIdx] || [];
-      root.querySelector('#att-toks').innerHTML = sc.tokens.map(function (t, i) {
-        var isCur = i === focusIdx;
-        var isMasked = i > focusIdx;
-        var w = isMasked ? 0 : (row[i] || 0);
-        var bg = isCur ? 'var(--blue)' : (isMasked ? 'var(--surface-alt)' : 'rgba(27,83,205,' + (0.04 + w * 0.12).toFixed(2) + ')');
-        var fg = isCur ? 'var(--surface)' : (isMasked ? 'var(--mute)' : 'var(--ink)');
-        var border = isCur ? '2px solid var(--blue)' : (isMasked ? '1px dashed var(--edge)' : '1px solid rgba(27,83,205,0.28)');
-        return '<button type="button" data-att-i="' + i + '" aria-pressed="' + isCur + '" style="padding:6px 11px;border-radius:9px;font-size:13px;font-weight:650;background:' + bg + ';color:' + fg + ';border:' + border + ';cursor:pointer">' +
-          esc(t) + ' <small style="font:12px var(--font-mono)">[' + i + ']</small></button>';
-      }).join('');
-
-      root.querySelectorAll('[data-att-i]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          focusIdx = parseInt(btn.getAttribute('data-att-i'), 10);
+      const tokens = root.querySelector('#att-toks');
+      if (!tokens.childElementCount) {
+        tokens.innerHTML = sc.tokens.map((t,i) => '<button type="button" data-att-i="' + i + '"><span></span> <small>[' + i + ']</small></button>').join('');
+        tokens.querySelectorAll('button').forEach((btn,i) => on(btn, 'click', () => {
+          focusIdx = i;
           render();
-          root.querySelector('[data-att-i="' + focusIdx + '"]').focus({preventScroll:true});
-        });
+        }));
+      }
+      Array.from(tokens.children).forEach((btn,i) => {
+        btn.firstElementChild.textContent = sc.tokens[i];
+        btn.setAttribute('aria-pressed',String(i === focusIdx));
+        btn.classList.toggle('is-masked', i > focusIdx);
       });
 
-      root.querySelector('#att-bars').innerHTML = sc.tokens.map(function (t, i) {
+      const bars = root.querySelector('#att-bars');
+      if (!bars.childElementCount) {
+        bars.innerHTML = sc.tokens.map(() =>
+          '<div class="lab-bar-row"><span></span><div class="lab-bar-track"><div class="lab-bar-fill"></div></div><span></span></div>'
+        ).join('');
+      }
+      sc.tokens.forEach(function (t, i) {
         var isMasked = i > focusIdx;
         var w = isMasked ? 0 : (row[i] || 0);
         var pct = (w * 100).toFixed(0) + '%';
-        return '<div class="lab-bar-row">' +
-          '<span style="font-weight:' + (i === focusIdx ? '700' : '500') + ';color:' + (isMasked ? 'var(--mute)' : 'var(--ink)') + '">' + esc(t) + ' [' + i + ']</span>' +
-          '<div class="lab-bar-track"><div class="lab-bar-fill' + (w >= 0.45 ? ' is-emerald' : '') + '" style="width:' + (w * 100).toFixed(1) + '%"></div></div>' +
-          '<span style="font-family:var(--font-mono);text-align:right;color:' + (isMasked ? 'var(--coral)' : 'var(--sub)') + '">' + (isMasked ? '遮盖 0%' : pct) + '</span>' +
-          '</div>';
-      }).join('');
+        const bar = bars.children[i];
+        bar.classList.toggle('is-masked',isMasked);
+        bar.classList.toggle('is-query',i === focusIdx);
+        bar.firstElementChild.textContent = t + ' [' + i + ']';
+        const fill = bar.querySelector('.lab-bar-fill');
+        fill.classList.toggle('is-emerald',w >= .45);
+        fill.style.width = pct;
+        bar.lastElementChild.textContent = isMasked ? '遮盖 0%' : pct;
+      });
 
       var msg = root.querySelector('#att-msg');
       if (focusIdx === 8) msg.textContent = sc.noteAt8;
@@ -1347,7 +1430,7 @@
     }
 
     root.querySelectorAll('[data-att-sc]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      on(btn, 'click', function () {
         curKey = btn.getAttribute('data-att-sc');
         selectButton(root.querySelectorAll('[data-att-sc]'),btn);
         render();
@@ -1376,7 +1459,7 @@
         '<div class="lab-gate"><span>'+name+'</span><code>'+value+'</code></div>').join('') +
         '<p>V 的三行为 [2, 0]、[0, 4]、[2, 4]，各乘上相应权重再逐列相加。显示值保留四位小数，计算使用未舍入权重。</p>';
     }
-    rows.forEach((b,i)=>b.onclick=()=>calculate(i));
+    rows.forEach((b,i)=>on(b, 'click', ()=>calculate(i)));
     calculate(1);
     render();
   };
@@ -1451,7 +1534,7 @@
           '<span style="font-family:var(--font-mono);text-align:right">' + Math.round(r.miss / 100) / 10 + 'k</span>' +
           '</div>';
       }).join('') +
-      '<div style="font-size:12px;color:var(--mute);margin-top:8px">绿色为命中，蓝色或红色为重新计算。右侧数字是本轮需要重新计算的 token 数，1k = 1,000。</div>';
+      '<div class="lab-hint">绿色为命中，蓝色或红色为重新计算。右侧数字是本轮需要重新计算的 token 数，1k = 1,000。</div>';
 
       var msg = root.querySelector('#kv-msg');
       if (mode === 'good') {
@@ -1464,14 +1547,14 @@
     }
 
     root.querySelectorAll('[data-kv-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      on(btn, 'click', function () {
         mode = btn.getAttribute('data-kv-mode');
         selectButton(root.querySelectorAll('[data-kv-mode]'),btn);
         render();
       });
     });
-    preIn.addEventListener('input', render);
-    turnsIn.addEventListener('input', render);
+    on(preIn, 'input', render);
+    on(turnsIn, 'input', render);
     render();
   };
 
@@ -1483,11 +1566,11 @@
     root.innerHTML = labShell(
       'INTERACTIVE LAB 15 · ASYNCIO EVENT LOOP SIMULATOR',
       '等候工具时，其他请求能先发出去吗？',
-      '使用三个本地计时器模拟 4、2、3 秒的等待，忽略调度开销。比较三种写法，观察 B 和 C 的启动时刻。',
+      'A、B、C 分别等待 4、2、3 秒。切换调度方式，比较 B 和 C 的启动时刻。这里忽略调度开销。',
       '<div class="lab-controls">' +
-      '<button type="button" class="lab-btn-sm" data-al-m="sync">1. 同步串行（9.0s）</button>' +
-      '<button type="button" class="lab-btn-sm is-active" data-al-m="async">2. asyncio 异步（4.0s）</button>' +
-      '<button type="button" class="lab-btn-sm" data-al-m="block">3. 第一个任务阻塞（7.0s）</button>' +
+      '<button type="button" class="lab-btn-sm" data-al-m="sync">同步串行</button>' +
+      '<button type="button" class="lab-btn-sm is-active" data-al-m="async">asyncio 异步</button>' +
+      '<button type="button" class="lab-btn-sm" data-al-m="block">第一个任务阻塞</button>' +
       '</div>' +
       '<div class="lab-stage" id="al-svg"></div>' +
       '<div class="lab-readout" id="al-msg" role="status" aria-live="polite"></div>'
@@ -1503,7 +1586,7 @@
       var msg = root.querySelector('#al-msg');
       if (mode === 'sync') {
         msg.className = 'lab-readout is-warn';
-        msg.textContent = '同步串行模式：服务员站在原地等 A 炒完再给 B 下单，总耗时等于三者之和 4 + 2 + 3 = 9.0 秒。';
+        msg.textContent = '同步串行模式下，A 返回后才发出 B，B 返回后才发出 C。总耗时为 4 + 2 + 3 = 9 秒。';
       } else if (mode === 'async') {
         msg.className = 'lab-readout is-ok';
         msg.textContent = '三个任务分别等待 asyncio.sleep。遇到未就绪的等待对象，事件循环可以处理其他任务。总耗时约为 max(4, 2, 3) = 4 秒。';
@@ -1514,7 +1597,7 @@
     }
 
     root.querySelectorAll('[data-al-m]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      on(btn, 'click', function () {
         mode = btn.getAttribute('data-al-m');
         selectButton(root.querySelectorAll('[data-al-m]'),btn);
         render();
@@ -1581,8 +1664,8 @@
         '<line x1="20" y1="' + oy + '" x2="340" y2="' + oy + '" stroke="var(--rule)"/>' +
         '<line x1="' + ox + '" y1="18" x2="' + ox + '" y2="' + oy + '" stroke="var(--rule)"/>' +
         svgArrows +
-        '<line x1="' + ox + '" y1="' + oy + '" x2="' + qx2.toFixed(1) + '" y2="' + qy2.toFixed(1) + '" stroke="#d4892a" stroke-width="3.2" stroke-dasharray="6 3"/>' +
-        '<circle cx="' + qx2.toFixed(1) + '" cy="' + qy2.toFixed(1) + '" r="5.5" fill="#d4892a"/>' +
+        '<line x1="' + ox + '" y1="' + oy + '" x2="' + qx2.toFixed(1) + '" y2="' + qy2.toFixed(1) + '" stroke="var(--amber)" stroke-width="3.2" stroke-dasharray="6 3"/>' +
+        '<circle cx="' + qx2.toFixed(1) + '" cy="' + qy2.toFixed(1) + '" r="5.5" fill="var(--amber)"/>' +
         '<text x="' + ox + '" y="' + (oy + 16) + '" font-size="15" fill="var(--mute)" text-anchor="middle">原点 (0, 0) · 虚线为查询方向</text>' +
         '</svg>';
 
@@ -1599,7 +1682,7 @@
     }
 
     root.querySelectorAll('[data-vq]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
+      on(btn, 'click', function () {
         curQ = parseInt(btn.getAttribute('data-vq'), 10);
         selectButton(root.querySelectorAll('[data-vq]'),btn);
         render();
@@ -1608,17 +1691,67 @@
     render();
   };
 
-  // Mount all present widgets
-  function mountAll() {
-    document.querySelectorAll('[data-widget]').forEach(function (el) {
-      var name = el.getAttribute('data-widget');
-      if (LABS[name] && !el.getAttribute('data-mounted')) {
-        el.setAttribute('data-mounted', '1');
-        LABS[name](el);
-        el.querySelectorAll('button.is-active').forEach(b => b.setAttribute('aria-pressed','true'));
-        el.querySelectorAll('.lab-log').forEach(node => node.tabIndex = 0);
-      }
+  function syncRanges(root) {
+    root.querySelectorAll('input[type="range"]').forEach(input => {
+      const output = input.parentElement.querySelector('output');
+      if (!output) return;
+      output.setAttribute('aria-hidden', 'true');
+      input.setAttribute('aria-valuetext', output.textContent);
+      const fraction = (input.value - input.min) / (input.max - input.min);
+      input.style.setProperty('--filled', (100 * fraction) + '%');
     });
+  }
+
+  function mount(el,attempt=0) {
+    if (el.dataset.mounted) return;
+    const name = el.dataset.widget;
+    const fallback = el.querySelector('.offline-fallback');
+    const root = document.createElement('div');
+    root.className = 'lab-live';
+    const session = {active:true, dispose:[], fail(error) {
+      if (!session.active) return;
+      const restoreFocus = el.contains(document.activeElement);
+      session.active = false;
+      session.dispose.forEach(dispose => dispose());
+      delete el.dataset.mounted;
+      const notice = document.createElement('div');
+      notice.className = 'lab-failure';
+      const reason = LABS[name] ? '互动演示暂时无法运行。' : '当前脚本缺少这个演示，请核对本地文件是否齐全。';
+      notice.innerHTML = '<p role="alert">' + (attempt ? '第 ' + attempt + ' 次重试未成功。' : '') + reason +
+        '可在项目根目录运行 <code>python labs/run_all.py --offline</code> 查看本地实验。</p>' +
+        '<button type="button" class="lab-btn-sm">重试演示</button>';
+      el.replaceChildren(...(fallback ? [fallback,notice] : [notice]));
+      const retry = notice.querySelector('button');
+      retry.onclick = () => {
+        mount(el,attempt+1);
+        el.querySelector('.lab-title, .lab-failure button')?.focus();
+      };
+      if (restoreFocus) retry.focus();
+      console.warn('互动演示未就绪', name, error);
+    }};
+    sessions.set(root, session);
+    try {
+      if (!LABS[name]) throw new Error('找不到对应的演示脚本');
+      // Keep the static reading in place until the first render has succeeded.
+      el.append(root);
+      LABS[name](root);
+      const title = root.querySelector('.lab-title');
+      title.tabIndex = -1;
+      root.setAttribute('role','group');
+      root.setAttribute('aria-label', title.textContent);
+      root.querySelectorAll('.lab-controls button.is-active').forEach(active => {
+        selectButton(active.parentElement.querySelectorAll('button'),active);
+      });
+      root.querySelectorAll('.lab-log').forEach(node => node.tabIndex = 0);
+      syncRanges(root);
+      on(root,'input',() => syncRanges(root));
+      on(root,'click',() => syncRanges(root));
+      for (const child of [...el.childNodes]) if (child !== root) child.remove();
+      el.dataset.mounted = '1';
+    } catch (error) { session.fail(error); }
+  }
+  function mountAll() {
+    document.querySelectorAll('.lab-card[data-widget]').forEach(el => mount(el));
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountAll);

@@ -8,7 +8,7 @@
 
 ## 从哪里开始
 
-- **读教材**　[在线阅读](https://makerY666.github.io/agent-forge/)或下载仓库、解压并双击 `index.html`。按 Ctrl+K 或 / 可直接查到相关小节。点图或聚焦后按 Enter 放大，预览中可用 +、−、0 和方向键，也可触屏平移。
+- **读教材**　[在线阅读](https://makerY666.github.io/agent-forge/)或下载仓库、解压并双击 `index.html`。按 Ctrl+K 或 / 可查到章节和项目中的小节。首页会记住最近读到的小节，点击“继续阅读”即可返回。点图或聚焦后按 Enter 放大，预览中可用 +、−、0 和方向键，也可触屏平移。
 - **写出完整的 Agent 循环**　看[补查记录的编程项目](practicum/loop/README.md)，试着自己接通模型请求、工具执行、结果回传与验收。读过第 04 章就可以开始。
 - **练习一个具体问题**　打开[编程手册](practicum/README.md)，单独练习参数检查、重试、记忆或复测策略。还可以挑战[自习室查询题](practicum/transfer/README.md)，从空白文件写出另一种助手。
 - **深入原理**　从[注意力与缓存](chapters/03-transformer-kv-context.md)、[统计评测](chapters/15-evaluation-observability.md)、[策略梯度与后训练](chapters/16-agentic-rl-posttraining.md)和[六个开源项目的源码](chapters/17-open-source-agent-architectures.md)进入。第 21 章附[术语和论文索引](chapters/21-glossary-roadmap.md)。
@@ -89,4 +89,4 @@ npm run build
 npm test
 ```
 
-修改正文请编辑 `chapters/*.md`。图示来源为 `assets/draw_diagrams.py`，实验台导读为 `labs/workbench_meta.json`。构建时会重跑离线阶段、检查导读行号并生成本地搜索索引与实训手册。站点回归检查图中文字边界、实际控件、四种视口与双主题 axe 规则。自动化检查不能替代学生试读或真实实验室的安全审查。
+修改正文请编辑 `chapters/*.md`。图示来源为 `assets/draw_diagrams.py`，实验台导读为 `labs/workbench_meta.json`。构建时会重跑离线阶段、检查导读行号并生成本地搜索索引与实训手册。站点回归检查图中文字边界、实际控件、四种视口与双主题 axe 规则。也可以单独运行 `npm run test:reading`，用键盘和触屏走一遍续读、查找和实验流程。`npm run test:upgrade` 检查旧缓存、资源加载失败和断网阅读。

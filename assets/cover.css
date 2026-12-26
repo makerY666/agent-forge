@@ -1,0 +1,189 @@
+.book-cover {
+  --fiber-blue: #1043cd;
+  --fiber-mid: #197fd0;
+  --fiber-green: #009b8a;
+  display: grid;
+  grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+  gap: 3%;
+  align-items: center;
+  width: 100%;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: clamp(48px, 5.5vw, 80px) var(--pad);
+}
+[data-theme="dark"] .book-cover {
+  --fiber-blue: #78a1ff;
+  --fiber-mid: #43b2ff;
+  --fiber-green: #37e9be;
+}
+.book-cover h1 {
+  margin: 0 0 24px -.035em;
+  font: 600 clamp(36px, 5.22vw, 75px)/1.2 "Songti SC", STZhongsong, STSong, "Noto Serif SC", SimSun, serif;
+  letter-spacing: -.01em;
+  color: var(--ink);
+}
+.book-cover .af-cover-copy p {
+  font-size: clamp(17px, 1.42vw, 20px);
+  color: var(--sub);
+  max-width: 24em;
+  line-height: 1.88;
+  margin: 0;
+  text-wrap: balance;
+}
+.book-cover .af-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+.book-cover .af-cover-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  text-decoration: none;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  transition: color .16s, background-color .16s;
+}
+.book-cover #resume-reading {
+  color: var(--paper);
+  background: var(--blue);
+  padding: 10px 22px;
+  border-radius: 10px;
+}
+.book-cover #resume-reading:hover {
+  background: var(--ink);
+}
+.book-cover .af-cover-actions a::after {
+  content: '';
+  display: block;
+  flex: 0 0 19px;
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(0 45%, 79% 45%, 48% 13%, 55% 6%, 98% 50%, 55% 94%, 48% 87%, 79% 55%, 0 55%);
+  transition: transform .16s;
+}
+.book-cover #resume-reading:hover::after {
+  transform: translateX(3px);
+}
+.book-cover .af-cover-actions a[href="#curriculum"] {
+  gap: 7px;
+}
+.book-cover .af-cover-actions a[href="#curriculum"]:hover {
+  color: var(--blue);
+}
+.book-cover .af-cover-actions a[href="#curriculum"]::after {
+  transform: rotate(90deg) scale(.88);
+}
+.book-cover .af-cover-actions a[href="#curriculum"]:hover::after {
+  transform: translateY(3px) rotate(90deg) scale(.88);
+}
+.book-cover #resume-note {
+  display: block;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--mute);
+}
+.book-cover .af-loop-stage {
+  position: relative;
+}
+.book-cover .af-loop {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  color: var(--blue);
+}
+.book-cover .af-loop-text {
+  font: 650 20px var(--font-sans);
+  fill: var(--ink);
+  stroke: var(--paper);
+  stroke-width: 6;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+}
+.book-cover .af-transport {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--sub);
+  border-radius: 50%;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+.book-cover .af-transport:hover {
+  color: var(--blue);
+  background: var(--blue-soft);
+}
+.book-cover .af-play,
+.book-cover .af-still .af-pause {
+  display: none;
+}
+.book-cover .af-still .af-play {
+  display: initial;
+}
+.book-cover .af-flight {
+  display: none;
+  stroke: var(--ink);
+}
+.book-cover .af-animated .af-flight {
+  display: inline;
+  opacity: 0;
+  animation: af-cover-flight 8s linear 1.12s infinite paused;
+  stroke-dashoffset: 21;
+}
+.book-cover .af-animated .af-entry {
+  animation: af-cover-entry 1.3s linear forwards paused;
+}
+.book-cover .af-moving .af-flight {
+  animation-play-state: running;
+}
+@keyframes af-cover-flight {
+  0%, 100% { opacity: 1; }
+  to { stroke-dashoffset: -979; }
+}
+@keyframes af-cover-entry {
+  0%, 99% { opacity: 1; }
+  to { stroke-dashoffset: -141; }
+}
+@media (max-width: 1100px) {
+  .book-cover .af-loop-text { font-size: 25px; }
+}
+@media (max-width: 800px) {
+  .book-cover {
+    max-width: 610px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+    padding-block: 40px;
+  }
+  .book-cover h1 { margin-bottom: 16px; font-size: clamp(30px, 12vw, 64px); }
+  .book-cover .af-cover-copy p { max-width: none; font-size: 16px; }
+  .book-cover .af-cover-actions { margin-top: 24px; gap: 8px 18px; }
+  .book-cover .af-cover-actions a { min-height: 46px; font-size: 15px; }
+  .book-cover #resume-reading { padding-inline: 16px; }
+}
+@media (max-width: 430px) {
+  .book-cover .af-loop-text { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book-cover .af-cover-actions a::after { transition: none; }
+  /* This class is added only after playback starts. Keep the signal in
+     sync with the threads when a reader explicitly chooses to play. */
+  .book-cover .af-animated .af-flight {
+    animation-duration: 8s !important;
+    animation-iteration-count: infinite !important;
+  }
+  .book-cover .af-animated .af-entry {
+    animation-duration: 1.3s !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+@media print {
+  .book-cover .af-transport, .book-cover .af-flight { display: none; }
+}

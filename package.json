@@ -8,7 +8,9 @@
     "diagrams": "python assets/draw_diagrams.py",
     "labs": "python labs/run_all.py --offline",
     "labs:live": "python labs/run_all.py --live",
-    "test": "node tests/site.cjs",
+    "test": "node tests/site.cjs && npm run test:reading && npm run test:upgrade",
+    "test:reading": "node tests/reading.cjs",
+    "test:upgrade": "node tests/upgrade.cjs",
     "start": "python server.py",
     "practice": "python practicum/run.py --agent",
     "test:practice": "python -m unittest discover -s practicum/tests -v"

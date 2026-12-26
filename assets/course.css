@@ -3,12 +3,6 @@ html {scroll-padding-top:calc(var(--head) + 18px)}
 body {text-rendering:optimizeLegibility}
 :focus-visible {outline:3px solid var(--blue);outline-offset:3px}
 [hidden] {display:none!important}
-.hero-section {min-height:0;background:linear-gradient(110deg,var(--paper),var(--sky) 60%,var(--tint))}
-.hero-inner {display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);align-items:center;gap:clamp(24px,5vw,92px);padding-block:clamp(44px,5.5vw,96px);pointer-events:auto}
-.hero-title {font-size:clamp(42px,5vw,76px);letter-spacing:-.045em;line-height:1.22}
-.hero-deck {font-family:var(--font-sans);font-weight:500;font-style:normal;font-size:clamp(21px,1.85vw,30px);line-height:1.5;text-wrap:balance}
-.hero-intro {font-size:clamp(16px,1.32vw,19px);max-width:30em}
-.hero-note {display:block;font-size:14px;line-height:1.75}
 .practice a:not(.glass-btn),.chapter-project a,.practice-back,.manual>a,.wb-run-note a {color:var(--blue);text-underline-offset:4px;font-weight:600}
 .probe-controls,.signal-top,.signal-legend,.signal-controls,.signal-hint,.chapter-project,.check-actions,.zoom-tools,.ex-flow {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .signal-top {justify-content:space-between}
@@ -18,7 +12,6 @@ body {text-rendering:optimizeLegibility}
 .probe-controls button[aria-pressed=true],.check-actions button[aria-pressed=true] {background:var(--blue);color:var(--paper)}
 .trace-demo {background:var(--surface);border:1px solid var(--edge);border-radius:18px;box-shadow:var(--shadow-md);padding:clamp(18px,2.3vw,34px);min-width:0}
 .trace-demo h2 {font-size:clamp(19px,1.6vw,24px);margin:0;line-height:1.55}
-.hero-intro+.hero-intro {margin-top:12px}
 .case-heading,.case-foot,.record-key {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .case-heading {margin:-6px 0 12px;color:var(--blue);font-size:14px;font-weight:650}
 .case-heading button,.case-foot button {background:transparent;font:inherit;color:var(--blue);border:0;cursor:pointer;min-height:44px;padding:0}
@@ -43,13 +36,6 @@ body {text-rendering:optimizeLegibility}
 .case-foot {margin:-6px 0 -10px;font-size:14px}
 .case-foot a {color:var(--blue);text-underline-offset:3px;line-height:1.75}
 @media(max-width:520px){.records {gap:6px}.case-actions {gap:5px}.case-actions button {font-size:14px;padding:6px}.case-foot {gap:4px}}
-.practice {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px 42px;margin:42px 0 32px;align-items:center}
-.practice h2 {margin:0;font-size:clamp(23px,2.2vw,32px);line-height:1.45;letter-spacing:-.025em}
-.practice p {line-height:1.86;color:var(--sub);margin:12px 0}
-.practice-terminal {background:var(--code-bg);color:var(--code-ink);padding:22px 26px;border-radius:14px;display:grid;gap:14px;min-width:0}
-.practice-terminal span {font-size:14px}
-.practice-terminal code {font:16px/1.6 var(--font-mono);overflow-wrap:anywhere;user-select:all}
-.practice .practice-terminal a:not(.glass-btn) {color:#9dddfd;line-height:1.6}
 .practice-index {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:4px 20px;font-size:15px;padding-block:14px;border-block:1px solid var(--rule);margin:22px 0}
 .practice-index a {display:flex;align-items:center;min-height:44px;gap:10px}
 .practice-index a>span {font:14px var(--font-mono);color:var(--mute)}
@@ -158,14 +144,8 @@ body {text-rendering:optimizeLegibility}
  .probe-controls button:not([aria-pressed=true]):hover,.check-actions button:not([aria-pressed=true]):hover,.zoom-tools button:hover,.signal button:hover {background:var(--tint)}
 }
 @media(max-width:1030px){
- .hero-inner {gap:30px;padding-block:42px}
- .hero-actions {gap:12px}
 }
 @media(max-width:850px){
- .hero-inner,.practice {grid-template-columns:1fr}
- .hero-inner {max-width:680px}
- .hero-actions {flex-direction:row;align-items:center}
- .practice {margin-top:32px;gap:18px}
 }
 @media(max-width:540px){
  .signal-top {gap:8px;font-size:12px}
@@ -177,10 +157,6 @@ body {text-rendering:optimizeLegibility}
  .probe-controls button {padding:6px 9px;font-size:14px}
  .zoom-tools {gap:4px;padding:4px 6px 10px;font-size:13px}
  .zoom-tools button {padding:4px 6px}
- .hero-title {font-size:clamp(36px,9.4vw,48px)}
- .hero-inner {padding-block:32px}
- .hero-actions .glass-primary,.hero-actions .glass-btn {padding-inline:14px;font-size:14px}
- .practice-terminal {padding:16px}
  .ex-chart {padding:12px}
  .ex-bar {grid-template-columns:5em minmax(0,1fr) 6ch}
  .chapter-project {margin-bottom:12px}
@@ -194,7 +170,6 @@ body {text-rendering:optimizeLegibility}
  *,*::before,*::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
 @media print {
- .hero-inner,.practice {display:block}
  .probe-controls,.zoom-tools,.signal-controls,.signal-hint {display:none}
  [data-reveal] {opacity:1!important;transform:none!important}
 }

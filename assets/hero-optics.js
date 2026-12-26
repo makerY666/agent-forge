@@ -51,4 +51,5 @@
   reduced.addEventListener('change',()=>{if(reduced.matches){play=false;update()}});
   if('IntersectionObserver' in window) new IntersectionObserver(([item])=>{visible=item.isIntersecting;update()}).observe(host);
   update();
+  host.querySelectorAll('.signal-controls,.signal-hint').forEach(el=>el.hidden=false);
 })();

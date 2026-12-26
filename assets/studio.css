@@ -1,0 +1,214 @@
+/* Chapter experiments */
+.workbench-card[data-workbench] {
+  max-width:100%; margin:36px 0; border:1px solid var(--rule); border-radius:16px;
+  background:var(--surface); box-shadow:none; overflow:clip; container-type:inline-size;
+}
+.ws,.ws * { min-width:0; box-sizing:border-box }
+.ws {
+  --inset:clamp(12px,3.4cqi,28px);
+  color:var(--sub); font:normal max(15px,calc(var(--reading) - 2px))/1.7 var(--font-sans);
+  overflow-wrap:anywhere; text-align:left;
+}
+.ws [hidden],#api-config-dialog [hidden] { display:none!important }
+.ws .ws-head { padding:var(--inset) var(--inset) 12px; background:linear-gradient(120deg,var(--blue-soft),var(--sky) 76%) }
+.ws .ws-caption { display:flex; align-items:center; gap:10px; font:600 14px/1.5 var(--font-mono); color:var(--cyan) }
+.ws-caption::before {
+  content:""; width:32px; height:8px; border:2px solid var(--cyan); border-left-color:var(--blue);
+  border-radius:50%; transform:rotate(-16deg);
+}
+.ws .ws-head h3 { margin:10px 0 6px; color:var(--ink); font-size:clamp(20px,3.2cqi,25px); line-height:1.4 }
+.ws .ws-head p,.ws .ws-pane p { color:var(--sub); margin:0; font:inherit }
+.ws .ws-pane p { margin:8px 0 16px }
+.ws button,#api-config-dialog button {
+  min-height:44px; cursor:pointer; transition:background-color .16s,color .16s,border-color .16s;
+  font:600 14px/1.45 var(--font-sans); color:var(--sub); border-radius:7px;
+}
+.ws .ws-button,#api-config-dialog .api-dialog-actions button {
+  border:1px solid var(--edge); background:var(--surface); padding:8px 14px;
+  box-shadow:none; transform:none; white-space:normal; height:auto;
+}
+.ws .ws-button:is(:hover,[aria-pressed=true]):enabled,#api-config-dialog .api-dialog-actions button:enabled:hover {
+  color:var(--blue); border-color:var(--blue); background:var(--blue-soft);
+}
+.ws .ws-button.ws-primary,#api-config-dialog #api-save-btn {
+  color:var(--surface); background:var(--blue); border-color:var(--blue);
+}
+.ws button:disabled,#api-config-dialog button:disabled { cursor:default; opacity:.55 }
+.ws a { color:var(--blue); text-underline-offset:4px; text-decoration:underline }
+.ws :focus-visible,#api-config-dialog :focus-visible { outline:2px solid var(--blue); outline-offset:2px }
+.ws .ws-tabs { display:flex; border-bottom:1px solid var(--rule); padding:0 var(--inset); background:var(--sky) }
+.ws .ws-tabs button {
+  position:relative; padding:10px clamp(4px,2.2cqi,18px); min-height:48px;
+  background:transparent; border:0; border-radius:0; font-size:15px;
+}
+.ws .ws-tabs button::after {
+  content:""; position:absolute; inset:auto 8px 0; height:3px; background:currentColor;
+  transform:scaleX(0); transition:transform .22s ease-out;
+}
+.ws .ws-tabs button[aria-selected=true]::after { transform:scaleX(1) }
+.ws .ws-tabs button:is([aria-selected=true],:hover) { color:var(--blue) }
+.ws .ws-pane { padding:var(--inset) }
+.ws .ws-walks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+.ws .ws-walks button {
+  display:flex; align-items:baseline; gap:10px; padding:10px 12px; text-align:left;
+  background:var(--surface); border:1px solid var(--rule); font-weight:500;
+}
+.ws .ws-walks button span { color:var(--mute); font:600 14px var(--font-mono); flex:none }
+.ws .ws-walks button:hover { border-color:var(--blue) }
+.ws .ws-walks [aria-pressed=true] { background:var(--blue-soft); color:var(--blue); border-color:var(--blue); font-weight:600 }
+.ws .ws-walks [aria-pressed=true] span { color:var(--blue) }
+.ws .ws-explainer { margin:20px 0 16px }
+.ws .ws-explainer strong,.ws .ws-notes strong { margin-right:12px; color:var(--ink); font-weight:650 }
+.ws .ws-io { display:grid; gap:4px 56px; grid-template-columns:1fr 1fr; margin-top:8px; font-size:14px; color:var(--sub) }
+.ws .ws-io strong { color:var(--cyan) }
+.ws .ws-io>div+div { position:relative }
+.ws .ws-io>div+div::before {
+  content:""; position:absolute; width:32px; height:10px; top:.5em; left:-44px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan)); transform-origin:left;
+  clip-path:polygon(0 42%,80% 42%,68% 0,78% 0,100% 50%,78% 100%,68% 100%,80% 58%,0 58%);
+}
+.ws .ws-notes>div { margin-bottom:12px }
+.ws .wb-py-list { margin:6px 0; padding-left:1.4em; color:var(--sub); font:inherit }
+.ws .wb-py-list li { margin:4px 0; font:inherit }
+.ws .wb-py-list li::marker { color:var(--cyan) }
+.ws .ws-extra { display:inline-flex; align-items:center; min-height:44px; font-size:15px }
+.ws .ws-next { display:flex; align-items:center; justify-content:space-between; border-top:1px solid var(--rule); padding-top:16px; margin-top:12px }
+.ws .ws-next span { font:600 14px var(--font-mono); color:var(--mute) }
+
+/* Code stays selectable. Line numbers are generated content, outside the copied text. */
+.ws .ws-source { border-radius:10px; background:var(--code-head); overflow:hidden; margin-bottom:18px; color:#deebff }
+.ws .ws-file,.ws .ws-tools { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px }
+.ws .ws-file { padding:12px 14px 6px; font:14px/1.5 var(--font-mono); justify-content:space-between }
+.ws .ws-file a { color:#a5deff; text-decoration-color:#6b9fbc }
+.ws .ws-file span { color:#c3d8f2; font-size:13px }
+.ws .ws-tools { padding:0 6px 6px; gap:4px }
+.ws .ws-tools button { padding:5px 8px; color:#deebff; background:transparent; border:0; font-weight:500 }
+.ws .ws-tools button:is(:enabled):is(:hover,[aria-pressed=true]) { color:#fff; background:#2e4a6e; text-decoration:underline; text-underline-offset:4px }
+.ws .ws-source :focus-visible { outline:2px solid #a8deff; outline-offset:-3px }
+.ws .wb-code-scroll { position:relative; overflow:auto; max-width:100%; max-height:min(52svh,480px); background:var(--code-bg); scrollbar-color:#587795 var(--code-bg); scrollbar-width:auto }
+.ws .wb-code-table { display:block; width:max-content; min-width:100%; font:14px/1.7 var(--font-mono); color:var(--code-ink); padding:12px 0; tab-size:4 }
+.ws .wb-code-line { display:grid; grid-template-columns:3.6em 1fr; min-height:1.7em }
+.ws .wb-code-line.is-hl { background:#182f4c; box-shadow:inset 3px 0 #55b3e7 }
+.ws .wb-ln { display:block; width:auto; text-align:right; padding:0 1em 0 0; color:#abc2e1; user-select:none }
+.ws .wb-ln::before { content:attr(data-num) }
+.ws .wb-code-line.is-hl .wb-ln { color:#9bdcff; font-weight:500 }
+.ws .wb-lc { display:block; white-space:pre; padding-right:16px }
+.ws .tok-com { color:#aec7e6; font-style:normal }
+.ws .ws-wrap .wb-code-table { width:100% }
+.ws .ws-wrap .wb-lc { white-space:pre-wrap; overflow-wrap:anywhere }
+.ws .wb-code-scroll::selection,.ws .wb-code-scroll *::selection,.ws .ws-json pre::selection {
+  color:#081b35; background:#a8deff; text-shadow:none;
+}
+@media (forced-colors:active) {
+  .ws .wb-code-scroll::selection,.ws .wb-code-scroll *::selection,.ws .ws-json pre::selection { color:HighlightText; background:Highlight }
+}
+.ws .ws-note,.ws .ws-command,.ws .ws-replay span,.ws .ws-actions span { font-size:15px; color:var(--sub) }
+.ws .ws-command,.ws .ws-actions,.ws .ws-presets,.ws .ws-replay { display:flex; align-items:center; gap:10px 14px; flex-wrap:wrap }
+.ws .ws-command,.ws .ws-actions { margin:12px 0 }
+.ws .ws-command code { white-space:normal; overflow-wrap:anywhere }
+.ws .ws-replay { padding-bottom:18px; border-bottom:1px solid var(--rule) }
+.ws .wb-live,.ws .ws-json { margin:0; border:none; padding:0; background:transparent; box-shadow:none }
+.ws .wb-live summary,.ws .ws-json summary { min-height:44px; padding:10px 0; color:var(--blue); font:600 15px/1.6 var(--font-sans); cursor:pointer }
+.ws .wb-live label { display:block; color:var(--ink); font-weight:600; margin-top:16px }
+.ws .ws-presets { gap:8px; margin-top:8px }
+.ws .wb-live textarea {
+  display:block; width:100%; padding:12px; margin:12px 0; font:16px/1.6 var(--font-sans);
+  border-radius:7px; border:1px solid var(--edge); background:var(--sky); color:var(--ink); resize:vertical;
+}
+.ws .ws-run-status:not(:empty) { margin-top:12px; font-size:15px; padding:12px; background:var(--sky); border-radius:6px; color:var(--cyan) }
+.ws .ws-trace:not(:empty) { border-top:1px solid var(--rule); margin-top:12px; padding-top:18px }
+.ws .ws-verdict,.ws .ws-entry-head,.ws .ws-usage { display:flex; align-items:baseline; flex-wrap:wrap; gap:2px 12px }
+.ws .ws-verdict { font-weight:650; color:var(--ink) }
+.ws .ws-verdict strong { color:var(--emerald) }
+.ws .ws-usage,.ws .ws-entry-head { font-size:14px; color:var(--mute) }
+.ws .ws-log { margin:20px 0 0 6px; padding:0; list-style:none }
+.ws .ws-entry { position:relative; border-left:2px solid var(--rule); margin:0; padding:0 0 18px 18px }
+.ws .ws-entry:last-child { border-left-color:transparent }
+.ws .ws-entry::before { content:""; position:absolute; left:-6px; top:7px; width:10px; height:10px; background:var(--cyan); border-radius:50%; box-shadow:0 0 0 3px var(--surface) }
+.ws .ws-entry.is-bad::before { background:var(--coral) }
+.ws .ws-entry-head { margin-bottom:4px; font-family:var(--font-mono) }
+.ws .ws-entry-head code { white-space:normal; overflow-wrap:anywhere; font-size:14px }
+.ws .ws-receipt { color:var(--sub); font-size:15px }
+.ws .ws-json:not([open]) { display:inline-block; margin-right:16px; max-width:100% }
+.ws .ws-answer { border-left:3px solid var(--cyan); padding:12px 16px; background:var(--sky); white-space:pre-wrap }
+.ws .ws-answer strong { display:block; color:var(--cyan) }
+.ws .ws-json pre { overflow:auto; max-height:360px; background:var(--code-bg); color:var(--code-ink); font:14px/1.6 var(--font-mono); white-space:pre-wrap; overflow-wrap:anywhere; padding:14px; border-radius:8px; margin:0 0 10px }
+.ws .ws-index { display:grid; grid-template-columns:1fr 1fr; gap:0 20px }
+.ws .wb-arch-node {
+  display:grid; gap:4px; align-content:center; color:var(--ink); padding:12px 8px;
+  background:none; border:0; border-radius:0; border-bottom:1px solid var(--rule); text-decoration:none;
+}
+.ws .wb-arch-node span { color:var(--mute); font-size:14px }
+.ws .wb-arch-node strong { color:inherit; font:600 15px/1.6 var(--font-sans) }
+.ws .wb-arch-node:is(:hover,[aria-current]) { color:var(--blue); background:var(--blue-soft); transform:none }
+.ws .wb-arch-node[aria-current] span { color:var(--blue) }
+.ws .is-bad strong,.ws .ws-run-status.is-bad { color:var(--coral) }
+
+/* The header and close control stay put as the on-screen keyboard opens. */
+#api-config-dialog {
+  width:min(560px,94vw); max-width:94vw; max-height:90dvh; margin:auto; padding:0;
+  color:var(--ink); background:var(--surface); border:1px solid var(--rule); border-radius:16px;
+  overflow:hidden; box-shadow:0 16px 60px #0003;
+}
+#api-config-dialog[open] { display:flex; flex-direction:column }
+#api-config-dialog::backdrop { background:#07111f91; backdrop-filter:none }
+#api-config-dialog .lightbox-bar {
+  display:flex; padding:10px 14px 10px 20px; justify-content:space-between; gap:10px;
+  align-items:center; border-bottom:1px solid var(--rule); font:650 17px/1.5 var(--font-sans); color:var(--ink); background:var(--sky);
+}
+#api-config-close { width:44px; flex:none }
+#api-config-close:hover { background:var(--surface-alt); color:var(--blue) }
+#api-config-dialog .api-dialog-body { display:grid; gap:14px; overflow:auto; overscroll-behavior:contain; padding:18px 20px 22px }
+#api-config-dialog .api-dialog-body * { min-width:0 }
+#api-config-dialog .api-form-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px }
+#api-config-dialog .api-field { display:grid; gap:6px; font:600 14px/1.5 var(--font-sans); color:var(--sub) }
+#api-config-dialog .api-field :is(input,select) {
+  width:100%; height:44px; padding:0 10px; color:var(--ink); background:var(--surface);
+  border:1px solid var(--edge); border-radius:6px; font:16px var(--font-sans);
+}
+#api-config-dialog .api-field :disabled { background:var(--surface-alt); color:var(--mute) }
+#api-config-dialog .api-env-row { display:flex; align-items:center; gap:10px; min-height:44px; font-size:15px; color:var(--sub); cursor:pointer }
+#api-use-env { width:18px; height:18px; accent-color:var(--blue) }
+#api-config-dialog .api-dialog-actions { display:flex; gap:8px; flex-wrap:wrap; margin:0 }
+#api-config-dialog .api-dialog-actions button { flex:auto; padding-inline:10px }
+#api-config-dialog .api-dialog-actions #api-clear-btn { border-color:transparent; color:var(--coral) }
+#api-config-dialog .api-status-note { color:var(--sub); font:14px/1.65 var(--font-sans); margin:0; padding:10px 12px; background:var(--sky); border:0; border-radius:6px; overflow-wrap:anywhere }
+#api-config-dialog .api-status-note:empty { display:none }
+#api-config-dialog .api-status-note.is-ok { color:var(--emerald) }
+#api-config-dialog .api-status-note.is-bad { color:var(--coral) }
+@media(max-width:560px) {
+  #api-config-dialog .api-form-grid { grid-template-columns:1fr }
+  #api-config-dialog .api-dialog-body { padding:14px }
+}
+@container(max-width:600px) {
+  .ws .ws-tabs { padding:0 4px; justify-content:space-evenly }
+  .ws .ws-tabs button { padding:8px 4px; font-size:14px; flex:auto }
+  .ws .ws-walks,.ws .ws-io,.ws .ws-index { grid-template-columns:1fr }
+  .ws .ws-io>div+div::before { display:none }
+  .ws .ws-walks { gap:6px }
+  .ws .ws-next button { padding:6px 9px }
+  .ws .ws-next span { font-size:13px }
+  .ws .ws-tools { display:grid; grid-template-columns:repeat(4,1fr); gap:0; padding-inline:2px }
+  .ws .ws-tools:has([data-act=copy-eco]) { grid-template-columns:repeat(2,1fr) }
+  .ws .ws-tools button { padding:4px 1px; font-size:13px }
+  .ws .wb-code-scroll { max-height:min(50svh,380px) }
+  .ws .wb-code-table { font-size:13px }
+  .ws .wb-code-line { grid-template-columns:3em 1fr }
+  .ws .wb-ln { padding-right:.6em }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .ws .ws-entry::before,.ws .ws-io>div+div::before,.ws .ws-tabs button[aria-selected=true]::after { animation:ws-stroke .24s ease-out }
+  .ws .ws-entry:nth-child(2)::before { animation-delay:80ms }
+  .ws .ws-entry:nth-child(3)::before { animation-delay:160ms }
+  .ws .ws-entry:nth-child(4)::before { animation-delay:240ms }
+  @keyframes ws-stroke { from { transform:scaleX(.25) } to { transform:scaleX(1) } }
+}
+@media(prefers-reduced-motion:reduce) {
+  .ws *,.ws *::after,#api-config-dialog * { transition:none!important; animation:none!important }
+}
+@media print {
+  .ws .ws-tools,.ws .ws-next,.ws .wb-live { display:none }
+  .ws .wb-code-scroll { max-height:none }
+  .ws .wb-code-table { width:100% }
+  .ws .wb-lc { white-space:pre-wrap }
+}

@@ -1,8 +1,37 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 622" width="900" height="622" role="img" aria-label="同一份手册，为什么要建两种索引？。片段中的单位还要与采集版本相符。缺少版本时，应说明不确定性，不能猜测 100 代表多少秒。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
-    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.4s linear 2; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
     @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+    @media screen and (prefers-color-scheme: dark) {
+      [fill="#F7FAFF"] { fill: #111E31; }
+      [fill="#D5E2F2"] { fill: #2D415C; }
+      [fill="#FFFFFF"] { fill: #1B2C43; }
+      [stroke="#C3D3E8"] { stroke: #466181; }
+      [fill="#101F38"] { fill: #F4F8FF; }
+      [fill="#304B68"] { fill: #C9D9F0; }
+      [fill="#1B53CD"] { fill: #99C5FF; }
+      [stroke="#1B53CD"] { stroke: #99C5FF; }
+      [fill="#EDF3FF"] { fill: #1B3354; }
+      [stroke="#94B3F0"] { stroke: #5377A5; }
+      [fill="#08688C"] { fill: #78DCF6; }
+      [stroke="#08688C"] { stroke: #78DCF6; }
+      [fill="#E6F6FB"] { fill: #103748; }
+      [stroke="#89CBE0"] { stroke: #377C94; }
+      [fill="#0D6956"] { fill: #74E2C1; }
+      [stroke="#0D6956"] { stroke: #74E2C1; }
+      [fill="#E7F6F2"] { fill: #133C3C; }
+      [stroke="#8CCAB9"] { stroke: #3B8379; }
+      [fill="#8F4F0C"] { fill: #FFD08F; }
+      [stroke="#8F4F0C"] { stroke: #FFD08F; }
+      [fill="#A32E22"] { fill: #FFAB9F; }
+      [stroke="#A32E22"] { stroke: #FFAB9F; }
+      [fill="#FCEEE9"] { fill: #462931; }
+      [stroke="#E3A39A"] { stroke: #A36164; }
+      [fill="#F1F5FA"] { fill: #1A293E; }
+      [stroke="#B9C9DC"] { stroke: #4C647B; }
+      [stroke="#CFDDF0"] { stroke: #415776; }
+    }
   </style>
   <defs>
     <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">

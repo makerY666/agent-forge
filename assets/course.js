@@ -1,5 +1,13 @@
 (() => {
   'use strict';
+  function initPart(name,init) {
+    try { init(); } catch (error) {
+      console.warn(name,error);
+      const target=document.getElementById('resource-notice');
+      if(target){target.querySelector('span').textContent=name+'暂时不可用，可以先阅读文字示例。';target.hidden=false;}
+    }
+  }
+  initPart('核对练习',()=>{
   const trace = document.querySelector('.trace-demo');
   if(trace) {
     // Keep the first observation identical for the found and absent cases.
@@ -14,6 +22,8 @@
     const verdict=trace.querySelector('#trace-verdict');
     const actions=[...trace.querySelectorAll('[data-action]')];
     const next=trace.querySelector('#case-next');
+    const restart=trace.querySelector('#case-reset');
+    if(!data||!verdict||!next||!restart||actions.length!==3)throw Error('Incomplete decision markup');
     let index=0, rows, used, ended;
     function show(kind,text) {
       trace.dataset.mode=kind;
@@ -74,9 +84,12 @@
     }
     actions.forEach(btn=>btn.onclick=()=>choose(btn));
     next.onclick=()=>{index=(index+1)%scenarios.length;reset()};
-    trace.querySelector('#case-reset').onclick=reset;
+    restart.onclick=reset;
     reset();
+    trace.querySelector('.case-actions').hidden=next.hidden=restart.hidden=false;
   }
+  });
+  initPart('相位对照',()=>{
   const probe = document.querySelector('#phase-comparison');
   if (probe) {
     const controls = probe.querySelectorAll('[data-angle]');
@@ -97,12 +110,20 @@
       probe.querySelector('#probe-note').textContent=explanation;
     };
   }
+  if(probe) probe.querySelector('.probe-controls').hidden=false;
+  });
+  initPart('自测',()=>{
   const quiz=document.querySelector('.checkpoint');
   if(quiz)quiz.querySelectorAll('[data-answer]').forEach(btn=>btn.onclick=()=>{
     quiz.querySelectorAll('[data-answer]').forEach(x=>x.setAttribute('aria-pressed',String(btn===x)));
     const note=quiz.querySelector('[data-reason]'),good=btn.dataset.answer==='true';
     note.textContent=(good?'判断正确。':'再想一步。')+note.dataset.reason;
     note.dataset.good=String(good);
+  });
+  if(quiz){
+    quiz.querySelector('.fallback-answer')?.remove();
+    quiz.dataset.ready='true';
+  }
   });
   // The following small, deterministic experiments use no credentials or real devices.
   const pct=x=>(100*x).toFixed(1)+'%';
@@ -119,7 +140,7 @@
     permission:['数值通过检查，动作就能执行吗？','同一个数字可以来自内部读数，也可以来自外部文档。这里模拟一条只允许可信来源、已获授权的本地计算规则。',
       options('source','来源',['外部手册','本次已核验读数'])+options('action','操作',['拟合曲线','修改设备参数']),
       ({source,action})=>[flow(['数值 0.8','类型通过',source?'来源通过':'来源待核',source&&!action?'允许离线拟合':'拒绝执行']),
-        !source?'数字格式合法，但外部文字没有测量凭据。先找原始记录。':action?'计算权限不包含设备写权限。读数可信也不能扩大授权。':'规则只允许使用这份读数做本地计算。这里没有连接仪器。']],
+        !source?'数字格式合法，但外部文字没有测量凭据。先找原始记录。':action?'计算权限不包含设备写权限。读数可信也不能扩大授权。':'规则只允许使用这份读数做本地计算。']],
     branch:['试验次数与路线覆盖率','假定一次准备和每条分支都花 10 步。只有 4 条不同路线，共用准备结果没有复制成本。',
       range('steps','总预算',10,120,80,10,' 步'),
       ({steps})=>{const a=Math.floor(steps/20),b=steps/10-1;
@@ -161,7 +182,9 @@
         return [`<svg viewBox="0 0 400 170" role="img" aria-label="正弦曲线与离散采样点"><path d="M20 15V142H380" fill="none" stroke="currentColor"/><path d="${Array.from({length:181},(_,i)=>(i?'L':'M')+(20+2*i)+' '+(142-128*val(2*i))).join(' ')}" stroke="var(--cyan)" stroke-width="2" fill="none"/>${pts.map(a=>`<circle cx="${20+a}" cy="${142-128*val(a)}" r="5" fill="var(--blue)"/>`).join('')}<text x="16" y="163" fill="currentColor">0°</text><text x="345" y="163" fill="currentColor">360°</text></svg>`,
           `极值法得到 ${((hi-lo)/(hi+lo)).toFixed(4)}，正余弦投影得到 ${amp.toFixed(4)}。两者有差异时，先检查采样位置。真实数据还要扣底、检查残差和独立复测。`]}]
   };
-  document.querySelectorAll('[data-explore]').forEach(root=>{
+  document.querySelectorAll('[data-explore]').forEach(root=>initPart('随文推演',()=>{
+    const fallback=root.innerHTML;
+    try {
     const [title,description,controls,compute]=experiments[root.dataset.explore];
     root.innerHTML=`<span class="demo-label">动手推演</span><h3>${title}</h3><p>${description}</p><div class="ex-input">${controls}</div><div class="ex-chart"></div><p class="ex-result" role="status"></p>`;
     const fields=root.querySelectorAll('input,select');
@@ -178,7 +201,8 @@
     root.addEventListener('input',draw);
     root.addEventListener('change',draw);
     draw();
-  });
+    } catch(error) {root.innerHTML=fallback;throw error;}
+  }));
 })();
 
 (() => {
@@ -193,6 +217,7 @@
     el('check').disabled=true;
     csv=null;
   }
+  if (!['batch','source','export','check','message','view','data','result'].every(el))return;
   el('batch').onchange=el('source').onchange=clearFile;
   el('export').onclick=()=>{
     const batch=el('source').value==='old'?'B':el('batch').value;
@@ -214,4 +239,6 @@
       records.some(row=>row[0]!=='A')?'文件里是 B 批。检查选中的批次和数据来源，再重新导出。':
       '文件里只有第一行。等待写入完成后再核验。';
   };
+  exporter.querySelector('.offline-fallback')?.remove();
+  exporter.querySelector('.export-row').hidden=el('check').hidden=false;
 })();

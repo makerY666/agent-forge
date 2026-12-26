@@ -8,6 +8,11 @@ const katex = require('katex');
 
 const ROOT = __dirname;
 const course = require('./course.cjs');
+const cover = require('./cover.cjs');
+const navigation = require('./navigation.cjs');
+const reader = require('./reader.cjs');
+const edition = require('./publication.cjs');
+const pages = new Map();
 const CHAPTERS_DIR = path.join(ROOT, 'chapters');
 const ASSETS_DIR = path.join(ROOT, 'assets');
 const LABS_DIR = path.join(ROOT, 'labs');
@@ -25,6 +30,14 @@ const esc = (s) =>
 // Write complete pages before replacing the prior version. On Windows, readers
 // may hold a short-lived lock while a local lesson is open.
 function publishFile(dest, contents, encoding='utf8') {
+  if (dest.endsWith('.html')) {
+    pages.set(dest,contents);
+    return;
+  }
+  writeFile(dest,contents,encoding);
+}
+
+function writeFile(dest, contents, encoding='utf8') {
   if (fs.existsSync(dest) && fs.readFileSync(dest, encoding) === contents) return;
   const tmp = dest + '.' + process.pid + '.tmp';
   fs.writeFileSync(tmp, contents, encoding);
@@ -304,13 +317,13 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   // 5. Widget blocks [[widget:name]]
   src = src.replace(/^\[\[widget:([a-z0-9-]+)\]\]\s*$/gm, (_, name) => {
     stats.widgets++;
-    return `\n\n${stash('WIDGET', `<div class="lab-card" data-widget="${esc(name)}" data-reveal></div>`)}\n\n`;
+    return `\n\n${stash('WIDGET', `<div class="lab-card" data-widget="${esc(name)}" data-reveal>${edition.fallback(name)}</div>`)}\n\n`;
   });
 
   // 6. Workbench blocks [[workbench:stage-XX]]
   src = src.replace(/^\[\[workbench:([a-z0-9-]+)\]\]\s*$/gm, (_, name) => {
     stats.workbenches++;
-    return `\n\n${stash('WORKBENCH', `<section id="${esc(name)}" class="workbench-card" data-workbench="${esc(name)}" data-reveal></section>`)}\n\n`;
+    return `\n\n${stash('WORKBENCH', `<section id="${esc(name)}" class="workbench-card" data-workbench="${esc(name)}" data-reveal>${edition.labSource(name)}</section>`)}\n\n`;
   });
 
   // 7. Callout blocks :::type Title ... :::
@@ -386,12 +399,14 @@ function compileMarkdown(rawBody, stats, fileLabel) {
 
   // 13. Wrap diagram images into publication cards with zoom lightbox
   html = html.replace(/<p><img src="([^"]+)" alt="([^"]*)"[^>]*><\/p>/g, (_, srcUrl, altText) => {
+    const svg = fs.readFileSync(path.resolve(CHAPTERS_DIR,srcUrl),'utf8');
+    const [,width,height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/);
     stats.diagrams++;
     return (
       `<figure class="diagram-card" data-reveal>` +
-      `<button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，${altText}">` +
-      `<img src="${srcUrl}" alt="${altText}">` +
-      `</button>` +
+      `<a href="${srcUrl}" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，${altText}">` +
+      `<img src="${srcUrl}" width="${width}" height="${height}" alt="${altText}">` +
+      `</a>` +
       `<figcaption><span>${altText}</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption>` +
       course.figureNote(path.basename(srcUrl).split('-')[0]) +
       `</figure>`
@@ -413,10 +428,12 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   };
 
   html = html.replace(/<(h[23])>([\s\S]*?)<\/\1>/g, (_, tag, inner) => {
-    const id = slugify(inner);
+    const id = fileLabel.startsWith('21-') && /^21\.[23]\s/.test(inner)
+      ? (inner.startsWith('21.2') ? 'glossary' : 'papers') : slugify(inner);
     const plain = inner.replace(/<span class="katex-mathml">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '').trim();
     toc.push({ level: tag, id, text: plain });
-    return `<${tag} id="${id}">${inner}<a class="heading-anchor" href="#${id}" aria-label="本节链接">#</a></${tag}>`;
+    const alias = (id==='glossary'||id==='papers') ? `<span id="${slugify(inner)}" aria-hidden="true"></span>` : '';
+    return `<${tag} id="${id}">${alias}${inner}<a class="heading-anchor" href="#${id}" aria-label="本节链接">#</a></${tag}>`;
   });
 
   assertCleanHtml(html, fileLabel);
@@ -498,13 +515,6 @@ function buildWorkbenchBundle() {
   return enrichedStages.length;
 }
 
-const BRAND_SVG = `<svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
-  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
-</svg>`;
-
 const ICON_SEARCH = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>`;
 const ICON_MENU = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`;
 const ICON_UP = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>`;
@@ -512,7 +522,12 @@ const ICON_CLOSE = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const ICON_ARROW = `<svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extraScripts = '' }) {
-  const isHome = !assetPrefix;
+  const home = activeNav==='home';
+  const isLab = bodyHtml.includes('data-workbench=');
+  const styles = ['katex/katex.min','style','widgets','course','book','navigation','find',
+    ...(home ? ['cover'] : ['reader']), ...(isLab ? ['studio'] : [])];
+  const scripts = ['search-index', ...(home ? [] : ['reader']), 'app','navigation','find',
+    ...(home ? ['cover'] : ['course']), ...(isLab?['workbench-data','agent-studio']:[])];
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -521,50 +536,22 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="${esc(description)}">
 <title>${esc(title)} · Agent Forge</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="${assetPrefix}assets/katex/katex.min.css">
-<link rel="stylesheet" href="${assetPrefix}assets/style.css">
-<link rel="stylesheet" href="${assetPrefix}assets/widgets.css">
-<link rel="stylesheet" href="${assetPrefix}assets/course.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,${encodeURIComponent(navigation.mark)}">
+${edition.rescue}
+${styles.map(name=>`<link rel="stylesheet" href="${assetPrefix}assets/${name}.css">`).join('\n')}
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
 </head>
-<body>
+<body data-page="${activeNav}">
 <a class="skip-link" href="#main-content">跳至正文</a>
 
-<header class="site-header">
-  <div class="header-inner">
-    <a class="brand" href="${assetPrefix}index.html">
-      ${BRAND_SVG}
-      <span>
-        <span class="brand-name">Agent <em>Forge</em></span>
-        <span class="brand-sub">自主智能体工程教材与实战台</span>
-      </span>
-    </a>
-
-    <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="${assetPrefix}index.html"${activeNav==='home' ? ' aria-current="page"' : ''}>首页导读</a>
-      <a class="seg-btn" href="${assetPrefix}index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="${assetPrefix}practicum.html"${activeNav==='manual' ? ' aria-current="page"' : ''}>动手写代码</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/18-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>实验室应用</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/21-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与论文</a>
-    </nav>
-
-    <div class="glass-tray header-tools">
-      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)">${ICON_SEARCH}</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <div class="font-group" aria-label="字号调节">
-        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
-        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
-      </div>
-      <span class="tool-sep font-group" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
-${isHome ? '' : `      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar">${ICON_MENU}</button>`}
-    </div>
-  </div>
-  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
-</header>
+${navigation({assetPrefix,activeNav,title})}
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="${assetPrefix}index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
 ${bodyHtml}
@@ -572,21 +559,21 @@ ${bodyHtml}
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <a class="footer-word" href="${assetPrefix}index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
-      <a href="${assetPrefix}index.html#curriculum">全部 22 章</a>
-      <a href="${assetPrefix}chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a href="${assetPrefix}chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="${assetPrefix}chapters/21-glossary-roadmap.html">术语与论文索引</a>
+      <a href="${assetPrefix}index.html#curriculum">教程目录</a>
+      <a href="${assetPrefix}loop.html">完整项目</a>
+      <a href="${assetPrefix}practicum.html">编程练习</a>
+      <a href="${assetPrefix}chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
     </div>
   </div>
 </footer>
-
 <button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部">${ICON_UP}</button>
 
-<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+${isLab ? `<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
   <div class="lightbox-bar">
-    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <span id="api-cfg-title">模型与 API 设置</span>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置">${ICON_CLOSE}</button>
   </div>
   <div class="api-dialog-body">
@@ -594,7 +581,7 @@ ${bodyHtml}
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
-          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="deepseek">DeepSeek</option>
           <option value="openai">OpenAI</option>
           <option value="openrouter">OpenRouter</option>
           <option value="ollama">Ollama（本地端点）</option>
@@ -608,12 +595,12 @@ ${bodyHtml}
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
-      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">测试连接</button>
       <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
-</dialog>
+</dialog>` : ''}
 
 <dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
   <div class="search-bar">
@@ -642,11 +629,7 @@ ${bodyHtml}
   </div>
 </dialog>
 
-<script src="${assetPrefix}assets/search-index.js"></script>
-<script src="${assetPrefix}assets/app.js"></script>
-${bodyHtml.includes('data-workbench=') ? `<script src="${assetPrefix}assets/workbench-data.js"></script>` : ''}
-<script src="${assetPrefix}assets/course.js"></script>
-<script src="${assetPrefix}assets/agent-studio.js"></script>
+${scripts.map(name=>`<script defer src="${assetPrefix}assets/${name}.js"></script>`).join('\n')}
 ${extraScripts}
 </body>
 </html>`;
@@ -657,9 +640,13 @@ function build() {
   const katexDist = path.join(ROOT, 'node_modules', 'katex', 'dist');
   const katexOut = path.join(ASSETS_DIR, 'katex');
   fs.mkdirSync(katexOut, { recursive: true });
-  fs.copyFileSync(path.join(katexDist, 'katex.min.css'), path.join(katexOut, 'katex.min.css'));
+
   fs.copyFileSync(path.join(ROOT, 'node_modules', 'katex', 'LICENSE'), path.join(katexOut, 'LICENSE'));
   fs.cpSync(path.join(katexDist, 'fonts'), path.join(katexOut, 'fonts'), { recursive: true });
+
+  const fontCSS=fs.readFileSync(path.join(katexDist,'katex.min.css'),'utf8')
+    .replace(/url\((fonts\/[^)]+)\)/g,(_,url)=>`url(${url}?v=${edition.digest(path.join(katexOut,url))})`);
+  publishFile(path.join(katexOut,'katex.min.css'),fontCSS);
 
   // 2. Build synced Python workbench data bundle
   const workbenchCount = buildWorkbenchBundle();
@@ -737,7 +724,7 @@ function build() {
 
     return `<div class="sidebar-backdrop" id="sidebar-backdrop"></div>` +
       `<aside class="sidebar" id="sidebar" aria-label="章节目录">` +
-      `<a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/${chapters.length}</span></div>` +
+      `<div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/${chapters.length}</span></div>` +
       `${groups}</aside>`;
   };
 
@@ -747,13 +734,13 @@ function build() {
     const next = idx < chapters.length - 1 ? chapters[idx + 1] : null;
 
     const tldrHtml = (ch.tldrPainHtml || ch.tldrIdeaHtml || ch.tldrGainHtml)
-      ? `<section class="tldr-card" aria-label="本章核心速览">` +
-        `<div class="tldr-head">本章要解决的问题</div>` +
+      ? `<details class="tldr-card">` +
+        `<summary class="tldr-head">本章要解决的问题</summary>` +
         `<div class="tldr-rows">` +
         (ch.tldrPainHtml ? `<div class="tldr-row"><span class="tldr-label">核心问题</span><span>${ch.tldrPainHtml}</span></div>` : '') +
         (ch.tldrIdeaHtml ? `<div class="tldr-row"><span class="tldr-label">设计思想</span><span>${ch.tldrIdeaHtml}</span></div>` : '') +
         (ch.tldrGainHtml ? `<div class="tldr-row"><span class="tldr-label">掌握目标</span><span>${ch.tldrGainHtml}</span></div>` : '') +
-        `</div></section>`
+        `</div></details>`
       : '';
 
     const tocHtml = ch.toc.length
@@ -766,144 +753,110 @@ function build() {
 
     const adjHtml = `<nav class="adj-nav" aria-label="上下章导航">` +
       (prev ? `<a class="adj-link" href="${prev.id}.html"><small>← 上一章 · ${prev.number}</small><strong>${esc(prev.title)}</strong></a>` : `<a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a>`) +
-      (next ? `<a class="adj-link is-next" href="${next.id}.html"><small>下一章 · ${next.number} →</small><strong>${esc(next.title)}</strong></a>` : `<a class="adj-link is-next" href="../index.html#curriculum"><small>已读完全书</small><strong>回到课程总览 →</strong></a>`) +
+      (next ? `<a class="adj-link is-next" href="${next.id}.html"><small>下一章 · ${next.number} →</small><strong>${esc(next.title)}</strong></a>` : `<a class="adj-link is-next" href="../index.html#curriculum"><small>教程目录</small><strong>回到课程总览 →</strong></a>`) +
       `</nav>`;
 
-    const badges = [
-      (ch.hasLab || course.hasExplorer(idx)) ? '<span class="row-badge badge-lab">含交互模拟器</span>' : '',
-      ch.hasWorkbench ? '<span class="row-badge badge-wb">含代码实验</span>' : '',
-    ].filter(Boolean).join('');
-
     const bodyHtml = `<div class="reader-layout">` +
-      renderSidebar(ch.id) +
+      renderSidebar(ch.id) + reader.toc(tocHtml) +
       `<article class="article-col">` +
       `<header class="chapter-mast">` +
-      `<div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · ${esc(ch.part)}</a><span class="chapter-num-tag">CHAPTER ${ch.number} / ${chapters.length}</span></div>` +
-      `<h1>${esc(ch.title)}</h1>` +
+      `<div class="chapter-crumb"><a href="../index.html#curriculum">← ${esc(ch.part.split('：')[0])}</a><span class="chapter-num-tag">第 ${ch.number} 章</span></div>` +
+      `<h1>${reader.title(esc(ch.title))}</h1>` +
       (ch.subtitle ? `<p class="chapter-subtitle">${esc(ch.subtitle)}</p>` : '') +
       `<p class="chapter-lead">${ch.introHtml}</p>` +
-      `<div class="chapter-meta-row"><span>正文约 ${ch.minutes} 分钟（不含练习与选读）</span>${badges}</div>` +
+      `<div class="chapter-meta-row"><span>正文约 ${ch.minutes} 分钟（不含练习与选读）</span></div>` +
       `</header>` +
       course.chapterStart(idx, chapters) +
       tldrHtml +
       `<div class="prose">${course.enrich(idx, ch.html)}</div>` +
       course.checkpoint(idx) +
-      `<div class="finish-card">` +
+      `<div class="finish-card" hidden>` +
       `<strong>阅读进度</strong>` +
-      `<button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标为已读</button>` +
+      `<button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标为已读</button>` +
       `</div>` +
       adjHtml +
       `</article>` +
-      tocHtml +
       `</div>`;
 
     const chNo = Number(ch.number);
-    const activeNav = chNo === 17 ? 'oss' : (chNo >= 18 && chNo <= 20 ? 'optics' : (chNo === 21 ? 'glossary' : ''));
+    const activeNav = chNo===21?'reference':'chapter';
     const pageHtml = pageShell({
       title: `${ch.number} ${ch.title}`,
       description: ch.introPlain,
       assetPrefix: '../',
       activeNav,
       bodyHtml,
-      extraScripts: `<script src="../assets/labs.js"></script>` + (chNo===20 ? '<script src="../assets/hero-optics.js"></script>' : ''),
+      extraScripts: (ch.hasLab ? '<script defer src="../assets/labs.js"></script>':'') + (chNo===20 ? '<script defer src="../assets/hero-optics.js"></script>' : ''),
     });
 
     assertCleanHtml(pageHtml, `${ch.id}.html`);
     publishFile(path.join(CHAPTERS_DIR, `${ch.id}.html`), pageHtml, 'utf8');
   });
 
-  // 5. Emit offline search index
-  const searchData = chapters.map((ch) => ({
-    id: ch.id,
-    number: ch.number,
-    title: ch.title,
-    part: ch.part,
-    intro: ch.introPlain,
-    sections: ch.html.split(/(?=<(?:h[23]|details class="further") id=")/).map(block => ({
-      anchor: (block.match(/^<[^>]+ id="([^"]+)"/)||[])[1] || '',
-      text: stripForSearch(block)
-    })),
+  function indexSections(html) {
+    html=html.replace(/<details class="(?:toc|task-index)"[\s\S]*?<\/details>/g,'');
+    return html.split(/(?=<(?:h[23]|details class="further") id=")/).map(block => {
+      const anchor=(block.match(/^<[^>]+ id="([^"]+)"/)||[])[1] || '';
+      const heading=(block.match(/^(?:<h[23][^>]*>|<details[^>]*><summary>)([\s\S]*?)<\/(?:h[23]|summary)>/)||[])[1];
+      const title=heading ? stripForSearch(heading).replace(/\s*#$/,'') : '';
+      return {anchor,title,text:stripForSearch(block)};
+    });
+  }
+  const searchData = chapters.map(ch=>({
+    id:ch.id, number:ch.number, title:ch.title, part:ch.part,
+    intro:ch.introPlain, sections:indexSections(ch.html)
   }));
-  publishFile(
-    path.join(ASSETS_DIR, 'search-index.js'),
-    `window.BOOK_INDEX=${JSON.stringify(searchData)};\n`,
-    'utf8'
-  );
+  const guides=[];
 
   // 6. Emit index.html
-  const partFilterButtons = [`<button type="button" class="seg-btn" data-part="all" aria-pressed="true">全部<sup>${chapters.length}</sup></button>`]
-    .concat(partOrder.map((part, i) => {
-      const short = part.replace(/^第[一二三四五六]篇\s*·\s*/, '').split('：')[0];
-      return `<button type="button" class="seg-btn" data-part="p${i + 1}" aria-pressed="false">${esc(short)}<sup>${partMap.get(part).length}</sup></button>`;
-    }))
-    .join('');
-
-  const curriculumSections = partOrder.map((part, i) => {
-    const items = partMap.get(part);
-    const rows = items.map((ch) =>
-      `<li><a class="chapter-row" data-chapter="${ch.id}" href="chapters/${ch.id}.html">` +
-      `<span class="row-num">${ch.number}</span>` +
-      `<div class="row-body">` +
-      `<div class="row-title-line"><span class="row-title">${esc(ch.title)}</span>${ch.hasWorkbench ? '<span class="row-badge badge-wb">代码实验</span>' : ''}${ch.hasLab || course.hasExplorer(Number(ch.number)) ? '<span class="row-badge badge-lab">交互模拟器</span>' : ''}<span class="row-badge">图解</span></div>` +
-      `<p class="row-intro">${ch.introHtml}</p>` +
-      `</div>` +
-      `<span class="row-end"><span class="done-dot" title="完成状态"></span><span>${ch.minutes} 分钟</span>${ICON_ARROW}</span>` +
-      `</a></li>`
-    ).join('');
-
-    return `<section class="part-block" data-part="p${i + 1}" data-reveal>` +
-      `<div class="part-header"><div class="part-header-left"><span class="part-roman">${ROMAN[i] || i + 1}</span><h3>${esc(part)}</h3></div><span class="part-meta">${items.length} 章</span></div>` +
-      `<ul class="chapter-list">${rows}</ul>` +
-      `</section>`;
+  const categories=['基础','工具与执行','上下文与记忆','规划与协作','评测与源码','实验室应用'];
+  if (partOrder.length!==categories.length) throw Error('Expected six sections.');
+  const partFilterButtons=['全部章节', ...categories].map((label,i)=>
+    `<button type="button" class="part-pick" data-part="${i?'p'+i:'all'}" aria-pressed="${i===0}">${label}</button>`).join('');
+  const curriculumSections = partOrder.map((part,i) => {
+    const items=partMap.get(part);
+    const rows=items.map(ch=>{
+      const meta=[ch.hasLab || course.hasExplorer(Number(ch.number))?'推演':'',ch.hasWorkbench?'实验台':''].filter(Boolean).join(' · ');
+      return `<li><a class="chapter-row" data-chapter="${ch.id}" href="chapters/${ch.id}.html">
+        <span class="row-num">${ch.number}</span>
+        <span class="row-title">${esc(ch.title)}</span>
+        <span class="row-meta">${meta}</span>
+        <span class="done-dot" aria-hidden="true"></span>${ICON_ARROW}
+      </a></li>`;
+    }).join('');
+    return `<section class="part-block" data-part="p${i+1}">
+      <h3><span>${ROMAN[i]}</span>${esc(part.replace(/^第.篇\s*·\s*/,''))}</h3>
+      <ul class="chapter-list">${rows}</ul></section>`;
   }).join('');
 
   const svgCount = fs.existsSync(path.join(ASSETS_DIR, 'diagrams'))
     ? fs.readdirSync(path.join(ASSETS_DIR, 'diagrams')).filter((f) => f.endsWith('.svg')).length
     : stats.diagrams;
 
-  const homeBody = `
-<section class="hero-section" aria-labelledby="hero-title">
-  ${course.cover}
-</section>
-
-<div class="home-wrap">
-  ${course.practice(chapters)}
-  <div class="progress-banner" data-reveal>
-    <div class="progress-info">
-      <span class="progress-label">已读章节</span>
-      <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
-      <span class="progress-count">0 / ${chapters.length} 章 (0%)</span>
-    </div>
-    <a class="glass-btn" href="chapters/17-open-source-agent-architectures.html">读开源 Agent 源码 →</a>
-  </div>
-
-  <section class="home-section" id="curriculum">
-    <div class="curriculum-head" data-reveal>
-      <div class="section-heading-left">
-        <h2 style="margin:0;font-size:clamp(26px,2.4vw,36px);letter-spacing:-0.028em">完整课程目录</h2>
-        <span class="italic-tag" style="font-family:var(--font-serif);font-style:italic;font-size:22px;color:var(--blue)">Curriculum</span>
+  const homeBody = `${cover()}
+  <div class="library">
+    <section id="curriculum" aria-labelledby="contents-title">
+      <div class="index-head">
+        <h2 id="contents-title">教程目录</h2>
+        <div class="index-progress" hidden>
+          <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
+          <span class="progress-count"></span>
+        </div>
       </div>
-      <div class="seg-control" id="part-filters" role="group" aria-label="按篇目筛选">${partFilterButtons}</div>
-    </div>
-    ${curriculumSections}
-  </section>
-
-  <section class="labs-banner" data-reveal>
-    <div>
-      <div class="eyebrow">本地实验环境</div>
-      <h3>在自己的电脑上跑一次</h3>
-      <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，在能看到 <code>server.py</code> 的目录打开终端。先跑第一个例子，看看程序为什么要测两次。</p>
-      <p>想在浏览器里运行本地代码？执行 <code>python server.py</code>，保留这个终端窗口，再打开 <a href="http://127.0.0.1:3000/">本地实验台</a>。其他命令在新终端运行。</p>
-      <a class="glass-primary" href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
-    </div>
-    <div class="labs-cmd" aria-label="在仓库根目录运行">
-      <span class="c-dim"># 一个函数，两轮测试</span><br>
-      <span class="c-hi">python labs/01_minimal_agent_loop.py --offline</span><br><br>
-      <span class="c-dim"># 运行全部标准库示例</span><br>
-      <span class="c-hi">python labs/run_all.py --offline</span>
-    </div>
-  </section>
-</div>`;
+      <div id="part-filters" hidden role="group" aria-label="按篇筛选">${partFilterButtons}</div>
+      <div class="index-body">${curriculumSections}</div>
+    </section>
+    ${course.practice()}
+    <details class="install">
+      <summary>怎样在自己的电脑上运行教程？</summary>
+      <p>从<a href="https://github.com/makerY666/agent-forge">课程仓库</a>下载并解压代码，双击 <code>index.html</code> 即可阅读。想运行代码，在能看到 <code>server.py</code> 的目录打开终端。</p>
+      <p>运行一次测试，看看为什么助手要换一个版本再试。</p>
+      ${renderCodeCard('bash','python labs/01_minimal_agent_loop.py --offline')}
+      <p>运行本地工作台，保留这个终端窗口，在浏览器打开 <a href="http://127.0.0.1:3000/">127.0.0.1:3000</a>。其他命令请在新终端运行。</p>
+      ${renderCodeCard('bash','python server.py')}
+      <a href="chapters/00-engineering-launchpad.html">查看安装和排错示例 →</a>
+    </details>
+  </div>`;
 
   function renderManual(folder) {
     const manual = new MarkdownIt({html:false,linkify:false,typographer:false});
@@ -923,20 +876,25 @@ function build() {
       });
     if(practiceLinks.length!==12) throw Error('Incomplete practice index');
     const contents=guide.replace('<h2>第一次运行</h2>', `<nav class="practice-index" aria-label="按问题选择练习">${practiceLinks.join('')}</nav><h2>第一次运行</h2>`);
+    const manualContent=reader.manual(contents);
+    guides.push({href:'practicum.html',number:'练习',title:'给现成的实验 API 写一个 Agent',sections:indexSections(manualContent)});
     publishFile(path.join(ROOT, 'practicum.html'), pageShell({
       title:'给现成的实验 API 写一个 Agent', description:'用 Python 从一次读数写到实验助手的自主决策',
       assetPrefix:'', activeNav:'manual',
-      bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a><div class="prose">${contents}</div><a href="index.html#curriculum">回到章节目录 →</a></article>`
+      bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a>${manualContent}<a href="index.html#curriculum">回到章节目录 →</a></article>`
     }));
   }
   const loop = renderManual('practicum/loop');
   const transfer = renderManual('practicum/transfer')
     .replace(/<(\/?)h2>/g,'<$1h3>').replace('<h1>', '<h2 id="transfer">').replace('</h1>','</h2>');
+  const loopContent=reader.manual(loop.replace('</h1>','</h1><a href="#transfer">已经写完循环？换一道陌生任务试试 ↓</a>')+transfer);
+  guides.push({href:'loop.html',number:'项目',title:'亲手写一个会补查记录的 Agent',sections:indexSections(loopContent)});
+  publishFile(path.join(ASSETS_DIR,'search-index.js'),`window.BOOK_INDEX=${JSON.stringify(searchData)};\nwindow.GUIDE_INDEX=${JSON.stringify(guides)};\n`);
   publishFile(path.join(ROOT,'loop.html'),pageShell({
     title:'亲手写一个会补查记录的 Agent',description:'把模型提议、工具执行、结果回传和任务验收写进一个循环。',
-    assetPrefix:'',activeNav:'manual',
+    assetPrefix:'',activeNav:'loop',
     bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a>
-      <div class="prose">${loop.replace('</h1>','</h1><a href="#transfer">已经写完循环？换一道陌生任务试试 ↓</a>')}${transfer}</div>
+      ${loopContent}
       <a href="practicum.html">按问题练习各个函数 →</a></article>`
   }));
 
@@ -950,6 +908,8 @@ function build() {
   });
   assertCleanHtml(indexHtml, 'index.html');
   publishFile(path.join(ROOT, 'index.html'), indexHtml, 'utf8');
+
+  for (const [dest,html] of pages) writeFile(dest,edition.stamp(html,dest));
 
   console.log(
     `Built ${chapters.length} chapters | ${stats.math} KaTeX formulas | ${stats.diagrams} diagrams | ${stats.widgets} widgets | ${stats.workbenches}/${workbenchCount} workbenches | ${stats.callouts} callouts | ${stats.exercises} exercises`

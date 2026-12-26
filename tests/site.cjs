@@ -251,6 +251,12 @@ async function auditAllSvgs(page) {
     await page.locator('#part-filters button[data-part="all"]').click();
     assert.equal(await page.locator('.part-block:not([hidden])').count(), 6);
 
+    assert.equal(await page.locator('.trace-demo').count(),0);
+    await page.locator('.af-transport').click();
+    assert.equal(await page.locator('.af-loop-stage.af-still').count(),1);
+    await page.locator('.af-transport').click();
+    assert.equal(await page.locator('.af-loop-stage.af-still').count(),0);
+    await page.goto(base+'chapters/21-glossary-roadmap.html#review-task',{waitUntil:'load'});
     // A decision must reflect both the original records and the archive response.
     const choose = action=>page.locator(`[data-action="${action}"]`).click();
     const outcome = async re=>assert.match(await page.locator('#trace-verdict').textContent(),re);
@@ -279,14 +285,16 @@ async function auditAllSvgs(page) {
     await outcome(/60 还是 62/);
     await page.locator('#case-reset').click();
     assert.equal(await page.locator('[data-action="hold"]').isDisabled(),false);
+    await page.goto(base,{waitUntil:'load'});
     await page.locator('#practice a[href="practicum.html"]').click();
     assert.equal(await page.locator('.practice-index a').count(),12);
+    await page.locator('details.task-index summary').click();
     await page.locator('.practice-index a[href="#task-10"]').click();
     assert.match(await page.locator('#task-10').textContent(),/复测/);
     assert.match(await page.locator('main').textContent(),/--agent --student/);
     await page.goto(base,{waitUntil:'load'});
     await page.locator('#practice a[href="loop.html"]').click();
-    await page.locator('a[href="#transfer"]').click();
+    await page.locator('.prose > a[href="#transfer"]').click();
     assert.match(await page.locator('#transfer').textContent(),/自习室/);
     await page.goto(base, {waitUntil:'load'});
     // Search modal
@@ -332,7 +340,7 @@ async function auditAllSvgs(page) {
       const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((e) => e.getAttribute('href') || ''));
       for (const h of hrefs) {
         if (/^(https?:|mailto:|#|javascript:)/.test(h)) continue;
-        const relPath = h.split('#')[0];
+        const relPath = h.split(/[?#]/)[0];
         if (!relPath) continue;
         const targetFile = path.resolve(ROOT, 'chapters', relPath);
         assert.ok(fs.existsSync(targetFile), `Broken internal link in ${f}: ${h}`);
@@ -468,9 +476,12 @@ async function auditAllSvgs(page) {
 
     // 4a. Test API config dialog & embedded 12-stage workbench interactions
     await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'load' });
+    await page.locator('[data-tab="run"]').click();
+    if(!await page.locator('.wb-live').evaluate(e=>e.open))await page.locator('.wb-live > summary').click();
     await page.locator('#api-config-open').click();
     assert.ok(await page.locator('#api-config-dialog').evaluate((d) => d.open));
     await page.locator('#api-config-close').click();
+    await page.locator('[data-tab="code"]').click();
     const wb1 = page.locator('.workbench-card[data-workbench="stage-01"]');
     assert.ok((await wb1.locator('.wb-code-line.is-hl').count()) > 0, 'Expected highlighted code lines in stage-01');
     assert.ok((await wb1.locator('.wb-py-list li').count()) >= 2, 'Expected Python beginner guide items in stage-01');
@@ -498,6 +509,8 @@ async function auditAllSvgs(page) {
     await page.route('**/api/status', route=>route.fulfill({json:{ok:true,python:'test',env_key_configured:false}}));
     await page.reload({waitUntil:'load'});
     await page.locator('#api-server-hint.is-ok').waitFor({state:'attached'});
+    await page.locator('[data-tab="run"]').click();
+    if(!await page.locator('.wb-live').evaluate(e=>e.open))await page.locator('.wb-live > summary').click();
     await page.locator('#api-config-open').click();
     await page.locator('#api-key').fill('test-only');
     await page.locator('#api-save-btn').click();
@@ -516,6 +529,8 @@ async function auditAllSvgs(page) {
     releaseProbe();
     await answered;
     await page.locator('#api-config-close').click();
+    await page.locator('[data-tab="run"]').click();
+    if(!await page.locator('.wb-live').evaluate(e=>e.open))await page.locator('.wb-live > summary').click();
     await page.locator('#api-config-open').click();
     assert.equal(await page.locator('#api-key').inputValue(),'');
     await page.locator('#api-config-close').click();
@@ -747,12 +762,14 @@ async function auditAllSvgs(page) {
         await page.goto(base + rel, { waitUntil: 'load' });
         await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
         await page.evaluate(()=>document.fonts.ready);
+        await page.locator('#search-open:enabled').waitFor({state:'attached'});
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
         await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
         const res = await page.evaluate(() =>
           axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
         );
         if (res.violations.length > 0) {
-          console.log('AXE_VIOLATIONS', theme, rel, JSON.stringify(res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => n.target) })), null, 2));
+          console.log('AXE_VIOLATIONS', theme, rel, JSON.stringify(res.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.slice(0, 3).map((n) => [n.target,n.failureSummary]) })), null, 2));
         }
         assert.equal(res.violations.length, 0, `WCAG violation in ${rel} (${theme})`);
       }

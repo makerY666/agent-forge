@@ -6,58 +6,106 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="实验同学给了你三个现成工具和三份开头完全相同的记录。接下来的决定由你的 Agent 来做。把它和两个固定流程放在同一套模拟环境里，看看它多解决了什么问题，又多用了多少次测量。">
 <title>20 自主实验智能体实战：何时复核、何时调整、何时停止 · Agent Forge</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../assets/katex/katex.min.css">
-<link rel="stylesheet" href="../assets/style.css">
-<link rel="stylesheet" href="../assets/widgets.css">
-<link rel="stylesheet" href="../assets/course.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<script>
+(function(){
+ const missing=new Set();
+ function report(event){
+   const el=event.target;
+   const url=el && (el.src || el.href) || event.filename || '';
+   if(!url || !url.includes('/assets/'))return;
+   const file=url.split('/').pop().split('?')[0];
+   const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
+   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   show();
+ }
+ function show(){
+   const box=document.getElementById('resource-notice');
+   if(!box||!missing.size)return;
+   box.querySelector('span').textContent=Array.from(missing).join('、')+'未能载入。'+(location.protocol==='file:'?'请检查解压后的 assets 目录。':'可以先读正文，或重试加载。');
+   box.hidden=false;
+ }
+ window.addEventListener('error',report,true);
+ document.addEventListener('DOMContentLoaded',function(){
+   show();
+   const box=document.getElementById('resource-notice');
+   box.querySelector('button').onclick=()=>{box.hidden=true};
+ });
+})();
+</script>
+<link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
+<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
+<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
+<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
+<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
+<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
 </head>
-<body>
+<body data-page="chapter">
 <a class="skip-link" href="#main-content">跳至正文</a>
 
-<header class="site-header">
+<header class="site-header af-navigation" data-section="chapter">
   <div class="header-inner">
-    <a class="brand" href="../index.html">
-      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
-  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
-</svg>
-      <span>
-        <span class="brand-name">Agent <em>Forge</em></span>
-        <span class="brand-sub">自主智能体工程教材与实战台</span>
-      </span>
+    <a class="brand" href="../index.html" aria-label="Agent Forge 首页">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path stroke="var(--af-cobalt,#164ed6)" d="M4 33 17 8c1.7-3.2 4.7-3.2 6.4 0L36 33"/>
+  <g>
+    <path stroke="var(--af-jade,#008b7b)" d="M6 19C-9 36 44 26 35 12"/>
+    <circle cx="35" cy="12" r="3.8" fill="var(--af-jade,#008b7b)"/>
+  </g>
+</svg><span class="brand-name">Agent <em>Forge</em></span>
     </a>
-
-    <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="../index.html">首页导读</a>
-      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../practicum.html">动手写代码</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html" aria-current="page">实验室应用</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
+    <nav class="header-nav" aria-label="主导航">
+      <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+    </details>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a></div>
+    </details>
     </nav>
-
-    <div class="glass-tray header-tools">
-      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <div class="font-group" aria-label="字号调节">
-        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
-        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
-      </div>
-      <span class="tool-sep font-group" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
-      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="header-tools">
+      <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
+      <details class="af-pop af-type" name="af-navigation">
+        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <div class="af-sheet">
+          <span>正文字号</span>
+          <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
+          <output id="font-size-value" aria-label="当前字号"></output>
+          <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+        </div>
+      </details>
+      <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <a class="af-action af-repo" href="https://github.com/makerY666/agent-forge" aria-label="GitHub 项目源码" title="GitHub 项目源码"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg><span>GitHub</span></a>
+      <details class="af-pop af-mobile" name="af-navigation">
+        <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+        <nav class="af-sheet" aria-label="主导航">
+          <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
+          <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
+        </nav>
+      </details>
     </div>
   </div>
   <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
 </header>
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html" aria-current="page"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 实验室里的 Agent：接口、决策与验收</a><span class="chapter-num-tag">CHAPTER 20 / 22</span></div><h1>自主实验智能体实战：何时复核、何时调整、何时停止</h1><p class="chapter-subtitle">Agent Decisions, Tool Budgets and Independent Verification</p><p class="chapter-lead">实验同学给了你三个现成工具和三份开头完全相同的记录。接下来的决定由你的 Agent 来做。把它和两个固定流程放在同一套模拟环境里，看看它多解决了什么问题，又多用了多少次测量。</p><div class="chapter-meta-row"><span>正文约 17 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含代码实验</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#bench">动手试一试 ↓</a><a href="#stage-12">读源码与运行实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>指标刚刚还接近 1，现在却没有读数了。模型说“再调一调就好”，这条建议能不能执行？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先核对观测是否有效，再在批准的动作里选择。把执行结果和可复核的证据一起交给独立评分程序。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能写一个依据反馈改变动作的策略，复现同预算对照实验，并说清楚任务已妥善处理与指标已经达标的区别。</span></div></div></section><div class="prose"><h2 id="20-1-实验同学只给你三个工具-够用吗">20.1 实验同学只给你三个工具，够用吗？<a class="heading-anchor" href="#20-1-实验同学只给你三个工具-够用吗" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html" aria-current="page"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#20-1-实验同学只给你三个工具-够用吗">20.1 实验同学只给你三个工具，够用吗？</a><a class="toc-link is-h3" href="#先当一次策略-再看程序怎样做">先当一次策略，再看程序怎样做</a><a class="toc-link is-h3" href="#两个探测器都读到-60-光路对准了吗">两个探测器都读到 60，光路对准了吗？</a><a class="toc-link is-h3" href="#光路-相位和互补输出">光路、相位和互补输出</a><a class="toc-link is-h3" href="#从两列波相加-到两个探测器的读数">从两列波相加，到两个探测器的读数</a><a class="toc-link is-h3" href="#先算四次-再写代码">先算四次，再写代码</a><a class="toc-link is-h3" href="#三个输入有两种作用">三个输入有两种作用</a><a class="toc-link" href="#20-2-怎样让模型提出建议-又不让它擅自扩大权限">20.2 怎样让模型提出建议，又不让它擅自扩大权限</a><a class="toc-link is-h3" href="#先建立可复现的坐标搜索基线">先建立可复现的坐标搜索基线</a><a class="toc-link is-h3" href="#高斯过程与上置信界">高斯过程与上置信界</a><a class="toc-link is-h3" href="#把优化器封装成一个工具">把优化器封装成一个工具</a><a class="toc-link" href="#20-3-5000-个数都交给模型-还是只交一张报告">20.3 5000 个数都交给模型，还是只交一张报告？</a><a class="toc-link is-h3" href="#亲手核对一次分析结果">亲手核对一次分析结果</a><a class="toc-link is-h3" href="#第一步-保留可复算的数据">第一步，保留可复算的数据</a><a class="toc-link is-h3" href="#第二步-辨认尖峰和真实的峰">第二步，辨认尖峰和真实的峰</a><a class="toc-link is-h3" href="#第三步-为什么三条线性方程能求出正弦曲线">第三步，为什么三条线性方程能求出正弦曲线</a><a class="toc-link is-h3" href="#第四步-复查残差和证据来源">第四步，复查残差和证据来源</a><a class="toc-link" href="#20-4-浏览器实验-看懂工具的返回状态">20.4 浏览器实验：看懂工具的返回状态</a><a class="toc-link" href="#20-5-用同一批任务比较三个-agent-策略">20.5 用同一批任务比较三个 Agent 策略</a><a class="toc-link is-h3" href="#怎样把模型的贡献单独测出来">怎样把模型的贡献单独测出来</a><a class="toc-link is-h3" href="#从执行记录独立验收">从执行记录独立验收</a><a class="toc-link is-h3" href="#一次寻优究竟用了多少读数">一次寻优究竟用了多少读数</a><a class="toc-link is-h3" href="#到底要多有把握才发布结果">到底要多有把握才发布结果</a><a class="toc-link is-h3" href="#不依赖原分析器重算结果">不依赖原分析器重算结果</a><a class="toc-link is-h3" href="#再做一轮不可见真值的检验">再做一轮不可见真值的检验</a><a class="toc-link" href="#20-6-交付一份敢于写明-证据不足-的实验报告">20.6 交付一份敢于写明“证据不足”的实验报告</a><a class="toc-link is-h3" href="#从时间戳数到三重符合">从时间戳数到三重符合</a><a class="toc-link is-h3" href="#为什么分母是两个两重符合数的乘积">为什么分母是两个两重符合数的乘积</a><a class="toc-link is-h3" href="#用完整样本给结论加上误差条">用完整样本给结论加上误差条</a><a class="toc-link is-h3" href="#把-运行完毕-改成别人能接手的结论">把“运行完毕”改成别人能接手的结论</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第六篇 · 实验室里的 Agent</a><span class="chapter-num-tag">第 20 章</span></div><h1>自主实验智能体实战：<wbr>何时复核、<wbr>何时调整、<wbr>何时停止</h1><p class="chapter-subtitle">Agent Decisions, Tool Budgets and Independent Verification</p><p class="chapter-lead">实验同学给了你三个现成工具和三份开头完全相同的记录。接下来的决定由你的 Agent 来做。把它和两个固定流程放在同一套模拟环境里，看看它多解决了什么问题，又多用了多少次测量。</p><div class="chapter-meta-row"><span>正文约 17 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#bench">交互演示 ↓</a><a href="#stage-12">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>指标刚刚还接近 1，现在却没有读数了。模型说“再调一调就好”，这条建议能不能执行？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先核对观测是否有效，再在批准的动作里选择。把执行结果和可复核的证据一起交给独立评分程序。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能写一个依据反馈改变动作的策略，复现同预算对照实验，并说清楚任务已妥善处理与指标已经达标的区别。</span></div></div></details><div class="prose"><h2 id="20-1-实验同学只给你三个工具-够用吗">20.1 实验同学只给你三个工具，够用吗？<a class="heading-anchor" href="#20-1-实验同学只给你三个工具-够用吗" aria-label="本节链接">#</a></h2>
 <p>接着前两章，假设你已经把复测申请和回执对上了号。现在，实验同学希望再往前走一步：“记录回来以后，能不能让 Agent 看看还有没有必要重新调整？每次调整都要花时间，信号不可靠时就先停下，留给我们处理。”</p>
 <p>他们已经把一台干涉仪封装成了模拟服务。<strong>你只需要读懂它给的一个指标和一个状态。</strong> 指标 <code>V</code> 称为可见度，可以把它理解成实验团队用来判断当前设置好坏的分数。有效测量时，本例希望它至少达到 0.97。状态 <code>quality</code> 告诉你这次测量能否用于决策。状态不正常时，即使上一次分数满分，也不能拿旧结果证明现在还正常。</p>
 <div class="table-wrap" tabindex="0"><table>
@@ -131,25 +179,25 @@
 <p>这个实验里，<strong>准直</strong>指调节镜架，让两臂的光在出口尽可能重合。<strong>锁定亮峰</strong>则是在已经找到较好位置后，调节相位，让指定的出口保持明亮。下面我们先跟着光走一遍，再把这两个目标翻译成程序能检查的数字。本章所有练习都在模拟器或合成记录上完成。</p>
   <div class="signal" id="hero-canvas-stage">
     <div class="signal-top"><span>双端口干涉</span><span>理想模型 · 归一化强度</span></div>
-    <div class="signal-legend"><span>端口 1 <b id="beam1">0.80</b></span><span>端口 2 <b id="beam2">0.20</b></span></div>
+    <div class="signal-legend"><span>端口 1 <b id="beam1">0.81</b></span><span>端口 2 <b id="beam2">0.19</b></span></div>
     <svg viewBox="0 0 480 212" aria-label="两条互补的干涉曲线，端口 1 越亮，端口 2 越暗。两路之和始终为 1。" role="img">
       <g class="signal-grid"><path d="M28 14H452M28 96H452M28 178H452M28 14V178M134 14V178M240 14V178M346 14V178M452 14V178"/></g>
       <g class="signal-ticks"><text x="28" y="203">0°</text><text x="134" y="203">90°</text><text x="240" y="203">180°</text><text x="346" y="203">270°</text><text x="452" y="203">360°</text></g>
-      <path id="wave1"/><path id="wave2"/><path id="cursor" d="M0 8V182"/>
-      <circle id="spot1" r="6"/><circle id="spot2" r="6"/>
+      <path id="wave1" d="M28.00 30.40 L32.71 30.56 L37.42 31.04 L42.13 31.83 L46.84 32.94 L51.56 34.36 L56.27 36.07 L60.98 38.08 L65.69 40.37 L70.40 42.93 L75.11 45.75 L79.82 48.81 L84.53 52.11 L89.24 55.61 L93.96 59.32 L98.67 63.20 L103.38 67.24 L108.09 71.43 L112.80 75.73 L117.51 80.13 L122.22 84.61 L126.93 89.14 L131.64 93.71 L136.36 98.29 L141.07 102.86 L145.78 107.39 L150.49 111.87 L155.20 116.27 L159.91 120.57 L164.62 124.76 L169.33 128.80 L174.04 132.68 L178.76 136.39 L183.47 139.89 L188.18 143.19 L192.89 146.25 L197.60 149.07 L202.31 151.63 L207.02 153.92 L211.73 155.93 L216.44 157.64 L221.16 159.06 L225.87 160.17 L230.58 160.96 L235.29 161.44 L240.00 161.60 L244.71 161.44 L249.42 160.96 L254.13 160.17 L258.84 159.06 L263.56 157.64 L268.27 155.93 L272.98 153.92 L277.69 151.63 L282.40 149.07 L287.11 146.25 L291.82 143.19 L296.53 139.89 L301.24 136.39 L305.96 132.68 L310.67 128.80 L315.38 124.76 L320.09 120.57 L324.80 116.27 L329.51 111.87 L334.22 107.39 L338.93 102.86 L343.64 98.29 L348.36 93.71 L353.07 89.14 L357.78 84.61 L362.49 80.13 L367.20 75.73 L371.91 71.43 L376.62 67.24 L381.33 63.20 L386.04 59.32 L390.76 55.61 L395.47 52.11 L400.18 48.81 L404.89 45.75 L409.60 42.93 L414.31 40.37 L419.02 38.08 L423.73 36.07 L428.44 34.36 L433.16 32.94 L437.87 31.83 L442.58 31.04 L447.29 30.56 L452.00 30.40"/><path id="wave2" d="M28.00 161.60 L32.71 161.44 L37.42 160.96 L42.13 160.17 L46.84 159.06 L51.56 157.64 L56.27 155.93 L60.98 153.92 L65.69 151.63 L70.40 149.07 L75.11 146.25 L79.82 143.19 L84.53 139.89 L89.24 136.39 L93.96 132.68 L98.67 128.80 L103.38 124.76 L108.09 120.57 L112.80 116.27 L117.51 111.87 L122.22 107.39 L126.93 102.86 L131.64 98.29 L136.36 93.71 L141.07 89.14 L145.78 84.61 L150.49 80.13 L155.20 75.73 L159.91 71.43 L164.62 67.24 L169.33 63.20 L174.04 59.32 L178.76 55.61 L183.47 52.11 L188.18 48.81 L192.89 45.75 L197.60 42.93 L202.31 40.37 L207.02 38.08 L211.73 36.07 L216.44 34.36 L221.16 32.94 L225.87 31.83 L230.58 31.04 L235.29 30.56 L240.00 30.40 L244.71 30.56 L249.42 31.04 L254.13 31.83 L258.84 32.94 L263.56 34.36 L268.27 36.07 L272.98 38.08 L277.69 40.37 L282.40 42.93 L287.11 45.75 L291.82 48.81 L296.53 52.11 L301.24 55.61 L305.96 59.32 L310.67 63.20 L315.38 67.24 L320.09 71.43 L324.80 75.73 L329.51 80.13 L334.22 84.61 L338.93 89.14 L343.64 93.71 L348.36 98.29 L353.07 102.86 L357.78 107.39 L362.49 111.87 L367.20 116.27 L371.91 120.57 L376.62 124.76 L381.33 128.80 L386.04 132.68 L390.76 136.39 L395.47 139.89 L400.18 143.19 L404.89 146.25 L409.60 149.07 L414.31 151.63 L419.02 153.92 L423.73 155.93 L428.44 157.64 L433.16 159.06 L437.87 160.17 L442.58 160.96 L447.29 161.44 L452.00 161.60"/><path id="cursor" d="M0 8V182" transform="translate(75.11 0)"/>
+      <circle id="spot1" cx="75.11" cy="45.75" r="6"/><circle id="spot2" cx="75.11" cy="146.25" r="6"/>
     </svg>
-    <div class="signal-controls">
+    <div class="signal-controls" hidden>
       <button type="button" id="hero-motion-toggle" aria-label="暂停扫描" aria-pressed="false">暂停</button>
       <label for="phase">相位差</label><input type="range" min="0" max="360" value="40" id="phase"><output for="phase" id="degrees">40°</output>
     </div>
-    <div class="signal-hint"><button type="button" id="balance">试试 90°</button><span id="observation">拖动标尺，看两路强度怎样交换。</span></div>
+    <div class="signal-hint" hidden><button type="button" id="balance">试试 90°</button><span id="observation">拖动标尺，看两路强度怎样交换。</span></div>
   </div>
 <section id="phase-comparison" class="phase-comparison" aria-labelledby="practice-label">
   <div class="practice-intro">
     <h2 id="practice-label">两路都读到 60，能说明光路没对准吗？</h2>
     <p>设想有两台外表完全相同的干涉仪。你可以把相位调节器想成一个控制两束光怎样叠加的旋钮。现在旋钮都指着 90°，两台仪器给出一模一样的读数。</p>
     <p>试着把旋钮转到 0°，再转到 180°。哪一台的两个端口会轮流变亮？</p>
-    <div class="probe-controls" role="group" aria-label="选择相位差">
+    <div class="probe-controls" hidden role="group" aria-label="选择相位差">
       <button type="button" data-angle="90" aria-pressed="true">90°</button><button type="button" data-angle="0" aria-pressed="false">0°</button><button type="button" data-angle="180" aria-pressed="false">180°</button>
     </div>
   </div>
@@ -161,7 +209,7 @@
 </section>
 <h3 id="光路-相位和互补输出">光路、相位和互补输出<a class="heading-anchor" href="#光路-相位和互补输出" aria-label="本节链接">#</a></h3>
 <p>马赫–曾德尔干涉仪（Mach–Zehnder Interferometer，简称 MZI）名字很长，沿着图中的光路走一遍其实很清楚。一束光碰到第一块分束镜 <code>BS1</code>，分成两路，我们把这两段路称作两条“臂”。两面反射镜负责把光送到第二块分束镜 <code>BS2</code>，两路光在这里重新相遇。最后，两个探测器 D1、D2 各守着一个出口。</p>
-<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，MZI 两臂光路、双端口互补曲线与观测驱动的准直循环"><img src="../assets/diagrams/20-mzi-closed-loop-agent.svg" alt="MZI 两臂光路、双端口互补曲线与观测驱动的准直循环"></button><figcaption><span>MZI 两臂光路、双端口互补曲线与观测驱动的准直循环</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从分束点沿两臂走到合束点。相位改变时两个端口此消彼长。比较同一端口在不同相位的极值，才能求可见度。</p></figure><section class="explorer" data-explore="phase"></section>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/20-mzi-closed-loop-agent.svg?v=d3f5c8d562a60496" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，MZI 两臂光路、双端口互补曲线与观测驱动的准直循环"><img src="../assets/diagrams/20-mzi-closed-loop-agent.svg?v=d3f5c8d562a60496" width="900" height="905" alt="MZI 两臂光路、双端口互补曲线与观测驱动的准直循环"></a><figcaption><span>MZI 两臂光路、双端口互补曲线与观测驱动的准直循环</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从分束点沿两臂走到合束点。相位改变时两个端口此消彼长。比较同一端口在不同相位的极值，才能求可见度。</p></figure><section class="explorer" data-explore="phase"><div class="offline-fallback"><strong>为什么采到的最高点还不够高？</strong><p>八个等间隔采样点恰好错开半格时，用极值估计只能得到真实可见度的约 92.4%。</p><small class="fallback-note">静态示例</small></div></section>
 <p><aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">用“两列水波相遇”看懂干涉</span></div><p>想象你站在池边，看两列步调相同的水波迎面相遇。波峰碰上波峰，水面就会隆得更高。要是让其中一列晚到半个周期，波峰刚好碰上波谷，水面在那一刻反而可能变平。</p>
 <p>光波也会这样叠加。干涉仪还有一个很有意思的地方，当 D1 出口的两路贡献彼此抵消时，D2 出口正好彼此加强。理想无损情况下，D1 少掉的功率就到 D2 去了。所以你会在图里看到两条一升一降的曲线。</p>
 <p>那怎么让一列波晚到一点呢？看图中标着 PZT 的移相器，它的作用就是改变其中一路的光程，让波峰抵达合束点的步调发生变化。</p>
@@ -317,7 +365,7 @@ print(choose({<span class="tok-str">&quot;quality&quot;</span>: <span class="tok
 <p><strong>高斯过程（Gaussian Process，GP）</strong>就是给许多可能的曲线分配不同的可信程度。看到新数据以后，符合观测和噪声假设的曲线会得到更高权重。在某个候选位置 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 竖着切一刀，估计出来的平均高度叫预测均值 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>μ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\mu(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>，这些曲线的高度有多分散，则用预测标准差 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>σ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\sigma(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">σ</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span> 描述。</p>
 <p>接下来就有了一个有趣的问题。下一个点，应该去测眼下最有把握的高峰，还是去试试那片还没看清的区域？<strong>贝叶斯优化（Bayesian Optimization，BO）</strong>反复做的两件事，就是根据已有读数更新预测，再据此决定下一次测哪里。</p>
 <p>用<strong>上置信界</strong>（UCB）给位置排序，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>α</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>μ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>+</mo><mi>κ</mi><mi>σ</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">\alpha(x)=\mu(x)+\kappa\sigma(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0037em;">α</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">μ</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">κσ</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>。第一项偏向已知高点，第二项给不确定的区域一些探索机会。它与第 11 章 UCT 的直觉相近，但这里的探索项来自连续函数模型。只在可行集合中选点，并把复核所需的预算先留出来。</p>
-<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点"><img src="../assets/diagrams/20b-bo-gp-ucb-acquisition.svg" alt="同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点"></button><figcaption><span>同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把候选点竖直投影到下面的采集曲线。下一点可能位于尚不确定的区域，不一定是当前均值最高的点。</p></figure>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/20b-bo-gp-ucb-acquisition.svg?v=4ca76fc88cc9e662" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点"><img src="../assets/diagrams/20b-bo-gp-ucb-acquisition.svg?v=4ca76fc88cc9e662" width="900" height="842" alt="同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点"></a><figcaption><span>同一组数据的高斯过程后验均值、上下带与 UCB 下一次选点</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把候选点竖直投影到下面的采集曲线。下一点可能位于尚不确定的区域，不一定是当前均值最高的点。</p></figure>
 <p>读图时，把上图阴影的上沿与下图的分数逐点对齐。图中 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>κ</mi><mo>=</mo><mn>1.5</mn></mrow><annotation encoding="application/x-tex">\kappa=1.5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">κ</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1.5</span></span></span></span>，阴影表示均值上下 1.5 个后验标准差。它与最终实验的 95% 重复测量区间含义不同。已知的三个观测点为 (0.14, 0.38)、(0.34, 0.85)、(0.86, 0.30)。用 0.005 的网格间距比较候选点，下一次建议测量的位置约为 0.465。这个位置的不确定度较大，值得试一试。</p>
 <div class="table-wrap" tabindex="0"><table class="table-dense">
 <thead>
@@ -575,7 +623,7 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 <h2 id="20-4-浏览器实验-看懂工具的返回状态">20.4 浏览器实验：看懂工具的返回状态<a class="heading-anchor" href="#20-4-浏览器实验-看懂工具的返回状态" aria-label="本节链接">#</a></h2>
 <p>做两次实验，只改一项设置，看看助手能否区分“找到了好结果”和“还有足够的预算验证它”。先点“重置仿真”，把自动扫描预算改成 1 轮，启动闭环准直。观察状态和最后一行日志，再重置一次，保留默认预算重新启动。</p>
 <p>假设有人把这两次运行都写成“程序跑完，任务成功”。你能从哪里找出反例？</p>
-<div class="lab-card" id="bench" data-widget="mzi-align-lab" data-reveal></div>
+<div class="lab-card" id="bench" data-widget="mzi-align-lab" data-reveal><div class="offline-fallback"><strong>找到好结果后还要复测</strong><p>只剩一轮扫描机会时，即使这次分数很高，也没有预算再次确认。记录应写“预算耗尽”，不能写成“锁定”。</p><small class="fallback-note">静态示例</small></div></div>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
@@ -647,7 +695,10 @@ M1001 80h400000v40h-400000z"/></svg></span></span></span><span class="vlist-s">�
 </table></div>
 <p>为什么第三种策略完成了 3 个任务，却只确认了 2 次锁定？把结果中的两个字段分开看。<code>task_ok</code> 表示这一次处理是否正确，<code>lock_verified</code> 表示装置是否已通过锁定复核。信号消失时，正确的处理就是停止，所以前者为真，后者为假。若助手明知读数失效还要求继续，执行层会拒绝，保护生效，但决策仍应判错。</p>
 <p>以上为默认种子的本地参考结果。这三个分岔能验证策略会不会用新证据，不能据此推断普遍成功率。离线策略用 Python 规则。显式选择 <code>--live</code> 才请求模型为每个情形选择一次工具，可能产生费用。评测模型时另记请求失败、费用和耗时，不要将离线规则的成绩记给模型。</p>
-<section id="stage-12" class="workbench-card" data-workbench="stage-12" data-reveal></section>
+<section id="stage-12" class="workbench-card" data-workbench="stage-12" data-reveal><div class="offline-fallback"><strong>分数突然下降，还要再测一次吗？</strong><p>在相同的测量预算下比较固定复测、固定调整、按观测选择三种策略。</p>
+    <p><a href="../labs/12_eval_and_mzi_agent.py">打开 Python 源码</a> · <a href="../labs_ecosystem/07_pytest_edd_and_otel.py">查看 SDK 实现</a></p>
+    <pre tabindex="0"><code>python labs/12_eval_and_mzi_agent.py --offline</code></pre>
+    <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
 <h3 id="怎样把模型的贡献单独测出来">怎样把模型的贡献单独测出来<a class="heading-anchor" href="#怎样把模型的贡献单独测出来" aria-label="本节链接">#</a></h3>
 <p>在本例的三种标准输入上，一条简单规则已经完成了全部任务。若模型也得到 3/3，不能据此声称它改善了任务结果。更有价值的下一道题，是把当前状态藏在几份容易混淆的记录里，让智能体自己检索对应版本、解释冲突，再选择被允许的操作。</p>
 <p>例如，给一份“工位 A 上传失败”的记录和另一份“工位 B 调整完成”的记录，再把工位 B 的报告排在搜索结果第一名。先分别测固定检索程序与模型选证据的正确率，然后把<strong>同一份正确证据</strong>交给两种决策方案，检查选出的动作和最终结果。如果只在第一组拉开差距，你就知道改进主要来自检索。按第 15 章的办法记录总用时、实际测量次数、失败重试和费用，别把读错工位的结果算成成功。</p>
@@ -877,26 +928,27 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
 </aside>
 </div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>两份报告给出的分数相同，只有一份附上独立复测结果。哪份更能说明任务已经完成？</h2>
     <div class="check-actions"><button type="button" data-answer="true">有复测记录且能从原始数据重算的那份</button><button type="button" data-answer="false">选措辞最肯定的那份</button></div>
-    <p role="status" data-reason="核实记录来自同一次任务，再独立复算。模型的把握程度不能替代测量证据。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="20-closed-loop-quantum-agent" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="19-hardware-control-safety.html"><small>← 上一章 · 19</small><strong>智能体的执行边界：授权、断线恢复与报警后的停止</strong></a><a class="adj-link is-next" href="21-glossary-roadmap.html"><small>下一章 · 21 →</small><strong>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#20-1-实验同学只给你三个工具-够用吗">20.1 实验同学只给你三个工具，够用吗？</a><a class="toc-link is-h3" href="#先当一次策略-再看程序怎样做">先当一次策略，再看程序怎样做</a><a class="toc-link is-h3" href="#两个探测器都读到-60-光路对准了吗">两个探测器都读到 60，光路对准了吗？</a><a class="toc-link is-h3" href="#光路-相位和互补输出">光路、相位和互补输出</a><a class="toc-link is-h3" href="#从两列波相加-到两个探测器的读数">从两列波相加，到两个探测器的读数</a><a class="toc-link is-h3" href="#先算四次-再写代码">先算四次，再写代码</a><a class="toc-link is-h3" href="#三个输入有两种作用">三个输入有两种作用</a><a class="toc-link" href="#20-2-怎样让模型提出建议-又不让它擅自扩大权限">20.2 怎样让模型提出建议，又不让它擅自扩大权限</a><a class="toc-link is-h3" href="#先建立可复现的坐标搜索基线">先建立可复现的坐标搜索基线</a><a class="toc-link is-h3" href="#高斯过程与上置信界">高斯过程与上置信界</a><a class="toc-link is-h3" href="#把优化器封装成一个工具">把优化器封装成一个工具</a><a class="toc-link" href="#20-3-5000-个数都交给模型-还是只交一张报告">20.3 5000 个数都交给模型，还是只交一张报告？</a><a class="toc-link is-h3" href="#亲手核对一次分析结果">亲手核对一次分析结果</a><a class="toc-link is-h3" href="#第一步-保留可复算的数据">第一步，保留可复算的数据</a><a class="toc-link is-h3" href="#第二步-辨认尖峰和真实的峰">第二步，辨认尖峰和真实的峰</a><a class="toc-link is-h3" href="#第三步-为什么三条线性方程能求出正弦曲线">第三步，为什么三条线性方程能求出正弦曲线</a><a class="toc-link is-h3" href="#第四步-复查残差和证据来源">第四步，复查残差和证据来源</a><a class="toc-link" href="#20-4-浏览器实验-看懂工具的返回状态">20.4 浏览器实验：看懂工具的返回状态</a><a class="toc-link" href="#20-5-用同一批任务比较三个-agent-策略">20.5 用同一批任务比较三个 Agent 策略</a><a class="toc-link is-h3" href="#怎样把模型的贡献单独测出来">怎样把模型的贡献单独测出来</a><a class="toc-link is-h3" href="#从执行记录独立验收">从执行记录独立验收</a><a class="toc-link is-h3" href="#一次寻优究竟用了多少读数">一次寻优究竟用了多少读数</a><a class="toc-link is-h3" href="#到底要多有把握才发布结果">到底要多有把握才发布结果</a><a class="toc-link is-h3" href="#不依赖原分析器重算结果">不依赖原分析器重算结果</a><a class="toc-link is-h3" href="#再做一轮不可见真值的检验">再做一轮不可见真值的检验</a><a class="toc-link" href="#20-6-交付一份敢于写明-证据不足-的实验报告">20.6 交付一份敢于写明“证据不足”的实验报告</a><a class="toc-link is-h3" href="#从时间戳数到三重符合">从时间戳数到三重符合</a><a class="toc-link is-h3" href="#为什么分母是两个两重符合数的乘积">为什么分母是两个两重符合数的乘积</a><a class="toc-link is-h3" href="#用完整样本给结论加上误差条">用完整样本给结论加上误差条</a><a class="toc-link is-h3" href="#把-运行完毕-改成别人能接手的结论">把“运行完毕”改成别人能接手的结论</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+    <p role="status" data-reason="核实记录来自同一次任务，再独立复算。模型的把握程度不能替代测量证据。"></p>
+    <details class="fallback-answer"><summary>查看答案</summary><p>有复测记录且能从原始数据重算的那份。核实记录来自同一次任务，再独立复算。模型的把握程度不能替代测量证据。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="20-closed-loop-quantum-agent" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="19-hardware-control-safety.html"><small>← 上一章 · 19</small><strong>智能体的执行边界：授权、断线恢复与报警后的停止</strong></a><a class="adj-link is-next" href="21-glossary-roadmap.html"><small>下一章 · 21 →</small><strong>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
-      <a href="../index.html#curriculum">全部 22 章</a>
-      <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a href="../chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="../chapters/21-glossary-roadmap.html">术语与论文索引</a>
+      <a href="../index.html#curriculum">教程目录</a>
+      <a href="../loop.html">完整项目</a>
+      <a href="../practicum.html">编程练习</a>
+      <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
     </div>
   </div>
 </footer>
-
 <button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 
 <dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
   <div class="lightbox-bar">
-    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <span id="api-cfg-title">模型与 API 设置</span>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
@@ -904,7 +956,7 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
-          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="deepseek">DeepSeek</option>
           <option value="openai">OpenAI</option>
           <option value="openrouter">OpenRouter</option>
           <option value="ollama">Ollama（本地端点）</option>
@@ -918,7 +970,7 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
-      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">测试连接</button>
       <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
@@ -952,11 +1004,14 @@ c-1 5-5 9-11 9h-2L532 67 19 159h-2c-5 0-9-4-11-9l-5-22c-1-6 2-12 8-13z"/></svg><
   </div>
 </dialog>
 
-<script src="../assets/search-index.js"></script>
-<script src="../assets/app.js"></script>
-<script src="../assets/workbench-data.js"></script>
-<script src="../assets/course.js"></script>
-<script src="../assets/agent-studio.js"></script>
-<script src="../assets/labs.js"></script><script src="../assets/hero-optics.js"></script>
+<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
+<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
+<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
+<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
+<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
+<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
+<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
+<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
+<script defer src="../assets/labs.js?v=3d72cbdde5a59791"></script><script defer src="../assets/hero-optics.js?v=4711a97128370278"></script>
 </body>
 </html>

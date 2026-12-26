@@ -6,58 +6,106 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。">
 <title>05 MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来 · Agent Forge</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="../assets/katex/katex.min.css">
-<link rel="stylesheet" href="../assets/style.css">
-<link rel="stylesheet" href="../assets/widgets.css">
-<link rel="stylesheet" href="../assets/course.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<script>
+(function(){
+ const missing=new Set();
+ function report(event){
+   const el=event.target;
+   const url=el && (el.src || el.href) || event.filename || '';
+   if(!url || !url.includes('/assets/'))return;
+   const file=url.split('/').pop().split('?')[0];
+   const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
+   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   show();
+ }
+ function show(){
+   const box=document.getElementById('resource-notice');
+   if(!box||!missing.size)return;
+   box.querySelector('span').textContent=Array.from(missing).join('、')+'未能载入。'+(location.protocol==='file:'?'请检查解压后的 assets 目录。':'可以先读正文，或重试加载。');
+   box.hidden=false;
+ }
+ window.addEventListener('error',report,true);
+ document.addEventListener('DOMContentLoaded',function(){
+   show();
+   const box=document.getElementById('resource-notice');
+   box.querySelector('button').onclick=()=>{box.hidden=true};
+ });
+})();
+</script>
+<link rel="stylesheet" href="../assets/katex/katex.min.css?v=3e95318c584c99de">
+<link rel="stylesheet" href="../assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="../assets/widgets.css?v=525914e22f216c12">
+<link rel="stylesheet" href="../assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="../assets/book.css?v=5b5a31ea8acde4ae">
+<link rel="stylesheet" href="../assets/navigation.css?v=eab6b8eeca5e9053">
+<link rel="stylesheet" href="../assets/find.css?v=b37bfa554260677c">
+<link rel="stylesheet" href="../assets/reader.css?v=93b0743814ea6d7f">
+<link rel="stylesheet" href="../assets/studio.css?v=5c32f87272fe71df">
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
 </head>
-<body>
+<body data-page="chapter">
 <a class="skip-link" href="#main-content">跳至正文</a>
 
-<header class="site-header">
+<header class="site-header af-navigation" data-section="chapter">
   <div class="header-inner">
-    <a class="brand" href="../index.html">
-      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
-  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
-</svg>
-      <span>
-        <span class="brand-name">Agent <em>Forge</em></span>
-        <span class="brand-sub">自主智能体工程教材与实战台</span>
-      </span>
+    <a class="brand" href="../index.html" aria-label="Agent Forge 首页">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path stroke="var(--af-cobalt,#164ed6)" d="M4 33 17 8c1.7-3.2 4.7-3.2 6.4 0L36 33"/>
+  <g>
+    <path stroke="var(--af-jade,#008b7b)" d="M6 19C-9 36 44 26 35 12"/>
+    <circle cx="35" cy="12" r="3.8" fill="var(--af-jade,#008b7b)"/>
+  </g>
+</svg><span class="brand-name">Agent <em>Forge</em></span>
     </a>
-
-    <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="../index.html">首页导读</a>
-      <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../practicum.html">动手写代码</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
+    <nav class="header-nav" aria-label="主导航">
+      <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+    </details>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a></div>
+    </details>
     </nav>
-
-    <div class="glass-tray header-tools">
-      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <div class="font-group" aria-label="字号调节">
-        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
-        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
-      </div>
-      <span class="tool-sep font-group" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
-      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    <div class="header-tools">
+      <button type="button" class="af-action" id="menu-toggle" aria-label="打开章节目录" title="章节目录" aria-expanded="false" aria-controls="sidebar"><svg class="af-glyph af-chapters" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 3.5 5 3.5 2 4v15c3-.5 7-.5 10 2 3-2.5 7-2.5 10-2V4c-3-.5-7-.5-10 2Zm0 0v15"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
+      <details class="af-pop af-type" name="af-navigation">
+        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <div class="af-sheet">
+          <span>正文字号</span>
+          <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
+          <output id="font-size-value" aria-label="当前字号"></output>
+          <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+        </div>
+      </details>
+      <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <a class="af-action af-repo" href="https://github.com/makerY666/agent-forge" aria-label="GitHub 项目源码" title="GitHub 项目源码"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg><span>GitHub</span></a>
+      <details class="af-pop af-mobile" name="af-navigation">
+        <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+        <nav class="af-sheet" aria-label="主导航">
+          <a class="af-nav-item" data-place="directory" href="../index.html#curriculum" aria-current="location"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+          <strong>实战项目</strong><a data-place="loop" href="../loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="../practicum.html"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="../loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>参考资料</strong><a data-place="glossary" href="../chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="../chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="../chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="../chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
+          <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
+        </nav>
+      </details>
     </div>
   </div>
   <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
 </header>
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="../index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html" aria-current="page"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议、状态机与安全</a><span class="chapter-num-tag">CHAPTER 05 / 22</span></div><h1>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</h1><p class="chapter-subtitle">MCP Discovery and Transports, A2A Tasks, Agent Skills and Project Instructions</p><p class="chapter-lead">如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。</p><div class="chapter-meta-row"><span>正文约 40 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含代码实验</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">动手试一试 ↓</a><a href="#stage-04">读源码与运行实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>你说“帮我分析数据”，对方却回了一句“还缺校准版本”。程序怎么知道该继续刚才的任务，还是重新下单？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>调用具体工具、委托完整任务、复用操作手册，各有各的约定。先分清你想交给对方多少决定权。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>在本机读一次模拟通道，跟踪一份需要补充资料的分析报告，并把常用的排查流程写成可复用的技能。</span></div></div></section><div class="prose"><h2 id="5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？<a class="heading-anchor" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗" aria-label="本节链接">#</a></h2>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>教程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html" aria-current="page"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><details class="toc"><summary class="toc-title">本章目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="本章目录"><a class="toc-link" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？</a><a class="toc-link" href="#5-2-mcp-像一排通用接口-谁来插上这根线">5.2 MCP 像一排通用接口，谁来插上这根线？</a><a class="toc-link is-h3" href="#先跑一次-再解释两种版本">先跑一次，再解释两种版本</a><a class="toc-link is-h3" href="#读懂现代版本的一次请求">读懂现代版本的一次请求</a><a class="toc-link is-h3" href="#工具-资源和提示模板如何分工">工具、资源和提示模板如何分工</a><a class="toc-link" href="#5-3-进阶回读-同一条请求-为什么换台服务器就找不到会话了">5.3 进阶回读 · 同一条请求，为什么换台服务器就找不到会话了？</a><a class="toc-link is-h3" href="#把同一次读取改写成-http">把同一次读取改写成 HTTP</a><a class="toc-link is-h3" href="#函数名前的-是谁加上去的">函数名前的 @ 是谁加上去的？</a><a class="toc-link is-h3" href="#用-sdk-接收客户端请求">用 SDK 接收客户端请求</a><a class="toc-link" href="#5-4-a2a-从-帮我读一下-到-这份分析交给你了">5.4 A2A · 从“帮我读一下”到“这份分析交给你了”</a><a class="toc-link" href="#5-5-agent-skills-为什么不把所有操作手册都贴进系统提示词">5.5 Agent Skills · 为什么不把所有操作手册都贴进系统提示词？</a><a class="toc-link" href="#5-6-动手实验-04-通道不存在-究竟该改程序还是改参数">5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？</a><a class="toc-link is-h3" href="#改动一个字段-分辨三种失败">改动一个字段，分辨三种失败</a><a class="toc-link" href="#思考练习">思考练习</a></nav></details><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 第二篇 · 智能体骨架</a><span class="chapter-num-tag">第 05 章</span></div><h1>MCP、<wbr>A2A 与 Agent Skills：<wbr>让不同程序<wbr>和智能体协作<wbr>起来</h1><p class="chapter-subtitle">MCP Discovery and Transports, A2A Tasks, Agent Skills and Project Instructions</p><p class="chapter-lead">如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。</p><div class="chapter-meta-row"><span>正文约 40 分钟（不含练习与选读）</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">交互演示 ↓</a><a href="#stage-04">代码实验 ↓</a><a href="#check">章末自测 ↓</a></nav><details class="tldr-card"><summary class="tldr-head">本章要解决的问题</summary><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>你说“帮我分析数据”，对方却回了一句“还缺校准版本”。程序怎么知道该继续刚才的任务，还是重新下单？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>调用具体工具、委托完整任务、复用操作手册，各有各的约定。先分清你想交给对方多少决定权。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>在本机读一次模拟通道，跟踪一份需要补充资料的分析报告，并把常用的排查流程写成可复用的技能。</span></div></div></details><div class="prose"><h2 id="5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？<a class="heading-anchor" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗" aria-label="本节链接">#</a></h2>
 <p>前一章里，你只要写 <code>files[&quot;calib.cfg&quot;]</code>，就能拿到模拟校准表。现在，隔壁小组也看中了这份程序。他们想把探测器接到你的智能体上，还希望桌面助手、网页控制台和后台值守程序都能读取同一份数据。</p>
 <p>“把函数复制过去不就行了吗？”如果四套程序都用相同版本的 Python，大家也都能访问同一份文件，确实可以先这样做。可一旦仪器换了驱动、配置换了位置，四份副本由谁来改？若其中一套程序用的是另一种语言呢？</p>
 <p>更省事的办法，是让掌握数据的那台机器负责查询，其他程序发消息来问。两个正在运行的程序各有自己的内存，不能直接拿对方字典里的值，所以大家要约好怎样提问、怎样回答、出错了又该怎么说。这套约定就是<strong>协议</strong>。</p>
@@ -92,7 +140,7 @@
 </tbody>
 </table></div>
 <p>三者可以各自使用。只在一个程序里做一个简单计算，直接调用函数最快。已有成熟命令行工具时，也可以只开放受限的固定命令。若多台客户端要共同发现工具、接收图像和结构化输出，才值得评估标准协议带来的收益。</p>
-<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"><img src="../assets/diagrams/05-mcp-a2a-architecture.svg" alt="先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"></button><figcaption><span>先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从宿主出发，分清调用一个具体工具和委托一项任务。接口、传输与任务进度分属不同层次。</p></figure>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/05-mcp-a2a-architecture.svg?v=92ba22c9da00f84b" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"><img src="../assets/diagrams/05-mcp-a2a-architecture.svg?v=92ba22c9da00f84b" width="900" height="514" alt="先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"></a><figcaption><span>先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从宿主出发，分清调用一个具体工具和委托一项任务。接口、传输与任务进度分属不同层次。</p></figure>
 <h2 id="5-2-mcp-像一排通用接口-谁来插上这根线">5.2 MCP 像一排通用接口，谁来插上这根线？<a class="heading-anchor" href="#5-2-mcp-像一排通用接口-谁来插上这根线" aria-label="本节链接">#</a></h2>
 <p>初学 MCP 时，最容易把 Host、Client、Server 混在一起。想象桌上一台笔记本电脑，左边插着相机，右边插着移动硬盘。你只操作同一台电脑，电脑却要分别和两个外设打交道。</p>
 <ul>
@@ -134,7 +182,7 @@
 <p>再看表格第一列。明明两次都走 stdio，为什么一句以 <code>server/discover</code> 开头，另一句却是 <code>initialize</code>？就像你用同一部电话，既能说中文也能说英文。<strong>传输方式决定消息怎样送达，协议代际决定消息需要写什么。</strong> <code>mcp 2.4.1</code> 是安装的 Python 包版本，<code>2026-07-28</code> 是报文规则的修订号。两者无需长得一样。</p>
 <p><strong>第一遍请先看懂通道 1 和 9 的差别。</strong> 接着在 5.4 跟完一次补问，读 5.5 的技能示例，再做 5.6 的模拟。等你要自己写客户端或接远端服务时，再回头逐字段看下方报文和 5.3 的 HTTP 细节。</p>
 <p>若误运行 <code>--stdio</code> 后终端一直等待，这是服务端在等客户端送来消息。结束该本地进程后改用 <code>--probe</code>。两种协议各测试四个不合法的参数，所以你可能会先看到八行 <code>rejected arguments</code>。再看通道 1 和 2，它们应当成功返回读数。</p>
-<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"><img src="../assets/diagrams/05b-mcp-a2a-sequence.svg" alt="同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"></button><figcaption><span>同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先认版本，再看请求方向。对照两次调用，找到可以补参数重试的业务错误，以及必须先解决的协议错误。</p></figure><section id="demo" class="explorer" data-explore="protocol"></section>
+<figure class="diagram-card" data-reveal><a href="../assets/diagrams/05b-mcp-a2a-sequence.svg?v=4c1c7d01e52906a6" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"><img src="../assets/diagrams/05b-mcp-a2a-sequence.svg?v=4c1c7d01e52906a6" width="900" height="646" alt="同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"></a><figcaption><span>同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先认版本，再看请求方向。对照两次调用，找到可以补参数重试的业务错误，以及必须先解决的协议错误。</p></figure><section id="demo" class="explorer" data-explore="protocol"><div class="offline-fallback"><strong>同一种传输，两种协议入口</strong><p>本例中，同一个 stdio 服务可通过 discover 使用现代协议，也能用 initialize 完成旧握手。</p><small class="fallback-note">静态示例</small></div></section>
 <p>先保持通道号为 1，只切换第一条消息，预测版本号与读数中哪一个会改变。再固定版本，换成通道 9。把两个因素分开改变，才能判断出错的是协议还是参数。</p>
 <h3 id="读懂现代版本的一次请求">读懂现代版本的一次请求<a class="heading-anchor" href="#读懂现代版本的一次请求" aria-label="本节链接">#</a></h3>
 <p>本节采用 <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic">MCP 2026-07-28 基础规范</a>。现代请求携带自己的元数据，已知版本时可以直接调用。若需确认能力，先用 <code>server/discover</code>。下例是教学构造的完整请求对象，换行便于阅读。经 stdio 发送时应压成单行。</p>
@@ -461,7 +509,10 @@ description: 分析已脱敏的本地延迟日志，适用于超时或 504，不
 <h2 id="5-6-动手实验-04-通道不存在-究竟该改程序还是改参数">5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？<a class="heading-anchor" href="#5-6-动手实验-04-通道不存在-究竟该改程序还是改参数" aria-label="本节链接">#</a></h2>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/04_mcp_a2a_skills.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
 <p>打开<a href="../labs/04_mcp_a2a_skills.py">轨道 A 的源码</a>，沿着 <code>run_demo</code> 看它怎样取技能说明、读通道，再把结果交给分析任务。它把服务端写成同一个进程里的对象，便于你给请求换一个字段，立刻看见错误。想知道消息到了另一个进程会怎样，再用 5.2 的轨道 B 探针沿 stdio 跑一遍。</p>
-<section id="stage-04" class="workbench-card" data-workbench="stage-04" data-reveal></section>
+<section id="stage-04" class="workbench-card" data-workbench="stage-04" data-reveal><div class="offline-fallback"><strong>智能体怎样把结果交给另一个助手？</strong><p>加载排障说明，读取通道 1，再把结果补给正在等待的分析服务。</p>
+    <p><a href="../labs/04_mcp_a2a_skills.py">打开 Python 源码</a> · <a href="../labs_ecosystem/04_fastmcp_server_client.py">查看 SDK 实现</a></p>
+    <pre tabindex="0"><code>python labs/04_mcp_a2a_skills.py --offline</code></pre>
+    <small class="fallback-note">也可以在仓库根目录运行这条命令。</small></div></section>
 <h3 id="改动一个字段-分辨三种失败">改动一个字段，分辨三种失败<a class="heading-anchor" href="#改动一个字段-分辨三种失败" aria-label="本节链接">#</a></h3>
 <p>在仓库根目录运行下例。眼尖的同学可能已经发现，A 轨把工具简写成 <code>read_channel</code>，B 轨注册的名称是 <code>read_detector_channel</code>。这也正是每接一个新服务都先查工具表的原因。这里用一个 <code>headers</code> 字典代表 5.3 的三项路由头，直接交给模拟服务做比对。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> importlib
@@ -497,26 +548,27 @@ headers = {<span class="tok-str">&quot;MCP-Protocol-Version&quot;</span>: lab.MO
 </aside>
 </div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">章末自测</span><h2>两个本地客户端都使用标准输入输出。它们能用不同版本的 MCP 和同一个服务通信吗？</h2>
     <div class="check-actions"><button type="button" data-answer="false">不可以，传输方式决定版本</button><button type="button" data-answer="true">可以，前提是服务支持这两个版本</button></div>
-    <p role="status" data-reason="同一根管道可以传递不同格式的消息。第 05 章的服务既支持新版发现，也支持旧版握手。"></p></section><div class="finish-card"><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="05-mcp-and-a2a" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="04-tool-calling-aci.html"><small>← 上一章 · 04</small><strong>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</strong></a><a class="adj-link is-next" href="06-state-machine-harness.html"><small>下一章 · 06 →</small><strong>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？</a><a class="toc-link" href="#5-2-mcp-像一排通用接口-谁来插上这根线">5.2 MCP 像一排通用接口，谁来插上这根线？</a><a class="toc-link is-h3" href="#先跑一次-再解释两种版本">先跑一次，再解释两种版本</a><a class="toc-link is-h3" href="#读懂现代版本的一次请求">读懂现代版本的一次请求</a><a class="toc-link is-h3" href="#工具-资源和提示模板如何分工">工具、资源和提示模板如何分工</a><a class="toc-link" href="#5-3-进阶回读-同一条请求-为什么换台服务器就找不到会话了">5.3 进阶回读 · 同一条请求，为什么换台服务器就找不到会话了？</a><a class="toc-link is-h3" href="#把同一次读取改写成-http">把同一次读取改写成 HTTP</a><a class="toc-link is-h3" href="#函数名前的-是谁加上去的">函数名前的 @ 是谁加上去的？</a><a class="toc-link is-h3" href="#用-sdk-接收客户端请求">用 SDK 接收客户端请求</a><a class="toc-link" href="#5-4-a2a-从-帮我读一下-到-这份分析交给你了">5.4 A2A · 从“帮我读一下”到“这份分析交给你了”</a><a class="toc-link" href="#5-5-agent-skills-为什么不把所有操作手册都贴进系统提示词">5.5 Agent Skills · 为什么不把所有操作手册都贴进系统提示词？</a><a class="toc-link" href="#5-6-动手实验-04-通道不存在-究竟该改程序还是改参数">5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？</a><a class="toc-link is-h3" href="#改动一个字段-分辨三种失败">改动一个字段，分辨三种失败</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+    <p role="status" data-reason="同一根管道可以传递不同格式的消息。第 05 章的服务既支持新版发现，也支持旧版握手。"></p>
+    <details class="fallback-answer"><summary>查看答案</summary><p>可以，前提是服务支持这两个版本。同一根管道可以传递不同格式的消息。第 05 章的服务既支持新版发现，也支持旧版握手。</p></details></section><div class="finish-card" hidden><strong>阅读进度</strong><button type="button" class="glass-btn done-btn" hidden id="mark-done-btn" data-chapter="05-mcp-and-a2a" aria-pressed="false">标为已读</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="04-tool-calling-aci.html"><small>← 上一章 · 04</small><strong>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</strong></a><a class="adj-link is-next" href="06-state-machine-harness.html"><small>下一章 · 06 →</small><strong>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</strong></a></nav></article></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <a class="footer-word" href="../index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
-      <a href="../index.html#curriculum">全部 22 章</a>
-      <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a href="../chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="../chapters/21-glossary-roadmap.html">术语与论文索引</a>
+      <a href="../index.html#curriculum">教程目录</a>
+      <a href="../loop.html">完整项目</a>
+      <a href="../practicum.html">编程练习</a>
+      <a href="../chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
     </div>
   </div>
 </footer>
-
 <button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 
 <dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
   <div class="lightbox-bar">
-    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <span id="api-cfg-title">模型与 API 设置</span>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
@@ -524,7 +576,7 @@ headers = {<span class="tok-str">&quot;MCP-Protocol-Version&quot;</span>: lab.MO
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
-          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="deepseek">DeepSeek</option>
           <option value="openai">OpenAI</option>
           <option value="openrouter">OpenRouter</option>
           <option value="ollama">Ollama（本地端点）</option>
@@ -538,7 +590,7 @@ headers = {<span class="tok-str">&quot;MCP-Protocol-Version&quot;</span>: lab.MO
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
-      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">测试连接</button>
       <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
@@ -572,11 +624,14 @@ headers = {<span class="tok-str">&quot;MCP-Protocol-Version&quot;</span>: lab.MO
   </div>
 </dialog>
 
-<script src="../assets/search-index.js"></script>
-<script src="../assets/app.js"></script>
-<script src="../assets/workbench-data.js"></script>
-<script src="../assets/course.js"></script>
-<script src="../assets/agent-studio.js"></script>
-<script src="../assets/labs.js"></script>
+<script defer src="../assets/search-index.js?v=a13510988c7600c2"></script>
+<script defer src="../assets/reader.js?v=f349a95a5c64997d"></script>
+<script defer src="../assets/app.js?v=b2218a8b497aa852"></script>
+<script defer src="../assets/navigation.js?v=2551e120ba1ce24b"></script>
+<script defer src="../assets/find.js?v=f965c136fc6e3aae"></script>
+<script defer src="../assets/course.js?v=963bbc9d9f3deac8"></script>
+<script defer src="../assets/workbench-data.js?v=35a4deba43b0cce7"></script>
+<script defer src="../assets/agent-studio.js?v=f5dd616ad4ee5185"></script>
+
 </body>
 </html>

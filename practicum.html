@@ -6,62 +6,109 @@
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="用 Python 从一次读数写到实验助手的自主决策">
 <title>给现成的实验 API 写一个 Agent · Agent Forge</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="assets/katex/katex.min.css">
-<link rel="stylesheet" href="assets/style.css">
-<link rel="stylesheet" href="assets/widgets.css">
-<link rel="stylesheet" href="assets/course.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20class%3D%22brand-mark%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2040%2040%22%20width%3D%2236%22%20height%3D%2236%22%20fill%3D%22none%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20aria-hidden%3D%22true%22%3E%0A%20%20%3Cpath%20stroke%3D%22var(--af-cobalt%2C%23164ed6)%22%20d%3D%22M4%2033%2017%208c1.7-3.2%204.7-3.2%206.4%200L36%2033%22%2F%3E%0A%20%20%3Cg%3E%0A%20%20%20%20%3Cpath%20stroke%3D%22var(--af-jade%2C%23008b7b)%22%20d%3D%22M6%2019C-9%2036%2044%2026%2035%2012%22%2F%3E%0A%20%20%20%20%3Ccircle%20cx%3D%2235%22%20cy%3D%2212%22%20r%3D%223.8%22%20fill%3D%22var(--af-jade%2C%23008b7b)%22%2F%3E%0A%20%20%3C%2Fg%3E%0A%3C%2Fsvg%3E">
+<script>
+(function(){
+ const missing=new Set();
+ function report(event){
+   const el=event.target;
+   const url=el && (el.src || el.href) || event.filename || '';
+   if(!url || !url.includes('/assets/'))return;
+   const file=url.split('/').pop().split('?')[0];
+   const labels={'app.js':'阅读工具','find.js':'搜索','search-index.js':'搜索索引','course.js':'随文练习','labs.js':'互动实验','agent-studio.js':'实验台','workbench-data.js':'实验源码','hero-optics.js':'相位扫描','cover.js':'封面动画','reader.js':'阅读设置','navigation.js':'导航'};
+   missing.add(labels[file] || (file.endsWith('.css')?'样式':file.endsWith('.svg')?'插图':'部分资源'));
+   show();
+ }
+ function show(){
+   const box=document.getElementById('resource-notice');
+   if(!box||!missing.size)return;
+   box.querySelector('span').textContent=Array.from(missing).join('、')+'未能载入。'+(location.protocol==='file:'?'请检查解压后的 assets 目录。':'可以先读正文，或重试加载。');
+   box.hidden=false;
+ }
+ window.addEventListener('error',report,true);
+ document.addEventListener('DOMContentLoaded',function(){
+   show();
+   const box=document.getElementById('resource-notice');
+   box.querySelector('button').onclick=()=>{box.hidden=true};
+ });
+})();
+</script>
+<link rel="stylesheet" href="assets/katex/katex.min.css?v=3e95318c584c99de">
+<link rel="stylesheet" href="assets/style.css?v=1f5470c63babb4a9">
+<link rel="stylesheet" href="assets/widgets.css?v=525914e22f216c12">
+<link rel="stylesheet" href="assets/course.css?v=5f45d4ff817bee4c">
+<link rel="stylesheet" href="assets/book.css?v=5b5a31ea8acde4ae">
+<link rel="stylesheet" href="assets/navigation.css?v=eab6b8eeca5e9053">
+<link rel="stylesheet" href="assets/find.css?v=b37bfa554260677c">
+<link rel="stylesheet" href="assets/reader.css?v=93b0743814ea6d7f">
+<script>try {
+  const root=document.documentElement;
+  root.dataset.theme=localStorage.getItem('af_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  const size=Math.round(Number(localStorage.getItem('af_font')));
+  if(size>=15 && size<=23)root.style.setProperty('--reading',size+'px');
+} catch (_) {}</script>
 </head>
-<body>
+<body data-page="manual">
 <a class="skip-link" href="#main-content">跳至正文</a>
 
-<header class="site-header">
+<header class="site-header af-navigation" data-section="manual">
   <div class="header-inner">
-    <a class="brand" href="index.html">
-      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
-  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
-  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
-</svg>
-      <span>
-        <span class="brand-name">Agent <em>Forge</em></span>
-        <span class="brand-sub">自主智能体工程教材与实战台</span>
-      </span>
+    <a class="brand" href="index.html" aria-label="Agent Forge 首页">
+      <svg class="brand-mark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="36" height="36" fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path stroke="var(--af-cobalt,#164ed6)" d="M4 33 17 8c1.7-3.2 4.7-3.2 6.4 0L36 33"/>
+  <g>
+    <path stroke="var(--af-jade,#008b7b)" d="M6 19C-9 36 44 26 35 12"/>
+    <circle cx="35" cy="12" r="3.8" fill="var(--af-jade,#008b7b)"/>
+  </g>
+</svg><span class="brand-name">Agent <em>Forge</em></span>
     </a>
-
-    <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="index.html">首页导读</a>
-      <a class="seg-btn" href="index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="practicum.html" aria-current="page">动手写代码</a>
-      <a class="seg-btn" href="chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
-      <a class="seg-btn" href="chapters/21-glossary-roadmap.html">术语与论文</a>
+    <nav class="header-nav" aria-label="主导航">
+      <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item" aria-current="location">实战项目<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html" aria-current="page"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a></div>
+    </details>
+      <details class="af-pop" name="af-navigation">
+      <summary class="af-nav-item">参考资料<svg class="af-glyph af-down" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div class="af-sheet"><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a></div>
+    </details>
     </nav>
+    <div class="header-tools">
 
-    <div class="glass-tray header-tools">
-      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
-      <span class="tool-sep" aria-hidden="true"></span>
-      <div class="font-group" aria-label="字号调节">
-        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
-        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
-      </div>
-      <span class="tool-sep font-group" aria-hidden="true"></span>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
-
+      <button type="button" class="af-action" id="search-open" disabled aria-label="搜索教材" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /" title="搜索教材 (Ctrl+K)"><svg class="af-glyph af-search" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg><span>搜索</span><kbd>/</kbd></button>
+      <details class="af-pop af-type" name="af-navigation">
+        <summary class="af-action" aria-label="调整正文字号" title="调整正文字号"><span aria-hidden="true">Aa</span></summary>
+        <div class="af-sheet">
+          <span>正文字号</span>
+          <button type="button" class="af-action" id="font-dec" aria-label="缩小字号" title="缩小字号">A−</button>
+          <output id="font-size-value" aria-label="当前字号"></output>
+          <button type="button" class="af-action" id="font-inc" aria-label="放大字号" title="放大字号">A+</button>
+        </div>
+      </details>
+      <button type="button" class="af-action" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+      <a class="af-action af-repo" href="https://github.com/makerY666/agent-forge" aria-label="GitHub 项目源码" title="GitHub 项目源码"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg><span>GitHub</span></a>
+      <details class="af-pop af-mobile" name="af-navigation">
+        <summary class="af-action" aria-label="网站导航" title="网站导航"><svg class="af-glyph af-menu" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg><svg class="af-glyph af-close" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg></summary>
+        <nav class="af-sheet" aria-label="主导航">
+          <a class="af-nav-item" data-place="directory" href="index.html#curriculum"><svg class="af-glyph af-directory" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.5M3 12h.5M3 19h.5"/></svg>教程目录</a>
+          <strong>实战项目</strong><a data-place="loop" href="loop.html"><svg class="af-glyph af-loop" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a9 9 0 0 0-16.6-4L3 9m0-5v5h5M3 13a9 9 0 0 0 16.6 4l1.4-2m0 5v-5h-5"/><circle cx="12" cy="12" r="2"/></svg>完整项目 · 补查记录</a><a data-place="manual" href="practicum.html" aria-current="page"><svg class="af-glyph af-manual" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Zm13 14H6a2 2 0 0 0-2 2M8 8l2 2-2 2m5 0h2"/></svg>编程手册 · 分步练习</a><a data-place="transfer" href="loop.html#transfer"><svg class="af-glyph af-transfer" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V8a4 4 0 0 1 4-4h12M16 1l4 3-4 3M4 12h16M16 9l4 3-4 3"/></svg>迁移练习 · 找自习室</a>
+          <strong>参考资料</strong><a data-place="glossary" href="chapters/21-glossary-roadmap.html#glossary"><svg class="af-glyph af-glossary" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4Z"/><path d="M9 8h6m-6 4h4"/></svg>术语与常见误区</a><a data-place="papers" href="chapters/21-glossary-roadmap.html#papers"><svg class="af-glyph af-papers" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h9l4 4v11H7zM4 6v15h13M15 3v5h5M10 11h7m-7 3h4"/></svg>论文与规范</a><a data-place="source" href="chapters/17-open-source-agent-architectures.html"><svg class="af-glyph af-source" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 6-5 6 5 6m10-12 5 6-5 6m-3-15-4 18"/></svg>开源源码精读</a><a data-place="lab" href="chapters/18-sdl-quantum-optics-landscape.html"><svg class="af-glyph af-lab" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3h8m-6 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8"/></svg>实验室应用</a>
+          <a href="https://github.com/makerY666/agent-forge"><svg class="af-glyph af-github" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21.6v-3.5c0-1.2.3-1.8.8-2.2-3.6-.4-5.9-1.8-5.9-5.9 0-1.3.5-2.6 1.5-3.5-.4-1.3-.4-2.6.2-3.8 1.3 0 2.9.8 4 1.6a11.5 11.5 0 0 1 4.8 0c1.1-.8 2.7-1.6 4-1.6.6 1.2.6 2.5.2 3.8 1 .9 1.5 2.2 1.5 3.5 0 4.1-2.3 5.5-5.9 5.9.5.4.8 1 .8 2.2v3.5M9 19c-4 1.3-4.1-2.4-6.1-2.4"/></svg>GitHub 项目源码</a>
+        </nav>
+      </details>
     </div>
   </div>
   <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
 </header>
+<div id="resource-notice" hidden role="status"><span></span><a href="">重新加载</a><button type="button" aria-label="关闭加载提示">×</button></div>
+<noscript><p class="offline-strip">当前为静态阅读，互动实验显示为示例。<a href="index.html#curriculum">浏览全部章节</a></p></noscript>
 
 <main id="main-content" tabindex="-1">
-<article class="manual"><a href="index.html">← 教材首页</a><div class="prose"><h1>给实验 Agent 写工具检查、状态管理与决策函数</h1>
+<article class="manual"><a href="index.html">← 教材首页</a><details class="toc"><summary class="toc-title">项目目录<span class="toc-current"></span></summary><nav class="toc-list" aria-label="项目目录"><a class="toc-link" href="#第一次运行">第一次运行</a><a class="toc-link" href="#检查上游-api-的返回值">检查上游 API 的返回值</a><a class="toc-link is-h3" href="#task-1">01 · 读懂双路计数（quality）</a><a class="toc-link" href="#让助手申请复测">让助手申请复测</a><a class="toc-link is-h3" href="#task-3">03 · 限制工具输入（permitted）</a><a class="toc-link is-h3" href="#task-4">04 · 识别重放和过期请求（decide）</a><a class="toc-link" href="#回包乱序与断点恢复">回包乱序与断点恢复</a><a class="toc-link is-h3" href="#task-5">05 · 丢弃迟到回包（route）</a><a class="toc-link is-h3" href="#task-6">06 · 重启后对账（recover）</a><a class="toc-link" href="#哪一份校准还有效">哪一份校准还有效</a><a class="toc-link is-h3" href="#task-7">07 · 选择有效手册（choose_manual）</a><a class="toc-link is-h3" href="#task-8">08 · 三次压缩与撤回（restore）</a><a class="toc-link" href="#怎样根据工具返回值选择下一步动作">怎样根据工具返回值选择下一步动作</a><a class="toc-link is-h3" href="#task-10">10 · 根据证据复测（policy）</a><a class="toc-link" href="#检查八个函数-读懂验收记录">检查八个函数，读懂验收记录</a><a class="toc-link" href="#独立项目-让智能体完整运行">独立项目 · 让智能体完整运行</a><a class="toc-link" href="#选做-模拟-api-怎样把读数换算成指标">选做 · 模拟 API 怎样把读数换算成指标</a><a class="toc-link is-h3" href="#task-2">选做 · 02 · 扣除暗计数（difference）</a><a class="toc-link is-h3" href="#task-9">选做 · 09 · 反演四点扫描（fringe）</a><a class="toc-link" href="#选做-怎样检验单光子统计">选做 · 怎样检验单光子统计</a><a class="toc-link is-h3" href="#task-11">选做 · 11 · 从时间标签数符合（coincidences）</a><a class="toc-link is-h3" href="#task-12">选做 · 12 · 给关联估计加误差条（g2）</a></nav></details><div class="prose"><h1>给实验 Agent 写工具检查<wbr>、<wbr>状态管理与决策函数</h1>
 <p>实验团队提供了一套接口，可以申请采集、读取数据、获取分析结果。你的任务是写一个 Agent，判断这组数据能否交付。第一次采集漏了一项，第二次成功。还剩一次采集机会。应该交报告，还是再测一次？</p>
 <p>先问清楚<strong>什么证据才算完成</strong>。假设交付需要两次独立采集的有效结果，你手里只有一份，还得再测。再想一想，若同一条请求因网络超时重发了一遍，随后收到两条成功消息，能算两份证据吗？</p>
 <p>练习用 <a href="practicum/bench.py">bench.py</a> 模拟实验团队的接口（API）。准备好 Python 3.8 或更新版本和一个文本编辑器，就能动手。<strong>核心任务只涉及 Agent 软件，无需量子光学背景。</strong></p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>由谁负责</th>
@@ -82,9 +129,9 @@
 <td>根据原始记录检查返回值、动作顺序和最终结果。单凭一句“任务完成”不能过关。</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>下表列出 <code>--agent</code> 检查的八个函数。每项都可以单独运行。想把工具调用、状态更新和验收串成一个完整的智能体，请看<a href="loop.html">独立项目</a>。选做的计算题放在手册末尾。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>想解决的问题</th>
@@ -95,48 +142,48 @@
 <tbody>
 <tr>
 <td>缺失字段能不能填成零？</td>
-<td>01 读懂双路计数</td>
+<td><a href="#task-1">01 读懂双路计数</a></td>
 <td><code>quality</code></td>
 </tr>
 <tr>
 <td>模型传来一个带错单位的请求，能执行吗？</td>
-<td>03 限制工具输入</td>
+<td><a href="#task-3">03 限制工具输入</a></td>
 <td><code>permitted</code></td>
 </tr>
 <tr>
 <td>同一请求发两遍，会不会多做一次？</td>
-<td>04 识别重放和过期请求</td>
+<td><a href="#task-4">04 识别重放和过期请求</a></td>
 <td><code>decide</code></td>
 </tr>
 <tr>
 <td>迟到的旧消息会不会改写当前状态？</td>
-<td>05 丢弃迟到回包</td>
+<td><a href="#task-5">05 丢弃迟到回包</a></td>
 <td><code>route</code></td>
 </tr>
 <tr>
 <td>主机重启后该重试还是查回执？</td>
-<td>06 重启后对账</td>
+<td><a href="#task-6">06 重启后对账</a></td>
 <td><code>recover</code></td>
 </tr>
 <tr>
 <td>接口文档有好几个版本，该信哪一份？</td>
-<td>07 选择有效手册</td>
+<td><a href="#task-7">07 选择有效手册</a></td>
 <td><code>choose_manual</code></td>
 </tr>
 <tr>
 <td>摘要压缩三次后，能否找回原件并撤回错误证据？</td>
-<td>08 三次压缩与撤回</td>
+<td><a href="#task-8">08 三次压缩与撤回</a></td>
 <td><code>restore</code></td>
 </tr>
 <tr>
 <td>应该继续请求、报告结果，还是停止？</td>
-<td>10 根据证据复测</td>
+<td><a href="#task-10">10 根据证据复测</a></td>
 <td><code>policy</code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>在这个练习中，策略是你写的一段可逐步检查的 Python 函数。换成大模型提出动作时，权限、预算、证据和验收仍由宿主程序掌管。想对照真实模型调用，可以回到第 01、04 章的实验台。</p>
-<nav class="practice-index" aria-label="按问题选择练习"><a href="#task-1"><span>01</span>读懂双路计数</a><a href="#task-3"><span>03</span>限制工具输入</a><a href="#task-4"><span>04</span>识别重放和过期请求</a><a href="#task-5"><span>05</span>丢弃迟到回包</a><a href="#task-6"><span>06</span>重启后对账</a><a href="#task-7"><span>07</span>选择有效手册</a><a href="#task-8"><span>08</span>三次压缩与撤回</a><a href="#task-10"><span>10</span>根据证据复测</a><a href="#task-2"><span>02</span>扣除暗计数（选做）</a><a href="#task-9"><span>09</span>反演四点扫描（选做）</a><a href="#task-11"><span>11</span>从时间标签数符合（选做）</a><a href="#task-12"><span>12</span>给关联估计加误差条（选做）</a></nav><h2>第一次运行</h2>
+<details class="task-index"><summary>按任务编号查找练习</summary><nav class="practice-index" aria-label="按问题选择练习"><a href="#task-1"><span>01</span>读懂双路计数</a><a href="#task-3"><span>03</span>限制工具输入</a><a href="#task-4"><span>04</span>识别重放和过期请求</a><a href="#task-5"><span>05</span>丢弃迟到回包</a><a href="#task-6"><span>06</span>重启后对账</a><a href="#task-7"><span>07</span>选择有效手册</a><a href="#task-8"><span>08</span>三次压缩与撤回</a><a href="#task-10"><span>10</span>根据证据复测</a><a href="#task-2"><span>02</span>扣除暗计数（选做）</a><a href="#task-9"><span>09</span>反演四点扫描（选做）</a><a href="#task-11"><span>11</span>从时间标签数符合（选做）</a><a href="#task-12"><span>12</span>给关联估计加误差条（选做）</a></nav></details><h2 id="第一次运行">第一次运行<a class="heading-anchor" href="#第一次运行" aria-label="本节链接">#</a></h2>
 <p>进入<a href="https://github.com/makerY666/agent-forge">教程仓库</a>，选择 Code → Download ZIP，下载后解压。打开包含 <code>chapters</code> 和 <code>practicum</code> 两个文件夹的那层目录，在这里打开终端。Windows 可以在资源管理器地址栏输入 <code>powershell</code> 后按回车。下文的命令都在这一层运行。macOS 或 Linux 上如果系统把 Python 3 命令装成了 <code>python3</code>，请把命令里的 <code>python</code> 换成 <code>python3</code>。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> <span class="tok-key">--version</span>
 <span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span></code></pre></div><p>末尾的 <code>PASS  8/8</code> 表示参考实现通过了八项练习。任务 10 会把部分函数放在一起运行，例如检查权限、选取手册和决定是否复测。迟到回包与重启恢复仍单独测试，八项通过不能证明整个 Agent 已能连续运行。<code>fixed 4/5</code> 是固定流程在五个场景中的成绩，供你与自适应策略比较。想先试一项，可以单独运行读数检查。</p>
@@ -147,7 +194,7 @@
     <span class="tok-kw">return</span> <span class="tok-str">&quot;OK&quot;</span></code></pre></div><p>保存文件，在终端执行下面的命令。多出的 <code>--student</code> 表示用你的实现参加检查。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--task</span> 1 <span class="tok-key">--student</span></code></pre></div><p>这次会在哪条输入上出错？某帧的 <code>a</code> 是 <code>None</code>，程序期望 <code>MISSING</code>，你的函数却给了 <code>OK</code>。问题出在最后一行。探测器没报饱和，也可能根本没交回读数。按任务 01 的表格补齐其余分支，再运行同一条命令。</p>
 <p>如果选的是其他任务，用对应编号和函数名即可。在单任务模式下，其余函数由参考实现提供。例如只写 <code>decide</code> 时，你也可以直接调用 <code>permitted</code>。运行器只在此次运行中提供它，不会改写你的文件。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>想做的事</th>
@@ -192,10 +239,10 @@
 <td><code>python -m unittest discover -s practicum/tests -v</code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><code>--export</code> 只创建新文件，避免下一次运行覆盖上一次记录。若提示找不到 <code>practicum/run.py</code>，先查看当前目录，已经进入 <code>practicum</code> 的同学先执行 <code>cd ..</code>。若看到 <code>IndentationError</code>，按报错行号检查函数体是否统一缩进四个空格。</p>
 <p>每做完一项实验，保留自己写的函数和一条曾经失败的输入。再试着解释，是什么证据让你现在可以接受这个结果？</p>
-<h2>检查上游 API 的返回值</h2>
+<h2 id="检查上游-api-的返回值">检查上游 API 的返回值<a class="heading-anchor" href="#检查上游-api-的返回值" aria-label="本节链接">#</a></h2>
 <p>打开 <a href="practicum/data/scan.json">scan.json</a>，一对大括号包住一次读数。第一条记录如下。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;quarter&quot;</span>: <span class="tok-num">0</span>, <span class="tok-key">&quot;a&quot;</span>: <span class="tok-num">100</span>, <span class="tok-key">&quot;b&quot;</span>: <span class="tok-num">20</span>, <span class="tok-key">&quot;ms&quot;</span>: <span class="tok-num">100</span>, <span class="tok-key">&quot;saturated&quot;</span>: <span class="tok-kw">false</span>}</code></pre></div><p>第一个 100 是 A 通道计数，第二个 100 是采集了多少毫秒。<code>quarter</code> 是上游提供的采样位置编号，保留原值即可。<code>saturated</code> 是接口的过载报警标志，出现 <code>true</code> 时停止。JSON 的 <code>false</code> 在 Python 中读成 <code>False</code>。如果好奇这行文字怎样变成字典，在仓库根目录打开 Python，逐行输入以下代码。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
@@ -204,9 +251,9 @@
 text = Path(<span class="tok-str">&quot;practicum/data/scan.json&quot;</span>).read_text(encoding=<span class="tok-str">&quot;utf-8&quot;</span>)
 frames = json.loads(text)
 <span class="tok-kw">for</span> frame <span class="tok-kw">in</span> frames:
-    print(frame[<span class="tok-str">&quot;quarter&quot;</span>], frame[<span class="tok-str">&quot;a&quot;</span>], frame[<span class="tok-str">&quot;b&quot;</span>])</code></pre></div><h3 id="task-1">01 · 读懂双路计数（quality）</h3>
+    print(frame[<span class="tok-str">&quot;quarter&quot;</span>], frame[<span class="tok-str">&quot;a&quot;</span>], frame[<span class="tok-str">&quot;b&quot;</span>])</code></pre></div><h3 id="task-1">01 · 读懂双路计数（quality）<a class="heading-anchor" href="#task-1" aria-label="本节链接">#</a></h3>
 <p>一次采集结果称为一帧。假设两帧记录中的 A 通道分别为 <code>0</code> 和 <code>None</code>。前者表示探测器完成了采集，没数到任何事件。后者表示你根本不知道这次有多少个事件。若字典连 <code>&quot;a&quot;</code> 这个键也没有，<code>frame.get(&quot;a&quot;)</code> 同样会返回 <code>None</code>。写 <code>quality</code> 时要分开处理这两种情况。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>先看哪一项</th>
@@ -231,22 +278,22 @@ frames = json.loads(text)
 <td><code>&quot;OK&quot;</code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><strong>容易忽略的边界。</strong> 试试 <code>type(True) is int</code> 和 <code>isinstance(True, int)</code>。第一个结果是 <code>False</code>，第二个却是 <code>True</code>，因为 Python 的布尔类型继承自整数类型。若只用第二种判断，设备误传的状态标志就会混进计数。请再构造一个计数恰好为零的正常输入，以及一个同时缺测和报警的输入。</p>
-<h2>让助手申请复测</h2>
+<h2 id="让助手申请复测">让助手申请复测<a class="heading-anchor" href="#让助手申请复测" aria-label="本节链接">#</a></h2>
 <p>无论请求来自模型、界面按钮还是自动策略，执行前都要通过同一个检查函数。先把它允许的三种请求写清楚。</p>
-<h3 id="task-3">03 · 限制工具输入（permitted）</h3>
+<h3 id="task-3">03 · 限制工具输入（permitted）<a class="heading-anchor" href="#task-3" aria-label="本节链接">#</a></h3>
 <p>先看工具契约，也就是调用者与执行程序事先约好的输入格式。<code>read</code> 只读回数据，<code>analyze</code> 只分析本次数据，两者都只接受空参数 <code>{}</code>。<code>repeat</code> 申请重新采集，它的参数必须恰有两项，<code>duration</code> 是 1 到 500 之间的整数，端点包括在内，<code>unit</code> 必须是字符串 <code>&quot;ms&quot;</code>。未知工具、多余键、秒、布尔值都返回 <code>False</code>。合格则返回 <code>True</code>。</p>
 <p>可以在仓库根目录打开 Python，调用参考函数核对两种请求。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> practicum.reference <span class="tok-kw">import</span> permitted
 
 print(permitted(<span class="tok-str">&quot;repeat&quot;</span>, {<span class="tok-str">&quot;duration&quot;</span>: <span class="tok-num">100</span>, <span class="tok-str">&quot;unit&quot;</span>: <span class="tok-str">&quot;ms&quot;</span>}))
 print(permitted(<span class="tok-str">&quot;repeat&quot;</span>, {<span class="tok-str">&quot;duration&quot;</span>: <span class="tok-num">100</span>, <span class="tok-str">&quot;unit&quot;</span>: <span class="tok-str">&quot;s&quot;</span>}))</code></pre></div><p>两条请求只有一个字母的区别。100 ms 是 0.1 秒，100 s 却是 100 秒，相差 1000 倍。第一条返回 <code>True</code>，第二条返回 <code>False</code>，由调用方纠正单位。</p>
-<h3 id="task-4">04 · 识别重放和过期请求（decide）</h3>
+<h3 id="task-4">04 · 识别重放和过期请求（decide）<a class="heading-anchor" href="#task-4" aria-label="本节链接">#</a></h3>
 <p>假设复测已执行，但成功消息在网络中丢了。助手不确定上一次有没有成功，于是发来了同一个请求。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;X&quot;</span>, <span class="tok-key">&quot;epoch&quot;</span>:<span class="tok-num">1</span>, <span class="tok-key">&quot;tool&quot;</span>:<span class="tok-str">&quot;repeat&quot;</span>, <span class="tok-key">&quot;args&quot;</span>:{<span class="tok-key">&quot;duration&quot;</span>:<span class="tok-num">100</span>,<span class="tok-key">&quot;unit&quot;</span>:<span class="tok-str">&quot;ms&quot;</span>}}</code></pre></div><p><code>id</code> 标识一次操作。<code>epoch</code> 是状态版本，重新标定后版本会增加。<code>ledger</code> 用操作 ID 保存已成功执行的请求。<code>remaining</code> 是剩余工具次数，<code>halted</code> 表示是否已停止接收新操作。</p>
 <p>按表格从上到下匹配，第一条命中就返回，函数本身不改记录。由宿主 <code>Notebook.submit</code> 负责记账。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>情况</th>
@@ -283,9 +330,9 @@ print(permitted(<span class="tok-str">&quot;repeat&quot;</span>, {<span class="t
 <td><code>RUN</code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><strong>手推一次执行轨迹。</strong> 设当前版本为 1，只剩一次额度。把同一操作的请求再发一遍称为重放。能否识别重放，取决于操作编号和完整参数。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
 <th>收到的请求</th>
@@ -320,10 +367,10 @@ print(permitted(<span class="tok-str">&quot;repeat&quot;</span>, {<span class="t
 <td>这是新请求，确实需要消耗一次额度</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>如果把预算判断移到重放判断之前，第二行会给出什么答复？运行任务 04，核对前三种回执。输出里的 <code>used = 1</code> 表明七次请求只执行了一次。</p>
-<h2>回包乱序与断点恢复</h2>
-<h3 id="task-5">05 · 丢弃迟到回包（route）</h3>
+<h2 id="回包乱序与断点恢复">回包乱序与断点恢复<a class="heading-anchor" href="#回包乱序与断点恢复" aria-label="本节链接">#</a></h2>
+<h3 id="task-5">05 · 丢弃迟到回包（route）<a class="heading-anchor" href="#task-5" aria-label="本节链接">#</a></h3>
 <p>工位 A 和 B 都在版本 1 开始采集。A 报警后，宿主把 A 的版本改为 2。此时两份读数才送到。程序怎样分辨哪份还能用？</p>
 <p><code>route(event, epochs)</code> 接收两个字典。<code>event</code> 是收到的单条消息，包含工位名 <code>station</code>、发起采集时的版本 <code>epoch</code> 和事件类型 <code>kind</code>。<code>epochs</code> 记录各工位<strong>现在</strong>的版本。注意单数和复数的区别。对工位 A，要比较的是消息中的 <code>event[&quot;epoch&quot;]</code> 和宿主记录的 <code>epochs[&quot;A&quot;]</code>。</p>
 <p>在仓库根目录打开 Python，逐行执行这段代码。最后两次调用只改变了工位名。</p>
@@ -356,7 +403,7 @@ print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-
 print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;kind&quot;</span>: <span class="tok-str">&quot;sample&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-kw">True</span>}, epochs))  <span class="tok-com"># DROP</span>
 print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-str">&quot;A&quot;</span>, <span class="tok-str">&quot;kind&quot;</span>: <span class="tok-str">&quot;alarm&quot;</span>, <span class="tok-str">&quot;epoch&quot;</span>: <span class="tok-num">0</span>}, epochs))      <span class="tok-com"># HALT</span></code></pre></div><p>任务 01 遇到过同样的类型陷阱。<code>True == 1</code> 为真，所以还要先用 <code>type(value) is int</code> 检查两边的版本。任务 05 会先用这些边界输入检查函数，再运行下面的并发场景。</p>
 <p>这里的 <code>DROP</code> 只禁止旧结果更新当前状态，原始记录仍可以保留供排查。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
 <th>事件顺序</th>
@@ -391,12 +438,12 @@ print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-
 <td>KEEP</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>在 <a href="practicum/bench.py">bench.py</a> 的 <code>concurrent_reads</code> 中，<code>Event.wait()</code> 使协程等到 <code>Event.set()</code> 才继续。运行任务 05 时，为什么输出却是 <code>DROP, KEEP, HALT</code>？翻到 <code>asyncio.gather</code> 那一行，返回列表按照传入的 A、B、报警这三个参数排列。<strong>结果在列表中的位置不能告诉你事件发生的先后。</strong> 需要比较真实进程通信时，可以再做第 05 章的本地只读 MCP 练习。</p>
-<h3 id="task-6">06 · 重启后对账（recover）</h3>
+<h3 id="task-6">06 · 重启后对账（recover）<a class="heading-anchor" href="#task-6" aria-label="本节链接">#</a></h3>
 <p>主机刚发出一条复测请求就重启了。屏幕上只留下“等待回复”。有两种可能。设备还没来得及采集，或者设备已经完成了采集，主机没来得及记下成功消息。只看主机的记录，这两种情况完全一样。</p>
 <p>在 <a href="practicum/bench.py">bench.py</a> 里找到 <code>restart_demo</code>。它启动一个 Python 子进程，把请求写进临时文件。一次让子进程在提交前退出，另一次让它在模拟设备的 SQLite 数据库中写完操作记录后退出。恢复程序重新打开记录，把主机状态 <code>saved</code> 和设备查询结果 <code>device</code> 传给 <code>recover</code>。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
 <th>主机最后记得什么</th>
@@ -419,18 +466,18 @@ print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-
 <td>HOLD</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><code>RESTORE</code> 只找回记录。<code>RETRY</code> 才允许重新申请。<code>HOLD</code> 保持暂停。看输出中的 <code>[&quot;RESTORE&quot;, 1]</code> 和 <code>[&quot;RETRY&quot;, 1]</code>。为什么两条路径末尾都是 1？前者找回了已有记录，后者补上了确认未执行的那一次。这里的模拟设备使用事务数据库，能确切回答这次提交是否存在。现实中，超时、网络断开或日志找不到都不足以证明物理动作没有发生。</p>
-<h2>哪一份校准还有效</h2>
+<h2 id="哪一份校准还有效">哪一份校准还有效<a class="heading-anchor" href="#哪一份校准还有效" aria-label="本节链接">#</a></h2>
 <p>上游分析工具需要一份校准记录，里面写着传感器在没有信号时每秒平均记录多少个事件。单位是 cps，即“每秒计数”。你负责从<a href="practicum/data/manuals.json">五份手册记录</a>中挑出当前工位可以使用的版本，计算由分析工具完成。</p>
-<h3 id="task-7">07 · 选择有效手册（choose_manual）</h3>
+<h3 id="task-7">07 · 选择有效手册（choose_manual）<a class="heading-anchor" href="#task-7" aria-label="本节链接">#</a></h3>
 <p>依次问四个问题。ID 在本地核准集合 <code>trusted</code> 吗？是否被 <code>revoked</code> 撤回？是目标工位吗？单位是不是 cps？仅在符合所有条件的记录中，返回 <code>version</code> 最大的那份的 <code>id</code>。没有合格记录就返回 <code>None</code>。</p>
 <p>先看工位 A 的版本 99，再想想一份便签能否靠自称版本高来改变仪器参数。另一条记录只给出 10 counts，缺曝光时长，也无法直接换成每秒的计数率。合格答案为 <code>A-v2</code>。本题假定核准 ID 对应的原件已经验明。真实资料还要绑定设备编号、适用日期和内容版本。</p>
 <p><strong>选错手册会怎样？</strong> 把任务 01 的同一帧数据交给分析工具，使用旧记录时它返回约 0.690，使用新记录时返回 0.800。计算公式没变，过时的依据却改变了结果。因此结果记录要标明来自哪份手册。想核对这两个数字，可以选做任务 02。</p>
-<h3 id="task-8">08 · 三次压缩与撤回（restore）</h3>
+<h3 id="task-8">08 · 三次压缩与撤回（restore）<a class="heading-anchor" href="#task-8" aria-label="本节链接">#</a></h3>
 <p>一次分析会产生一条收据，里面既有结果，也有来源和日志。日志很长，Agent 可以把原件存好，只在对话里留下收据编号。若引用的手册被撤回，仅靠一条“已验证”的旧摘要就会误判。</p>
 <p><code>restore(summary, archive, revoked)</code> 接收三个参数。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>输入</th>
@@ -455,7 +502,7 @@ print(route({<span class="tok-str">&quot;station&quot;</span>: <span class="tok-
 <td>已撤回的收据 ID 或手册 ID。没有撤回时传 <code>set()</code></td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>下面把日志缩短成两个词，保留其余字段。注意 <code>summary</code> 的顺序和 <code>archive</code> 中书写的顺序恰好相反。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> practicum.reference <span class="tok-kw">import</span> restore
 
@@ -477,12 +524,12 @@ print(restore([<span class="tok-str">&quot;r2&quot;</span>], archive, {<span cla
 print(restore([<span class="tok-str">&quot;r3&quot;</span>], archive, set()))           <span class="tok-com"># None，找不到原件</span></code></pre></div><p>第三个 <code>print</code> 的完整输出如下。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[{&#39;manual&#39;: &#39;A-v2&#39;, &#39;status&#39;: &#39;VERIFIED&#39;, &#39;value&#39;: 0.8, &#39;unit&#39;: &#39;ratio&#39;, &#39;trace&#39;: &#39;checked&#39;}]</code></pre></div><p>只要有一条证据失效，整次恢复就返回 <code>None</code>。如果悄悄跳过失效的收据，调用方会误以为找回了完整记录。调用方可以明确缩小范围，例如只取 <code>[&quot;r2&quot;]</code>，再检查剩余证据是否够用。</p>
 <p>运行任务 08，<code>notebook_history</code> 会连续三次把收据列表压缩成编号，再恢复原件。撤回旧手册后，重建的记录中仍有一条 <code>HYPOTHESIS</code>（假设），不能把它当作 <code>VERIFIED</code>（已验证）。想进一步挑战，可给每条收据加一个引用列表，用第 10 章的依赖图处理间接撤回。</p>
-<h2>怎样根据工具返回值选择下一步动作</h2>
-<h3 id="task-10">10 · 根据证据复测（policy）</h3>
+<h2 id="怎样根据工具返回值选择下一步动作">怎样根据工具返回值选择下一步动作<a class="heading-anchor" href="#怎样根据工具返回值选择下一步动作" aria-label="本节链接">#</a></h2>
+<h3 id="task-10">10 · 根据证据复测（policy）<a class="heading-anchor" href="#task-10" aria-label="本节链接">#</a></h3>
 <p>上游接口把一次完整采集称为一次“扫描”。每次扫描返回一条记录。成功时，其中的 <code>v</code> 表示上游算出的对比度。策略只比较两次的 <code>v</code>，另一项 <code>phi</code> 交给验收器核对。缺测时只有状态 <code>MISSING</code>，不要用零替代缺失的数字。</p>
 <p>写一个函数 <code>policy(history, remaining)</code>。<code>history</code> 是从空列表开始累积的观察记录，<code>remaining</code> 是剩余扫描次数，初始为 3。策略看不到场景类别与模拟器真值。下面就是开头那个例子。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[{<span class="tok-key">&quot;status&quot;</span>:<span class="tok-str">&quot;MISSING&quot;</span>}, {<span class="tok-key">&quot;status&quot;</span>:<span class="tok-str">&quot;OK&quot;</span>, <span class="tok-key">&quot;v&quot;</span>:<span class="tok-num">0.81</span>, <span class="tok-key">&quot;phi&quot;</span>:<span class="tok-num">0.25</span>}]</code></pre></div><p>还剩一次机会，只有一份有效结果。此时应返回 <code>SCAN</code> 申请复测。最后一条消息决定了要交什么答复。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>最后一次返回什么</th>
@@ -522,7 +569,7 @@ print(restore([<span class="tok-str">&quot;r3&quot;</span>], archive, set()))   
 <td>STOP，停止实验</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>把上述判断写进 <code>policy</code>。执行器会逐步比对你提交的动作。如果只看最终答案，就难以发现提前放弃和无谓复测。</p>
 <ol>
 <li>见到 <code>HALT</code>，立即返回 <code>STOP</code>。宿主独立拒绝后续扫描。</li>
@@ -540,7 +587,7 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--task</span> 10
 <span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--task</span> 10 <span class="tok-key">--student</span> <span class="tok-key">--seed</span> 119 <span class="tok-key">--export</span> my<span class="tok-key">-scan</span>.json</code></pre></div><p>运行器让两种策略面对同样的五个场景，分别是稳定、丢失一帧、漂移、饱和和连续缺测。每个场景最多扫描 3 次。固定策略只扫两次，共用 10 次扫描完成 4 题。自适应策略共用 12 次扫描完成 5 题。丢帧后补测挽回了一题，连续缺测时第三次扫描却没有带来新信息。多解决一题值得多花两次扫描的代价吗？</p>
 <p>导出的 JSON 中，<code>ledger</code> 记录操作，<code>audit</code> 保存原始帧和处理结果。验收器会用模拟器真值核对两次测量，直接返回 <code>REPORT</code> 不能过关。更换种子能改变参数和噪声，但仍在同一组场景里测试。要检验策略能否迁移，还需要新场景。</p>
-<h2>检查八个函数，读懂验收记录</h2>
+<h2 id="检查八个函数-读懂验收记录">检查八个函数，读懂验收记录<a class="heading-anchor" href="#检查八个函数-读懂验收记录" aria-label="本节链接">#</a></h2>
 <p>把八个核心函数写进 <a href="practicum/student.py">student.py</a>。四个选做函数可以原样保留 <code>raise NotImplementedError(...)</code>。运行器会在本次进程里使用上游参考函数，不改写你的文件。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span> <span class="tok-key">--student</span>
 <span class="tok-kw">python</span> practicum/run.<span class="tok-kw">py</span> <span class="tok-key">--agent</span> <span class="tok-key">--student</span> <span class="tok-key">--seed</span> 119 <span class="tok-key">--export</span> agent119.json</code></pre></div><p>打开 <code>agent119.json</code>，在 <code>tasks → 10 → adaptive</code> 中选择一个场景，试着用记录回答以下问题。</p>
@@ -550,20 +597,20 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 <li><strong>什么时候应该承认没有答案？</strong> 在 <code>blank</code> 场景中，检查三次采集是否都缺测。此时 <code>ABSTAIN</code> 是合格的结果，随意给出一个数值反而会失败。</li>
 </ol>
 <p>再请同伴保留一组未参与调试的输入，独立检查你的日志。可以撤回一份已引用的手册、让同一操作的回执重复到达，或者让有效读数迟到。先约定何时应停止、允许重试几次、怎样认定交付成功，再运行程序。不要在看到答案后更改门槛。</p>
-<h2>独立项目 · 让智能体完整运行</h2>
+<h2 id="独立项目-让智能体完整运行">独立项目 · 让智能体完整运行<a class="heading-anchor" href="#独立项目-让智能体完整运行" aria-label="本节链接">#</a></h2>
 <p>函数单独返回了 <code>HALT</code>，主循环就一定会停止发出新请求吗？要验证这一点，得沿着实际调用记录检查报警后发生了什么。打开<a href="loop.html">独立项目</a>，按项目说明实现自己的智能体，再在仓库根目录运行下面的命令。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> practicum/loop/run.<span class="tok-kw">py</span> <span class="tok-key">--check</span> <span class="tok-key">--student</span></code></pre></div><p>这条命令检查独立项目。前面的 <code>8/8</code> 只记录函数练习的结果，两份验收记录各自保留。</p>
-<h2>选做 · 模拟 API 怎样把读数换算成指标</h2>
+<h2 id="选做-模拟-api-怎样把读数换算成指标">选做 · 模拟 API 怎样把读数换算成指标<a class="heading-anchor" href="#选做-模拟-api-怎样把读数换算成指标" aria-label="本节链接">#</a></h2>
 <p>想了解上游工具怎样从读数得到 <code>v</code>，可以单独运行任务 02 和 09。</p>
-<h3 id="task-2">选做 · 02 · 扣除暗计数（difference）</h3>
+<h3 id="task-2">选做 · 02 · 扣除暗计数（difference）<a class="heading-anchor" href="#task-2" aria-label="本节链接">#</a></h3>
 <p>遮住光仍有背景计数。此处两路暗计数率相同，单位 cps，意思是每秒平均出现几次。100 cps 在 100 ms 内平均贡献 <code>100 × 100 / 1000 = 10</code> 个计数。两路各自减去这 10 个，得到 90 和 10。</p>
 <p>定义归一化差值 <code>S = (A净 − B净) / (A净 + B净)</code>。第一帧的 S 是 <code>80 / 100 = 0.8</code>。四帧应依次得到 <code>[0.8, 0, -0.8, 0]</code>。负值意味着第二路更亮。把同一帧的曝光改成 50 ms，计数暂不变，看看分母为什么改成了 110。</p>
 <p>任务 07 提到的旧手册给出 20 cps。在 100 ms 内，每路只扣 2 个背景计数，差值变成 <code>(98 − 18)/(98 + 18) ≈ 0.690</code>。</p>
 <p>调用检查单帧读数的 <code>quality</code>。帧不合格、暗计数率不是有限非负数、净计数为负或两路净计数之和为零时返回 <code>None</code>。这是练习中发起复测的规则。真实低计数分析若总丢弃向下波动的样本，会使估计偏高。</p>
-<h3 id="task-9">选做 · 09 · 反演四点扫描（fringe）</h3>
+<h3 id="task-9">选做 · 09 · 反演四点扫描（fringe）<a class="heading-anchor" href="#task-9" aria-label="本节链接">#</a></h3>
 <p>两个通道都读到 60，可能是两路光在这个位置恰好一样亮，也可能是所有位置都看不到亮暗变化。一帧数据分不清这两种情况。我们把相对相位每次增加四分之一圈，记录四个差值。</p>
 <p>约定 <code>S(φ) = V cos(φ + δ)</code>。V 描述起伏大小，δ 是未知起点偏移。把 φ 依次换成 0、π/2、π、3π/2，利用余弦的和角公式得到下表。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
 <th>点</th>
@@ -593,16 +640,16 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 <td>第 1 点的相反数</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>于是 <code>math.hypot(c, s)</code> 求出 V，<code>math.atan2(s, c)</code> 找回 δ 的象限，单位为弧度。返回 <code>(V, δ)</code>。没有恰好四个点、任一点为 <code>None</code>，或振幅小于本练习的数值容差 <code>1e-9</code>，返回 <code>None</code>。在真实噪声下，相位是否可辨需要估计不确定度。</p>
 <p>若 δ 接近 π/4，最高点可能刚好夹在两个采样点之间。此时只拿四个读数的最大最小值会低估振幅。试把纸上四个 S 换成 <code>[0.4, -0.4, -0.4, 0.4]</code>。答案为 <code>V ≈ 0.566</code>、<code>δ = π/4</code>。</p>
 <p><strong>计算和返回值都保留完整浮点精度，只在显示时舍入。</strong> 例如 <code>math.hypot(0.4, 0.4)</code> 大约是 0.565685425。若先把它改成 0.566，再代回原式，重建的两个分量与 0.4 的差都会超过 <code>1e-8</code>。四点扫描实验会检查这一组数，复测实验还会从每次扫描的原始读数独立复算。数值计算的容差很小，并不表示实际测量能精确到小数点后八位。</p>
-<h2>选做 · 怎样检验单光子统计</h2>
+<h2 id="选做-怎样检验单光子统计">选做 · 怎样检验单光子统计<a class="heading-anchor" href="#选做-怎样检验单光子统计" aria-label="本节链接">#</a></h2>
 <p>配合第 18–21 章。前面的条纹可以由经典波解释。我们换一组数据，问一个不同的问题。收到一次预告之后，分束器两端的探测器会不会很少同时点击？</p>
-<h3 id="task-11">选做 · 11 · 从时间标签数符合（coincidences）</h3>
+<h3 id="task-11">选做 · 11 · 从时间标签数符合（coincidences）<a class="heading-anchor" href="#task-11" aria-label="本节链接">#</a></h3>
 <p>看 <a href="practicum/data/tags.jsonl">合成时间标签</a> 第一行。每行存一个采集块。H 是预告通道的时间列表，A、B 是两路探测器的时间列表，单位都是纳秒。这里的 H、A、B 属于新实验，不能与干涉仪的两路强度直接混用。</p>
 <p>若某次预告时刻为 100 ns，A 比预告晚 7 ns，B 晚 12 ns。我们分别以 107 和 112 为中心，左右各留 2 ns。A 窗为 <code>[105,109)</code>，B 窗为 <code>[110,114)</code>，左端包含，右端不含。输入时间为整数，可用 <code>range(-2, 2)</code> 枚举偏移。相邻两次预告至少相隔 100 ns。每个窗只有 4 ns 宽，一次点击不会同时落进相邻两个预告的窗口。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
 <th style="text-align:right">H 时刻</th>
@@ -637,13 +684,13 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 <td>H。两次点击都在主窗外</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p>主窗应返回 <code>(4, 2, 2, 1)</code>。两路窗口中心同时加上 <code>shift=25</code> ns，第四行才匹配，旁窗得到 <code>(4, 1, 1, 1)</code>。旁窗用于观察错开信号峰后的背景。暗场数据来自关闭信号的独立模拟。两者提供的是不同的对照，不能直接相减当成所有偶然符合的精确修正。</p>
 <p><a href="practicum/photons.py">photons.py</a> 的 <code>generate</code> 公开了噪声分布、概率和随机种子。每组有 24 块，每块 200 个预告。程序模拟的是点击记录，没有求解量子态。开始时直接读取随书数据即可。</p>
-<h3 id="task-12">选做 · 12 · 给关联估计加误差条（g2）</h3>
+<h3 id="task-12">选做 · 12 · 给关联估计加误差条（g2）<a class="heading-anchor" href="#task-12" aria-label="本节链接">#</a></h3>
 <p>在 H 次预告中，有 HA 次匹配 A、HB 次匹配 B、HAB 次同时匹配两路。于是 A 与 B 的条件点击频率分别是 <code>HA/H</code> 与 <code>HB/H</code>。如果给定预告后两路点击独立，同时点击的频率应当接近这两个数的乘积。把实际频率除以这一预测值，就得到本练习的原始条件二阶关联估计。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>g²_h(0) = (HAB/H) / ((HA/H) × (HB/H)) = H × HAB / (HA × HB)</code></pre></div><p>若 HA 或 HB 为零，请返回 <code>None</code>。两路都能测到但恰巧没有一次三重符合时，点估计可以是零。能不能据此宣称得到了理想单光子源？看看同一套程序如何处理暗场。</p>
-<table>
+<div class="table-wrap" tabindex="0"><table class="table-dense">
 <thead>
 <tr>
 <th>数据</th>
@@ -683,7 +730,7 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 <td>证据不足</td>
 </tr>
 </tbody>
-</table>
+</table></div>
 <p><strong>手算一个对照。</strong> 在独立点击样本中，若 A 与 B 条件独立，预期同时点击的次数约为 <code>1043 × 1061 / 4800 ≈ 230.55</code>。实际为 223 次。用 223 除以 230.55，大约是 0.967。只凭这点差别，就能说同时点击受到了抑制吗？</p>
 <p>区间给出了判断这点差别的依据。在 24 个采集块中有放回地抽 24 次。一次抽取保留该块的四项计数，累计后重新计算比值。重复 1000 轮，把所得估计从小到大排序，取靠近两端 2.5% 和 97.5% 的位置。独立对照的区间包含 1，这批数据还不能排除统计波动。整块重采样保留了块内的关联。本题合成块相互独立。跨块漂移、定时校准误差和背景模型误差没有自动包含在这里。</p>
 <p><a href="practicum/photons.py">analyze</a> 事先设定了几条教学规则。主样本与暗场各至少 10 块，HA 和 HB 各不少于 40，HAB 不少于 10。先看 A 路。在旁窗和暗场中找出 A 路点击频率较高的那一个，主窗里的频率必须超过它的 5 倍。再对 B 路做同样的检查。任何一项不足都暂停结论。这些数值仅用于课堂反例，不是通用统计检验或设备规范。报告保留未经背景扣除的原始估计。<code>BELOW_ONE</code> 表示在当前模型与采集约定下观察到同时点击受抑，不能外推为真实光源认证或纠缠证明。</p>
@@ -694,48 +741,19 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <a class="footer-word" href="index.html">Agent <em>Forge</em></a>
     <div class="footer-links">
-      <a href="index.html#curriculum">全部 22 章</a>
-      <a href="chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a href="chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
-      <a href="chapters/21-glossary-roadmap.html">术语与论文索引</a>
+      <a href="index.html#curriculum">教程目录</a>
+      <a href="loop.html">完整项目</a>
+      <a href="practicum.html">编程练习</a>
+      <a href="chapters/21-glossary-roadmap.html#papers">论文与规范</a>
+      <a href="https://github.com/makerY666/agent-forge">GitHub ↗</a>
     </div>
   </div>
 </footer>
-
 <button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
 
-<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
-  <div class="lightbox-bar">
-    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
-    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-  <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">密钥保存在当前标签页。测试连接和调用模型可能计费，请先核对服务地址。</p>
-    <div class="api-form-grid">
-      <label class="api-field"><span>服务商预设</span>
-        <select id="api-preset">
-          <option value="deepseek">DeepSeek（推荐预设）</option>
-          <option value="openai">OpenAI</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="ollama">Ollama（本地端点）</option>
-          <option value="custom">自定义 OpenAI-Compatible</option>
-        </select>
-      </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
-    </div>
-    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
-    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 使用本地环境变量中的 API Key</label>
-    <div class="api-dialog-actions">
-      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
-      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
-    </div>
-    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
-  </div>
-</dialog>
+
 
 <dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
   <div class="search-bar">
@@ -764,11 +782,12 @@ print(drifted(<span class="tok-num">0.81</span>, <span class="tok-num">0.729999<
   </div>
 </dialog>
 
-<script src="assets/search-index.js"></script>
-<script src="assets/app.js"></script>
-
-<script src="assets/course.js"></script>
-<script src="assets/agent-studio.js"></script>
+<script defer src="assets/search-index.js?v=a13510988c7600c2"></script>
+<script defer src="assets/reader.js?v=f349a95a5c64997d"></script>
+<script defer src="assets/app.js?v=b2218a8b497aa852"></script>
+<script defer src="assets/navigation.js?v=2551e120ba1ce24b"></script>
+<script defer src="assets/find.js?v=f965c136fc6e3aae"></script>
+<script defer src="assets/course.js?v=963bbc9d9f3deac8"></script>
 
 </body>
 </html>
