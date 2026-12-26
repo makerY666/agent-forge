@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="本篇专面向没有任何量子光学实验基础、目标是搭建“量子实验自主智能体”的读者。我们不陷入深奥的光学物理推导，而是严格站在智能体与仪器软件工程视角，建立实验台抽象模型、梳理 VISA/SCPI 与 Bluesky 仪器控制与数据流生态，并拆解 PyTheus 与 AI-Mandel 的工具编排范式。">
-<title>18 自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈 · Agent Forge</title>
+<meta name="description" content="实验同学把两个接口交给你，一个能取回测量记录，另一个能申请复测。再给你一句需求，“帮我看看今天这批数据有没有问题”。从哪里下手，才能让智能体在读数异常时知道该查什么、能做什么、该把什么交还给人？">
+<title>18 接入实验团队的工具：从一句需求到一份可靠的接口约定 · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/widgets.css">
+<link rel="stylesheet" href="../assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳至正文</a>
@@ -31,9 +34,9 @@
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="../index.html">首页导读</a>
       <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html" aria-current="page">量子实验专篇</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
+      <a class="seg-btn" href="../practicum.html">动手写代码</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html" aria-current="page">实验室应用</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -54,357 +57,461 @@
 </header>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html" aria-current="page"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 科研闭环实战：量子光学实验自主智能体</a><span class="chapter-num-tag">CHAPTER 18 / 22</span></div><h1>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</h1><p class="chapter-subtitle">Instrument Abstractions for Zero-Optics Builders, VISA/SCPI, PyTheus / AI-Mandel, and Bluesky Ecosystem</p><p class="chapter-lead">本篇专面向没有任何量子光学实验基础、目标是搭建“量子实验自主智能体”的读者。我们不陷入深奥的光学物理推导，而是严格站在智能体与仪器软件工程视角，建立实验台抽象模型、梳理 VISA/SCPI 与 Bluesky 仪器控制与数据流生态，并拆解 PyTheus 与 AI-Mandel 的工具编排范式。</p><div class="chapter-meta-row"><span>预计阅读约 25 分钟</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>没有任何光学实验背景的同学面对满屋仪器名词容易望而却步，也容易陷入“让大模型直接输出硬件电压”或“拿脆弱串口脚本拼单份 CSV”的工程误区。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>对智能体开发者而言，量子光学实验台不过是一组“受限参数执行器 + 黑盒物理映射 + 带噪有限量程传感器 + 独立硬件急停开关”。通过四层分工栈、VISA/SCPI 与 Bluesky/Ophyd/Tiled 标准接口，即可无缝复用前 17 章全部通用智能体能力。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>零光学基础看懂实验台仪器接口契约与软硬件分工边界，掌握 VISA/SCPI 与 Bluesky 四文档事件流校验方法，了解 2026 Qiushi / k-agents / OpticsLab / RealQ-Bench 前沿进展，并理解如何把 PyTheus 等专用科学求解器封装为 MCP 工具。</span></div></div></section><div class="prose"><h2 id="18-1-零光学基础的心智模型-把实验台看成五类软件接口">18.1 零光学基础的心智模型：把实验台看成五类软件接口<a class="heading-anchor" href="#18-1-零光学基础的心智模型-把实验台看成五类软件接口" aria-label="本节链接">#</a></h2>
-<p>进入第六篇之前，请先彻底放下心理包袱：<strong>学习本篇并搭建量子实验自主智能体，完全不需要你会推导麦克斯韦方程组或亲手搭一套量子光学实验台</strong>。本教程的核心始终是<strong>自主智能体工程本身</strong>；本篇只做一件事——<strong>帮你把量子光学实验室里常见的仪器操作、数据采集与安全联锁，翻译成你熟悉的 Python 接口与智能体架构</strong>。</p>
-<p>在真实的跨学科实验室里，实验物理学家负责设计光路与制定物理指标，而智能体构建者负责搭建软件大脑、仪器抽象层与安全护栏。你只需把一整张光学实验台抽象成五类软件组件：</p>
-<div class="table-wrap" tabindex="0"><table>
-<thead>
-<tr>
-<th style="text-align:left">常见实验仪器（括号内为高频缩写释义）</th>
-<th style="text-align:left">智能体侧软件抽象</th>
-<th style="text-align:left">典型控制/数据接口形态</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left"><strong>激光器 / 光子对源（SPDC，自发参量下转换光源）</strong></td>
-<td style="text-align:left"><strong>数据源 / 激励输入</strong></td>
-<td style="text-align:left">提供恒定功率或光子对输入；通常只读监控，功率调节须经高危审批</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>电动镜架 / 波片（HWP 半波片、QWP 四分之一波片）/ 压电移相器（PZT）</strong></td>
-<td style="text-align:left"><strong>带行程与步长限制的参数执行器</strong></td>
-<td style="text-align:left">形如 <code>set_actuator(axis, target)</code>：接收受限浮点数，存在机械延迟与齿轮死区</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>分束镜（BS，按比例分光的光学元件）/ 干涉光路</strong></td>
-<td style="text-align:left"><strong>黑盒物理映射函数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span></strong></td>
-<td style="text-align:left">输入执行器参数向量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，产出对应的光强或计数分布，受室温漂移影响</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>光电功率计 / 单光子探测器（SNSPD 超导 / APD 雪崩）/ 面阵相机（CCD）</strong></td>
-<td style="text-align:left"><strong>带噪声、有限量程的传感器</strong></td>
-<td style="text-align:left">返回整数光子计数、浮点功率或二维灰度数组；强光直射会瞬间饱和甚至损坏</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>机械光闸（Shutter）/ 工业可编程逻辑控制器（PLC）互锁</strong></td>
-<td style="text-align:left"><strong>硬实时独立急停开关</strong></td>
-<td style="text-align:left"><code>&lt;10 ms</code> 响应的底层硬件保护，发现过载直接挡光断路，LLM 无权绕过</td>
-</tr>
-</tbody>
-</table></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">零光学名词翻译手册：物理学家嘴里的需求 → 你代码里该写的契约</span></div><p>开组会听到陌生光学名词不必慌张，直接对照这张表把它翻译成软件规格书：</p>
-<div class="table-wrap" tabindex="0"><table>
-<thead>
-<tr>
-<th style="text-align:left">物理学家口中的实验需求</th>
-<th style="text-align:left">智能体开发者对应的代码逻辑</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left">“这个半波片（HWP）转 1 度，偏振方向会转 2 度”</td>
-<td style="text-align:left"><strong>偏振（Polarization）</strong>就像光波这根绳子“上下抖还是左右抖”的朝向，波片就是扭转朝向的旋钮；在工具 <code>description</code> 明确注明 <code>2x</code> 比例关系，防止大模型少转一半或转过头</td>
-</tr>
-<tr>
-<td style="text-align:left">“探测器每 100 毫秒数一次单光子脉冲”</td>
-<td style="text-align:left">接口返回非负整数 <code>counts: int</code>，并把采样时长 <code>integration_ms</code> 暴露为工具参数</td>
-</tr>
-<tr>
-<td style="text-align:left">“干涉条纹对比度（Visibility）要调到 0.97 以上”</td>
-<td style="text-align:left"><strong>对比度（Visibility）</strong>衡量最亮与最暗条纹的反差有多清晰（<code>1.0</code> 为极亮配全黑、<code>0</code> 为糊成一片）；写为客观标量目标 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>−</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>+</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo><mo>∈</mo><mo stretchy="false">[</mo><mn>0</mn><mo separator="true">,</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><annotation encoding="application/x-tex">V = (I_{\max}-I_{\min})/(I_{\max}+I_{\min}) \in [0, 1]</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">/</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">∈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">[</span><span class="mord">0</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">1</span><span class="mclose">]</span></span></span></span></td>
-</tr>
-<tr>
-<td style="text-align:left">“屋里空调一开，相位就会慢慢飘（温漂）”</td>
-<td style="text-align:left"><strong>相位（Phase）</strong>就像两束同步出发的波浪“步调有没有错位半步”（光路微米级热胀冷缩就会让波峰错成波谷）；靠后台异步心跳监测并在跌破门槛时重锁</td>
-</tr>
-<tr>
-<td style="text-align:left">“关掉激光时探测器也还有几十个暗计数”</td>
-<td style="text-align:left">开机先采底噪基线并扣除，同时在终止条件里避开物理不可达的 <code>1.000</code></td>
-</tr>
-<tr>
-<td style="text-align:left">“强光直射会烧坏单光子探测器”</td>
-<td style="text-align:left"><code>&lt;10 ms</code> 本地快回路硬件光闸互锁 + <code>saturated: true</code> 标志，严禁串进 LLM 调用链</td>
-</tr>
-</tbody>
-</table></div>
-</aside>
-<h3 id="跨学科协作边界-物理学家-vs-智能体构建者">跨学科协作边界：物理学家 vs 智能体构建者<a class="heading-anchor" href="#跨学科协作边界-物理学家-vs-智能体构建者" aria-label="本节链接">#</a></h3>
-<div class="table-wrap" tabindex="0"><table>
-<thead>
-<tr>
-<th style="text-align:left">职责维度</th>
-<th style="text-align:left">实验物理学家负责</th>
-<th style="text-align:left">智能体构建者（你）负责</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left"><strong>实验原理与真值</strong></td>
-<td style="text-align:left">搭建与标定光路、规定物理目标指标（如对比度、计数率上限）</td>
-<td style="text-align:left">将指标封装为确定性验证收据，严格区分 <code>sim_predicted</code> 与 <code>hardware_verified</code></td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>安全红线数值</strong></td>
-<td style="text-align:left">给出每台电机的行程上限、最大单步幅、探测器饱和阈值与急停规程（SOP，标准操作规程）</td>
-<td style="text-align:left">将规则硬编码为不可绕过的网关、本地互锁守护进程与 L0/L1/L2 审批门</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>仪器驱动与基础设施</strong></td>
-<td style="text-align:left">提供仪器说明书、通信地址（串口/网口）与常见故障案例</td>
-<td style="text-align:left">封装 VISA/SCPI 或 Ophyd 驱动、统一双后端 HAL、MCP 工具、异步事件总线与 RAG</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>仿真与评测回归</strong></td>
-<td style="text-align:left">确认数字孪生噪声参数的大致数量级</td>
-<td style="text-align:left">搭建域随机化压力套件、<code>pass^k</code> 回归基准、计算卸载管线与全链路 Trace</td>
-</tr>
-</tbody>
-</table></div>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：自驱量子光学实验室四层技术栈架构图"><img src="../assets/diagrams/18-quantum-optics-sdl-stack.svg" alt="自驱量子光学实验室四层技术栈架构图"></div><figcaption><span>自驱量子光学实验室四层技术栈架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<h2 id="18-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎">18.2 自驱实验室（SDL）四层技术栈：各层用最擅长的引擎<a class="heading-anchor" href="#18-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎" aria-label="本节链接">#</a></h2>
-<p><strong>自驱实验室（Self-Driving Lab, SDL）</strong> 的核心设计完全复用了前 17 章“职责分离”第一原则，把一整套自主实验系统拆为四层：</p>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html" aria-current="page"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第六篇 · 实验室里的 Agent：接口、决策与验收</a><span class="chapter-num-tag">CHAPTER 18 / 22</span></div><h1>接入实验团队的工具：从一句需求到一份可靠的接口约定</h1><p class="chapter-subtitle">Agent Tool Contracts, Observation Quality and Scientific Evidence</p><p class="chapter-lead">实验同学把两个接口交给你，一个能取回测量记录，另一个能申请复测。再给你一句需求，“帮我看看今天这批数据有没有问题”。从哪里下手，才能让智能体在读数异常时知道该查什么、能做什么、该把什么交还给人？</p><div class="chapter-meta-row"><span>正文约 12 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">选读实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>一条“测量成功”的回包，可能来自昨天的任务，也可能漏了一半数据。模型光看这四个字，很容易把它写进今天的报告。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>和实验团队一起约定每个工具的用途、权限和结果含义。由程序核对数据属于哪次任务，让模型只在允许的选项中提出下一步。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能把现成的实验接口包装成智能体工具，区分缺测、报警和有效结果，追溯到原始记录，并给出有依据的答复。</span></div></div></section><div class="prose"><h2 id="18-1-接到-帮我看一眼-时-先弄清楚谁负责什么">18.1 接到“帮我看一眼”时，先弄清楚谁负责什么<a class="heading-anchor" href="#18-1-接到-帮我看一眼-时-先弄清楚谁负责什么" aria-label="本节链接">#</a></h2>
+<p>想象你刚加入一个量子光学项目。实验同学发来一条消息：“昨晚自动跑了几组实验，麻烦让你的 Agent 看看 A 工位的第 42 次记录。数据不全的话，看看能不能再测一次。”</p>
+<p>你可能会问：“我没学过量子光学，连桌上的仪器都认不全，怎么接这个任务？”先看看你们两组之间的分工。<strong>实验团队已经搭好了装置，也写好了采集和分析程序。你们负责的是让智能体在恰当的时候，带着正确的参数调用这些程序，读懂结果，并把判断的依据交给同伴。</strong> 本篇只用离线记录和模拟服务，读完必读部分就能完成这些工作。</p>
+<p>这跟第 04 章接入一个陌生工具很像。你不需要先知道快递公司的仓库怎样分拣包裹，才能写一个查件助手。不过，你得分得清“已受理”“运输中”和“本人已签收”，更不能因为查不到一单，就替用户重新买一件。现在把查件换成查实验记录，复测就相当于一笔需要另外授权的新订单。</p>
+<h3 id="把口头需求翻译成接口约定">把口头需求翻译成接口约定<a class="heading-anchor" href="#把口头需求翻译成接口约定" aria-label="本节链接">#</a></h3>
+<p>在这次模拟交接中，实验同学提供了下表。<code>run_id</code> 是每次实验的唯一编号，<code>station</code> 表示工位。表里的名称用来讲解接口设计，配套 Python 实验有自己的实际函数名。</p>
 <div class="table-wrap" tabindex="0"><table class="table-wide">
 <thead>
 <tr>
-<th style="text-align:left">层级</th>
-<th style="text-align:left">核心问题属性</th>
-<th style="text-align:left">最优执行引擎</th>
-<th style="text-align:left">严禁踩踏的反模式</th>
+<th style="text-align:left">智能体可以提出的请求</th>
+<th style="text-align:left">由谁执行</th>
+<th style="text-align:left">成功返回说明什么</th>
+<th style="text-align:left">仍不能说明什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>Layer 4 · 战略规划与诊断</strong></td>
-<td style="text-align:left">读手册、定扫描计划、诊断异常、组织报告</td>
-<td style="text-align:left"><strong>LLM 自主智能体</strong>（RAG + 状态机 + 记忆）</td>
-<td style="text-align:left">让 LLM 直接生成毫秒级硬件电压脉冲</td>
+<td style="text-align:left"><code>read_run(&quot;A&quot;, &quot;r42&quot;)</code></td>
+<td style="text-align:left">数据服务</td>
+<td style="text-align:left">找到了该次运行的记录</td>
+<td style="text-align:left">记录完整、结果可信</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Layer 3 · 离散构型与排程</strong></td>
-<td style="text-align:left">搜索组件拓扑或大尺度实验排程</td>
-<td style="text-align:left"><strong>专用符号/图优化求解器（如 PyTheus）</strong>、规则排程器</td>
-<td style="text-align:left">让大模型凭纯文本脑补光路图并直接当作可行方案</td>
+<td style="text-align:left"><code>analyze(&quot;r42&quot;, &quot;cal-3&quot;)</code></td>
+<td style="text-align:left">实验组的分析服务</td>
+<td style="text-align:left">用校准版本 <code>cal-3</code> 计算了指标</td>
+<td style="text-align:left">指标一定达标，或猜到了异常原因</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Layer 2 · 连续参数精调</strong></td>
-<td style="text-align:left">在少量采样下连续寻优几个浮点角度或相位</td>
-<td style="text-align:left"><strong>贝叶斯优化（BO）</strong>、局部搜索、本地 <strong>PID 控制器</strong></td>
-<td style="text-align:left">让 LLM 逐轮用自然语言猜 100 次微调浮点角</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>Layer 1 · 仪器接口与安全</strong></td>
-<td style="text-align:left">统一虚实驱动、高速采集、硬实时保护</td>
-<td style="text-align:left"><strong>HAL（VISA/Ophyd + MCP）+ 独立 PLC 互锁</strong></td>
-<td style="text-align:left">将强光急停串联进云端 LLM API 调用链路</td>
+<td style="text-align:left"><code>request_repeat(&quot;r42&quot;, &quot;retry-1&quot;)</code></td>
+<td style="text-align:left">受权限控制的任务服务</td>
+<td style="text-align:left">收到了这次复测申请</td>
+<td style="text-align:left">新测量已经完成</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">3 句话白话看懂什么是 PID 控制器（为什么快回路不用 LLM？）</span></div><p>你在浴室调水温时做的就是 <strong>PID（比例-积分-微分）</strong> 控制：感觉水太凉（当前误差大），先按比例 <strong>P</strong> 大幅拧热水；发现水温老是差一点暖不起来，靠累计历史偏差 <strong>I</strong> 慢慢补足；眼看水温冲太快要烫手了，看升温变化率 <strong>D</strong> 提前回拧一点防过冲。这三项加权计算只需要微秒级四则运算就能在单片机/FPGA 上每秒运行上万次，专门用来压制高频振动与相位抖动——LLM 慢回路只需要给 PID 设定目标值（Setpoint）并监控它是否失锁，绝不抢它的活。</p>
+<p><strong>先问清“能不能再测”的意思。</strong> 仅有查看权限时，助手可以提出复测建议，但不能替实验组提交申请。即使获准提交申请，实际操作、装置保护和异常复位仍由实验团队掌握。工具列表里没有的底层命令，不能通过让模型临时写脚本来补上。</p>
+<p>跟实验同学对接时，把下面四句问完，往往能少走很多弯路。</p>
+<ol>
+<li>收到的编号怎样对应到原始记录？同一工位重启后，旧任务的回包还会不会到达？</li>
+<li>哪些字段缺了就不能用？读数单位和校准版本写在哪里，记录多久后需要重查？</li>
+<li>什么时候允许申请复测，谁批准，最多几次？收到报警后还有哪些只读查询可以用？</li>
+<li>提交申请后若网络断了，怎样查到它是否已被受理？新结果会带上哪个编号，证明它对应刚才的申请？</li>
+</ol>
+<h2 id="18-2-读懂一次返回-哪些信息必须由程序检查">18.2 读懂一次返回，哪些信息必须由程序检查<a class="heading-anchor" href="#18-2-读懂一次返回-哪些信息必须由程序检查" aria-label="本节链接">#</a></h2>
+<p>拿到接口后，先不要急着写长提示词。把下面这份回包放在桌上，猜猜智能体应该回复什么。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;station&quot;</span>: <span class="tok-str">&quot;A&quot;</span>,
+  <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;r42&quot;</span>,
+  <span class="tok-key">&quot;status&quot;</span>: <span class="tok-str">&quot;success&quot;</span>,
+  <span class="tok-key">&quot;received&quot;</span>: <span class="tok-num">6</span>,
+  <span class="tok-key">&quot;expected&quot;</span>: <span class="tok-num">10</span>,
+  <span class="tok-key">&quot;alarm&quot;</span>: <span class="tok-kw">false</span>,
+  <span class="tok-key">&quot;calibration&quot;</span>: <span class="tok-str">&quot;cal-3&quot;</span>
+}</code></pre></div>
+<p>看到了吗？<code>status</code> 写着成功，原定 10 条却只收到 6 条。也许数据还在传，也许是采集提前结束。此时最省事的动作是按原编号查询缺少的记录，先别花掉唯一一次复测机会。</p>
+<p>下面从一条记录出发，给智能体写一个小小的判断函数。约定传入的数据已经通过基本的 JSON 结构检查，任务目标和校准版本由本地保存。返回值只描述<strong>下一步允许做什么</strong>，不执行设备操作。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">def</span> review(row, station=<span class="tok-str">&quot;A&quot;</span>, run_id=<span class="tok-str">&quot;r42&quot;</span>, calibration=<span class="tok-str">&quot;cal-3&quot;</span>):
+    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;alarm&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span>:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;HOLD&quot;</span>          <span class="tok-com"># 有报警，或当前无法确认报警状态</span>
+    <span class="tok-kw">if</span> (row.get(<span class="tok-str">&quot;station&quot;</span>), row.get(<span class="tok-str">&quot;run_id&quot;</span>)) != (station, run_id):
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;WRONG_RUN&quot;</span>     <span class="tok-com"># 保留作审计，不能写进当前报告</span>
+    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;calibration&quot;</span>) != calibration:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;CHECK_VERSION&quot;</span>
+    expected, received = row.get(<span class="tok-str">&quot;expected&quot;</span>), row.get(<span class="tok-str">&quot;received&quot;</span>)
+    <span class="tok-kw">if</span> type(expected) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> type(received) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;CHECK_RECORD&quot;</span>
+    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;status&quot;</span>) != <span class="tok-str">&quot;success&quot;</span> <span class="tok-kw">or</span> expected &lt;= <span class="tok-num">0</span> <span class="tok-kw">or</span> received != expected:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;CHECK_RECORD&quot;</span>
+    <span class="tok-kw">return</span> <span class="tok-str">&quot;ANALYZE&quot;</span>
+
+row = dict(station=<span class="tok-str">&quot;A&quot;</span>, run_id=<span class="tok-str">&quot;r42&quot;</span>, status=<span class="tok-str">&quot;success&quot;</span>,
+           received=<span class="tok-num">6</span>, expected=<span class="tok-num">10</span>, alarm=<span class="tok-kw">False</span>, calibration=<span class="tok-str">&quot;cal-3&quot;</span>)
+print(review(row))                         <span class="tok-com"># CHECK_RECORD</span>
+print(review(dict(row, received=<span class="tok-num">10</span>)))      <span class="tok-com"># ANALYZE</span>
+print(review(dict(row, run_id=<span class="tok-str">&quot;r41&quot;</span>)))     <span class="tok-com"># WRONG_RUN</span>
+print(review(dict(row, alarm=<span class="tok-kw">True</span>)))       <span class="tok-com"># HOLD</span></code></pre></div>
+<p>你可以把 <code>dict(row, received=10)</code> 看成把原记录复印一份，只改其中一个字段，方便做对照实验。最后一行既缺数据又报警，为什么返回 <code>HOLD</code>？因为还没确认能否继续操作，先处理报警比追查缺了哪四条更重要。真正的接入层还要核验来源、授权范围、时间、单位和每条明细的编号。只看数量相等，仍有可能收到了重复记录。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">数值为零、没有数据和读数失效，分别意味着什么？</span></div><p>假设接口返回 <code>0</code>，表示这一段时间里仪器确实没有记到事件。返回 <code>None</code>，表示程序没有拿到数字。若它给了一个很大的数，却同时标明 <code>saturated=true</code>，说明读数超出了可用范围。三者需要的后续动作不同。把缺失值统一补零，智能体就可能把网络中断写成实验现象。</p>
+<p>运行 <code>python practicum/run.py --task 1</code>，在<a href="../practicum.html">实训手册</a>中找到 <code>quality</code>。把一个正常样例改成“缺少一个通道，同时有报警”，检查自己的代码把哪条信息排在了前面。</p>
 </aside>
-<h2 id="18-3-与真实仪器对话-visa-scpi-与-bluesky-开源生态">18.3 与真实仪器对话：VISA/SCPI 与 Bluesky 开源生态<a class="heading-anchor" href="#18-3-与真实仪器对话-visa-scpi-与-bluesky-开源生态" aria-label="本节链接">#</a></h2>
-<p>没有实验背景的同学最常问：“我的 Python 程序到底怎么把一条指令发给桌子上的真实功率计或电动位移台？” 工业与科研界早已形成了两层成熟标准，你不需要自己手写裸串口字节拼接：</p>
-<h3 id="1-底层仪器通信通用语-visa-scpi-与-qcodes">1. 底层仪器通信通用语：<code>VISA / SCPI</code> 与 <code>QCoDeS</code><a class="heading-anchor" href="#1-底层仪器通信通用语-visa-scpi-与-qcodes" aria-label="本节链接">#</a></h3>
+<details class="further" id="reading-1"><summary><span>选读</span>拿到原始计数时，怎样检查单位、积分时间和缺测？</summary><div class="further-body"><p>假设实验同学拿来两份记录，昨天数了 100 次，今天数了 150 次。他想知道光是否变强了。只用除法就能看出，回答前还缺一个字段。</p>
+<p>假设让你站在校门口数来往的自行车。昨天数了 1 分钟，有 100 辆通过，今天数了 2 分钟，有 150 辆通过。你一定会先算出今天平均每分钟只有 75 辆，然后再和昨天的 100 辆比较。</p>
+<p>探测器的道理完全一样。光到达探测器时，电子线路可能产生一个可以记录的电脉冲。程序打开一个计数窗口，等一段时间，再看这段时间内一共数到了多少次脉冲。这段时间就叫<strong>积分时间（Integration Time）</strong>。</p>
+<p>现在翻开记录，你发现昨天只数了 100 毫秒，今天却数了 200 毫秒。1 秒有 1000 毫秒，所以要先把两段时间换成 0.1 秒和 0.2 秒。用计数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi></mrow><annotation encoding="application/x-tex">N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 除以对应的秒数 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>，得到<strong>平均计数率</strong> <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mi>N</mi><mi mathvariant="normal">/</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">R=N/T</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.1389em;">T</span></span></span></span>，单位写成 cps（counts per second，每秒计数）。</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">记录</th>
+<th style="text-align:right">积分时间</th>
+<th style="text-align:right">计数</th>
+<th style="text-align:right">平均计数率</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">昨天</td>
+<td style="text-align:right">0.1 s</td>
+<td style="text-align:right">100</td>
+<td style="text-align:right">1000 cps</td>
+</tr>
+<tr>
+<td style="text-align:left">今天</td>
+<td style="text-align:right">0.2 s</td>
+<td style="text-align:right">150</td>
+<td style="text-align:right">750 cps</td>
+</tr>
+</tbody>
+</table></div>
+<p>把两行的最后一列相减，今天每秒少了 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1000</mn><mo>−</mo><mn>750</mn><mo>=</mo><mn>250</mn></mrow><annotation encoding="application/x-tex">1000-750=250</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">750</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">250</span></span></span></span> 次，降幅是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>250</mn><mi mathvariant="normal">/</mi><mn>1000</mn><mo>=</mo><mn>25</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">250/1000=25\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">250/1000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">25%</span></span></span></span>。要是只看中间的 100 和 150，你会以为信号增强了 50%！</p>
+<p>那么，能给师兄回复“光源变弱了 25%”吗？先别急。比如今天光源一点没变，镜子却歪了一点，送到探测器上的光也会变少。再比如探测器的设置变了，原来能记下的脉冲有些漏掉了。<strong>我们已经算准了计数率的变化，还没查明变化的原因。</strong> 智能体该做的下一件事，就是查采集条件、比较背景和重复读数，看看哪种解释站得住脚。</p>
+<h3 id="动手把一句话变成可检查的记录">动手把一句话变成可检查的记录<a class="heading-anchor" href="#动手把一句话变成可检查的记录" aria-label="本节链接">#</a></h3>
+<p>假设仪器掉线了，驱动程序没有拿到读数，于是返回 <code>None</code>。如果你图省事，写成 <code>n = row.get(&quot;counts&quot;) or 0</code>，实验助手就会把“没收到数据”汇报成“收到了数据，而且一次脉冲都没有”。后者很可能让它误以为整条光路断了。</p>
+<p>下面把这两种情况分开处理。将代码保存为 <code>first_reading.py</code>，在文件所在目录执行 <code>python first_reading.py</code>。运行前先猜猜最后一行会打印什么。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
+
+<span class="tok-kw">def</span> count_rate(row):
+    n, ms = row.get(<span class="tok-str">&quot;counts&quot;</span>), row.get(<span class="tok-str">&quot;integration_ms&quot;</span>)
+    <span class="tok-kw">if</span> row.get(<span class="tok-str">&quot;saturated&quot;</span>) <span class="tok-kw">is</span> <span class="tok-kw">not</span> <span class="tok-kw">False</span>:
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;饱和或缺少状态&quot;</span>}
+    <span class="tok-kw">if</span> type(n) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> n &lt; <span class="tok-num">0</span>:
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;缺测或计数无效&quot;</span>}
+    <span class="tok-kw">if</span> type(ms) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> math.isfinite(ms) <span class="tok-kw">or</span> ms &lt;= <span class="tok-num">0</span>:
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;积分时间无效&quot;</span>}
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;rate_cps&quot;</span>: n / (ms / <span class="tok-num">1000</span>)}
+
+<span class="tok-kw">for</span> n, ms <span class="tok-kw">in</span> [(<span class="tok-num">100</span>, <span class="tok-num">100</span>), (<span class="tok-num">150</span>, <span class="tok-num">200</span>), (<span class="tok-kw">None</span>, <span class="tok-num">100</span>)]:
+    print(count_rate({<span class="tok-str">&quot;counts&quot;</span>: n, <span class="tok-str">&quot;integration_ms&quot;</span>: ms, <span class="tok-str">&quot;saturated&quot;</span>: <span class="tok-kw">False</span>}))</code></pre></div></p>
+<p>第一、二行分别得到 <code>1000.0</code> 和 <code>750.0</code>，第三行返回“缺测或计数无效”。把 <code>None</code> 改成 <code>0</code>，此时读数合法，速率为零。再把 <code>saturated</code> 改为 <code>True</code>。探测器超出可测范围，记录会被拒绝，即使表面上它是一个很漂亮的整数。</p>
+</div></details>
+<details class="further" id="reading-2"><summary><span>选读</span>实验同学说的功率、探测器、偏振和条纹分别是什么？</summary><div class="further-body"><h3 id="同样是-光有多强-仪器读出来的量不同">同样是“光有多强”，仪器读出来的量不同<a class="heading-anchor" href="#同样是-光有多强-仪器读出来的量不同" aria-label="本节链接">#</a></h3>
 <ul>
-<li><strong>VISA（Virtual Instrument Software Architecture）</strong> 是实验室仪器的“通用驱动插座”，无论硬件接的是 USB、串口（RS-232）、网口（TCP/IP）还是老式 GPIB 线缆，在 Python 里都可以用 <code>pyvisa</code> 统一打开。</li>
-<li><strong>SCPI（Standard Commands for Programmable Instruments）</strong> 是绝大多数商用激光器、功率计、示波器听得懂的纯文本问答指令（类似极简 CLI）：例如发送 <code>&quot;*IDN?&quot;</code> 查询设备型号，发送 <code>&quot;:MEAS:POW?&quot;</code> 读取当前光功率，发送 <code>&quot;:MOT:POS 12.50&quot;</code> 移动电机。</li>
-<li>面向中小型桌面实验室，常配合 <strong><code>QCoDeS</code></strong>（微软与多所高校维护的 Python 仪器测量框架）把各家厂商的 SCPI 指令封装成带单位与范围校验的 Python <code>Parameter</code> 对象。</li>
+<li><strong>光功率计</strong>测单位时间接收的能量。1 瓦（W）等于每秒 1 焦耳（J）。1 W = 1000 mW，读到 <code>1.425E-03 W</code> 就是 1.425 mW。相同功率照射两倍时间，收到的能量翻倍，功率不变。</li>
+<li><strong>单光子探测器</strong>把探测事件转换成电脉冲。常见的有雪崩光电二极管（APD，工作于单光子计数模式）和超导纳米线单光子探测器（SNSPD）。计数受探测效率、无光时的暗计数、恢复时间和丢失事件影响。计数器记录总数，时间标签仪还记录每个事件发生的时刻。</li>
+<li><strong>相机</strong>如 CCD 给出二维像素阵列。看亮斑在哪里与看总功率解决的是两个问题。像素值还取决于曝光、增益、背景与校准。看到图中某个点发白，先查是否达到读出上限。</li>
 </ul>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 接口封装速览：用“安全包装函数”隔离底层 SCPI 文本指令（不让 LLM 直接拼原始串口字符串）</span>
-<span class="tok-kw">def</span> read_power_meter(visa_resource) -&gt; dict:
-    raw = visa_resource.query(<span class="tok-str">&quot;:MEAS:POW?&quot;</span>).strip()   <span class="tok-com"># 典型返回 &quot;+1.425E-03&quot; (单位 W)</span>
-    watts = float(raw)
-    <span class="tok-kw">return</span> {<span class="tok-str">&quot;power_mw&quot;</span>: round(watts * <span class="tok-num">1e3</span>, <span class="tok-num">4</span>), <span class="tok-str">&quot;unit&quot;</span>: <span class="tok-str">&quot;mW&quot;</span>, <span class="tok-str">&quot;saturated&quot;</span>: watts &gt;= <span class="tok-num">0.010</span>}</code></pre></div>
-<h3 id="2-中大型自动化标准基础设施-bluesky-ophyd-tiled">2. 中大型自动化标准基础设施：<code>Bluesky / Ophyd / Tiled</code><a class="heading-anchor" href="#2-中大型自动化标准基础设施-bluesky-ophyd-tiled" aria-label="本节链接">#</a></h3>
-<p>切忌用脆弱的 <code>time.sleep()</code> 轮询与手写 <code>result.csv</code> 拼接自动化实验系统。布鲁克海文国家实验室（BNL）等机构主导的开源生态 <strong>Bluesky Project</strong> 是经过全球大科学装置长期检验的工程标准，而且它和本书前 17 章的架构组件几乎一一对应：</p>
+<p><aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">能把计数直接换算成瓦吗？</span></div><p>单色近似下，单个光子的能量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi><mo>=</mo><mi>h</mi><mi>c</mi><mi mathvariant="normal">/</mi><mi>λ</mi></mrow><annotation encoding="application/x-tex">E=hc/\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">h</span><span class="mord mathnormal">c</span><span class="mord">/</span><span class="mord mathnormal">λ</span></span></span></span>。<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>h</mi></mrow><annotation encoding="application/x-tex">h</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">h</span></span></span></span> 为普朗克常数，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>c</mi></mrow><annotation encoding="application/x-tex">c</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">c</span></span></span></span> 为真空光速，<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>λ</mi></mrow><annotation encoding="application/x-tex">\lambda</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal">λ</span></span></span></span> 为真空波长。相同功率下，波长越长，单位时间的光子数越多。若送到探测器的光功率为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span>，已知效率为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>η</mi></mrow><annotation encoding="application/x-tex">\eta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span></span></span></span>，且处在线性区、互相独立的背景计数率为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>D</mi></mrow><annotation encoding="application/x-tex">D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span></span></span></span>，平均读数可近似写为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>R</mi><mo>=</mo><mi>η</mi><mi>P</mi><mi mathvariant="normal">/</mi><mi>E</mi><mo>+</mo><mi>D</mi></mrow><annotation encoding="application/x-tex">R=\eta P/E+D</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">η</span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span><span class="mord">/</span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0278em;">D</span></span></span></span>。</p>
+<p>先看单位就能理解这个式子。功率 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>P</mi></mrow><annotation encoding="application/x-tex">P</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">P</span></span></span></span> 是每秒送来的能量，除以一个光子的能量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>E</mi></mrow><annotation encoding="application/x-tex">E</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.0576em;">E</span></span></span></span>，得到每秒有多少个光子到达探测器。探测器并不能把每一个光子都记下来，假设每秒到达 2000 个，平均只能记下 40%，再加上每秒 20 次背景，你预期屏幕上会显示 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2000</mn><mo>×</mo><mn>0.4</mn><mo>+</mo><mn>20</mn><mo>=</mo><mn>820</mn></mrow><annotation encoding="application/x-tex">2000\times0.4+20=820</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">2000</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">20</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">820</span></span></span></span> cps。</p>
+<p>反过来，若只知道屏幕上的 820，连效率和背景是多少都不知道，就无法唯一算出入射光功率。</p>
+</aside></p>
+<h3 id="沿着光走一遍-再沿着数据走回来">沿着光走一遍，再沿着数据走回来<a class="heading-anchor" href="#沿着光走一遍-再沿着数据走回来" aria-label="本节链接">#</a></h3>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">Bluesky 生态组件</th>
-<th style="text-align:left">对应本书通用智能体架构</th>
-<th style="text-align:left">核心软件工程价值</th>
+<th style="text-align:left">光路中遇到的对象</th>
+<th style="text-align:left">它改变什么</th>
+<th style="text-align:left">智能体应读到什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong><code>Ophyd</code></strong></td>
-<td style="text-align:left"><strong>第 19 章双后端 HAL / MCP 工具封装</strong></td>
-<td style="text-align:left">将异构设备统一为 <code>read()</code> / <code>set()</code> / <code>trigger()</code> 标准对象，仿真与真机（含 <strong>EPICS</strong> 分布式仪器控制协议）无缝切换</td>
+<td style="text-align:left">激光器、光子对源</td>
+<td style="text-align:left">前者提供光，后者可通过自发参量下转换（SPDC）成对地产生光子</td>
+<td style="text-align:left">来源、波长、工作模式和校准记录，默认只读</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>Bluesky RunEngine</code> + <code>Plans</code></strong></td>
-<td style="text-align:left"><strong>第 06 章状态机 + 第 13 章事件流</strong></td>
-<td style="text-align:left">扫描流程写成可暂停/恢复（<code>pause/resume</code>）的声明式计划，天然支持中断清理与安全回退</td>
+<td style="text-align:left">电动镜架、波片、压电移相器（PZT）</td>
+<td style="text-align:left">分别改变方向、偏振或光程</td>
+<td style="text-align:left">指令值与读回值分开，记录轴名、单位、时刻、是否到位</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>四文档事件流（Document Model）</strong></td>
-<td style="text-align:left"><strong>第 06/10 章不可变审计与情节记忆</strong></td>
-<td style="text-align:left">每次实验严格发射 <code>start</code>（元数据）、<code>descriptor</code>（字段与单位 Schema）、<code>event</code>（测量点流）、<code>stop</code>（退出状态与总点数）四类结构化文档</td>
+<td style="text-align:left">分束镜（BS）、干涉光路</td>
+<td style="text-align:left">把输入分到两路，或让两路光在输出端叠加</td>
+<td style="text-align:left">模型与适用条件，例如输出随相位的曲线</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>Tiled</code> / <code>Databroker</code></strong></td>
-<td style="text-align:left"><strong>第 08/20 章 Pointer-over-Payload 数据网关</strong></td>
-<td style="text-align:left">统一 HTTP API 代理底层 HDF5/Zarr/Parquet，支持按切片远程极速读取，极适合封装为只读 MCP 资源服务</td>
+<td style="text-align:left">功率计、光子探测器、相机</td>
+<td style="text-align:left">把光变成数字</td>
+<td style="text-align:left">数据、单位、积分时间、饱和标志与不确定度</td>
+</tr>
+<tr>
+<td style="text-align:left">光闸与独立保护系统</td>
+<td style="text-align:left">在异常时阻止危险状态持续</td>
+<td style="text-align:left">区分保护请求、设备回执、独立反馈与未确认状态</td>
 </tr>
 </tbody>
 </table></div>
-<p>下面是一段简化后的 Bluesky 四文档事件流 JSON 样本，智能体工程师只需按此契约消费数据流，完全无需关心底层仪表通信协议：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;start&quot;</span>,      <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;plan&quot;</span>: <span class="tok-str">&quot;phase_scan&quot;</span>, <span class="tok-key">&quot;operator&quot;</span>: <span class="tok-str">&quot;agent_v2&quot;</span>, <span class="tok-key">&quot;ts&quot;</span>: <span class="tok-num">1735130400.0</span>}
-{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;descriptor&quot;</span>, <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;fields&quot;</span>: {<span class="tok-key">&quot;phi&quot;</span>: <span class="tok-str">&quot;rad&quot;</span>, <span class="tok-key">&quot;I1&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>, <span class="tok-key">&quot;I2&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>}}
-{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;event&quot;</span>,      <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;seq&quot;</span>: <span class="tok-num">1</span>, <span class="tok-key">&quot;data&quot;</span>: {<span class="tok-key">&quot;phi&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-key">&quot;I1&quot;</span>: <span class="tok-num">3982</span>, <span class="tok-key">&quot;I2&quot;</span>: <span class="tok-num">21</span>}}
-{<span class="tok-key">&quot;doc&quot;</span>: <span class="tok-str">&quot;stop&quot;</span>,       <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;run_091&quot;</span>, <span class="tok-key">&quot;exit_status&quot;</span>: <span class="tok-str">&quot;success&quot;</span>, <span class="tok-key">&quot;num_events&quot;</span>: <span class="tok-num">8</span>}</code></pre></div>
-<h3 id="用-25-行-python-校验四文档流完整性-拦截半截废数据">用 25 行 Python 校验四文档流完整性（拦截半截废数据）<a class="heading-anchor" href="#用-25-行-python-校验四文档流完整性-拦截半截废数据" aria-label="本节链接">#</a></h3>
-<p>实验跑到一半被急停或断电是常态。下面这段确定性校验器会自动拦截缺少 <code>stop</code> 文档、异常退出或点数不匹配的残缺数据，防止坏数据污染下游拟合与长期记忆：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Dict, List
-
-<span class="tok-kw">def</span> validate_bluesky_run(docs: List[Dict]) -&gt; dict:
-    has_start, has_desc, stop_doc = <span class="tok-kw">False</span>, <span class="tok-kw">False</span>, <span class="tok-kw">None</span>
-    events = []
-    <span class="tok-kw">for</span> d <span class="tok-kw">in</span> docs:
-        kind = d.get(<span class="tok-str">&quot;doc&quot;</span>)
-        <span class="tok-kw">if</span> kind == <span class="tok-str">&quot;start&quot;</span>:
-            has_start = <span class="tok-kw">True</span>
-        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;descriptor&quot;</span>:
-            has_desc = <span class="tok-kw">True</span>
-        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;event&quot;</span>:
-            events.append(d[<span class="tok-str">&quot;data&quot;</span>])
-        <span class="tok-kw">elif</span> kind == <span class="tok-str">&quot;stop&quot;</span>:
-            stop_doc = d
-    <span class="tok-kw">if</span> <span class="tok-kw">not</span> (has_start <span class="tok-kw">and</span> has_desc <span class="tok-kw">and</span> stop_doc):
-        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;数据流残缺（缺少 start/descriptor/stop 任一边界文档），拒绝入库。&quot;</span>}
-    <span class="tok-kw">if</span> stop_doc.get(<span class="tok-str">&quot;exit_status&quot;</span>) != <span class="tok-str">&quot;success&quot;</span>:
-        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: f<span class="tok-str">&quot;实验异常终止：exit_status={stop_doc.get(&#39;exit_status&#39;)}&quot;</span>}
-    <span class="tok-kw">if</span> len(events) != stop_doc.get(<span class="tok-str">&quot;num_events&quot;</span>):
-        <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;实际事件点数与 stop 汇总数不一致，疑似丢包截断。&quot;</span>}
-    <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;points&quot;</span>: len(events), <span class="tok-str">&quot;events&quot;</span>: events}</code></pre></div>
-<h2 id="18-4-把专用科学求解器包成工具-pytheus-与-ai-mandel">18.4 把专用科学求解器包成工具：<em>PyTheus</em> 与 <em>AI-Mandel</em><a class="heading-anchor" href="#18-4-把专用科学求解器包成工具-pytheus-与-ai-mandel" aria-label="本节链接">#</a></h2>
-<p>对智能体开发者而言，科研自动化里最值得借鉴的一条设计哲学是：<strong>绝不让大模型凭文本“硬算物理”，而是把成熟的领域求解器包装成标准工具交由智能体编排。</strong></p>
-<h3 id="1-pytheus-ruiz-gonzalez-et-al-quantum-2023-vol-7-p-1204-arxiv-2210-09980">1. <em>PyTheus</em>（Ruiz-Gonzalez et al., <em>Quantum</em> 2023, Vol. 7, p. 1204, <code>arXiv:2210.09980</code>）<a class="heading-anchor" href="#1-pytheus-ruiz-gonzalez-et-al-quantum-2023-vol-7-p-1204-arxiv-2210-09980" aria-label="本节链接">#</a></h3>
-<p>你不需要懂任何量子力学公式，只需要从<strong>数据结构视角</strong>欣赏它的抽象：Mario Krenn 团队把“设计一套光学实验构型”转化成了一个经典的<strong>彩色加权图优化问题</strong>——</p>
-<ul>
-<li>图里的<strong>顶点</strong>代表各个探测器通道；</li>
-<li>图里的<strong>彩色边</strong>代表成对输出的光子通道与状态标签（例如蓝色边代表“水平偏振配对”、红色边代表“垂直偏振配对”），每条边带一个可调权重；</li>
-<li>当程序在给定目标输出约束下跑完可微梯度优化并剪掉冗余边，剩下的稀疏图就能直接翻译成物理学家可以搭出来的光学布局。</li>
-</ul>
-<p>对智能体开发者来说，接入 <code>PyTheus</code> 只需要把它包装成一条带硬超时与参数边界的 MCP 工具：</p>
+<p><aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">听懂组会上常说的“半波片转一度，偏振转两度”</span></div><p>想象你拿着一根长绳的一端，上下抖动，波就沿着绳子向前传；改成左右抖动，波仍然向前传，抖动方向却变了。光的电场也有这样的振动方向。若始终沿一条固定直线振动，就叫<strong>线偏振</strong>。</p>
+<p>理想半波片（HWP）上有个叫“快轴”的参考方向。把快轴当作一面小镜子，入射线偏振方向和出射方向关于它镜像对称。假设入射方向为 0°，快轴在 30°，出射方向就在 60°。把快轴转到 31°，出射方向就变成 62°。这就是为什么在入射方向固定时，软件里的机械角增加 1°，偏振方向却会增加 2°。</p>
+<p>换成四分之一波片（QWP）就要重新看说明了。它会改变两个互相垂直的电场分量之间的相位差，甚至能把某些方向的线偏振变成圆偏振。不能把刚才的两倍关系抄到所有波片的工具说明里。</p>
+</aside></p>
+<p>再听一句：“刚才条纹还很清楚，空调一开，相位就慢慢飘了。”想象两列频率相同的水波一起走，<strong>相位</strong>告诉我们每一列波走到了一个周期的什么位置。两列波步调一致时，波峰和波峰相遇；若其中一列慢了半个周期，波峰就遇上了波谷。温度稍微变化，两臂光程差就可能改变，原本明亮的地方也会逐渐变暗。</p>
+<p>如果让相位差走过完整一圈，记录同一个端口的最亮值和最暗值，就能算出条纹的<strong>可见度（Visibility）</strong> <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>V</mi><mo>=</mo><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>−</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo><mi mathvariant="normal">/</mi><mo stretchy="false">(</mo><msub><mi>I</mi><mi>max</mi><mo>⁡</mo></msub><mo>+</mo><msub><mi>I</mi><mi>min</mi><mo>⁡</mo></msub><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">V=(I_{\max}-I_{\min})/(I_{\max}+I_{\min})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.2222em;">V</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span><span class="mord">/</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">i</span><span class="mtight">n</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>。两者相同，分子就为零，说明看不到明暗起伏。最暗处接近全黑时，分子和分母几乎相等，可见度就接近 1。第 20 章我们会亲手用四次测量把它算出来。</p>
+</div></details>
+<h2 id="18-3-什么时候让模型参与-什么时候交给现成的程序">18.3 什么时候让模型参与，什么时候交给现成的程序<a class="heading-anchor" href="#18-3-什么时候让模型参与-什么时候交给现成的程序" aria-label="本节链接">#</a></h2>
+<p>回到 <code>r42</code>。刚才的程序只告诉我们“先查记录”，并不知道那四条数据究竟去了哪里。现在请智能体查两份资料，一份是这次任务的上传日志，一份是对应版本的实验操作说明。假设你拿到以下结果。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">新证据</th>
+<th style="text-align:left">有依据的下一步</th>
+<th style="text-align:left">给实验同学的解释</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">日志说“共 10 条，已上传 6 条，剩余 4 条在队列中”</td>
+<td style="text-align:left">保留原任务号，在截止时间前重新查询</td>
+<td style="text-align:left">数据仍在上传，暂时无须复测</td>
+</tr>
+<tr>
+<td style="text-align:left">日志说“采集已中断”，说明书允许重新申请，当前只有只读权限</td>
+<td style="text-align:left">输出申请草稿，等待授权</td>
+<td style="text-align:left">原记录不完整，没有提交新任务</td>
+</tr>
+<tr>
+<td style="text-align:left">找到另外 4 条，但它们来自 <code>r41</code></td>
+<td style="text-align:left">拒绝拼接，保留冲突证据</td>
+<td style="text-align:left">数量凑得齐，来源却不对</td>
+</tr>
+<tr>
+<td style="text-align:left">补齐 10 条且逐条通过检查</td>
+<td style="text-align:left">调用批准的分析工具</td>
+<td style="text-align:left">可以计算指标，还不能预告结果</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>如果日志本来就有标准状态码，直接用程序判断即可。</strong> 当说明书里同时写着“断线后优先续传”和“更换校准版本后须重新分析”，模型才有一项值得做的工作。它要结合这一次的日志，找出哪条规则适用，指出还缺什么资料，并提出下一步。工具执行前，宿主程序重新核对授权、时限和记录版本。</p>
+<p>可以把第 09 章的引用校验搬到这里。提示模型同时返回建议和证据编号。比如它提议 <code>WAIT_UPLOAD</code>，依据是 <code>log-r42-6</code>。宿主检查这个编号确实是本次检索返回的内容，属于工位 A、运行 <code>r42</code>，而且状态还在上传。若编号真实，内容却是“上传失败”，同样不能放行。</p>
+<h3 id="给另一个智能体留下足够的信息">给另一个智能体留下足够的信息<a class="heading-anchor" href="#给另一个智能体留下足够的信息" aria-label="本节链接">#</a></h3>
+<p>假设你读到的是“采集中断”，还没有权限申请复测。仅仅写一句“已处理”，接手的同学很可能以为实验重新跑过了。下面这份交接就清楚得多。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;run_id&quot;</span>: <span class="tok-str">&quot;r42&quot;</span>,
+  <span class="tok-key">&quot;evidence_ids&quot;</span>: [<span class="tok-str">&quot;log-r42-6&quot;</span>, <span class="tok-str">&quot;manual-cal-3&quot;</span>],
+  <span class="tok-key">&quot;observed&quot;</span>: <span class="tok-str">&quot;原定 10 条，只收到 6 条，采集服务记录为中断&quot;</span>,
+  <span class="tok-key">&quot;unknown&quot;</span>: <span class="tok-str">&quot;中断原因尚未确认&quot;</span>,
+  <span class="tok-key">&quot;proposed&quot;</span>: <span class="tok-str">&quot;请实验负责人审核复测申请&quot;</span>,
+  <span class="tok-key">&quot;submitted&quot;</span>: <span class="tok-kw">false</span>,
+  <span class="tok-key">&quot;result_run_id&quot;</span>: <span class="tok-kw">null</span>
+}</code></pre></div>
+<p><code>submitted</code> 和 <code>result_run_id</code> 由执行记录填写，模型不能自行修改。第 06 章讲过的状态机在这里又派上了用场。若长任务在等待审批时重启，先查询申请的实际状态，不能仅凭摘要再提交一遍。</p>
+<details class="further" id="reading-3"><summary><span>选读</span>接口背后是谁在工作？自驱实验室的四层分工和本地快速反馈</summary><div class="further-body"><p>自驱实验室（Self-Driving Lab，SDL）让测量结果参与下一步决策。图中下层由实验团队提供，本书的软件工作主要在上层。</p>
+<p>沿着下面的图从上往下看，你可以追踪一句“测一下光路有没有失准”怎样变成具体请求。再从下往上看，这次测量的结果又会怎样改变原计划。</p>
+<p>图后还有一道时间标签小实验。探测器 H 的一次点击相当于按下秒表，给我们一个对时的起点，叫作一次<strong>预告</strong>。图中每行是一只这样的秒表。在预期到达时刻附近画一段阴影，如果同一行中的 A、B 都落在各自的阴影内，我们就数到一次 H、A、B 三重符合。试着改一下 B 路延迟，为什么点击总数没变，符合数却可能改变？第 20 章会用这件事研究单光子。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，自驱实验室的四层分工、传感器读数与反馈路径"><img src="../assets/diagrams/18-quantum-optics-sdl-stack.svg" alt="自驱实验室的四层分工、传感器读数与反馈路径"></button><figcaption><span>自驱实验室的四层分工、传感器读数与反馈路径</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先顺着控制方向找到执行端，再从读数返回研究假设。什么观测会使原计划需要修改？</p></figure><section id="demo" class="explorer" data-explore="tags"></section>
+<p>从做软件的角度，可以把实验台上的工作分给下面四层。读表时想一想，如果网络突然断开，哪一层的工作仍然必须继续？</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">层次</th>
+<th style="text-align:left">要做的判断</th>
+<th style="text-align:left">常用实现</th>
+<th style="text-align:left">应留下的证据</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">4 研究规划与诊断</td>
+<td style="text-align:left">还缺哪个观测才能区分两个解释？</td>
+<td style="text-align:left">LLM、手册检索、状态机、长期记忆</td>
+<td style="text-align:left">假设、相反证据、下一步、停止条件</td>
+</tr>
+<tr>
+<td style="text-align:left">3 构型搜索与排程</td>
+<td style="text-align:left">组件怎样组合，哪些资源互斥？</td>
+<td style="text-align:left">PyTheus 等图优化求解器、规则排程</td>
+<td style="text-align:left">候选构型、约束、求解状态</td>
+</tr>
+<tr>
+<td style="text-align:left">2 连续优化与局部反馈</td>
+<td style="text-align:left">哪个位置值得再测，怎样维持目标？</td>
+<td style="text-align:left">坐标搜索、贝叶斯优化（BO）、本地 PID</td>
+<td style="text-align:left">参数、读回、误差、采样成本</td>
+</tr>
+<tr>
+<td style="text-align:left">1 仪器与保护</td>
+<td style="text-align:left">测到了什么，是否仍允许写入？</td>
+<td style="text-align:left">硬件抽象层（HAL）、独立保护装置</td>
+<td style="text-align:left">原始记录、设备状态、授权、保护反馈</td>
+</tr>
+</tbody>
+</table></div>
+<p><aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">用浴室调水温看懂 PID，为什么实验台的快回路不能等大模型？</span></div><p>想象你在浴室调水温，目标是 38°C。刚打开水龙头只有 33°C，你会把热水旋钮多拧一点。等到水温升到 37°C，虽然还差 1°C，但你接下来怎么拧，得看它是一直停在 37°C，还是刚从 35°C 快速冲到了 37°C。</p>
+<p>把这个过程翻译成程序，就有了 <strong>PID（比例、积分、微分）控制器</strong>的三个量。</p>
+<ul>
+<li><strong>P 看现在。</strong> 目标减实际水温得到误差 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>e</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">e(t)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">e</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span>。相差 5°C 时，按比例给出的调整量是相差 1°C 时的五倍。</li>
+<li><strong>I 看过去。</strong> 如果长时间总差一点，累计起来的偏差就不小。把误差曲线与时间轴之间的有符号面积算出来，正是微积分里学过的积分。</li>
+<li><strong>D 看趋势。</strong> 若每秒记录一次，误差从 5 变成 3 再变成 1，那它最近正以约 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mn>2</mn></mrow><annotation encoding="application/x-tex">-2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord">2</span></span></span></span> °C/s 的速率变化。按这个趋势很快就会超过目标，微分项会让控制器提前收一点力。</li>
+</ul>
+<p>把三项乘上各自的系数再加起来，就得到了控制器的输出</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>u</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>=</mo><msub><mi>K</mi><mi>P</mi></msub><mi>e</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo><mo>+</mo><msub><mi>K</mi><mi>I</mi></msub><msubsup><mo>∫</mo><mn>0</mn><mi>t</mi></msubsup><mi>e</mi><mo stretchy="false">(</mo><mi>s</mi><mo stretchy="false">)</mo><mtext> </mtext><mi>d</mi><mi>s</mi><mo>+</mo><msub><mi>K</mi><mi>D</mi></msub><mfrac><mrow><mi>d</mi><mi>e</mi><mo stretchy="false">(</mo><mi>t</mi><mo stretchy="false">)</mo></mrow><mrow><mi>d</mi><mi>t</mi></mrow></mfrac><mi mathvariant="normal">.</mi></mrow><annotation encoding="application/x-tex">u(t)=K_Pe(t)+K_I\int_0^t e(s)\,ds+K_D\frac{de(t)}{dt}.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">u</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.1389em;">P</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord mathnormal">e</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.4554em;vertical-align:-0.9119em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0785em;">I</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mop"><span class="mop op-symbol large-op" style="margin-right:0.4445em;position:relative;top:-0.0011em;">∫</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.5435em;"><span style="top:-1.7881em;margin-left:-0.4445em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">0</span></span></span><span style="top:-3.8129em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">t</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.9119em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">e</span><span class="mopen">(</span><span class="mord mathnormal">s</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal">d</span><span class="mord mathnormal">s</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:2.113em;vertical-align:-0.686em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0715em;">K</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.0715em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight" style="margin-right:0.0278em;">D</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:1.427em;"><span style="top:-2.314em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">t</span></span></span><span style="top:-3.23em;"><span class="pstrut" style="height:3em;"></span><span class="frac-line" style="border-bottom-width:0.04em;"></span></span><span style="top:-3.677em;"><span class="pstrut" style="height:3em;"></span><span class="mord"><span class="mord mathnormal">d</span><span class="mord mathnormal">e</span><span class="mopen">(</span><span class="mord mathnormal">t</span><span class="mclose">)</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.686em;"><span></span></span></span></span></span><span class="mclose nulldelimiter"></span></span><span class="mord">.</span></span></span></span></span></div>
+<p>实验台的本地控制器可以不断读取误差、计算调整量，抑制快速的相位抖动。调用一次大模型的工夫，信号可能早已变了好几轮。规划智能体适合分析“为什么反复失锁”，快速反馈交给本地控制器。真实控制还要考虑噪声、限幅和延迟，装置的独立保护也不能指望这条反馈回路来代替。</p>
+</aside></p>
+</div></details>
+<details class="further" id="reading-4"><summary><span>选读</span>如果要读实验组的底层记录，怎样核对 VISA、SCPI 和 Bluesky 文档？</summary><div class="further-body"><h3 id="visa-scpi-qcodes-的分工">VISA、SCPI、QCoDeS 的分工<a class="heading-anchor" href="#visa-scpi-qcodes-的分工" aria-label="本节链接">#</a></h3>
+<p>“我会写 Python，但程序怎么把一句话送到桌面上那台功率计里？”你可以把它想象成打电话查一笔账。</p>
+<ol>
+<li><strong>先接通电话。</strong> VISA 提供统一的仪器通信接口，相当于一个通用插座。无论设备使用 USB、串口、网口还是 GPIB，只要仪器和后端支持，就可以通过 <a href="https://pyvisa.readthedocs.io/">PyVISA</a> 来连接。</li>
+<li><strong>接通了还得说对方听得懂的话。</strong> SCPI 规定一类仪器的文本指令结构。例如 <code>*IDN?</code> 用来问“你是什么型号的仪器”。具体查询、单位和错误码仍要看这台设备的手册。</li>
+<li><strong>把常用问法写成函数。</strong> <a href="https://microsoft.github.io/Qcodes/">QCoDeS</a> 可以把某个驱动的读写操作封装成带有名称、单位和校验器的参数。以后调用者只要说清想读什么量，就不必回回都去翻底层指令。</li>
+</ol>
+<p>下面让一个 Python 对象代替仪器。<code>query</code> 只识别本例约定的模拟查询，返回值用 W，包装器统一转换到 mW。这里额外传入的 <code>status</code> 来自模拟状态记录，不能靠猜测一个通用功率上限来替代设备状态。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
+
+<span class="tok-kw">class</span> RecordedMeter:
+    <span class="tok-kw">def</span> query(self, command):
+        <span class="tok-kw">if</span> command != <span class="tok-str">&quot;:MEAS:POW?&quot;</span>:
+            <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;没有这条回放记录&quot;</span>)
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;+1.425E-03&quot;</span>
+
+<span class="tok-kw">def</span> read_power_meter(resource, status):
+    <span class="tok-kw">if</span> status != <span class="tok-str">&quot;ok&quot;</span>:
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;设备状态不支持发布读数&quot;</span>)
+    watts = float(resource.query(<span class="tok-str">&quot;:MEAS:POW?&quot;</span>).strip())
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> math.isfinite(watts) <span class="tok-kw">or</span> watts &lt; <span class="tok-num">0</span>:
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;检查原始记录、量程与零点&quot;</span>)
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;source&quot;</span>: <span class="tok-str">&quot;replay&quot;</span>, <span class="tok-str">&quot;power_mw&quot;</span>: watts * <span class="tok-num">1000</span>}
+
+print(read_power_meter(RecordedMeter(), <span class="tok-str">&quot;ok&quot;</span>))  <span class="tok-com"># 约 1.425 mW</span></code></pre></div></p>
+<p>这里采用未扣底、非负的功率读数契约。扣除背景后的微弱估计可能出现负数，需要连同误差保留分析，不能把负数一律裁为零。也不要让模型自由拼接底层仪器命令。把工具限定成“读某通道的某个量”，才能逐一验证输入和返回值。</p>
+<h3 id="bluesky-用什么把同一次扫描的记录连在一起">Bluesky 用什么把同一次扫描的记录连在一起<a class="heading-anchor" href="#bluesky-用什么把同一次扫描的记录连在一起" aria-label="本节链接">#</a></h3>
+<p><a href="https://blueskyproject.io/ophyd/">Ophyd</a> 用 <code>read</code>、<code>set</code>、<code>trigger</code> 等接口封装设备，可配合 EPICS 分布式控制系统。Bluesky 把实验步骤写成计划，由 <a href="https://blueskyproject.io/bluesky/">RunEngine</a> 执行并发出文档。暂停后是否能安全恢复，要看动作能否重放以及设备实际状态。Databroker 可用于按实验检索，Tiled 让程序按需读取数组的一部分，第 20 章会用到这种“按地址取数”的思路。<a href="https://blueskyproject.io/tiled/">Tiled</a></p>
+<p>假设你在同一文件夹里找到了两份名叫“扫描结果”的数据，一份来自昨天，另一份来自今天。恰好今天的记录少了一行，怎样防止程序顺手把昨天的一行补进去？</p>
+<p>Bluesky 给每份文档一个唯一编号 <code>uid</code>。可以把 <code>start</code> 看成一次实验的封面，<code>descriptor</code> 是这一组数据的表头，<code>event</code> 是填进去的一行行读数，<code>stop</code> 则是结束时的签字页。每一行读数都记着自己的表头编号，表头又记着所属封面的编号。沿着这条线往回找，就能查出每行数据来自哪一次实验。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">名称</th>
+<th style="text-align:left">含义</th>
+<th style="text-align:left">例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>start</code></td>
+<td style="text-align:left">本次实验的起点</td>
+<td style="text-align:left"><code>uid=r1</code>，计划采两点</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>descriptor</code></td>
+<td style="text-align:left">某条数据流的字段定义</td>
+<td style="text-align:left"><code>uid=d1</code>、<code>run_start=r1</code>，主数据流叫 <code>primary</code></td>
+</tr>
+<tr>
+<td style="text-align:left"><code>event</code></td>
+<td style="text-align:left">一次测量及其时间</td>
+<td style="text-align:left"><code>descriptor=d1</code>、<code>seq_num=1</code>，第二次序号为 2</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>stop</code></td>
+<td style="text-align:left">本次实验的退出状态</td>
+<td style="text-align:left"><code>run_start=r1</code>、<code>exit_status=success</code>、<code>num_events={&quot;primary&quot;: 2}</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>下面是<strong>可离线运行的单流、单描述符子集</strong>。它保留了文档名与对象分离的形式、事件引用、字段时间戳和按流统计。这里额外要求计划点数、单位和结束点数都存在，便于课堂检查。完整规范还支持描述符变化、批量 EventPage 和外部文件等，生产解析应交给相应库。<a href="https://blueskyproject.io/event-model/v1.19.8/user/explanations/data-model.html">数据模型</a> · <a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/event_descriptor.html">Descriptor</a> · <a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/event.html">Event</a> · <a href="https://blueskyproject.io/event-model/main/_modules/event_model/documents/run_stop.html">RunStop</a></p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
+
+units = {<span class="tok-str">&quot;phi&quot;</span>: <span class="tok-str">&quot;rad&quot;</span>, <span class="tok-str">&quot;I1&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>, <span class="tok-str">&quot;I2&quot;</span>: <span class="tok-str">&quot;counts&quot;</span>}
+keys = {k: {<span class="tok-str">&quot;source&quot;</span>: <span class="tok-str">&quot;SIM:&quot;</span> + k, <span class="tok-str">&quot;dtype&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-str">&quot;shape&quot;</span>: [], <span class="tok-str">&quot;units&quot;</span>: u}
+        <span class="tok-kw">for</span> k, u <span class="tok-kw">in</span> units.items()}
+docs = [
+    (<span class="tok-str">&quot;start&quot;</span>, {<span class="tok-str">&quot;uid&quot;</span>: <span class="tok-str">&quot;r1&quot;</span>, <span class="tok-str">&quot;time&quot;</span>: <span class="tok-num">100.0</span>, <span class="tok-str">&quot;num_points&quot;</span>: <span class="tok-num">2</span>}),
+    (<span class="tok-str">&quot;descriptor&quot;</span>, {<span class="tok-str">&quot;uid&quot;</span>: <span class="tok-str">&quot;d1&quot;</span>, <span class="tok-str">&quot;time&quot;</span>: <span class="tok-num">101.0</span>, <span class="tok-str">&quot;run_start&quot;</span>: <span class="tok-str">&quot;r1&quot;</span>,
+                    <span class="tok-str">&quot;name&quot;</span>: <span class="tok-str">&quot;primary&quot;</span>, <span class="tok-str">&quot;data_keys&quot;</span>: keys}),
+]
+<span class="tok-kw">for</span> i, (phi, a, b) <span class="tok-kw">in</span> enumerate([(<span class="tok-num">0.0</span>, <span class="tok-num">100</span>, <span class="tok-num">20</span>), (math.pi, <span class="tok-num">20</span>, <span class="tok-num">100</span>)], <span class="tok-num">1</span>):
+    t = <span class="tok-num">101.0</span> + i
+    docs.append((<span class="tok-str">&quot;event&quot;</span>, {<span class="tok-str">&quot;uid&quot;</span>: f<span class="tok-str">&quot;e{i}&quot;</span>, <span class="tok-str">&quot;time&quot;</span>: t, <span class="tok-str">&quot;seq_num&quot;</span>: i,
+                           <span class="tok-str">&quot;descriptor&quot;</span>: <span class="tok-str">&quot;d1&quot;</span>, <span class="tok-str">&quot;timestamps&quot;</span>: dict.fromkeys(units, t),
+                           <span class="tok-str">&quot;data&quot;</span>: {<span class="tok-str">&quot;phi&quot;</span>: phi, <span class="tok-str">&quot;I1&quot;</span>: a, <span class="tok-str">&quot;I2&quot;</span>: b}}))
+docs.append((<span class="tok-str">&quot;stop&quot;</span>, {<span class="tok-str">&quot;uid&quot;</span>: <span class="tok-str">&quot;s1&quot;</span>, <span class="tok-str">&quot;time&quot;</span>: <span class="tok-num">104.0</span>, <span class="tok-str">&quot;run_start&quot;</span>: <span class="tok-str">&quot;r1&quot;</span>,
+                      <span class="tok-str">&quot;exit_status&quot;</span>: <span class="tok-str">&quot;success&quot;</span>, <span class="tok-str">&quot;num_events&quot;</span>: {<span class="tok-str">&quot;primary&quot;</span>: <span class="tok-num">2</span>}}))
+
+<span class="tok-kw">def</span> validate_bluesky_run(docs):
+    names = [name <span class="tok-kw">for</span> name, doc <span class="tok-kw">in</span> docs]
+    <span class="tok-kw">if</span> len(docs) &lt; <span class="tok-num">4</span> <span class="tok-kw">or</span> names != [<span class="tok-str">&quot;start&quot;</span>, <span class="tok-str">&quot;descriptor&quot;</span>] + [<span class="tok-str">&quot;event&quot;</span>] * (len(docs)-<span class="tok-num">3</span>) + [<span class="tok-str">&quot;stop&quot;</span>]:
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    ids = [d.get(<span class="tok-str">&quot;uid&quot;</span>) <span class="tok-kw">for</span> _, d <span class="tok-kw">in</span> docs]
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> all(isinstance(uid, str) <span class="tok-kw">and</span> uid <span class="tok-kw">for</span> uid <span class="tok-kw">in</span> ids) <span class="tok-kw">or</span> len(set(ids)) != len(ids):
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    start, desc, stop = docs[<span class="tok-num">0</span>][<span class="tok-num">1</span>], docs[<span class="tok-num">1</span>][<span class="tok-num">1</span>], docs[-<span class="tok-num">1</span>][<span class="tok-num">1</span>]
+    <span class="tok-kw">if</span> desc.get(<span class="tok-str">&quot;run_start&quot;</span>) != start[<span class="tok-str">&quot;uid&quot;</span>] <span class="tok-kw">or</span> stop.get(<span class="tok-str">&quot;run_start&quot;</span>) != start[<span class="tok-str">&quot;uid&quot;</span>]:
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    <span class="tok-kw">if</span> desc.get(<span class="tok-str">&quot;name&quot;</span>) != <span class="tok-str">&quot;primary&quot;</span> <span class="tok-kw">or</span> stop.get(<span class="tok-str">&quot;exit_status&quot;</span>) != <span class="tok-str">&quot;success&quot;</span>:
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    <span class="tok-kw">if</span> {k: v.get(<span class="tok-str">&quot;units&quot;</span>) <span class="tok-kw">for</span> k, v <span class="tok-kw">in</span> desc[<span class="tok-str">&quot;data_keys&quot;</span>].items()} != units:
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    n = len(docs) - <span class="tok-num">3</span>
+    <span class="tok-kw">if</span> start.get(<span class="tok-str">&quot;num_points&quot;</span>) != n <span class="tok-kw">or</span> stop.get(<span class="tok-str">&quot;num_events&quot;</span>) != {<span class="tok-str">&quot;primary&quot;</span>: n}:
+        <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    <span class="tok-kw">for</span> i, (_, ev) <span class="tok-kw">in</span> enumerate(docs[<span class="tok-num">2</span>:-<span class="tok-num">1</span>], <span class="tok-num">1</span>):
+        <span class="tok-kw">if</span> ev.get(<span class="tok-str">&quot;descriptor&quot;</span>) != desc[<span class="tok-str">&quot;uid&quot;</span>] <span class="tok-kw">or</span> ev.get(<span class="tok-str">&quot;seq_num&quot;</span>) != i:
+            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+        values = ev.get(<span class="tok-str">&quot;data&quot;</span>, {})
+        <span class="tok-kw">if</span> set(values) != set(units) <span class="tok-kw">or</span> set(ev.get(<span class="tok-str">&quot;timestamps&quot;</span>, {})) != set(units):
+            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+        <span class="tok-kw">if</span> any(type(v) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (float, int) <span class="tok-kw">or</span> <span class="tok-kw">not</span> math.isfinite(v) <span class="tok-kw">for</span> v <span class="tok-kw">in</span> values.values()):
+            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+        <span class="tok-kw">if</span> any(type(values[k]) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> values[k] &lt; <span class="tok-num">0</span> <span class="tok-kw">for</span> k <span class="tok-kw">in</span> (<span class="tok-str">&quot;I1&quot;</span>, <span class="tok-str">&quot;I2&quot;</span>)):
+            <span class="tok-kw">return</span> <span class="tok-kw">False</span>
+    <span class="tok-kw">return</span> <span class="tok-kw">True</span>
+
+mixed = docs.copy()
+mixed[<span class="tok-num">2</span>] = (<span class="tok-str">&quot;event&quot;</span>, dict(docs[<span class="tok-num">2</span>][<span class="tok-num">1</span>], descriptor=<span class="tok-str">&quot;old_run_d0&quot;</span>))
+print(validate_bluesky_run(docs), validate_bluesky_run(mixed),
+      validate_bluesky_run(docs[:-<span class="tok-num">1</span>]))  <span class="tok-com"># True False False</span></code></pre></div></p>
+<p><code>docs[2:-1]</code> 取出从下标 2 到结束文档之前的所有测量。<code>enumerate(..., 1)</code> 从 1 开始给它们编号，正好与预期的 <code>seq_num</code> 比较。第二份记录只换了一个引用，点数仍然正确。第三份则丢了 <code>stop</code>。把一条数据重复一次并删除另一条，观察哪一项检查会失败。</p>
+<p><strong>记录完整只解决了第一关。</strong> 上例假定输入已经过文档结构校验，只检查本实验要求的关联关系和读数。还需核实探测器量程、积分时间、背景标定和时间同步。即使两点都合法，也不能凭两点同时估出任意相位的正弦波的平均值、幅度和相位。</p>
+</div></details>
+<h2 id="18-4-科研智能体能把结论写到哪一步">18.4 科研智能体能把结论写到哪一步<a class="heading-anchor" href="#18-4-科研智能体能把结论写到哪一步" aria-label="本节链接">#</a></h2>
+<p>实验同学发来三条消息：“程序找到了一个方案”“模拟结果很好”“我们已经在台上测过了”。这三句话听起来都像好消息，写进报告时却不能互相替代。给每个结果附上来源，记录它属于<strong>候选方案、仿真预测、实际测量或独立复核</strong>中的哪一种。没有相应的记录，就把那一项留空。</p>
+<p>再看一个真实研究场景。论文里的智能体已经让光聚焦到一个位置，能不能顺手写成“还能重建一幅图案”？评审角色没有同意这个推论，而是要求再做一次有针对性的试验。结果限制了原先可以声称的范围。这个例子来自 <a href="https://arxiv.org/pdf/2604.27092">Qiushi Discovery Engine 图 2c</a>。对写智能体的同学来说，关键是把“已观察到聚焦”“图案重建还有待验证”“追加试验没有支持更强结论”分开保存，下一次生成报告才不会又把猜想写成事实。</p>
+<p><a href="https://arxiv.org/abs/2612.13082">OpticsLab</a> 和 <a href="https://arxiv.org/abs/2612.34082">RealQ-Bench</a> 两项 2026 年 12 月的研究还给我们一个评测思路。让智能体只看规定的观测和工具，评审程序另存正确答案，分别检查它能不能执行计划、从有噪声的记录里得到有依据的判断，以及在信息不足时停止。第 20 章用三个小场景练习这种分工。</p>
+<details class="further" id="reading-5"><summary><span>选读</span>延伸阅读 · 如何包装科学求解器，并区分设计、仿真和实测？</summary><div class="further-body"><h3 id="从一张加权图到候选实验">从一张加权图到候选实验<a class="heading-anchor" href="#从一张加权图到候选实验" aria-label="本节链接">#</a></h3>
+<p><a href="https://doi.org/10.22331/q-2023-12-12-1204">PyTheus（Quantum 7, 1204，2023）</a>把一类光子实验设计问题写成彩色加权图。先看四个输出路径 A、B、C、D。一次成对产生光子的过程可以画成连接两个输出的边。端点颜色表示该路径上的状态标签，例如水平或垂直偏振。边权可以含相位，描述一种产生过程的概率幅。</p>
+<p>若要求四路各一个光子，AB 与 CD 是一种把四个顶点恰好覆盖一次的组合，AC 与 BD 是另一种。这样的边集叫<strong>完美匹配</strong>。量子力学中，若两种路径通向同一个最终状态且无法区分，先把它们的概率幅相加，再取模平方。例如两个贡献为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>a</mi></mrow><annotation encoding="application/x-tex">a</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">a</span></span></span></span> 与 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>−</mo><mi>a</mi></mrow><annotation encoding="application/x-tex">-a</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord">−</span><span class="mord mathnormal">a</span></span></span></span> 时，总幅度为零。若两种过程可区分，就不能这样直接相消。优化器会调整边权、尝试删边，再检查结果离目标还有多远。纸面稀疏图仍需物理团队判断能否搭建。</p>
+<p>那么，求解器怎样告诉智能体“这个方案离目标有多近”？你在第 09 章学过用向量夹角比较文本。这里也能从两个向量的内积讲起。对于两个已归一化的纯态向量 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo separator="true">,</mo><mi>v</mi></mrow><annotation encoding="application/x-tex">u,v</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal">u</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span></span></span></span>，本例用<strong>保真度（Fidelity）</strong> <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mi mathvariant="normal">∣</mi><msup><mi>u</mi><mo>†</mo></msup><mi>v</mi><msup><mi mathvariant="normal">∣</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">F=|u^\dagger v|^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal">u</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mbin mtight">†</span></span></span></span></span></span></span></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mord"><span class="mord">∣</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span> 衡量接近程度。先对 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi></mrow><annotation encoding="application/x-tex">u</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span></span></span></span> 的各个复数分量取共轭，再做点积，最后取模平方。</p>
+<p>举个能手算的例子。目标为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>u</mi><mo>=</mo><mo stretchy="false">(</mo><mn>1</mn><mo separator="true">,</mo><mn>0</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">u=(1,0)^\top</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">u</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span></span></span></span>，候选为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>v</mi><mo>=</mo><mo stretchy="false">(</mo><mn>0.8</mn><mo separator="true">,</mo><mn>0.6</mn><msup><mo stretchy="false">)</mo><mi mathvariant="normal">⊤</mi></msup></mrow><annotation encoding="application/x-tex">v=(0.8,0.6)^\top</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">v</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1.0991em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">0.8</span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.6</span><span class="mclose"><span class="mclose">)</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8491em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">⊤</span></span></span></span></span></span></span></span></span></span></span>。两者长度都为 1，内积为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>×</mo><mn>0.8</mn><mo>+</mo><mn>0</mn><mo>×</mo><mn>0.6</mn><mo>=</mo><mn>0.8</mn></mrow><annotation encoding="application/x-tex">1\times0.8+0\times0.6=0.8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.8</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.6</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.8</span></span></span></span>，所以 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>F</mi><mo>=</mo><mn>0.64</mn></mrow><annotation encoding="application/x-tex">F=0.64</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.1389em;">F</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.64</span></span></span></span>。完全相同给 1，正交给 0。</p>
+<p>还记得第 15 章的评测问题吗？“成功时和目标有多像”与“做多少次才能成功一次”是两个问题。一个方案即使只在极少数事件中保真度很高，也可能拿到漂亮的分数。因此报告还要列出成功率、损耗、稳定性和筛掉了多少事件。</p>
+<h3 id="给求解器一个有边界的入口">给求解器一个有边界的入口<a class="heading-anchor" href="#给求解器一个有边界的入口" aria-label="本节链接">#</a></h3>
+<p>以下为拟议的 MCP 工具声明。宿主把 <code>target_spec_id</code> 映射到团队审核过的目标，不能让模型自行传入脚本路径。超时、资源限制、输出校验仍由执行器实施。本书没有安装或运行 PyTheus。</p>
+<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
   <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;run_pytheus_design&quot;</span>,
-  <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;调用外部 PyTheus 求解器搜索可实现目标配置的稀疏光学布局，返回保真度与图结构。&quot;</span>,
-  <span class="tok-key">&quot;parameters&quot;</span>: {
+  <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;在隔离的模拟任务中搜索候选图，报告保真度、成功率估计与约束检查。&quot;</span>,
+  <span class="tok-key">&quot;inputSchema&quot;</span>: {
     <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
     <span class="tok-key">&quot;additionalProperties&quot;</span>: <span class="tok-kw">false</span>,
     <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;target_spec_id&quot;</span>, <span class="tok-str">&quot;max_edges&quot;</span>, <span class="tok-str">&quot;timeout_s&quot;</span>],
     <span class="tok-key">&quot;properties&quot;</span>: {
-      <span class="tok-key">&quot;target_spec_id&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>, <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;物理团队预定义的规范化目标 ID，如 bell_pair_v1&quot;</span>},
+      <span class="tok-key">&quot;target_spec_id&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>, <span class="tok-key">&quot;enum&quot;</span>: [<span class="tok-str">&quot;bell_pair_v1&quot;</span>]},
       <span class="tok-key">&quot;max_edges&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;integer&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">2</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">24</span>},
-      <span class="tok-key">&quot;timeout_s&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">10.0</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">1800.0</span>}
+      <span class="tok-key">&quot;timeout_s&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">10</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">1800</span>}
     }
   }
-}</code></pre></div>
-<h3 id="2-ai-mandel-arxiv-2511-11752-与-2026-量子科研智能体及基准生态">2. <em>AI-Mandel</em>（<code>arXiv:2511.11752</code>）与 2026 量子科研智能体及基准生态<a class="heading-anchor" href="#2-ai-mandel-arxiv-2511-11752-与-2026-量子科研智能体及基准生态" aria-label="本节链接">#</a></h3>
-<p><strong>AI-Mandel</strong>（Arlt, Gu &amp; Krenn, 2025）正是在 <code>PyTheus</code> 之上搭建的多智能体科研工作流——完全复用了本书第 04、14 章的架构：多个职责分离的 LLM 角色（文献调研员、新颖性审查员、协调者）提出探索目标 → 翻译成结构化配置调用 <code>PyTheus</code> 确定性求解 → 仅把通过客观<strong>保真度（Fidelity，0 到 1 的相似度打分，衡量实际产出的量子态或光路效果与理想目标态有多贴近）</strong>门槛的方案连同随机种子归档入长期记忆。</p>
-<p>进入 2026 年，量子与光学实验自动化进一步涌现出一批强调“真实硬件约束与科学发现闭环”的新代表：</p>
+}</code></pre></div></p>
+<p>团队可用 <a href="https://qutip.org/">QuTiP</a> 或独立数值程序重算候选结果。对已归一化的概率分布检查概率非负、总和接近 1。对无增益的理想被动光路，比较同一时段、校准后、单位一致的输入和输出能量，容差由不确定度决定。原始含噪计数不能机械套用严格守恒等式。把模拟结果标为 <code>sim_predicted</code>，记录算法版本、种子和假设。由设备获取且通过独立复核的记录才能使用团队定义的 <code>hardware_verified</code>。</p>
+<h3 id="怎样读懂一篇-自主实验-论文">怎样读懂一篇“自主实验”论文<a class="heading-anchor" href="#怎样读懂一篇-自主实验-论文" aria-label="本节链接">#</a></h3>
+<p>读论文时可以在纸上画四列，写下研究者给了什么、智能体能观察什么、谁执行、谁验收。以下区分求解器、真实实验与离线评测。2026 年的预印本按作者报告解读。</p>
 <ul>
-<li><strong><a href="https://arxiv.org/abs/2604.27092"><code>Qiushi Discovery Engine</code>（<code>arXiv:2604.27092</code>）</a></strong>：面向科学发现闭环的自主研究引擎，将文献假设推理、符号/数值工具调用与客观实验验证串联为可迭代工作流；</li>
-<li><strong>牛津 <code>k-agents</code></strong>：牛津大学团队针对量子硬件与实验调控提出的多智能体协作框架，把器件标定、系统辨识与异常恢复拆分为独立可控的专精角色；</li>
-<li><strong><a href="https://arxiv.org/abs/2612.13082"><code>OpticsLab</code>（<code>arXiv:2612.13082</code>）</a></strong>：面向复杂光学系统设计、仿真调试与智能体工具链的标准化评测环境；</li>
-<li><strong><a href="https://arxiv.org/abs/2612.34082"><code>RealQ-Bench</code>（<code>arXiv:2612.34082</code>）</a></strong>：重点考核真实量子实验台在噪声漂移、仪器约束与安全红线条件下的端到端智能体表现。</li>
+<li><a href="https://arxiv.org/html/2511.11752v1">AI-Mandel，图 1–2</a>中，研究者角色从论文出发提出想法，新颖性检查角色核对已有方案，专家将设计翻译为 PyTheus 的配置，协调者帮助纠正低效协作。人类专家仍参与评估候选设计。可借鉴的是把“有新意”“能算出设计”“实验证实”分成三道检查。</li>
+<li><a href="https://arxiv.org/abs/2412.07978">k-agents，2024 年首次提交</a>把实验室操作和结果分析知识封装起来，用状态机组织多步实验，在超导量子处理器上展示标定和操作。它与光学平台共享任务分解问题，仪器契约仍需单独设计。</li>
+<li><a href="https://arxiv.org/pdf/2604.27092">Qiushi Discovery Engine，2026 年 4 月，图 2c</a>在实际光学平台复现实验。系统已经观察到光聚焦，随后追问能否据此声称重建图案。评审角色要求追加针对性的实验，后续反面证据收窄了结论。长期记忆 Meta-Trace 的一个价值，就是让后续步骤知道哪些更强的说法已经被检验过。</li>
+<li><a href="https://arxiv.org/abs/2612.13082">OpticsLab，2026 年 12 月 8 日</a>用 20 类主题、隐藏物理状态、器件误差和有限预算考察模拟实验，还要求估计的不确定度有意义。作者用一组实测做标定，再对照另一组留出测量。只检查优化器能否在自己写出的方程上取到最大值，缺了后一层验证。</li>
+<li><a href="https://arxiv.org/abs/2612.34082">RealQ-Bench，2026 年 12 月 21 日</a>有 7 个模拟工作流和 13 个面向硬件的工作流，包括归档扫描分析。论文总体排名第一的配置在四项编译任务中得满分，却在归档扫描脉冲标定中排第 13/14。编程、噪声下推断参数、现场安全需要分开评价。</li>
 </ul>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
-<thead>
-<tr>
-<th style="text-align:left">系统 / 基准名称（发表）</th>
-<th style="text-align:left">领域定位</th>
-<th style="text-align:left">工具与外部世界连接方式</th>
-<th style="text-align:left">对智能体工程师的核心启发</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left"><strong>PyTheus</strong>（<em>Quantum</em> 2023）</td>
-<td style="text-align:left">量子光学构型设计</td>
-<td style="text-align:left">彩色图数学映射 + 可微优化器</td>
-<td style="text-align:left">把硬核约束求解器封装为确定性 MCP/CLI 工具供 LLM 调用</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>AI-Mandel</strong>（<code>2511.11752</code>, 2025）</td>
-<td style="text-align:left">量子物理科研探索</td>
-<td style="text-align:left">多角色 LLM 文献评审 + 调用 PyTheus</td>
-<td style="text-align:left">假说发散与确定性可行性验证彻底分离</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>Qiushi Discovery Engine</strong>（<code>2604.27092</code>, 2026）</td>
-<td style="text-align:left">自主科学发现闭环</td>
-<td style="text-align:left">多阶段假设生成 + 工具执行与客观检验</td>
-<td style="text-align:left">用可验证科学计算收据驱动开放科研探索</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>牛津 <code>k-agents</code> / <code>OpticsLab</code> / <code>RealQ-Bench</code></strong>（2026）</td>
-<td style="text-align:left">量子实验多智能体与基准</td>
-<td style="text-align:left">硬件/仿真受控接口 + 真实约束评测集</td>
-<td style="text-align:left">用统一标准化基准检验跨噪声与安全互锁稳定性</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>Coscientist</strong>（CMU, <em>Nature</em> 2023）</td>
-<td style="text-align:left">化学自动化实验</td>
-<td style="text-align:left">搜索 + 代码执行 + 真实液体工作站 API</td>
-<td style="text-align:left">打通“规划 → 真实设备执行 → 读数 → 重规划”完整闭环</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>ChemCrow</strong>（<em>Nat. Mach. Intell.</em> 2024）</td>
-<td style="text-align:left">化学合成规划</td>
-<td style="text-align:left">18 个专业计算化学工具 + 安全检查</td>
-<td style="text-align:left">专精工具集显著压低领域参数与高危操作幻觉</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>AI co-scientist</strong>（Google, 2025）</td>
-<td style="text-align:left">生物医学假说演化</td>
-<td style="text-align:left">多角色辩论与锦标赛排序（非直接控硬件）</td>
-<td style="text-align:left">适合开放式假说筛选，最终仍须客观实验收据检验</td>
-</tr>
-</tbody>
-</table></div>
-<h3 id="与物理学家开展接口评审时的-4-项关键确认单">与物理学家开展接口评审时的 4 项关键确认单<a class="heading-anchor" href="#与物理学家开展接口评审时的-4-项关键确认单" aria-label="本节链接">#</a></h3>
-<ol>
-<li><strong>量纲与比例约定</strong>：每个受控参数是度还是弧度、毫瓦还是瓦？是否存在 <code>2x</code> 或反向映射？</li>
-<li><strong>安全硬边界</strong>：允许行程 <code>[min, max]</code>、最大单步幅与探测器饱和报警阈值分别是多少？</li>
-<li><strong>有效性与基线噪声</strong>：关掉光源时传感器暗计数大概多少？目标指标物理可达上限是多少？</li>
-<li><strong>断连安全态（Fail-Safe）</strong>：程序崩溃或网络断连超过多少秒时，设备应保持原位还是自动闭合光闸？</li>
-</ol>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">把物理团队给的仿真/计算脚本包装成 Agent 工具的 3 道守恒自检（无需懂物理推导）</span></div><p>当物理学家把一段基于 <strong><code>QuTiP</code>（Quantum Toolbox in Python，量子物理界最常用的开源 Python 数值仿真库，相当于专门算量子光学矩阵演化的 NumPy/SciPy）</strong> 或 <code>SciPy</code> 的数值模拟函数交给你封装成 Agent 工具时，你可以在外层包装器里自动附带三项通用自检：</p>
-<ol>
-<li><strong>能量/概率归一化自检</strong>：两路互补输出光强之和满足 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>I</mi><mn>1</mn></msub><mo>+</mo><msub><mi>I</mi><mn>2</mn></msub><mo>≤</mo><msub><mi>I</mi><mtext>in</mtext></msub><mo>⋅</mo><mo stretchy="false">(</mo><mn>1</mn><mo>+</mo><msup><mn>10</mn><mrow><mo>−</mo><mn>3</mn></mrow></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">I_1 + I_2 \le I_{\text{in}} \cdot (1 + 10^{-3})</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3011em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0785em;">I</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3175em;"><span style="top:-2.55em;margin-left:-0.0785em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord text mtight"><span class="mord mtight">in</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">⋅</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0641em;vertical-align:-0.25em;"></span><span class="mord">1</span><span class="mord"><span class="mord">0</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mord mtight">−</span><span class="mord mtight">3</span></span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span>（不凭空多出能量）；</li>
-<li><strong>数值有限与非负性</strong>：所有计数与光强必须 <code>math.isfinite(v)</code> 且 <code>v &gt;= 0</code>；</li>
-<li><strong>显式真值来源标签</strong>：在返回 JSON 中写死 <code>&quot;source&quot;: &quot;sim_predicted&quot;</code> 与随机种子 <code>seed</code>，从数据结构上杜绝它与真机实测的 <code>&quot;hardware_verified&quot;</code> 收据混淆。</li>
-</ol>
-</aside>
+<p>跨领域也能用这四列读论文。<a href="https://www.nature.com/articles/s41586-023-06792-0">Coscientist</a>展示计划、代码与实验设备的配合，<a href="https://doi.org/10.1038/s42256-024-00832-8">ChemCrow</a>展示专用化学工具的组合，<a href="https://arxiv.org/abs/2502.18864">AI co-scientist</a>侧重科学假设的产生和筛选。读完后试着回答，哪些结果只经过计算，哪些还经过独立实验？</p>
+</div></details>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（工具化抽象）：在没有物理背景的前提下，如果物理学家给你一台“自动波片旋转台”并说明“转动 1 度会带来 2 倍偏振角变化，行程 <code>[0, 360]</code> 度，单次最大步幅 <code>15</code> 度”，你会如何在 MCP 工具的 Schema 与网关代码里设计契约以防止大模型传错参数？</span></summary><div class="exercise-body"><ol>
-<li>Schema 使用 <code>&quot;additionalProperties&quot;: false</code>、<code>&quot;type&quot;: &quot;number&quot;</code>、<code>&quot;minimum&quot;: 0.0</code>、<code>&quot;maximum&quot;: 360.0</code> 与 <code>&quot;enum&quot;</code> 枚举合法设备名；</li>
-<li><code>description</code> 写明：<code>绝对目标角度（纯数字，不含 ° 符号）。物理比例：偏振变化角 = 2 * hwp_angle_deg；受安全门保护，单次位移须 &lt;= 15 度</code>；</li>
-<li>将单步限幅逻辑写进确定性网关（读取当前位置后核查 <code>abs(target - current) &lt;= 15.0</code>），绝不依赖模型口头记忆约束。</li>
-</ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 新记录数量完整、状态成功，校准版本却从 cal-3 换成了 cal-4。可以把新分数和昨天的分数直接比较吗？</span></summary><div class="exercise-body"><p>先返回 <code>CHECK_VERSION</code>，查清两版校准的适用范围和换算规则。若实验团队允许用同一版重新分析，就给两次结果分别留下原始记录编号、重新分析的版本和新报告编号。否则说明条件不同，暂不作比较。版本号更大并不能单独证明适用于这批数据。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（仪器协议隔离）：为什么应该把底层 SCPI 文本指令（如 <code>&quot;:MOT:POS 12.5&quot;</code>）封装在强类型 Python/MCP 工具内部，而不是提供一个通用工具 <code>send_raw_scpi(command: str)</code> 让大模型自由拼接仪器命令？</span></summary><div class="exercise-body"><p>直接暴露 <code>send_raw_scpi</code> 等价于向物理硬件开放“无过滤的 Shell 注入”：一旦模型拼错单位（把 <code>mW</code> 写成 <code>W</code>）、产生语法幻觉或遭遇外部文档提示词注入（第 07 章），就可能直接发送重置出厂标定、关闭限位保护或拉满激光功率的危险指令。强类型工具封装可以把允许调用的指令收窄到极小只读/限幅白名单内，并把行程校验与审计日志牢牢钉在网关中。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 现有工具只允许读取记录。用户说“缺了四条，你帮我补一下”，助手应该怎样答复？</span></summary><div class="exercise-body"><p>先查四条记录是否仍在上传。若确认采集中断，说明哪些数据已经收到、仍缺哪些，以及已有的权限范围。可以起草复测申请交给负责人，但不能拼接别的运行，不能编造缺值，也不能在没有执行回执时声称已申请。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（四文档流容错）：对比“脚本直接往单个 <code>results.csv</code> 追加数值”与 Bluesky 的 <code>start / descriptor / event / stop</code> 四文档事件流。当实验运行到 60% 突然断电崩溃时，二者对后续自动化数据分析智能体有何影响？</span></summary><div class="exercise-body"><ul>
-<li><strong>裸 <code>results.csv</code></strong>：断电可能导致表头缺失或末行截断，单位与初始配置散落在人工笔记里，分析智能体无法判断该文件是否完整可用，极易把半截坏数据算进统计报告。</li>
-<li><strong>四文档流</strong>：<code>start</code> 在开局固化环境与操作元数据，<code>descriptor</code> 锁定字段名与物理单位，<code>event</code> 逐点落盘，而<strong>缺失 <code>stop</code> 文档（或 <code>exit_status != &quot;success&quot;</code>）</strong>能让校验脚本一眼识别并拦截残缺运行，保障数据血缘干净可靠。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 两条证据分别说“模拟通过”和“已提交测量申请”，可以把状态改成“现场验证通过”吗？</span></summary><div class="exercise-body"><p>不可以。模拟结论和申请回执都不能替代设备数据。还需要本次申请对应的实际运行编号、完整测量记录、校准版本与约定的复核结果。缺哪一项就报告缺哪一项，给下一位接手的人留下可查询的编号。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>零光学门槛的仪器抽象</strong>：将实验台抽象为光源输入、受限参数执行器、黑盒物理映射、带噪有限量程传感器与硬实时急停开关五类对象，用“需求翻译表”与 4 项评审单和物理学家高效对齐。</li>
-<li><strong>仪器通信与开源栈</strong>：底层用 <code>VISA/SCPI</code> 与 <code>QCoDeS</code> 对接硬件，中大型系统站在 <code>Bluesky</code>（四文档流）/<code>Ophyd</code>/<code>Tiled</code> 肩膀上，复用前 17 章通用智能体底座。</li>
-<li><strong>SDL 四层分工与求解器工具化</strong>：LLM 负责战略规划与诊断，专用求解器（如 <em>PyTheus</em>, <em>Quantum</em> 2023）与 BO/PID 分别负责离散构型和连续微调，硬件互锁永远独立运行。</li>
-</ul>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>想象下一位值班同学只看到你的报告。他能否分清你查到了什么、做过什么、还有什么只是建议？下一章我们让一条复测申请在半路断线，看看助手怎样既不重复提交，也不把未知结果报成成功。</p>
 </aside>
-<p>延伸阅读：<a href="https://arxiv.org/abs/2210.09980">PyTheus (Ruiz-Gonzalez et al., Quantum 2023)</a>、<a href="https://arxiv.org/abs/2511.11752">AI-Mandel (Arlt, Gu &amp; Krenn, 2025)</a>、<a href="https://arxiv.org/abs/2604.27092">Qiushi Discovery Engine (2026)</a>、<a href="https://arxiv.org/abs/2612.13082">OpticsLab (2026)</a>、<a href="https://arxiv.org/abs/2612.34082">RealQ-Bench (2026)</a>、<a href="https://blueskyproject.io/">Bluesky / Ophyd / Tiled 官方文档</a>、<a href="https://pyvisa.readthedocs.io/">PyVISA 文档</a>、<a href="https://microsoft.github.io/Qcodes/">QCoDeS 文档</a>。</p>
-</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="18-sdl-quantum-optics-landscape" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="17-open-source-agent-architectures.html"><small>← 上一章 · 17</small><strong>主流开源 Agent 项目源码架构精读与 GUI 智能体</strong></a><a class="adj-link is-next" href="19-hardware-control-safety.html"><small>下一章 · 19 →</small><strong>硬件抽象层、数字孪生仿真与物理安全互锁</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#18-1-零光学基础的心智模型-把实验台看成五类软件接口">18.1 零光学基础的心智模型：把实验台看成五类软件接口</a><a class="toc-link is-h3" href="#跨学科协作边界-物理学家-vs-智能体构建者">跨学科协作边界：物理学家 vs 智能体构建者</a><a class="toc-link" href="#18-2-自驱实验室-sdl-四层技术栈-各层用最擅长的引擎">18.2 自驱实验室（SDL）四层技术栈：各层用最擅长的引擎</a><a class="toc-link" href="#18-3-与真实仪器对话-visa-scpi-与-bluesky-开源生态">18.3 与真实仪器对话：VISA/SCPI 与 Bluesky 开源生态</a><a class="toc-link is-h3" href="#1-底层仪器通信通用语-visa-scpi-与-qcodes">1. 底层仪器通信通用语：VISA / SCPI 与 QCoDeS</a><a class="toc-link is-h3" href="#2-中大型自动化标准基础设施-bluesky-ophyd-tiled">2. 中大型自动化标准基础设施：Bluesky / Ophyd / Tiled</a><a class="toc-link is-h3" href="#用-25-行-python-校验四文档流完整性-拦截半截废数据">用 25 行 Python 校验四文档流完整性（拦截半截废数据）</a><a class="toc-link" href="#18-4-把专用科学求解器包成工具-pytheus-与-ai-mandel">18.4 把专用科学求解器包成工具：PyTheus 与 AI-Mandel</a><a class="toc-link is-h3" href="#1-pytheus-ruiz-gonzalez-et-al-quantum-2023-vol-7-p-1204-arxiv-2210-09980">1. PyTheus（Ruiz-Gonzalez et al., Quantum 2023, Vol. 7, p. 1204, arXiv:2210.09980）</a><a class="toc-link is-h3" href="#2-ai-mandel-arxiv-2511-11752-与-2026-量子科研智能体及基准生态">2. AI-Mandel（arXiv:2511.11752）与 2026 量子科研智能体及基准生态</a><a class="toc-link is-h3" href="#与物理学家开展接口评审时的-4-项关键确认单">与物理学家开展接口评审时的 4 项关键确认单</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>数据服务返回 success，却只取回约定的 10 条记录中的 6 条。能直接出具完整报告吗？</h2>
+    <div class="check-actions"><button type="button" data-answer="false">先按批次和编号核查缺失的 4 条</button><button type="button" data-answer="true">能，服务已经返回成功</button></div>
+    <p role="status" data-reason="查询成功只说明服务回应了请求。还要按双方约定核对工位、批次和数据是否齐全。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="18-sdl-quantum-optics-landscape" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="17-open-source-agent-architectures.html"><small>← 上一章 · 17</small><strong>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</strong></a><a class="adj-link is-next" href="19-hardware-control-safety.html"><small>下一章 · 19 →</small><strong>智能体的执行边界：授权、断线恢复与报警后的停止</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#18-1-接到-帮我看一眼-时-先弄清楚谁负责什么">18.1 接到“帮我看一眼”时，先弄清楚谁负责什么</a><a class="toc-link is-h3" href="#把口头需求翻译成接口约定">把口头需求翻译成接口约定</a><a class="toc-link" href="#18-2-读懂一次返回-哪些信息必须由程序检查">18.2 读懂一次返回，哪些信息必须由程序检查</a><a class="toc-link is-h3" href="#动手把一句话变成可检查的记录">动手把一句话变成可检查的记录</a><a class="toc-link is-h3" href="#同样是-光有多强-仪器读出来的量不同">同样是“光有多强”，仪器读出来的量不同</a><a class="toc-link is-h3" href="#沿着光走一遍-再沿着数据走回来">沿着光走一遍，再沿着数据走回来</a><a class="toc-link" href="#18-3-什么时候让模型参与-什么时候交给现成的程序">18.3 什么时候让模型参与，什么时候交给现成的程序</a><a class="toc-link is-h3" href="#给另一个智能体留下足够的信息">给另一个智能体留下足够的信息</a><a class="toc-link is-h3" href="#visa-scpi-qcodes-的分工">VISA、SCPI、QCoDeS 的分工</a><a class="toc-link is-h3" href="#bluesky-用什么把同一次扫描的记录连在一起">Bluesky 用什么把同一次扫描的记录连在一起</a><a class="toc-link" href="#18-4-科研智能体能把结论写到哪一步">18.4 科研智能体能把结论写到哪一步</a><a class="toc-link is-h3" href="#从一张加权图到候选实验">从一张加权图到候选实验</a><a class="toc-link is-h3" href="#给求解器一个有边界的入口">给求解器一个有边界的入口</a><a class="toc-link is-h3" href="#怎样读懂一篇-自主实验-论文">怎样读懂一篇“自主实验”论文</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
     <div class="footer-links">
       <a href="../index.html#curriculum">全部 22 章</a>
       <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
@@ -422,7 +529,7 @@
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -433,15 +540,15 @@
           <option value="custom">自定义 OpenAI-Compatible</option>
         </select>
       </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
@@ -462,14 +569,22 @@
     <span id="lightbox-cap">矢量图解预览</span>
     <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" src="" alt="">
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
   </div>
 </dialog>
 
 <script src="../assets/search-index.js"></script>
 <script src="../assets/app.js"></script>
-<script src="../assets/workbench-data.js"></script>
+
+<script src="../assets/course.js"></script>
 <script src="../assets/agent-studio.js"></script>
 <script src="../assets/labs.js"></script>
 </body>

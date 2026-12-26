@@ -6,7 +6,7 @@
 
 对照 labs/05_state_machine_harness.py（纯标准库手写状态机）：
 - 使用 TypedDict + Annotated[list, operator.add] 定义显式状态与归约器（Reducer）
-- 编译为 Pregel Super-step 运行时 + InMemorySaver 检查点持久化（thread_id 断点续跑）
+- 编译为 Pregel Super-step 运行时 + InMemorySaver 进程内检查点（按 thread_id 续跑，重启会丢失）
 - 在最终交付前通过动态 interrupt() 暂停并等待人工确认，由 Command(resume=...) 恢复执行
 """
 
@@ -14,15 +14,23 @@ from __future__ import annotations
 
 import hashlib
 import operator
-import subprocess
+import inspect
+import json
 import sys
-import tempfile
 from pathlib import Path
 from typing import Annotated, Literal, TypedDict
 
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labs"))
+from agent_builder.candidates import DIVISION, DIVISION_TESTS, check_division
+
+
+def digest(content: str) -> str:
+    return "sha256:" + hashlib.sha256(content.encode("utf-8")).hexdigest()
 
 
 class HarnessGraphState(TypedDict):
@@ -35,18 +43,17 @@ class HarnessGraphState(TypedDict):
     delivery_status: str
 
 
-TEST_SUITE_SPEC = "assert safe_div(6, 2) == 3.0 and safe_div(5, 0) == 0.0"
-TEST_SUITE_HASH = "sha256:" + hashlib.sha256(TEST_SUITE_SPEC.encode("utf-8")).hexdigest()
+TEST_SUITE_SPEC = json.dumps(DIVISION_TESTS) + inspect.getsource(check_division)
+TEST_SUITE_HASH = digest(TEST_SUITE_SPEC)
 
 
 def commit_patch_node(state: HarnessGraphState) -> dict:
     """策略节点：提交新版本候选代码，并强制把 verify_status 清零为 unknown。"""
+    if state["delivery_status"] != "RUNNING":
+        raise ValueError("终态不可改写")
     attempt = state["attempt"] + 1
-    if attempt == 1:
-        code = "def safe_div(a: float, b: float) -> float:\n    return a / b\n"
-    else:
-        code = "def safe_div(a: float, b: float) -> float:\n    return 0.0 if b == 0 else a / b\n"
-    h = "sha256:" + hashlib.sha256(code.encode("utf-8")).hexdigest()
+    code = inspect.getsource(DIVISION["raw" if attempt == 1 else "guarded"])
+    h = digest(code)
     return {
         "source_code": code,
         "artifact_hash": h,
@@ -57,16 +64,11 @@ def commit_patch_node(state: HarnessGraphState) -> dict:
 
 
 def verify_node(state: HarnessGraphState) -> dict:
-    """确定性验收节点：在独立子进程中执行双哈希绑定校验（仅执行器有权写入 passed；生产可套容器/OS 沙箱）。"""
-    ok = False
-    try:
-        with tempfile.TemporaryDirectory() as td:
-            script = Path(td) / "verify_patch.py"
-            script.write_text(f"{state['source_code']}\n\n{TEST_SUITE_SPEC}\n", encoding="utf-8")
-            proc = subprocess.run([sys.executable, "-I", str(script)], capture_output=True, text=True, timeout=5)
-            ok = proc.returncode == 0
-    except Exception:
-        ok = False
+    """从当前候选与本地测试重算指纹。仅调用教材内置函数，不执行传入源码。"""
+    ok = (state["delivery_status"] == "RUNNING"
+          and digest(state["source_code"]) == state["artifact_hash"]
+          and digest(TEST_SUITE_SPEC) == state["test_suite_hash"]
+          and check_division(state["source_code"]))
     verdict: Literal["passed", "failed"] = "passed" if ok else "failed"
     return {
         "verify_status": verdict,
@@ -84,6 +86,8 @@ def route_after_verify(state: HarnessGraphState) -> Literal["commit_patch", "hum
 
 def human_approval_node(state: HarnessGraphState) -> dict:
     """LangGraph 动态 interrupt()：在发布高风险变更前暂停 Super-step，持久化检查点等待人工放行。"""
+    if state["verify_status"] != "passed" or verify_node(state)["verify_status"] != "passed":
+        return {"delivery_status": "INVALID_RECEIPT", "audit_log": ["恢复审批时收据失效。"]}
     decision = interrupt({
         "question": "双哈希单测已通过，是否批准交付上线？",
         "artifact_hash": state["artifact_hash"][:19],
@@ -121,7 +125,7 @@ if __name__ == "__main__":
     }
     # 第 1 段运行：v1 失败 -> 自动回环修补 v2 -> 过测 -> 在 human_approval 处中断挂起
     paused = graph.invoke(init_state, config=cfg)
-    print("触发人工审批中断（检查点已持久化）：", paused.get("__interrupt__"))
+    print("触发人工审批中断（检查点保存在本进程内存）：", paused.get("__interrupt__"))
 
     # 第 2 段恢复：传入 Command(resume="approve") 从同一 thread_id 检查点无缝续跑
     final_state = graph.invoke(Command(resume="approve"), config=cfg)

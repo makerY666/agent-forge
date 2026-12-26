@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 368" width="900" height="368" role="img" aria-label="大语言模型从预训练到 SFT、偏好对齐与 Agentic RL 的四阶段演进图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 516" width="900" height="516" role="img" aria-label="模型怎样学会用工具？一条可能的训练路线。偏好信号与可验证奖励可以组合。LoRA 描述如何更新参数，可与不同训练目标搭配。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,16 +30,35 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="368" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="368" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="366.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">大模型进化四部曲：从续写文本到具备工具规划能力的智能体大脑</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 03b · 连接第 03 章与第 16 章</text>
-  <rect x="34.0" y="86.0" width="190.0" height="192.0" rx="12" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.4" filter="url(#cs)"/><line x1="48.0" y1="88.5" x2="210.0" y2="88.5" stroke="#304B68" stroke-width="3.4" stroke-linecap="round"/><text x="129.0" y="149.9" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 1</text><text x="129.0" y="169.8" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">预训练 Pretraining</text><text x="129.0" y="189.3" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">海量互联网与代码语料</text><text x="129.0" y="205.8" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">学会世界知识与语言规律</text><text x="129.0" y="222.2" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">只会续写，尚不懂听指令</text>
-  <path class="flow-dash" d="M 224.0 182.0 L 246.0 182.0" stroke="#304B68" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="248.0" y="86.0" width="190.0" height="192.0" rx="12" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.4" filter="url(#cs)"/><line x1="262.0" y1="88.5" x2="424.0" y2="88.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="343.0" y="149.9" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 2</text><text x="343.0" y="169.8" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">指令微调 SFT / LoRA</text><text x="343.0" y="189.3" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">示范对话与工具调用轨迹</text><text x="343.0" y="205.8" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">学会遵循 Chat Template</text><text x="343.0" y="222.2" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">输出规范 JSON 与工具格式</text>
-  <path class="flow-dash" d="M 438.0 182.0 L 460.0 182.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="462.0" y="86.0" width="190.0" height="192.0" rx="12" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.4" filter="url(#cs)"/><line x1="476.0" y1="88.5" x2="638.0" y2="88.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="557.0" y="149.9" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 3</text><text x="557.0" y="169.8" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">偏好对齐 DPO / RLHF</text><text x="557.0" y="189.3" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">成对优选与拒答样本</text><text x="557.0" y="205.8" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">减少有害/啰嗦/迎合回复</text><text x="557.0" y="222.2" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">校准输出风格与安全底线</text>
-  <path class="flow-dash" d="M 652.0 182.0 L 674.0 182.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="676.0" y="86.0" width="190.0" height="192.0" rx="12" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.4" filter="url(#cs)"/><line x1="690.0" y1="88.5" x2="852.0" y2="88.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="771.0" y="149.9" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">STAGE 4</text><text x="771.0" y="169.8" font-size="13.5" fill="#101F38" text-anchor="middle" font-weight="700">可验证强化学习 RLVR</text><text x="771.0" y="189.3" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">在单测/代码沙箱真实试错</text><text x="771.0" y="205.8" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">学会 Thinking Tokens 反思</text><text x="771.0" y="222.2" font-size="10.8" fill="#425779" text-anchor="middle" font-weight="500">内化长程纠错与工具规划</text>
-  <rect x="28" y="326" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="344.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">理解四阶段演进后便清楚：第 04–15 章重点调优外部执行框架（Harness），第 16 章进入第 4 阶段优化模型权重</text>
+  <rect width="900" height="516" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="516" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="514.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24.00" y="19.00" width="84.00" height="38.00" rx="10" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="66.0" y="43.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 03b</text>
+  <text x="126.0" y="45.8" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">模型怎样学会用工具？一条可能的训练路线</text>
+  <rect x="24.00" y="78.00" width="852.00" height="258.00" rx="16" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.2"/>
+  <rect x="42.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">训练目标 · 模型根据什么信号调整权重？</text>
+  <rect x="48.00" y="179.00" width="182.00" height="74.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
+  <text x="139.0" y="208.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">预训练</text>
+  <text x="139.0" y="235.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">预测下一个词片</text>
+  <rect x="281.00" y="179.00" width="198.00" height="74.00" rx="10" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.2"/>
+  <text x="380.0" y="208.8" font-size="17.0" fill="#08688C" text-anchor="middle" font-weight="700">监督微调 SFT</text>
+  <text x="380.0" y="235.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">模仿工具调用示范</text>
+  <rect x="573.00" y="130.00" width="274.00" height="74.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="710.0" y="159.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">偏好学习</text>
+  <text x="710.0" y="186.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">比较两份报告的优劣</text>
+  <rect x="573.00" y="240.00" width="274.00" height="74.00" rx="10" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.2"/>
+  <text x="710.0" y="269.8" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">可验证奖励 RLVR</text>
+  <text x="710.0" y="296.4" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">用实验判据为轨迹评分</text>
+  <path d="M231 216L280 216" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <path d="M480 216H526V167H571" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <path d="M480 216H526V277H571" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
+  <circle cx="526.00" cy="216.00" r="5" fill="#304B68" stroke="none" stroke-width="2"/>
+  <rect x="24.00" y="352.00" width="852.00" height="86.00" rx="16" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.2"/>
+  <rect x="42.00" y="369.00" width="5.00" height="20.00" rx="2" fill="#08688C" stroke="#08688C" stroke-width="1.2"/>
+  <text x="58.0" y="385.1" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">参数更新方式 · 每次调整哪些参数？</text>
+  <text x="53.0" y="420.8" font-size="17.0" fill="#304B68" text-anchor="start" font-weight="500">全量微调会更新所有权重。LoRA 固定原权重，只训练新增的低秩矩阵。</text>
+  <path d="M30 458H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <text x="450.0" y="490.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">偏好信号与可验证奖励可以组合。LoRA 描述如何更新参数，可与不同训练目标搭配。</text>
 </svg>

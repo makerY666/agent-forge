@@ -626,12 +626,12 @@ kbd {
 }
 
 .hero-copy > * {
-  animation: af-rise 0.65s var(--ease) backwards;
+  animation: af-rise .28s var(--ease) backwards;
   animation-delay: calc(var(--i, 0) * 0.08s);
 }
 
 @keyframes af-rise {
-  from { opacity: 0; transform: translateY(16px); }
+  from { opacity: 1; transform: translateY(5px); }
   to { opacity: 1; transform: translateY(0); }
 }
 
@@ -2116,9 +2116,8 @@ dialog.glass-dialog::backdrop {
 
 /* Scroll reveal */
 .js-anim [data-reveal] {
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 0.52s var(--ease), transform 0.52s var(--ease);
+  transform: translateY(4px);
+  transition: transform .2s var(--ease);
 }
 .js-anim [data-reveal].revealed {
   opacity: 1;

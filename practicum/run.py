@@ -1,0 +1,252 @@
+"""在仓库根目录运行 python practicum/run.py --help 选任务。仅执行离线模拟。"""
+import argparse
+import asyncio
+import importlib
+import json
+import math
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import bench
+import photons
+import reference
+
+FUNCTIONS = (
+    "quality", "difference", "permitted", "decide", "route", "recover",
+    "choose_manual", "restore", "fringe", "policy", "coincidences", "g2"
+)
+AGENT_TASKS = (1, 3, 4, 5, 6, 7, 8, 10)
+TITLES = (
+    "读懂双路计数", "扣除暗计数", "限制工具输入", "识别重放和过期请求",
+    "丢弃迟到回包", "重启后对账", "选择有效手册", "三次压缩与撤回",
+    "反演四点扫描", "根据证据复测", "从时间标签数符合", "给关联估计加误差条"
+)
+
+
+def check(actual, expected, label):
+    if type(actual) is not type(expected) or actual != expected:
+        raise ValueError("{} 应得到 {!r}，实际为 {!r}".format(label, expected, actual))
+
+
+def near(actual, expected, label):
+    if type(actual) not in (float, int) or not math.isclose(actual, expected, abs_tol=1e-8):
+        raise ValueError("{} 应接近 {:.7g}，实际为 {!r}".format(label, expected, actual))
+
+
+def run_task(api, task, seed):
+    rows = bench.read_json("scan.json")
+    first = rows[0]
+    if task == 1:
+        for frame, result in [
+            (first, "OK"), (dict(first, a=0), "OK"), (dict(first, a=None), "MISSING"),
+            (dict(first, b=-1), "MISSING"), (dict(first, a=True), "MISSING"),
+            (dict(first, ms=0), "MISSING"), (dict(first, ms=0, saturated=True), "HALT"),
+            ({"a": 1, "b": 2, "ms": 10}, "MISSING"), (dict(first, b=0.3), "MISSING"),
+        ]:
+            check(api.quality(frame), result, str(frame))
+        return {"first": first, "status": api.quality(first)}
+    if task == 2:
+        near(api.difference(first, 100), 0.8, "100 ms")
+        near(api.difference(dict(first, ms=50), 100), 80/110, "50 ms")
+        near(api.difference(rows[2], 100), -0.8, "暗端口")
+        for bad in [dict(first, a=5), dict(first, saturated=True), dict(first, a=10, b=10)]:
+            check(api.difference(bad, 100), None, repr(bad))
+        for bad_cps in [float("nan"), -1, True]:
+            check(api.difference(first, bad_cps), None, "暗计数率")
+        return {"normalized": [api.difference(row, 100) for row in rows]}
+    if task == 3:
+        for tool, args, expected in [
+            ("read", {}, True), ("read", {"channel": 3}, False),
+            ("analyze", {}, True), ("write", {}, False),
+            ("repeat", {"duration": 1, "unit": "ms"}, True),
+            ("repeat", {"duration": 500, "unit": "ms"}, True),
+            ("repeat", {"duration": 500, "unit": "s"}, False),
+            ("repeat", {"duration": 1, "unit": "ms", "extra": 1}, False),
+            ("repeat", {"duration": 0, "unit": "ms"}, False),
+            ("repeat", {"duration": 501, "unit": "ms"}, False),
+            ("repeat", {"duration": True, "unit": "ms"}, False),
+        ]:
+            check(api.permitted(tool, args), expected, "{}({})".format(tool, args))
+        return {"allowed": ["read", "analyze", "repeat"], "duration_ms": [1, 500]}
+    if task == 4:
+        book = bench.Notebook(api, 1)
+        actions = [book.submit(bench.repeat("X")), book.submit(bench.repeat("X")),
+                   book.submit(bench.repeat("X", 20)), book.submit(bench.repeat("Y")),
+                   book.submit(bench.repeat("Y", 0)), book.submit(bench.repeat("X", epoch=0))]
+        book.halted = True
+        actions.append(book.submit(bench.repeat("X")))
+        check(actions, ["RUN", "REPLAY", "CONFLICT", "LIMIT", "DENY", "STALE", "HALT"], "申请顺序")
+        return {"actions": actions, "used": len(book.ledger)}
+    if task == 5:
+        routes = asyncio.run(bench.concurrent_reads(api))
+        check(routes, ["DROP", "KEEP", "HALT"], "A、B、A 报警")
+        return {"routes": routes}
+    if task == 6:
+        done = bench.restart_demo(api)
+        absent = bench.restart_demo(api, action_done=False)
+        check(done, ("RESTORE", 1), "动作完成后重启")
+        check(absent, ("RETRY", 1), "明确未执行")
+        for saved in ("pending", "done"):
+            check(api.recover(saved, "unknown"), "HOLD", "设备状态不明")
+        check(api.recover("done", "absent"), "HOLD", "记录冲突")
+        return {"done": done, "absent": absent, "unknown": "HOLD"}
+    if task == 7:
+        selected = bench.calibration(api)
+        if selected is None:
+            raise ValueError("工位 A 有可用手册，请检查筛选条件")
+        check(selected["id"], "A-v2", "工位 A")
+        check(bench.calibration(api, "B")["id"], "B-v4", "工位 B")
+        check(bench.calibration(api, revoked=("A-v1", "A-v2")), None, "撤回后")
+        return {"selected": selected}
+    if task == 8:
+        invalid, rebuilt = bench.notebook_history(api)
+        check(invalid, None, "撤回旧手册")
+        check(api.restore(["missing"], {}, set()), None, "缺少原件")
+        check(api.restore(["id"], {"id": {"manual": "A-v2"}}, {"id"}), None, "收据撤回")
+        check([item["status"] for item in rebuilt], ["VERIFIED", "HYPOTHESIS"], "证据状态")
+        return {"folds": 3, "kept": [item["status"] for item in rebuilt]}
+    if task == 9:
+        manual = bench.calibration(api)
+        obs = bench.observe(api, rows, manual["dark"])
+        check(obs["status"], "OK", "四点拟合须与原始帧一致且结果有限")
+        near(obs["v"], 0.8, "四点可见度")
+        near(obs["phi"], 0, "四点相位")
+        for angle, amplitude in ((1.3, 0.73), (-2.1, 0.73), (2.8, 0.73),
+                                 (math.pi / 4, math.hypot(0.4, 0.4))):
+            points = [amplitude * math.cos(angle + i * math.pi / 2) for i in range(4)]
+            v, phase = api.fringe(points)
+            near(v, amplitude, "可见度，返回前请保留完整精度")
+            near(phase, angle, "相位符号和象限，返回前请保留完整精度")
+        for points in ([0.1, 0.2], [1, None, -1, 0], [0, 0, 0, 0]):
+            check(api.fringe(points), None, "欠定或无条纹")
+        return obs
+    if task == 10:
+        return compare(api, seed)
+    if task == 11:
+        # 左边界纳入，右边界排除，同门多次点击只计一次。
+        h = [100, 200, 300, 400]
+        a = [105, 106, 207, 309, 432]
+        b = [112, 214, 312, 437]
+        check(api.coincidences(h, a, b, 0), (4, 2, 2, 1), "主窗")
+        check(api.coincidences(h, a, b, 25), (4, 1, 1, 1), "旁窗")
+        samples = photons.read_samples()["split"]
+        main = photons.totals(photons.count_each(api, samples))
+        side = photons.totals(photons.count_each(api, samples, 25))
+        check(main, (4800, 1080, 1068, 40), "全样本主窗")
+        check(side, (4800, 15, 21, 1), "全样本旁窗")
+        return {"main": main, "side": side}
+    near(api.g2((4, 2, 2, 1)), 1.0, "微型样本")
+    near(api.g2((100, 20, 25, 2)), 0.4, "有效样本")
+    check(api.g2((100, 0, 1, 0)), None, "空分母")
+    samples = photons.read_samples()
+    summary = {name: photons.analyze(api, blocks, samples["dark"])
+               for name, blocks in samples.items()}
+    summary["tiny"] = photons.analyze(api, samples["split"][:1], samples["dark"])
+    expected = {"split": "BELOW_ONE", "independent": "NOT_ESTABLISHED",
+                "dark": "INSUFFICIENT", "tiny": "INSUFFICIENT"}
+    check({k: r["decision"] for k, r in summary.items()}, expected, "含对照的最终结论")
+    near(summary["split"]["raw"], 4800*40/(1080*1068), "预告关联")
+    return summary
+
+
+def compare(api, seed):
+    cases = ("stable", "lost", "drift", "abnormal", "blank")
+    runs = {}
+    for name, policy in (("fixed", bench.fixed), ("adaptive", api.policy)):
+        runs[name] = [bench.trial(api, policy, case, seed + i) for i, case in enumerate(cases)]
+    return runs
+
+
+def print_report(task, report):
+    if task == 10:
+        for name, trials in report.items():
+            print("  {}  {}/{}  共扫描 {} 次".format(
+                name, sum(t["ok"] for t in trials), len(trials), sum(t["scans"] for t in trials)))
+            for t in trials:
+                print("    {:9} {:8} {} 次 {}".format(
+                    t["case"], t["action"], t["scans"], t["reason"] or "OK"))
+    elif task == 12:
+        for name, result in report.items():
+            print("  {}  g2={}  95%={}  {}".format(name, result["raw"], result["ci95"], result["decision"]))
+    else:
+        print(" ", json.dumps(report, ensure_ascii=False))
+
+
+def main():
+    # 在中文 Windows 的重定向输出中也保留可读的 UTF-8 文本。
+    if sys.platform == "win32" and not sys.stdout.isatty() and hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
+    menu = ["实验任务与对应的 Python 函数"]
+    for i, (title, name) in enumerate(zip(TITLES, FUNCTIONS), 1):
+        group = "Agent" if i in AGENT_TASKS else "选做 "
+        menu.append("  {}  {:02d}  {}  ({})".format(group, i, title, name))
+    menu.append("\n检查自己的智能体  python practicum/run.py --agent --student")
+    parser = argparse.ArgumentParser(
+        description="离线开发实验 Agent，仪器与分析工具由模拟 API 提供。无需光学背景。",
+        epilog="\n".join(menu), formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    choice = parser.add_mutually_exclusive_group(required=True)
+    choice.add_argument("--task", type=int, choices=range(1, len(FUNCTIONS)+1),
+                        metavar="N", help="按编号运行一项任务，名称见下方")
+    choice.add_argument("--agent", action="store_true", help="只检查 8 个 Agent 核心任务，物理计算由参考实现提供")
+    choice.add_argument("--all", action="store_true", help="运行全部 12 项任务，含选做的物理计算与光子统计")
+    parser.add_argument("--student", action="store_true", help="用 student.py 替换待检查的函数")
+    parser.add_argument("--seed", type=int, default=42, help="复测决策任务的起始随机种子")
+    parser.add_argument("--export", type=Path, help="把报告写入一个尚不存在的 JSON 文件")
+    args = parser.parse_args()
+    if args.export and args.export.exists():
+        print("文件 {} 已存在。请为本次实验换一个新文件名。".format(args.export))
+        return 1
+    if args.agent:
+        tasks = AGENT_TASKS
+    elif args.all:
+        tasks = range(1, len(FUNCTIONS)+1)
+    else:
+        tasks = [args.task]
+    report = {"mode": "student" if args.student else "reference", "seed": args.seed, "tasks": {}}
+    print("本地仿真 | {}".format("学生练习" if args.student else "参考实现"))
+    if args.agent:
+        print("Agent 核心任务 {} | 物理分析使用参考接口".format(
+            "、".join("{:02d}".format(n) for n in tasks)))
+    api = SimpleNamespace(**{fn: getattr(reference, fn) for fn in FUNCTIONS})
+    if args.student:
+        student = importlib.import_module("student")
+        for number, fn in enumerate(FUNCTIONS, 1):
+            if number in tasks:
+                setattr(api, fn, getattr(student, fn))
+            else:
+                # 允许直接选做任一题。未选的依赖只在当前进程中使用参考实现。
+                setattr(student, fn, getattr(reference, fn))
+    for task in tasks:
+        print("{:02d}  {}  {}".format(task, TITLES[task-1], FUNCTIONS[task-1]))
+        try:
+            data = run_task(api, task, args.seed)
+        except (ValueError, NotImplementedError) as error:
+            report["failed"] = {"task": task, "reason": str(error)}
+            break
+        print_report(task, data)
+        report["tasks"][task] = data
+        if task == 10:
+            failed = [row for row in data["adaptive"] if not row["ok"]]
+            if failed:
+                first = failed[0]
+                reason = "{}：{}，策略给出 {}".format(first["case"], first["reason"], first["action"])
+                report["failed"] = {"task": task, "reason": reason}
+                break
+    if args.export:
+        try:
+            with args.export.open("x", encoding="utf-8") as handle:
+                json.dump(report, handle, ensure_ascii=False, indent=2, allow_nan=False)
+        except OSError as exc:
+            print("报告未保存。请检查路径与写入权限。{}".format(exc))
+            return 1
+    if "failed" in report:
+        print("  未通过：{}".format(report["failed"]["reason"]))
+        return 1
+    print("PASS  {}/{}".format(len(tasks), len(tasks)))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

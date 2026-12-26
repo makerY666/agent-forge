@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 693" width="900" height="693" role="img" aria-label="验收时同时看原始记录、实际调用和最终结论。若两份同号记录的值冲突，也应暂停核查。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+  <style>
+    .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
+    @keyframes afFlow { to { stroke-dashoffset: -22; } }
+    @media (prefers-reduced-motion: reduce) { .flow-dash { animation: none; } }
+  </style>
+  <defs>
+    <pattern id="dg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#D5E2F2" opacity="0.72"/>
+    </pattern>
+    <filter id="cs" x="-6%" y="-10%" width="112%" height="124%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#101F38" flood-opacity="0.07"/>
+    </filter>
+    <marker id="ab" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#1B53CD"/>
+    </marker>
+    <marker id="ac" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#08688C"/>
+    </marker>
+    <marker id="ae" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#0D6956"/>
+    </marker>
+    <marker id="aa" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#8F4F0C"/>
+    </marker>
+    <marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#A32E22"/>
+    </marker>
+    <marker id="as" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+      <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
+    </marker>
+  </defs>
+  <rect width="900" height="693" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="693" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="691.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24" y="19" width="84" height="38" rx="10" fill="#1B53CD"/>
+  <text x="66.0" y="44.0" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 21</text>
+  <text x="126.0" y="46.0" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">换一份工具返回值，助手接下来会怎么做？</text>
+  <text x="872.0" y="44.0" font-size="16.0" fill="#304B68" text-anchor="end" font-weight="600">综合实战</text>
+  <rect x="26.0" y="78.0" width="848.0" height="80.0" rx="14" fill="#EDF3FF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="48.0" y="109.0" font-size="17.0" fill="#1B53CD" text-anchor="start" font-weight="700">同一个请求</text>
+  <text x="183.0" y="109.0" font-size="18.0" fill="#101F38" text-anchor="start" font-weight="700">请检查第 17 批的三条记录，确认能否整理报告。</text>
+  <text x="183.0" y="139.0" font-size="16.0" fill="#304B68" text-anchor="start" font-weight="500">允许查询一次同批存档。设备报警时优先暂停，交给值班人员复核。</text>
+  <path d="M 450.00 158.00 L 450.00 185.00" fill="none" stroke="#1B53CD" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 161.00 185.00 L 739.00 185.00" fill="none" stroke="#1B53CD" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 161.0 185.0 L 161.0 211.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="26.0" y="214.0" width="270.0" height="116.0" rx="14" fill="#EDF3FF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="161.0" y="249.0" font-size="18.0" fill="#1B53CD" text-anchor="middle" font-weight="700">数据齐全</text>
+  <rect x="74.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="99.0" y="296.9" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">1</text>
+  <rect x="136.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="161.0" y="296.9" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">2</text>
+  <rect x="198.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="223.0" y="296.9" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">3</text>
+  <path d="M 161.0 330.0 L 161.0 368.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="26.0" y="371.0" width="270.0" height="98.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="161.0" y="409.0" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700">核对编号和批次</text>
+  <text x="161.0" y="444.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">三份不同的记录都在。</text>
+  <path d="M 161.0 469.0 L 161.0 507.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="26.0" y="510.0" width="270.0" height="94.0" rx="14" fill="#EDF3FF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="161.0" y="548.0" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">可以整理报告</text>
+  <text x="161.0" y="581.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">只说明记录齐全。</text>
+  <path d="M 450.0 185.0 L 450.0 211.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="315.0" y="214.0" width="270.0" height="116.0" rx="14" fill="#FDF5E7" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="450.0" y="249.0" font-size="18.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">重复一条，少一条</text>
+  <rect x="363.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#8F4F0C" stroke-width="1.1"/><text x="388.0" y="296.9" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">1</text>
+  <rect x="425.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#8F4F0C" stroke-width="1.1"/><text x="450.0" y="296.9" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">1</text>
+  <rect x="487.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#8F4F0C" stroke-width="1.1"/><text x="512.0" y="296.9" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">3</text>
+  <path d="M 450.0 330.0 L 450.0 368.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="315.0" y="371.0" width="270.0" height="98.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="450.0" y="409.0" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700">比对重复值，再查存档</text>
+  <text x="450.0" y="444.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">同一份重发只算一次。</text>
+  <path d="M 450.0 469.0 L 450.0 507.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="315.0" y="510.0" width="270.0" height="94.0" rx="14" fill="#FDF5E7" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="450.0" y="548.0" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">补查第 17 批的 2 号</text>
+  <text x="450.0" y="581.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">核对成功后才可继续。</text>
+  <path d="M 739.0 185.0 L 739.0 211.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="604.0" y="214.0" width="270.0" height="116.0" rx="14" fill="#FCEEE9" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="739.0" y="249.0" font-size="18.0" fill="#A32E22" text-anchor="middle" font-weight="700">设备报警</text>
+  <rect x="652.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#A32E22" stroke-width="1.1"/><text x="677.0" y="296.9" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">1</text>
+  <rect x="714.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#A32E22" stroke-width="1.1"/><text x="739.0" y="296.9" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">?</text>
+  <rect x="776.0" y="273.0" width="50.0" height="36.0" rx="18.0" fill="#FFFFFF" stroke="#A32E22" stroke-width="1.1"/><text x="801.0" y="296.9" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">3</text>
+  <path d="M 739.0 330.0 L 739.0 368.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="604.0" y="371.0" width="270.0" height="98.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="739.0" y="409.0" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700">保存报警和当前记录</text>
+  <text x="739.0" y="444.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">不再提交普通操作。</text>
+  <path d="M 739.0 469.0 L 739.0 507.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="604.0" y="510.0" width="270.0" height="94.0" rx="14" fill="#FCEEE9" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="739.0" y="548.0" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">暂停并请求复核</text>
+  <text x="739.0" y="581.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">不能用旧读数补齐。</text>
+  <path d="M 30.00 635.00 L 870.00 635.00" fill="none" stroke="#C3D3E8" stroke-width="1.5" stroke-dasharray="none"/>
+  <text x="450.0" y="668.0" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">验收时同时看原始记录、实际调用和最终结论。若两份同号记录的值冲突，也应暂停核查。</text>
+</svg>

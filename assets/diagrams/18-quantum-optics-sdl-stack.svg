@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 418" width="900" height="418" role="img" aria-label="自驱量子光学实验室四层技术栈架构图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 771" width="900" height="771" role="img" aria-label="三种输出的单位和形状不同。保存测量时长、设备设置和原始记录，才能解释读数。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,32 +30,186 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="418" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="418" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="416.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">自驱量子光学实验室（SDL）四层技术栈</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 18 · 从文献假说到物理光子</text>
-  <rect x="44" y="74" width="812" height="60" rx="12" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.4" filter="url(#cs)"/>
-  <rect x="66.0" y="92.0" width="76.0" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.1"/><text x="104.0" y="107.6" font-size="10.2" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">LAYER 4</text>
-  <text x="164.0" y="99.0" font-size="14.2" fill="#101F38" text-anchor="start" font-weight="700">高层科研规划智能体</text>
-  <text x="164.0" y="119.0" font-size="11.0" fill="#304B68" text-anchor="start" font-weight="500">阅读论文 · 提出实验假说 · 编排多任务</text>
-  <text x="838.0" y="108.0" font-size="10.5" fill="#1B53CD" text-anchor="end" font-weight="600">代表方向：AI-Mandel / 科研文献协同 Agent</text>
-  <path d="M 450.0 134.0 L 450.0 146.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="44" y="148" width="812" height="60" rx="12" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.4" filter="url(#cs)"/>
-  <rect x="66.0" y="166.0" width="76.0" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.1"/><text x="104.0" y="181.6" font-size="10.2" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">LAYER 3</text>
-  <text x="164.0" y="173.0" font-size="14.2" fill="#101F38" text-anchor="start" font-weight="700">实验构型发现与逆向设计引擎</text>
-  <text x="164.0" y="193.0" font-size="11.0" fill="#304B68" text-anchor="start" font-weight="500">图表示光路 / 自动化搜寻纠缠态与门操作</text>
-  <text x="838.0" y="182.0" font-size="10.5" fill="#08688C" text-anchor="end" font-weight="600">代表工具：PyTheus / 强化学习构型搜索</text>
-  <path d="M 450.0 208.0 L 450.0 220.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="44" y="222" width="812" height="60" rx="12" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.4" filter="url(#cs)"/>
-  <rect x="66.0" y="240.0" width="76.0" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.1"/><text x="104.0" y="255.6" font-size="10.2" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">LAYER 2</text>
-  <text x="164.0" y="247.0" font-size="14.2" fill="#101F38" text-anchor="start" font-weight="700">连续参数优化与闭环反馈层</text>
-  <text x="164.0" y="267.0" font-size="11.0" fill="#304B68" text-anchor="start" font-weight="500">贝叶斯优化（GP+采集函数）/ 实时 PID 锁相</text>
-  <text x="838.0" y="256.0" font-size="10.5" fill="#0D6956" text-anchor="end" font-weight="600">用最少真实采样找到高保真度波片与相位参数</text>
-  <path d="M 450.0 282.0 L 450.0 294.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="44" y="296" width="812" height="60" rx="12" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.4" filter="url(#cs)"/>
-  <rect x="66.0" y="314.0" width="76.0" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#DFB97A" stroke-width="1.1"/><text x="104.0" y="329.6" font-size="10.2" fill="#8F4F0C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">LAYER 1</text>
-  <text x="164.0" y="321.0" font-size="14.2" fill="#101F38" text-anchor="start" font-weight="700">硬件抽象层（HAL）与安全互锁</text>
-  <text x="164.0" y="341.0" font-size="11.0" fill="#304B68" text-anchor="start" font-weight="500">统一 MCP 封装电控镜架 / 压电台 / 功率计 / 单光子探测器</text>
-  <text x="838.0" y="330.0" font-size="10.5" fill="#8F4F0C" text-anchor="end" font-weight="600">物理限位 · 单步限幅 · 过强光急停光闸</text>
-  <rect x="28" y="376" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="394.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">核心思想：不要让大模型直接输出毫秒级电压脉冲——高层语义规划交给 LLM，底层高速精调交给 BO / PID 与安全网关</text>
+  <rect width="900" height="771" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="771" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="769.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24" y="19" width="84" height="38" rx="10" fill="#1B53CD"/>
+  <text x="66.0" y="44.0" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 18</text>
+  <text x="126.0" y="46.0" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">实验计划怎样变成可核查的读数？</text>
+  <text x="872.0" y="44.0" font-size="16.0" fill="#304B68" text-anchor="end" font-weight="600">自驱实验室</text>
+  <rect x="161.0" y="93.0" width="570.0" height="62.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="186.0" y="131.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">4   科研规划</text>
+  <text x="381.0" y="131.0" font-size="17.0" fill="#304B68" text-anchor="start" font-weight="500">读手册，提出可以检验的问题</text>
+  <rect x="161.0" y="184.0" width="570.0" height="62.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="186.0" y="222.0" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">3   实验设计</text>
+  <text x="381.0" y="222.0" font-size="17.0" fill="#304B68" text-anchor="start" font-weight="500">选定光路、观测量和对照条件</text>
+  <path class="flow-dash" d="M 446.0 157.0 L 446.0 180.0" stroke="#1B53CD" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="161.0" y="275.0" width="570.0" height="62.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="186.0" y="313.0" font-size="18.0" fill="#0D6956" text-anchor="start" font-weight="700">2   参数优化</text>
+  <text x="381.0" y="313.0" font-size="17.0" fill="#304B68" text-anchor="start" font-weight="500">根据上轮读数提出下一组参数</text>
+  <path class="flow-dash" d="M 446.0 248.0 L 446.0 271.0" stroke="#1B53CD" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="161.0" y="366.0" width="570.0" height="62.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="186.0" y="404.0" font-size="18.0" fill="#8F4F0C" text-anchor="start" font-weight="700">1   仪器接口</text>
+  <text x="381.0" y="404.0" font-size="17.0" fill="#304B68" text-anchor="start" font-weight="500">校验单位与限幅，记录请求和结果</text>
+  <path class="flow-dash" d="M 446.0 339.0 L 446.0 362.0" stroke="#1B53CD" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <path d="M 161 397 H 66 V 124 H 157" stroke="#A32E22" stroke-width="2.2" fill="none" stroke-linecap="round" marker-end="url(#ar)" stroke-dasharray="5 4"/>
+  <path d="M 731 397 H 828 V 124 H 735" stroke="#0D6956" stroke-width="2.2" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <path d="M 828.0 306.0 L 735.0 306.0" stroke="#0D6956" stroke-width="2.2" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <path d="M 828.0 215.0 L 735.0 215.0" stroke="#0D6956" stroke-width="2.2" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="38.0" y="150.5" width="108.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#A32E22" stroke-width="1.1"/><text x="92.0" y="174.6" font-size="16.0" fill="#A32E22" text-anchor="middle" font-weight="700">重新规划</text>
+  <rect x="38.0" y="329.5" width="108.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#A32E22" stroke-width="1.1"/><text x="92.0" y="353.6" font-size="16.0" fill="#A32E22" text-anchor="middle" font-weight="700">拒绝请求</text>
+  <rect x="745.0" y="150.5" width="108.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="799.0" y="174.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">更新估计</text>
+  <rect x="745.0" y="329.5" width="108.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="799.0" y="353.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">回传证据</text>
+  <text x="447.0" y="458.0" font-size="18.0" fill="#101F38" text-anchor="middle" font-weight="700">三种探测器的输出有什么不同？</text>
+  <rect x="26.0" y="482.0" width="270.0" height="217.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="44.0" y="512.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">光子计数器</text>
+  <text x="161.0" y="676.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">积分 100 ms，记录 6 次</text>
+  <path d="M 52.00 631.00 L 270.00 631.00" fill="none" stroke="#304B68" stroke-width="1.5" stroke-dasharray="none"/>
+  <polyline fill="none" stroke="#1B53CD" stroke-width="2.2" points="53.00,625.00 63.00,625.00 63.00,561.00 68.00,561.00 68.00,625.00 91.00,625.00 91.00,561.00 96.00,561.00 96.00,625.00 107.00,625.00 107.00,561.00 112.00,561.00 112.00,625.00 146.00,625.00 146.00,561.00 151.00,561.00 151.00,625.00 201.00,625.00 201.00,561.00 206.00,561.00 206.00,625.00 247.00,625.00 247.00,561.00 252.00,561.00 252.00,625.00 269.00,625.00" stroke-linejoin="round" stroke-linecap="round"/>
+  <text x="164.0" y="546.0" font-size="15.0" fill="#425779" text-anchor="middle" font-weight="500">脉冲随时间出现</text>
+  <rect x="315.0" y="482.0" width="270.0" height="217.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="333.0" y="512.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">功率计</text>
+  <text x="450.0" y="676.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">平均光功率 1.42 mW</text>
+  <polyline fill="none" stroke="#B9C9DC" stroke-width="9" points="355.00,631.00 355.13,626.03 355.52,621.07 356.17,616.14 357.08,611.25 358.24,606.41 359.65,601.64 361.31,596.96 363.21,592.36 365.35,587.87 367.73,583.50 370.33,579.26 373.14,575.16 376.17,571.21 379.40,567.43 382.82,563.82 386.43,560.40 390.21,557.17 394.16,554.14 398.26,551.33 402.50,548.73 406.87,546.35 411.36,544.21 415.96,542.31 420.64,540.65 425.41,539.24 430.25,538.08 435.14,537.17 440.07,536.52 445.03,536.13 450.00,536.00 454.97,536.13 459.93,536.52 464.86,537.17 469.75,538.08 474.59,539.24 479.36,540.65 484.04,542.31 488.64,544.21 493.13,546.35 497.50,548.73 501.74,551.33 505.84,554.14 509.79,557.17 513.57,560.40 517.18,563.82 520.60,567.43 523.83,571.21 526.86,575.16 529.67,579.26 532.27,583.50 534.65,587.87 536.79,592.36 538.69,596.96 540.35,601.64 541.76,606.41 542.92,611.25 543.83,616.14 544.48,621.07 544.87,626.03 545.00,631.00" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline fill="none" stroke="#08688C" stroke-width="2.2" points="371.00,631.00 371.11,626.87 371.43,622.74 371.97,618.64 372.73,614.57 373.69,610.55 374.87,606.59 376.25,602.69 377.83,598.87 379.61,595.13 381.58,591.50 383.75,587.97 386.09,584.56 388.61,581.28 391.29,578.14 394.14,575.14 397.14,572.29 400.28,569.61 403.56,567.09 406.97,564.75 410.50,562.58 414.13,560.61 417.87,558.83 421.69,557.25 425.59,555.87 429.55,554.69 433.57,553.73 437.64,552.97 441.74,552.43 445.87,552.11 450.00,552.00 454.13,552.11 458.26,552.43 462.36,552.97 466.43,553.73 470.45,554.69 474.41,555.87 478.31,557.25 482.13,558.83 485.87,560.61 489.50,562.58 493.03,564.75 496.44,567.09 499.72,569.61 502.86,572.29 505.86,575.14 508.71,578.14 511.39,581.28 513.91,584.56 516.25,587.97 518.42,591.50 520.39,595.13 522.17,598.87 523.75,602.69 525.13,606.59 526.31,610.55 527.27,614.57 528.03,618.64 528.57,622.74 528.89,626.87 529.00,631.00" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 363.00 631.00 L 355.00 631.00" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 365.96 608.48 L 358.24 606.41" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 374.66 587.50 L 367.73 583.50" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 388.48 569.48 L 382.82 563.82" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 406.50 555.66 L 402.50 548.73" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 427.48 546.96 L 425.41 539.24" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 450.00 544.00 L 450.00 536.00" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 472.52 546.96 L 474.59 539.24" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 493.50 555.66 L 497.50 548.73" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 511.52 569.48 L 517.18 563.82" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 525.34 587.50 L 532.27 583.50" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 534.04 608.48 L 541.76 606.41" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 537.00 631.00 L 545.00 631.00" fill="none" stroke="#304B68" stroke-width="2" stroke-dasharray="none"/>
+  <path d="M 450.00 631.00 L 498.00 575.00" fill="none" stroke="#A32E22" stroke-width="3.6" stroke-dasharray="none"/>
+  <circle cx="450.00" cy="631.00" r="7" fill="#101F38" stroke="white" stroke-width="1.8"/>
+  <rect x="604.0" y="482.0" width="270.0" height="217.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="622.0" y="512.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">面阵相机</text>
+  <text x="739.0" y="676.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">每个像素一个灰度值</text>
+  <rect x="635" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.071"/>
+  <rect x="635" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.072"/>
+  <rect x="635" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.074"/>
+  <rect x="635" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.076"/>
+  <rect x="635" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.075"/>
+  <rect x="635" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.072"/>
+  <rect x="635" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.071"/>
+  <rect x="635" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.070"/>
+  <rect x="649" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.072"/>
+  <rect x="649" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.076"/>
+  <rect x="649" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.084"/>
+  <rect x="649" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.089"/>
+  <rect x="649" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.085"/>
+  <rect x="649" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.078"/>
+  <rect x="649" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.072"/>
+  <rect x="649" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.070"/>
+  <rect x="663" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.075"/>
+  <rect x="663" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.087"/>
+  <rect x="663" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.107"/>
+  <rect x="663" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.120"/>
+  <rect x="663" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.111"/>
+  <rect x="663" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.090"/>
+  <rect x="663" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.076"/>
+  <rect x="663" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.071"/>
+  <rect x="677" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.080"/>
+  <rect x="677" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.108"/>
+  <rect x="677" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.156"/>
+  <rect x="677" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.186"/>
+  <rect x="677" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.165"/>
+  <rect x="677" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.117"/>
+  <rect x="677" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.084"/>
+  <rect x="677" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.073"/>
+  <rect x="691" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.091"/>
+  <rect x="691" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.147"/>
+  <rect x="691" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.242"/>
+  <rect x="691" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.303"/>
+  <rect x="691" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.261"/>
+  <rect x="691" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.165"/>
+  <rect x="691" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.098"/>
+  <rect x="691" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.075"/>
+  <rect x="705" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.107"/>
+  <rect x="705" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.205"/>
+  <rect x="705" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.371"/>
+  <rect x="705" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.476"/>
+  <rect x="705" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.403"/>
+  <rect x="705" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.235"/>
+  <rect x="705" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.120"/>
+  <rect x="705" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.079"/>
+  <rect x="719" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.126"/>
+  <rect x="719" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.275"/>
+  <rect x="719" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.525"/>
+  <rect x="719" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.685"/>
+  <rect x="719" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.573"/>
+  <rect x="719" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.320"/>
+  <rect x="719" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.145"/>
+  <rect x="719" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.084"/>
+  <rect x="733" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.143"/>
+  <rect x="733" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.338"/>
+  <rect x="733" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.667"/>
+  <rect x="733" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.876"/>
+  <rect x="733" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.730"/>
+  <rect x="733" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.398"/>
+  <rect x="733" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.169"/>
+  <rect x="733" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.088"/>
+  <rect x="747" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.153"/>
+  <rect x="747" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.375"/>
+  <rect x="747" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.749"/>
+  <rect x="747" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.987"/>
+  <rect x="747" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.821"/>
+  <rect x="747" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.443"/>
+  <rect x="747" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.182"/>
+  <rect x="747" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.091"/>
+  <rect x="761" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.152"/>
+  <rect x="761" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.371"/>
+  <rect x="761" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.740"/>
+  <rect x="761" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.974"/>
+  <rect x="761" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.810"/>
+  <rect x="761" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.438"/>
+  <rect x="761" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.181"/>
+  <rect x="761" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.090"/>
+  <rect x="775" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.140"/>
+  <rect x="775" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.327"/>
+  <rect x="775" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.642"/>
+  <rect x="775" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.843"/>
+  <rect x="775" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.703"/>
+  <rect x="775" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.384"/>
+  <rect x="775" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.165"/>
+  <rect x="775" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.087"/>
+  <rect x="789" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.122"/>
+  <rect x="789" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.261"/>
+  <rect x="789" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.494"/>
+  <rect x="789" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.642"/>
+  <rect x="789" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.539"/>
+  <rect x="789" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.303"/>
+  <rect x="789" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.140"/>
+  <rect x="789" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.083"/>
+  <rect x="803" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.103"/>
+  <rect x="803" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.192"/>
+  <rect x="803" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.342"/>
+  <rect x="803" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.438"/>
+  <rect x="803" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.371"/>
+  <rect x="803" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.219"/>
+  <rect x="803" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.115"/>
+  <rect x="803" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.078"/>
+  <rect x="817" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.089"/>
+  <rect x="817" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.138"/>
+  <rect x="817" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.222"/>
+  <rect x="817" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.275"/>
+  <rect x="817" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.238"/>
+  <rect x="817" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.153"/>
+  <rect x="817" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.095"/>
+  <rect x="817" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.075"/>
+  <rect x="831" y="532" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.079"/>
+  <rect x="831" y="546" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.103"/>
+  <rect x="831" y="560" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.143"/>
+  <rect x="831" y="574" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.169"/>
+  <rect x="831" y="588" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.151"/>
+  <rect x="831" y="602" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.110"/>
+  <rect x="831" y="616" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.082"/>
+  <rect x="831" y="630" width="13" height="13" rx="2" fill="#1B53CD" opacity="0.072"/>
+  <path d="M 30.00 713.00 L 870.00 713.00" fill="none" stroke="#C3D3E8" stroke-width="1.5" stroke-dasharray="none"/>
+  <text x="450.0" y="746.0" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">三种输出的单位和形状不同。保存测量时长、设备设置和原始记录，才能解释读数。</text>
 </svg>

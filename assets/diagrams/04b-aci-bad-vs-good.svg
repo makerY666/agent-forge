@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 418" width="900" height="418" role="img" aria-label="脆弱底层脚本接口与面向智能体的 ACI 契约设计对照图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 478" width="900" height="478" role="img" aria-label="写清单位和失败原因，下一轮才能改对。A、B 是同一任务下的操作编号。只返回“参数错误”，模型就无法判断要改数值、单位还是编号。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,41 +30,50 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="418" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="418" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="416.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">工具接口设计对照：脆弱脚本接口 vs 面向智能体的 ACI 契约</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 04b · Agent-Computer Interface</text>
-  <rect x="30.0" y="68.0" width="408.0" height="286.0" rx="14" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.3"/><text x="46.0" y="90.0" font-size="11.5" fill="#A32E22" text-anchor="start" font-weight="700">反例：直接暴露底层脚本（撑爆窗口 + 盲猜死循环）</text>
-  <rect x="48" y="104" width="372" height="110" rx="10" fill="#FFFFFF" stroke="#E3A39A" stroke-width="1.3"/>
-  <text x="64.0" y="124.0" font-size="11.4" fill="#A32E22" text-anchor="start" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">cat big.py / move_rel(delta=+5)</text>
-  <rect x="64" y="134" width="212" height="24" rx="5" fill="#A32E22"/>
-  <text x="170.0" y="150.0" font-size="10.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">5,000 行裸日志瞬间撑爆上下文</text>
-  <rect x="299.2" y="135.0" width="93.5" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="346.0" y="149.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">重发→双倍位移</text>
-  <text x="64.0" y="178.0" font-size="10.4" fill="#304B68" text-anchor="start" font-weight="500">• 相对步进无幂等：网络重试导致多走一倍</text>
-  <text x="64.0" y="198.0" font-size="10.4" fill="#304B68" text-anchor="start" font-weight="500">• 单位含糊（步/度/弧度），模型频传 &quot;45°&quot;</text>
-  <rect x="48" y="226" width="372" height="112" rx="10" fill="#FFFFFF" stroke="#DFB97A" stroke-width="1.3"/>
-  <text x="64.0" y="246.0" font-size="11.4" fill="#8F4F0C" text-anchor="start" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">模糊报错：Error 500: invalid param</text>
-  <rect x="70.0" y="267.0" width="92.1" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="116.0" y="281.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">盲猜 &#x27;22.5°&#x27;</text>
-  <path d="M 176.0 278.0 L 202.0 278.0" stroke="#A32E22" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
-  <rect x="213.4" y="267.0" width="93.2" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="260.0" y="281.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">改猜 &#x27;22 deg&#x27;</text>
-  <path d="M 320.0 278.0 L 344.0 278.0" stroke="#A32E22" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
-  <rect x="354.2" y="267.0" width="51.5" height="22.0" rx="11.0" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.1"/><text x="380.0" y="281.5" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700">烧预算</text>
-  <text x="64.0" y="318.0" font-size="10.2" fill="#425779" text-anchor="start" font-weight="500">缺合法区间与当前状态，越界若静默 %360 更易埋隐患</text>
-  <rect x="462.0" y="68.0" width="408.0" height="286.0" rx="14" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/><text x="478.0" y="90.0" font-size="11.5" fill="#0D6956" text-anchor="start" font-weight="700">正例：面向 Token 窗口的 ACI 契约（分页 + 自纠 + 幂等）</text>
-  <rect x="480" y="104" width="372" height="110" rx="10" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.3"/>
-  <text x="496.0" y="124.0" font-size="11.0" fill="#0D6956" text-anchor="start" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">read_page(1..100) / set_angle(target=22.5)</text>
-  <rect x="496" y="134" width="128" height="24" rx="5" fill="#0D6956"/>
-  <text x="560.0" y="150.0" font-size="10.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">100 行带行号视口</text>
-  <rect x="664.0" y="135.0" width="152.0" height="22.0" rx="11.0" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="740.0" y="149.5" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700">call_id 幂等 + AST 回滚</text>
-  <text x="496.0" y="178.0" font-size="10.4" fill="#304B68" text-anchor="start" font-weight="500">• 绝对目标 + enum + [0,360] 写进 JSON Schema</text>
-  <text x="496.0" y="198.0" font-size="10.4" fill="#304B68" text-anchor="start" font-weight="500">• 写文件前自动做语法 Linter 检查，失败原子回滚</text>
-  <rect x="480" y="226" width="372" height="112" rx="10" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.3"/>
-  <text x="496.0" y="246.0" font-size="11.0" fill="#1B53CD" text-anchor="start" font-weight="700">自纠收据：当前 12.0°，须纯浮点 [0,360]，勿带单位</text>
-  <rect x="506.5" y="267.0" width="83.0" height="22.0" rx="11.0" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.1"/><text x="548.0" y="281.5" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700">收到明确规范</text>
-  <path class="flow-dash" d="M 608.0 278.0 L 644.0 278.0" stroke="#1B53CD" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="670.5" y="267.0" width="91.0" height="22.0" rx="11.0" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.1"/><text x="716.0" y="281.5" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700">下轮改传 22.5</text>
-  <path d="M 786.0 278.0 L 804.0 278.0" stroke="#0D6956" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <rect x="812.5" y="267.0" width="30.9" height="22.0" rx="11.0" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="828.0" y="281.6" font-size="10.4" fill="#0D6956" text-anchor="middle" font-weight="700">✓</text>
-  <text x="496.0" y="318.0" font-size="10.2" fill="#0D6956" text-anchor="start" font-weight="600">1 轮精准自纠通过，零污染中间态、零重复副作用</text>
-  <rect x="28" y="376" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="394.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">SWE-agent 核心启示：把工具报错当成写给大模型的“即时纠错指南”，往往比换更贵的模型提效更显著</text>
+  <rect width="900" height="478" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="478" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="476.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24.00" y="19.00" width="84.00" height="38.00" rx="10" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="66.0" y="43.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 04b</text>
+  <text x="126.0" y="45.8" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">写清单位和失败原因，下一轮才能改对</text>
+  <rect x="24.00" y="78.00" width="852.00" height="320.00" rx="16" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.2"/>
+  <rect x="42.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">模拟转台 · set_actuator 的 target_deg 只接受 0 到 360 的数值</text>
+  <text x="216.0" y="150.4" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">请求</text>
+  <text x="442.0" y="150.4" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">网关判定</text>
+  <text x="711.0" y="150.4" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">返回的具体信息</text>
+  <circle cx="65.00" cy="186.00" r="14" fill="#A32E22" stroke="none" stroke-width="2"/>
+  <text x="65.0" y="191.1" font-size="15.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">1</text>
+  <rect x="113.50" y="165.00" width="205.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>
+  <text x="216.0" y="191.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">A   “22.5°”</text>
+  <path d="M320 186L361 186" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="363.50" y="165.00" width="157.00" height="42.00" rx="10" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.2"/>
+  <text x="442.0" y="191.8" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">类型错误</text>
+  <text x="710.0" y="191.8" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">去掉引号与单位，传数字</text>
+  <circle cx="65.00" cy="244.00" r="14" fill="#1B53CD" stroke="none" stroke-width="2"/>
+  <text x="65.0" y="249.1" font-size="15.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">2</text>
+  <rect x="113.50" y="223.00" width="205.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>
+  <text x="216.0" y="249.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">B    22.5</text>
+  <path d="M320 244L361 244" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <rect x="363.50" y="223.00" width="157.00" height="42.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
+  <text x="442.0" y="249.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">首次执行</text>
+  <text x="710.0" y="249.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">已设为 22.5°，扣 1 次预算</text>
+  <circle cx="65.00" cy="302.00" r="14" fill="#0D6956" stroke="none" stroke-width="2"/>
+  <text x="65.0" y="307.1" font-size="15.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">3</text>
+  <rect x="113.50" y="281.00" width="205.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>
+  <text x="216.0" y="307.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">B    22.5</text>
+  <path d="M320 302L361 302" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="363.50" y="281.00" width="157.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="442.0" y="307.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">安全重放</text>
+  <text x="710.0" y="307.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">仍为原收据，未再次移动</text>
+  <circle cx="65.00" cy="360.00" r="14" fill="#A32E22" stroke="none" stroke-width="2"/>
+  <text x="65.0" y="365.1" font-size="15.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">4</text>
+  <rect x="113.50" y="339.00" width="205.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>
+  <text x="216.0" y="365.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">B    45.0</text>
+  <path d="M320 360L361 360" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
+  <rect x="363.50" y="339.00" width="157.00" height="42.00" rx="10" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.2"/>
+  <text x="442.0" y="365.8" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">参数冲突</text>
+  <text x="710.0" y="365.8" font-size="17.0" fill="#A32E22" text-anchor="middle" font-weight="700">换了目标，应新建操作编号</text>
+  <path d="M30 420H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <text x="450.0" y="452.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">A、B 是同一任务下的操作编号。只返回“参数错误”，模型就无法判断要改数值、单位还是编号。</text>
 </svg>

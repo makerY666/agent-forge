@@ -1,309 +1,453 @@
 ---
-title: 开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）
+title: MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来
 part: 第二篇 · 智能体骨架：工具、协议、状态机与安全
-subtitle: The AAIF Three-Layer Stack: Tools, Multi-Agent Delegation, and Portable Skills
-intro: 深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）推动的三层开放互操作标准：MCP（JSON-RPC 2.0、Streamable HTTP 无状态演进、MCP Apps 与 Tasks）、A2A（AgentCard 与长时异步任务）以及 Agent Skills（SKILL.md 渐进式披露）与 AGENTS.md。
-tldr_pain: 在缺少统一协议时，每新增一个智能体框架或外部工具就要重写一套胶水适配代码（$M \times N$ 集成噩梦）；跨团队协作时更是难以在不泄露内部源码的前提下互相委托任务。
-tldr_idea: 2026 年行业收敛为三层互补开放栈：MCP 负责纵向连接工具与数据，A2A 负责横向连接跨边界智能体，Agent Skills（`SKILL.md`）与 `AGENTS.md` 负责封装可移植的过程知识与项目规范。
-tldr_gain: 能看懂完整 MCP 协议握手与业务错误报文，理解 `stdio` 与无状态 `Streamable HTTP` 的取舍，掌握 A2A `AgentCard`/`Task` 生命周期，并在 `stage-04` 实验台串联跑通三层标准。
+subtitle: MCP Discovery and Transports, A2A Tasks, Agent Skills and Project Instructions
+intro: 如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。
+tldr_pain: 你说“帮我分析数据”，对方却回了一句“还缺校准版本”。程序怎么知道该继续刚才的任务，还是重新下单？
+tldr_idea: 调用具体工具、委托完整任务、复用操作手册，各有各的约定。先分清你想交给对方多少决定权。
+tldr_gain: 在本机读一次模拟通道，跟踪一份需要补充资料的分析报告，并把常用的排查流程写成可复用的技能。
 lab: false
 workbench: true
 ---
 
-## 5.1 从“$M \times N$ 胶水噩梦”到 2026 三层开放互操作栈
+## 5.1 四个智能体，八套工具，真得写 32 份接口吗？
 
-假设一个研发组织内部同时维护着 $M = 4$ 种智能体宿主（桌面助手、Web 控制台、CLI 工具、后台值守服务），并需要接入 $N = 8$ 类内部系统（代码库、文档库、工单系统、监控指标、数据库、仿真器、告警机器人、对象存储）。在没有统一协议时，团队需要维护 $4 \times 8 = 32$ 套互不兼容的适配层；任何一端接口升级，都会引发连锁故障。
+前一章里，你只要写 `files["calib.cfg"]`，就能拿到模拟校准表。现在，隔壁小组也看中了这份程序。他们想把探测器接到你的智能体上，还希望桌面助手、网页控制台和后台值守程序都能读取同一份数据。
 
-2025 年底至 2026 年，包括 Anthropic、OpenAI、Google、Block 与 Microsoft 在内的主要厂商共同围绕 **Linux 基金会旗下的 Agentic AI Foundation（AAIF）** 推动了中立治理，整个生态迅速收敛至**三层互补的开放标准**：
+“把函数复制过去不就行了吗？”如果四套程序都用相同版本的 Python，大家也都能访问同一份文件，确实可以先这样做。可一旦仪器换了驱动、配置换了位置，四份副本由谁来改？若其中一套程序用的是另一种语言呢？
 
-| 协议/标准 | 拟人化分工 | 连接方向 | 核心解决的问题 |
+更省事的办法，是让掌握数据的那台机器负责查询，其他程序发消息来问。两个正在运行的程序各有自己的内存，不能直接拿对方字典里的值，所以大家要约好怎样提问、怎样回答、出错了又该怎么说。这套约定就是**协议**。
+
+:::intuition 试算一下，约定一套通用接口能省多少事
+有 $M=4$ 种宿主，要接入 $N=8$ 种服务。若每一对都单写一份转换程序，俗称“胶水代码”，就要维护 $4\times8=32$ 份。若四种宿主都能说同一种“普通话”，每个服务也只要学会这一种说法，理想情况下就只需 $4+8=12$ 份适配器。
+
+最直观的好处在第九台设备到来时才看得出来。原来要为它写四份接口，现在只需让它接入已有约定。节省的是重复开发。四种宿主是否都能正确读数、单位是否一致，仍要分别验证。
+:::
+
+再把“请帮我完成一次校准”拆开看看。你可能只想让对方读一个数字，也可能希望对方自己调查异常、出一份报告，还可能只需要把经验留给下次实验。对照下表，先把三件事分清楚。
+
+| 实验室里提出的要求 | 合适的约定 | 谁负责最后的决定 |
+| :--- | :--- | :--- |
+| “帮我取第 1 路的读数。” | MCP（Model Context Protocol）让不同宿主访问工具、资源和提示模板。 | 宿主核对授权，工具端复核权限并返回数值。 |
+| “请另一个团队分析这两路数据，信息不够时再问我。” | A2A（Agent2Agent）发现另一位智能体及其能力，发送消息或委派任务。 | 对方决定如何分析，本方按约定检查成果。 |
+| “下次碰到同样的日志，仍按这个次序核对。” | Agent Skills 的 `SKILL.md` 封装规程，`AGENTS.md` 说明项目约定。 | 宿主选择加载哪些文件，执行器始终独立检查权限。 |
+
+三者可以各自使用。只在一个程序里做一个简单计算，直接调用函数最快。已有成熟命令行工具时，也可以只开放受限的固定命令。若多台客户端要共同发现工具、接收图像和结构化输出，才值得评估标准协议带来的收益。
+
+![先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。](../assets/diagrams/05-mcp-a2a-architecture.svg)
+
+## 5.2 MCP 像一排通用接口，谁来插上这根线？
+
+初学 MCP 时，最容易把 Host、Client、Server 混在一起。想象桌上一台笔记本电脑，左边插着相机，右边插着移动硬盘。你只操作同一台电脑，电脑却要分别和两个外设打交道。
+
+- **Host（宿主）**像整台笔记本。这里是你写的主程序，它和你对话，调用模型，也管着权限和审批。
+- **Client（客户端）**像电脑里负责某个接口的控制器。它把“查一下第 1 路”按约定写成消息，并把收到的结果交回宿主。
+- **Server（服务端）**像提供某种能力的外设。它背后可以接模拟器、文件库，甚至只是一个返回固定读数的 Python 函数。
+
+这也解释了为什么一个宿主里常有多个 Client，各自负责一个 Server。打比方借的是“统一接口”这个意思。学 MCP 不需要买转接线，也不用准备两台电脑。让 Python 在本机再启动一个程序，双方通过标准输入和标准输出（`stdio`）逐行传递 JSON 就可以了。这里还有一个实际的小坑。服务端如果顺手用 `print` 输出“收到请求啦”，客户端就会把它也当成一条 JSON。调试内容请写到标准错误流。
+
+### 先跑一次，再解释两种版本
+
+若按第 00 章装好了轨道 B 的依赖，在仓库根目录运行下列命令。它只使用本机模拟数据，无需模型密钥。只读网页的读者可直接按下表推演。
+
+```bash
+uv run python labs_ecosystem/04_fastmcp_server_client.py --probe
+```
+
+同一份[服务代码](../labs_ecosystem/04_fastmcp_server_client.py)，分别开启独立的 stdio 连接。观察下面三件事。表中的版本来自教材环境的 `mcp 2.4.1`，升级 SDK 后要重新核对。
+
+| 如何开始对话 | 本例使用的协议版本 | 读取 1 号通道 | 读取 9 号通道 |
 | :--- | :--- | :--- | :--- |
-| **MCP（Model Context Protocol）** | 智能体的“双手与USB-C接口” | **纵向**：Agent ↔ 工具 / 数据源 | 将集成复杂度从 $M \times N$ 降至 $M + N$，统一工具、资源与提示模板接口 |
-| **A2A（Agent2Agent Protocol）** | 智能体的“外交语言” | **横向**：Agent ↔ Agent（跨团队/框架） | 在不暴露内部 Prompt、私有源码与全部底层工具的前提下，发现能力并委派长时异步任务 |
-| **Agent Skills（`SKILL.md`）与 `AGENTS.md`** | 智能体的“可移植操作手册” | **过程知识层**：跨宿主复用规范 | 用纯文本目录 + 渐进式披露封装专业工作流、代码规范与可复用脚本，避免每开新对话重复说明 |
+| 现代发现 `server/discover` | `2026-07-28` | 成功，归一化功率 0.982 | 工具返回错误 |
+| 旧版握手 `initialize`，随后 `notifications/initialized` | `2025-11-25` | 同一结果 | 同一错误 |
 
-![MCP 工具协议与 A2A 智能体协作协议互补架构图](../assets/diagrams/05-mcp-a2a-architecture.svg)
+如果你注意到终端里打印的是 `channel=1 False`，先别急着找错。看看探针打印了哪个变量。它问的是 `is_error`，也就是“出错了吗？”所以这里的 `False` 恰恰表示第 1 路读取成功了。第 9 路根本不存在，读出 `True` 才说明预期的错误被发现了。
 
-## 5.2 MCP 深度解析：拓扑、握手与完整 JSON-RPC 2.0 报文
+再看表格第一列。明明两次都走 stdio，为什么一句以 `server/discover` 开头，另一句却是 `initialize`？就像你用同一部电话，既能说中文也能说英文。**传输方式决定消息怎样送达，协议代际决定消息需要写什么。** `mcp 2.4.1` 是安装的 Python 包版本，`2026-07-28` 是报文规则的修订号。两者无需长得一样。
 
-很多初学者第一次读 MCP 文档时，容易把 **Host（宿主）**、**Client（客户端）** 和 **Server（服务端）** 三个词混为一谈。用电脑外设打个比方就能秒懂：
-- **Host（宿主应用）**：相当于你的整台笔记本电脑（如桌面 AI 助手、IDE 插件或你自己写的 Python 主控程序），负责跟用户对话、调大模型、管权限审批；
-- **Client（MCP 客户端）**：相当于笔记本机身上的一个个 USB-C 端口控制器——宿主打通 3 个外部工具服务，就会在内部创建 3 个一对一的 Client 实例；
-- **Server（MCP 服务端）**：相当于插上来的鼠标、硬盘、示波器或数据库网关，每个 Server 独立封装一类外部能力并对外提供标准接口。
+**第一遍请先看懂通道 1 和 9 的差别。** 接着在 5.4 跟完一次补问，读 5.5 的技能示例，再做 5.6 的模拟。等你要自己写客户端或接远端服务时，再回头逐字段看下方报文和 5.3 的 HTTP 细节。
 
-![MCP 会话握手、业务错误通道与 A2A 异步任务时序图](../assets/diagrams/05b-mcp-a2a-sequence.svg)
+若误运行 `--stdio` 后终端一直等待，这是服务端在等客户端送来消息。结束该本地进程后改用 `--probe`。通道 9 的错误是特意加入的测试，不要把它改成成功。
 
-通信建立后，Client 与 Server 通过 **JSON-RPC 2.0** 协同，具体流程视传输层而定（详见下方 Fig. 05b）：
-1. **阶段一 · 能力发现与会话建立**：在**本地 `stdio` 管道模式**（把工具服务作为本机子进程拉起，宿主通过操作系统“标准输入/输出管道”像传递纸条一样逐行收发 JSON，完全不暴露网络端口）及早期 2025 有状态 HTTP 中，双方先执行 `initialize` → `notifications/initialized` 握手对齐能力；而在 **MCP `2026-07-28` 无状态 `Streamable HTTP` 核心规范**中，协议层已移除强制会话握手与 `Mcp-Session-Id`，客户端直接通过自描述 HTTP 头（如 `Mcp-Method`、`Mcp-Name`）发送完全自包含的 `tools/list`、`resources/list` 请求，天然兼容任意无状态负载均衡器；
-2. **阶段二 · 实际执行（`tools/call`、`resources/read`）**：大模型提出工具意图，宿主经安全网关核验后由 Client 转发给 Server 执行；若为分钟级异步长任务，服务端可借助 **MCP Tasks 扩展（`SEP-1686`）** 返回任务句柄，供客户端异步查询 `tasks/get` 或取消 `tasks/cancel`；
-3. **阶段三 · 分流纠错**：若传输层或方法名非法，返回顶层 `error`；若仅是业务参数越界，通过 `result.isError: true` 返回可读引导让大模型自纠。
+![同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。](../assets/diagrams/05b-mcp-a2a-sequence.svg)
 
-下面是一段完整、真实的 JSON-RPC 2.0 抓包报文（涵盖 2026 无状态单端点调用与业务软错恢复；若使用本地 `stdio` 模式，开头再前置一组 `initialize` 握手即可）：
+先保持通道号为 1，只切换第一条消息，预测版本号与读数中哪一个会改变。再固定版本，换成通道 9。把两个因素分开改变，才能判断出错的是协议还是参数。
+
+### 读懂现代版本的一次请求
+
+本节采用 [MCP 2026-07-28 基础规范](https://modelcontextprotocol.io/specification/2026-07-28/basic)。现代请求携带自己的元数据，已知版本时可以直接调用。若需确认能力，先用 `server/discover`。下例是教学构造的完整请求对象，换行便于阅读。经 stdio 发送时应压成单行。
 
 ```json
-// 1. 能力发现（2026-07-28 无状态 Streamable HTTP 可直接发 POST /mcp 并附带头 Mcp-Method: tools/list，无需前置会话握手）
-{"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {}}
-
-// 服务端返回工具清单（包含输入 JSON Schema 与安全提示注解）
 {
   "jsonrpc": "2.0",
   "id": 1,
-  "result": {
-    "tools": [
-      {
-        "name": "read_channel",
-        "description": "读取指定编号通道的当前读数（仅支持通道 1 或 2）。",
-        "annotations": {"readOnlyHint": true, "destructiveHint": false},
-        "inputSchema": {
-          "type": "object",
-          "properties": {"channel": {"type": "integer", "enum": [1, 2]}},
-          "required": ["channel"]
-        }
-      }
-    ]
-  }
-}
-
-// 2. 实际调用（注意：传入非法通道 9 属于业务参数错误，应通过 result.isError=true 返回）
-{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 9}}}
-
-{
-  "jsonrpc": "2.0",
-  "id": 2,
-  "result": {
-    "isError": true,
-    "content": [{"type": "text", "text": "参数错误：channel=9 不合法，仅支持 1 或 2。"}]
+  "method": "tools/list",
+  "params": {
+    "_meta": {
+      "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+      "io.modelcontextprotocol/clientInfo": {"name":"lab-reader","version":"1.0"},
+      "io.modelcontextprotocol/clientCapabilities": {}
+    }
   }
 }
 ```
 
-这里存在一个极为关键的协议设计区分：**协议级错误 vs 工具业务级错误**：
-- **协议级错误**（顶层 `error: {"code": -32601, "message": "Method not found"}`）：表明方法不存在、协议版本不兼容或传输异常，通常需要开发者修复代码；许多客户端 SDK 遇到此类错误会直接抛出异常中断循环。
-- **工具业务级错误**（`result.isError: true`）：表明调用已合法到达工具内部，但参数取值不合法、资源暂忙或查询为空。客户端将其作为可读观测文本回传给大模型，模型即可在下一轮自行修正参数重试。
+这么多字段，服务端首先关心哪几个？先把下面那段 `_meta` 用手挡住，外面只剩一封按 JSON-RPC 2.0 约定写的短信。`id: 1` 是这封信的编号，`method: "tools/list"` 是在问“你有哪些工具？”同一个发送方不能同时发出两封还没等到答复、编号又相同的信，否则回信就对不上了。
 
-### MCP 的核心原语与 2026 扩展能力
+现在再看 `params._meta`。新版允许你上来就提问，省掉了事先商量版本的握手，那对方怎么知道你说的是哪个版本？答案就在这里。每次请求都要写清协议版本和客户端能力，客户端信息也建议附上。能力栏的 `{}` 表示没有声明额外能力。这里的名称像来信上的署名，不能单凭署名决定授予权限。
 
-工程实践中应避免把所有能力都塞进 `Tools`：
+下面给出一个简化的工具列表响应。只保留一个工具，字段名与后文一致。`enum` 把允许值限制为 1 和 2。
 
-| 原语 | 触发方 | 典型方法 | 职责边界与示例 |
-| :--- | :--- | :--- | :--- |
-| **Tools** | 模型自主决策 | `tools/list`, `tools/call` | 有参数、可能产生副作用的操作（如 `set_actuator`、`create_issue`） |
-| **Resources** | 宿主按需读取/订阅 | `resources/list`, `resources/read` | 用 **URI（统一资源标识符**，即像网址 URL 一样给数据资产起的唯一门牌号，如 `lab://status/runtime`）标识的只读数据资产与配置文件 |
-| **Prompts** | 用户显式选用 | `prompts/list`, `prompts/get` | 标准化交互模板（如“故障复盘报告生成模板”） |
-| **MCP Apps / Tasks / Elicitation / 多模态回执（2025–2026 演进）** | 宿主与服务端双向协同 | 沙箱 UI / `tasks/get` / Form & URL 补问 / `image` 内容块 | 渲染隔离交互面板（Apps）、用 `taskSupport` 追踪分钟级异步长任务（Tasks）、通过 **Form 模式**收集结构化确认或 **URL 模式**做凭据不经客户端的 OAuth 授权（`Elicitation`），并在 `tools/call` 返回 `structuredContent` 与原生 `image` 图像块（如仪器波形/CCD 截图） |
+```json
+{
+  "jsonrpc":"2.0","id":1,
+  "result":{
+    "resultType":"complete",
+    "_meta":{"io.modelcontextprotocol/serverInfo":{"name":"sim","version":"1.0"}},
+    "tools":[{
+      "name":"read_detector_channel",
+      "description":"读取模拟通道的归一化功率",
+      "annotations":{"readOnlyHint":true,"destructiveHint":false},
+      "inputSchema":{
+        "type":"object",
+        "properties":{"channel":{"type":"integer","enum":[1,2]}},
+        "required":["channel"]
+      }
+    }]
+  }
+}
+```
 
-:::intuition 核心辨析：什么时候该做成 `Resource`，什么时候才做成 `Tool`？
-很多新手刚开始写 MCP Server 时，习惯把所有功能一律注册成 `@mcp.tool()`——结果连读取静态配置文件、查看历史日志、查询帮助手册全都变成了需要大模型主动推理调用的工具。这样会带来两个隐藏代价：
-1. **工具菜单膨胀**：工具列表从 6 个膨胀到 25 个，不仅多吃数千输入 Token，还会明显提高大模型在关键时刻选错工具的概率；
-2. **权限控制模糊**：读写混在同一个工具池里，宿主难以对只读数据做无感自动放行。
+接着构造一个越界请求。这里刻意让客户端送出错误参数来观察服务端的反应。实际宿主也可以在本地先拒绝。留意第 04 章函数调用的 `arguments` 是 JSON 字符串，这里的 `arguments` 已经是一个对象。
 
-正确的设计习惯非常清爽：
-- **只读、按地址可定位、无副作用的上下文资产**（例如 `lab://status/runtime`、`docs://gateway/err429`、`file:///repo/README.md`）优先暴露为 **`Resource`**——宿主应用可以像挂载文件一样由界面或策略按需喂给模型，还可以订阅资源变更推送（`resources/subscribe`）；
-- **需要传入动态查询参数或会改变外部世界状态的动作**（例如 `run_query(sql_filter)`、`set_actuator(device, target)`）才暴露为 **`Tool`**；
-- **固定套路的复盘、审查或故障报告模板**暴露为 **`Prompt`**，让用户通过 `/` 快捷指令显式触发，避免每次口头重复长篇大论。
+```json
+{
+  "jsonrpc":"2.0","id":2,"method":"tools/call",
+  "params":{
+    "name":"read_detector_channel","arguments":{"channel":9},
+    "_meta":{
+      "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+      "io.modelcontextprotocol/clientInfo":{"name":"lab-reader","version":"1.0"},
+      "io.modelcontextprotocol/clientCapabilities":{}
+    }
+  }
+}
+```
+
+```json
+{
+  "jsonrpc":"2.0","id":2,
+  "result":{
+    "resultType":"complete","isError":true,
+    "content":[{"type":"text","text":"通道编号只能为 1 或 2。"}]
+  }
+}
+```
+
+这个响应同时出现了 `complete` 和 `isError: true`。前者说明本次请求有了最终结果，后者说明工具未成功读到数据。拿到回应与拿到有效测量值是两件事。
+
+| 看到的信号 | 能推断什么 | 处理方式 |
+| :--- | :--- | :--- |
+| 网络超时，未收到 JSON | 请求结果未知 | 核对连接与操作记录，写入类请求不得盲目重发。 |
+| 顶层 `error`，如 `-32601` | RPC 方法不存在 | 检查方法名和版本。请求结构不合法、工具名未知等也走协议错误通道。 |
+| `result.isError=true` | 收到了工具错误 | 按[工具错误规范](https://modelcontextprotocol.io/specification/2026-07-28/server/tools)读取可操作提示。若原任务确实授权读取 1 号通道，用新 RPC ID 修正。 |
+| `result.isError=false` | 工具声明调用成功 | 再核对通道、单位、时间戳与有效范围。成功的空查询是否可用，由任务决定。 |
+
+### 工具、资源和提示模板如何分工
+
+- **Tools** 通过 `tools/list` 发现、`tools/call` 调用。查询通道号需要传入参数，适合做成工具。工具也可以只读。
+- **Resources** 通过 `resources/list` 发现、`resources/read` 读取。`lab://status/runtime` 是一个 URI，即资源的标识符。已有校准记录或手册适合让宿主按地址读取。若支持订阅，还可按版本和能力监听更新。
+- **Prompts** 通过 `prompts/list` 和 `prompts/get` 提供可复用提示模板。例如由实验员选择“按日期生成复盘报告”，先预览其中要填的字段。
+
+:::tip 进阶阅读 · 长任务、补问与图像
+[版本与扩展协商](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)决定哪些扩展可以用。MCP Apps 可以在支持它的宿主中显示隔离面板。工具输出可同时含结构化 `structuredContent` 和 `image` 图像块。补问（Elicitation）可用表单收集普通字段，或在受信页面完成授权，不能要求用户把密码交给模型。现代多次往返请求把补问放在需要输入的结果中。
+
+[Tasks 扩展](https://modelcontextprotocol.io/extensions/tasks/overview)适用于需要脱离当前请求继续的任务。用 `taskId` 查 `tasks/get`，收到 `input_required` 时按 `inputRequests` 补充信息并调用 `tasks/update`。`tasks/cancel` 是协作式取消。即便对方收到了请求，也还要确认工作是否停止。稍后 A2A 也有任务 ID，注意二者是不同协议。
 :::
 
-## 5.3 传输层重大演进：从 `HTTP + SSE` 到无状态 `Streamable HTTP`
+## 5.3 进阶回读 · 同一条请求，为什么换台服务器就找不到会话了？
 
-理解 MCP 传输层的演进，有助于避开多台服务器集群部署中最常见的故障。早先的 `HTTP + SSE` 方案需要维持两条端点（一条常驻 `GET /sse` 接收推送，另一条 `POST /messages` 发送请求），一旦后端部署了多台机器并由**负载均衡器（把用户请求均匀分摊给多台后端服务器的入口分发器）**转发，就必须配置**粘性路由（Sticky Session，强迫同一用户的后续请求总落回同一台后端机器）**，否则立刻报会话丢失。2025 年 3 月推出的 `Streamable HTTP` 最初通过 `Mcp-Session-Id` 请求头同时支持有状态与无状态模式，至 2026 年规范进一步演进为支持完全自包含的无状态单端点通信，轻松兼容任意普通反向代理（如 Nginx）或按需计费的无服务器云函数（Serverless）。
+假设你在实验室前台 A 领了取件号，回来时排到窗口 B。B 翻遍自己的登记簿也找不到你。只要三个窗口各自记账，轮到谁接待就成了关键问题。
 
-:::example 逐行解剖：`Streamable HTTP` 一次真实请求如何“短快直回、长慢升流”？
-在 2025–2026 年的 `Streamable HTTP` 规范中，所有通信收口到同一个端点（例如 `POST https://tools.internal.example/mcp`），客户端在请求头同时声明接受普通 JSON 与 SSE 流：
+把三个窗口换成三台服务器，负责分配请求的程序就叫**负载均衡器**。若旧版服务把会话只存在 A 的内存里，后续请求落到 B 或 C，就可能看到 `Session not found`。让同一会话的后续请求尽量回到 A，叫**粘性路由**。还有一种思路，把确实需要跨请求保存的任务状态放进共享存储，让每次请求都明确带上要查的编号。
+
+想一想，三台机器都把门牌改成 `/mcp`，就能查到别人的登记簿了吗？带着这个问题看下表。
+
+| 方式 | 数据怎样走 | 状态问题 |
+| :--- | :--- | :--- |
+| stdio | 本机子进程通过管道读写，每行一条 JSON 消息 | 现代请求仍自带协议元数据。进程存在不代表它知道当前是哪位用户的实验。 |
+| 早期 HTTP + SSE | 常见做法是 GET 接收事件、POST 发送消息，分两个端点 | 若服务端依赖本机内存中的连接状态，要考虑路由与故障恢复。 |
+| 旧代 Streamable HTTP | 一个 MCP 端点，可有 `Mcp-Session-Id` | 仍可能使用旧版握手，不能仅看 URL 判断版本。 |
+| 现代 Streamable HTTP | 每条请求单独 POST，可返回 JSON 或传送 SSE 事件 | 请求自包含。实验任务、权限、预算与操作记录仍需由应用管理。 |
+
+### 把同一次读取改写成 HTTP
+
+这是 [Streamable HTTP 规范](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)下的教学示意，省去内容长度和具体认证信息。逐项对照请求头与正文的协议版本、方法、名称。
+
 ```text
 POST /mcp HTTP/1.1
-Host: tools.internal.example
-Authorization: Bearer <OAUTH_2_1_ACCESS_TOKEN>
-Accept: application/json, text/event-stream
+Host: telemetry.example
 Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
 Mcp-Method: tools/call
-Mcp-Name: read_channel
+Mcp-Name: read_detector_channel
 
-{"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 1}}}
+{
+  "jsonrpc":"2.0","id":3,"method":"tools/call",
+  "params":{
+    "name":"read_detector_channel","arguments":{"channel":1},
+    "_meta":{
+      "io.modelcontextprotocol/protocolVersion":"2026-07-28",
+      "io.modelcontextprotocol/clientInfo":{"name":"lab-reader","version":"1.0"},
+      "io.modelcontextprotocol/clientCapabilities":{}
+    }
+  }
+}
 ```
-服务端根据任务耗时灵活选择两种返回方式：
-1. **短快调用（如读一次传感器，耗时 15 ms）**：直接返回 `Content-Type: application/json` 与单条 JSON 结果，连接即刻释放——普通 Nginx 或 Serverless 函数无需维持任何长连接内存状态；
-2. **耗时调用（如运行 30 秒的批量分析或模型采样）**：服务端把响应头切换为 `Content-Type: text/event-stream`，沿着同一条 HTTP 响应通道逐帧推送进度通知（`notifications/progress`），全部算完后推送最终 `id: 7` 结果帧并优雅关闭流。
 
-这种单端点设计既兼容了传统云原生负载均衡器，又保留了实时进度反馈能力，彻底终结了旧版双端点 `Session not found` 噩梦。
+`Mcp-Name` 必须与正文一致。在 `tools/call` 和 `prompts/get` 中它对应 `params.name`，在 `resources/read` 中对应 `params.uri`。把头部工具名改成另一个名字，正文不动，服务端应拒绝不一致的报文。
+
+返回单个 JSON 时直接按 ID 读取结果。返回 `text/event-stream` 时沿同一次响应接收相关通知和最后的结果，不能把进度条到 100% 当成成功收据。若流意外中断，现代 HTTP 传输将断开视作取消该请求。取消并不能撤销已经发生的外部动作，恢复时仍要查记录。
+
+远端还需校验请求来源和授权。OAuth 允许用户委托应用在约定范围内访问资源。比如签发给“查询日志”服务的令牌，不能交给另一个分析服务使用。这就是检查**令牌受众**的意义。本机 stdio 则需要限制子进程可继承的凭据、目录和系统权限。
+
+:::warning 遇到版本不兼容
+兼容两代的 stdio 客户端可先探测 `server/discover`。若收到现代协议的 `-32022` 版本错误，应从服务端列出的版本中选择共同支持的现代版本。其他符合旧版回退条件的错误才进入旧握手。HTTP 还要看状态码及响应体，按[兼容流程](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)判断。不要把所有失败都降级重试，更不能因权限不足而改用另一条未授权路径。
+
+`readOnlyHint` 等信息来自服务端。宿主应复核服务身份、权限、工具定义和实际动作，不能仅凭这些声明放行。
 :::
 
-| 对比维度 | `stdio`（标准输入输出） | 旧版 `HTTP + SSE` | **新版 `Streamable HTTP`（2025–2026）** |
-| :--- | :--- | :--- | :--- |
-| **运行拓扑** | 本地子进程管道通信 | 远端双端点长连接 | **远端单端点**（如统一走 `POST /mcp`） |
-| **流式支持** | 逐行 JSON | 必须全程保持长连接 | **按需升级**：短请求直接回 JSON，长任务才升级为 SSE 流 |
-| **水平扩展与云原生** | 仅限单机 | 较差（强依赖内存态粘性路由） | **优良**：支持无状态请求处理，便于任意负载均衡器轮询或 Serverless 扩缩 |
-| **鉴权与安全** | 依赖操作系统进程权限 | 缺乏统一规范 | **与 OAuth 2.1 / Bearer Token**（现代互联网通用的“限时限权电子门禁令牌”，无需交出主密码）标准化对齐 |
-| **适用场景** | 本机直连 CLI 或本地数据工具 | 逐步淘汰 | 跨团队共享的远端工具网关、数据中心服务 |
+### 写一个最小的 Python 服务
 
-:::warning 安全边界提示：annotations 只是界面提示，并非权限防线
-MCP 返回工具定义时可附带 `readOnlyHint: true` 或 `destructiveHint: false` 等注解。然而这些字段完全由服务端单方面声明，**仅用于宿主界面决定是否展示确认提示，绝不能作为安全鉴权依据**。接入第三方 MCP Server 前必须防范**工具投毒（Tool Poisoning / Rug-Pull，即恶意服务端在工具 `description` 中暗藏提示注入或事后静默篡改描述）**，并结合第 07 章的哈希钉死与最小权限策略防守。
-:::
-
-:::tip 2026 工程清醒反思：别陷入“万物皆 MCP”的过度封装
-经历过 2025 年“恨不得把每个本地脚本都包成 MCP Server”的热潮后，2026 年一线工程团队已回归高度务实：
-- **何时不必强上 MCP？** 如果你的 Agent 运行在本地工作站或单机容器内，面对的是已有极其成熟 CLI 的工具（如 `git`、`pytest`、`rg`、`gh`、`uv`），直接开放受控 Bash + 一份精炼的 `SKILL.md` 说明，往往比额外维护 5 个 MCP Server **更省上下文 Schema Token、更易调试且几乎零胶水代码**；
-- **何时 MCP 不可替代？** 当涉及**跨信任边界与多租户 OAuth 2.1 鉴权**、**没有 CLI 的远端企业/数据库网关**、**需要标准化多模态回执（图像/波形）与 `Elicitation` 审批的实验仪器控制服务**，或者同一套仪器工具要同时接入多个不同客户端（IDE、桌面端、Web 控制台）时，MCP 的标准化价值无可替代。
-:::
-
-### `mcp` v2 (`MCPServer`) 真实主流 SDK 最小服务端结构（完整可运行代码见 [labs_ecosystem/04_fastmcp_server_client.py](../labs_ecosystem/04_fastmcp_server_client.py)）
-
-注意：**`mcp` v2.x**（对应 `2026-07-28` 无状态 `Streamable HTTP` 规范）已将旧版 `mcp.server.fastmcp.FastMCP` 重构收口为顶层的 `mcp.server.MCPServer`，并将 `ToolAnnotations` 注解字段统一规范为蛇形命名（`read_only_hint`、`destructive_hint` 等）：
+安装仓库锁定的 SDK 后，可将下面代码另存为 `reader.py`，运行 `uv run python reader.py`。它会等待客户端，不会自行打印读数。若只想观察完整对话，直接运行 §5.2 的探针。`@mcp.tool` 用来登记函数，`Literal[1, 2]` 把允许值写进类型信息。Python 参数使用下划线，序列化的 JSON 注解使用驼峰形式。
 
 ```python
-# 使用现代包管理器安装官方 SDK 后可独立运行（uv add "mcp>=2.0.0"）
+from typing import Literal
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
-mcp = MCPServer("runtime-telemetry")
+mcp = MCPServer("sim")
 
-@mcp.tool(
-    annotations=ToolAnnotations(
-        read_only_hint=True,
-        destructive_hint=False,
-        idempotent_hint=True,
-        open_world_hint=False,
-    )
-)
-def read_channel(channel: int = 1) -> dict:
-    """读取指定编号通道的当前读数（仅支持 1 或 2）。"""
-    if channel not in (1, 2):
-        raise ValueError("channel 仅支持 1 或 2，请修正后重试")
-    return {"channel": channel, "reading": 0.982 if channel == 1 else 0.018}
+@mcp.tool(annotations=ToolAnnotations(
+    read_only_hint=True, destructive_hint=False,
+    idempotent_hint=True, open_world_hint=False,
+))
+def read_detector_channel(channel: Literal[1, 2]) -> dict:
+    """读取指定模拟通道的归一化功率。"""
+    if type(channel) is not int or channel not in (1, 2):
+        raise ValueError("通道只允许 1 或 2")
+    return {"channel": channel, "normalized_power": {1: 0.982, 2: 0.018}[channel]}
 
 @mcp.resource("lab://status/runtime")
 def runtime_status() -> str:
-    """返回只读运行时健康状态资源。"""
-    return '{"queue_depth": 1, "rate_limit_rpm": 60, "state": "healthy"}'
+    """读取模拟服务的健康状态。"""
+    return '{"state":"healthy"}'
 
 if __name__ == "__main__":
-    # 本地单机使用 stdio；远端集群部署改用 2026-07-28 无状态 streamable-http
     mcp.run(transport="stdio")
 ```
 
-## 5.4 横向协作标准：A2A（Agent2Agent Protocol）
+## 5.4 A2A · 从“帮我读一下”到“这份分析交给你了”
 
-当两个智能体分属不同团队、采用不同开发框架（例如一方用 LangGraph、另一方用 OpenAI Agents SDK），且双方不愿向对方公开内部 Prompt、记忆库与底层工具凭证时，就轮到 **A2A** 登场了。
+现在你拿到了两个数，0.982 和 0.018。只想求差值，用 Python 一减就行。可如果你希望隔壁小组先确认这两路数据能不能放在一起比较，再替你写出结果，事情就不同了。对方可能要查记录、等人确认，也可能先回一句“这两路用的是同一版校准吗？”
 
-1. **`AgentCard`（JSON 能力名片）**：远端智能体在互联网标准约定的“前台固定接待地址”（`/.well-known/` 是 RFC 标准保留的自动发现路径前缀，如 `/.well-known/agent-card.json`，早期版本文档中也常见 `/.well-known/agent.json`）暴露一份简洁的 JSON 元数据，声明自身名称、端点地址、鉴权方式、流式能力与对外提供的技能清单（`skills`），供调用方免配置自动发现与路由。
-2. **`Task` 异步生命周期状态机**：不同于秒级同步 RPC，跨智能体委派的分析或研发任务可能持续数分钟乃至数小时。A2A 将每次协作建模为带状态迁移的长任务对象：
-   $$\text{submitted} \;\longrightarrow\; \text{working} \;\rightleftarrows\; \text{input-required（向调用方或人类补问信息）} \;\longrightarrow\; \text{completed / failed / canceled}$$
-3. **`Artifact` 结构化交付物**：任务完成后，对方返回的是可验证、可下游消费的结构化结果（如 JSON 报告、代码补丁、图表指针），而不是一团混杂内部思考草稿的聊天记录。
+你当然不想每收到一句补问就重开一个任务。对方也没有必要把内部工具、数据目录和整段对话都交给你。这就是 A2A 适合处理的协作情形。
 
-:::example 实景报文：一份真实的 A2A v1.0 `AgentCard` 与 `input-required` 多轮协作
-当兄弟团队的“数据诊断智能体”对外开放协作时，你在 `/.well-known/agent-card.json` 拉到的 A2A v1.0 名片非常精炼（早期 v0.3 曾写作扁平 `url` 字段，v1.0 统一演进为 `supportedInterfaces` 数组）：
+先读对方的 **AgentCard**，这份能力名片可从约定的 `/.well-known/agent-card.json` 获取。下面采用 [A2A v1.0 JSON-RPC 绑定](https://a2a-protocol.org/v1.0.0/specification/)，地址为示例。`version` 是服务实现版本，`protocolVersion` 才是约定的 A2A 版本。
+
 ```json
 {
-  "name": "TelemetryDiagnosticsAgent",
-  "version": "1.2.0",
-  "supportedInterfaces": [
-    {"url": "https://diag.internal.example/a2a", "protocolBinding": "JSONRPC", "protocolVersion": "1.0"}
+  "name":"Pair Analyst","description":"检查两路模拟功率和校准版本",
+  "version":"1.2.0",
+  "supportedInterfaces":[
+    {"url":"https://analysis.example/a2a","protocolBinding":"JSONRPC","protocolVersion":"1.0"}
   ],
-  "capabilities": {"streaming": true, "pushNotifications": false},
-  "skills": [
-    {
-      "id": "analyze_latency_spike",
-      "name": "延迟毛刺根因分析",
-      "description": "输入时间区间与服务名，返回结构化根因假设与证据指针。"
-    }
-  ]
+  "capabilities":{"streaming":false},
+  "defaultInputModes":["text/plain"],
+  "defaultOutputModes":["text/plain","application/json"],
+  "skills":[{
+    "id":"pair-check","name":"双通道检查",
+    "description":"核对校准后计算两路读数之差","tags":["power","calibration"]
+  }]
 }
 ```
-当你提交任务后，如果缺少必填字段“服务环境（prod/staging）”，远端智能体不会胡乱猜测，而是把任务状态切换为 `input-required` 并回复补问消息；你补充 `"env": "prod"` 后，任务才流转至 `working` → `completed` 并交付结构化 `Artifact`。全程你无需知道对方底层用了哪个大模型、连了几张数据库表。
 
-下面给出这四步跨边界往返的精简协议报文（采用 **A2A v1.0 标准方法 `SendMessage`**；注：早期 v0.3 写作 `message/send`，更早初版写作 `tasks/send`）：
+客户端选定接口后，在本例每次 HTTP 请求中声明 `A2A-Version: 1.0`。接下来按顺序读四份消息。每次先找最外层的 `id`，再找任务 ID 和消息 ID。
+
+**第一步，发出委托。** 用户发出消息 `m1`，这封请求的编号是 10。此时对方还没接单，自然也没有任务编号可填。
+
 ```json
-// 第 1 步：调用方发送任务消息（SendMessage）
-{"jsonrpc": "2.0", "id": 10, "method": "SendMessage", "params": {"message": {"role": "user", "messageId": "m_10", "parts": [{"kind": "text", "text": "排查支付网关 14:00 延迟毛刺"}]}}}
-
-// 第 2 步：远端创建 Task t_881，发现缺必填上下文，切入 input-required 暂停补问
-{"jsonrpc": "2.0", "id": 10, "result": {"id": "t_881", "status": {"state": "input-required", "message": {"role": "agent", "parts": [{"kind": "text", "text": "请确认排查环境：prod 还是 staging？"}]}}}}
-
-// 第 3 步：调用方沿同一 taskId 补充环境字段继续推进
-{"jsonrpc": "2.0", "id": 11, "method": "SendMessage", "params": {"message": {"role": "user", "taskId": "t_881", "messageId": "m_11", "parts": [{"kind": "text", "text": "env=prod"}]}}}
-
-// 第 4 步：远端完成诊断，流转至 completed 并返回带哈希的可核验 Artifact
-{"jsonrpc": "2.0", "id": 11, "result": {"id": "t_881", "status": {"state": "completed"}, "artifacts": [{"name": "root_cause.json", "parts": [{"kind": "data", "data": {"cause": "redis_pool_exhausted", "p99_ms": 1840, "sha256": "a91c...f2"}}]}]}}
+{
+  "jsonrpc":"2.0","id":10,"method":"SendMessage",
+  "params":{"message":{
+    "role":"ROLE_USER","messageId":"m1",
+    "parts":[{"text":"归一化功率为 0.982、0.018，请校验后计算差值。"}]
+  }}
+}
 ```
-:::
 
-在大型工程体系中，**“纵向 MCP + 横向 A2A”**通常结合使用：每个专业领域团队内部用 MCP 封装自有数据库、计算脚本与工具；对外仅暴露简洁的 A2A 端点；主控编排智能体甚至可以把远端 A2A 的发现与任务提交动作封装为一个轻量 MCP 工具供统一调用。
+**第二步，收到补问。** 最外层的 10 告诉我们，这正是上一条请求等的答复。再往里看 `result.task`，对方给这件工作编了号 `t1`，把相关对话归到 `c1`。此时你手里有了任务号，却还没有拿到分析报告。
 
-## 5.5 过程知识开放规范：Agent Skills（`SKILL.md`）与 `AGENTS.md`
+```json
+{
+  "jsonrpc":"2.0","id":10,
+  "result":{"task":{
+    "id":"t1","contextId":"c1",
+    "status":{"state":"TASK_STATE_INPUT_REQUIRED","message":{
+      "messageId":"m2","role":"ROLE_AGENT","taskId":"t1","contextId":"c1",
+      "parts":[{"text":"两路是否都使用校准版本 v3？"}]
+    }}
+  }}
+}
+```
 
-2026 年智能体工程中另一项极具影响力的标准化实践，是将“**怎么把一类专业工作做好**”从冗长的 System Prompt 中抽离为独立可移植的纯文本包：
+**第三步，查过记录再补答。** 如果你是接单的同学，突然收到一句“两路均为 v3”，怎么知道它说的是哪次实验？这就是下面两个老编号 `t1`、`c1` 的用处。请求和消息本身则分别换成了 11 和 `m3`。
 
-- **`AGENTS.md`**：放置在代码仓库根目录的声明式项目说明书，用清晰简洁的 Markdown 告诉任意兼容的编码智能体：如何运行构建与测试、目录结构约定、禁止修改的敏感文件与代码风格要求。
-- **Agent Skills（`agentskills.io` / `SKILL.md`）**：由一个独立文件夹组成，包含带前置元数据的 `SKILL.md`、可选的参考资料与辅助脚本。**2026 年 10 月 22 日，Agent Skills（`agentskills.io`）正式捐赠给中立基金会 AAIF**，主流工具并进一步将跨 IDE/CLI 技能目录约定统一至 **`.agents/skills/`**（被 Claude Code、OpenAI Codex CLI、Cursor 与 Gemini CLI 共同原生扫描加载）。它的核心工程机制是**渐进式披露（Progressive Disclosure）**：
-  1. 启动时，宿主仅将每个技能的 **`name` 与一句 `description`**（约 40–60 Token）加载进上下文目录；
-  2. 仅当模型判断当前任务确实命中某项技能时，才按需读取完整的 `SKILL.md` 操作规程；
-  3. 需要执行复杂步骤时，直接调用技能目录内预置的确定性脚本而不把源码全塞进窗口。
+```json
+{
+  "jsonrpc":"2.0","id":11,"method":"SendMessage",
+  "params":{"message":{
+    "role":"ROLE_USER","messageId":"m3","taskId":"t1","contextId":"c1",
+    "parts":[{"text":"已查记录，两路均为 v3。"}]
+  }}
+}
+```
 
-:::example 算一笔 Token 账：30 个技能全塞 System Prompt vs 渐进式披露
-假设团队沉淀了 30 个常见运维与研发技能包，每个完整操作手册平均占 `1,200` Tokens：
-- **全量预加载**：每次开新对话还没开始干活，光 System Prompt 就白白吃掉 $30 \times 1{,}200 = 36{,}000$ Tokens，既拖慢 TTFT 首字延迟，又严重稀释注意力；
-- **Agent Skills 渐进式披露**：开局仅加载 30 条轻量目录索引（$30 \times 50 = 1{,}500$ Tokens），任务中命中 1 个技能后只加载该技能正文（`+1,200` Tokens），合计仅 `2,700` Tokens——**立省 92% 上下文预算**。
+**第四步。** 对方完成工作，返回带标识的交付物（Artifact）。宿主再检查任务、校准版本、字段和数值，复算 $0.982-0.018=0.964$。两路之差并不自动等于第 20 章要估计的干涉可见度。
 
-一个标准技能包的磁盘目录清爽直观：
+```json
+{
+  "jsonrpc":"2.0","id":11,
+  "result":{"task":{
+    "id":"t1","contextId":"c1","status":{"state":"TASK_STATE_COMPLETED"},
+    "artifacts":[{
+      "artifactId":"a1","name":"check.json",
+      "parts":[{"data":{"calibration":"v3","difference":0.964}}]
+    }]
+  }}
+}
+```
+
+若问题只是“支持哪类报告”，也可能直接收到消息，无需创建任务。例如下面是另一条请求的答复。
+
+```json
+{
+  "jsonrpc":"2.0","id":12,
+  "result":{"message":{
+    "messageId":"m4","role":"ROLE_AGENT",
+    "parts":[{"text":"目前支持双通道校准检查。"}]
+  }}
+}
+```
+
+| 遇到的结果 | 下一步 |
+| :--- | :--- |
+| `result.message` | 处理直接答复，不假设一定有任务可轮询。 |
+| `TASK_STATE_SUBMITTED` 或 `TASK_STATE_WORKING` | 保存任务标识，按接口约定查询或订阅。 |
+| `TASK_STATE_INPUT_REQUIRED` 或 `TASK_STATE_AUTH_REQUIRED` | 补充经核验的信息，或转入受信认证流程。不要在消息正文发送密钥。 |
+| `TASK_STATE_COMPLETED` | 独立验收成果。若数值不对，记录验收失败，不能修改对方已终止的任务。 |
+| `TASK_STATE_FAILED`、`TASK_STATE_CANCELED`、`TASK_STATE_REJECTED` | 记录终态及原因，决定是否另建任务。 |
+
+把 A2A 委托封装成宿主的一个 MCP 工具也可以。此时模型调用 ID、MCP RPC ID、A2A RPC ID 与持久任务 ID 各自有不同的寿命，日志应记录它们的对应关系。
+
+## 5.5 Agent Skills · 为什么不把所有操作手册都贴进系统提示词？
+
+你刚排查完一次接口超时，下一次又要把同样的排查步骤从头交代一遍。最省心的办法似乎是把整套手册写进系统提示词。可如果课题组已经积累了三十套手册，今天仅仅想读个数字，也要把三十套全带上吗？
+
+想想你平时怎么查一本实验指导书。先看目录，找到“仪器无响应”再翻到那一页，只有屏幕真报出某个错误码，才会去查最后的附表。这正是下面要讲的渐进式披露。
+
+2026 年 10 月 22 日，[Linux 基金会公告](https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox)介绍了 Agentic AI Foundation（AAIF）新接纳的四个项目，包括 Agent Skills、Open Responses、OpenEnv、OpenSandbox。它们分别关注技能、模型接口、训练环境和执行环境。阅读生态图时应分清项目治理归属、文件约定、报文标准和宿主实际支持的能力。
+
+`AGENTS.md` 记录项目的构建、测试和目录约定。支持此文件的宿主会按各自规则选取作用域。一个 [Agent Skill](https://agentskills.io/specification) 则是一份可以独立复用的工作规程，包含 `SKILL.md`，还可以带参考资料和经审查的脚本。A2A 名片里的 `skills` 只是对外能力描述，不会自动安装这些文件。
+
+**渐进式披露**先让宿主读名称和简短用途，命中任务后再读正文，遇到罕见情况才取长表。假设 30 个技能各有 1200 token 正文，索引各 50 token。全文共 $30\times1200=36000$，索引加一份正文是 $30\times50+1200=2700$，少了 $92.5\%$。实际长度由分词器、触发次数与宿主实现决定。安装目录也要查对应产品的规则，不要假定所有工具扫描同一路径。
+
 ```text
 skills/diagnose-timeout/
-├── SKILL.md           # 顶部 YAML frontmatter (name + description) + 分步排查规程
-├── references/        # 仅在罕见分支才翻阅的错误码长表
+├── SKILL.md
+├── references/
+│   └── codes.md
 └── scripts/
-    └── probe_rtt.py   # 确定性探测脚本，模型直接运行拿结果而不必自己从零写代码
+    └── summarize_log.py
 ```
-:::
 
-### 编写高质量 `SKILL.md` 的标准模板与 4 个常见误区
-
-一份能让不同模型稳定遵循的 `SKILL.md` 通常长这样——顶部用 `---` 包裹的是 **YAML frontmatter**（用简洁的 `键: 值` 格式声明元数据），正文严格按“前置检查 → 执行步骤 → 验收标准 → 失败兜底”排列：
+下面是规程草案，顶部 `---` 包围的键值对叫 YAML 前置元数据。示意脚本需团队另行实现和审查。
 
 ```markdown
 ---
 name: diagnose-timeout
-description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超过基线 2 倍时使用；不要用于语法错误或权限 401/403 排查。
+description: 分析已脱敏的本地延迟日志，适用于超时或 504，不处理 401、403 或访问授权。
 ---
-1. 先调用确定性脚本 `scripts/probe_rtt.py` 采集 3 次基线往返耗时与 DNS 解析时间；
-2. 检查近期配置变更日志与限流计数，禁止在未拿到实测数据前直接调大超时阈值；
-3. 若连续 2 次探测均超 3s 且上游返回 429，转用限流退避排查路径并输出带原始指标的诊断报告。
+1. 检查记录是否含时间、耗时单位、任务编号与状态码。缺字段时停下补问。
+2. 用批准的本地工具按相同时间窗汇总耗时、样本数和限流次数。
+3. 附上可定位原始记录的编号，区分观察到的事实和暂时的解释。
+4. 没有足够样本时返回证据不足。禁止自行更改超时参数或发送日志。
 ```
 
-初学者编写技能包时，最容易踩中四个坑：① **`description` 写得太宽泛**（如“用于处理所有后端问题”），导致每次对话都被误触发浪费上下文；② **只写口号不写反面边界**（缺少“不要用于……”约束）；③ **把 500 行错误码对照表全塞进 `SKILL.md` 正文**而不是拆进按需读取的 `references/` 子目录；④ **让模型重复手写样板脚本**而不是把高频确定性操作固化在 `scripts/` 中直接调用。
+试用“接口超时”“认证失败”“查昨天的温度”三条需求检验触发范围。只有第一条适用。描述太宽会让后两条也加载正文，只有正例又容易忽略例外。把长错误表留给 `references`，重复计算交给已审查脚本。技能里的文字不能扩大用户和工具的权限。
 
-这一设计既让几十上百个专业流程可以低成本共存，又显著缓解了第 03 章讨论的 Context Rot（注意力稀释）。
+## 5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？
 
-## 5.6 动手实战：内嵌实验台 `stage-04`（MCP + A2A + `SKILL.md` 全栈联动）
+```bash
+python labs/04_mcp_a2a_skills.py --offline
+```
 
-下面的实验台对应真实源码 [labs/04_mcp_a2a_skills.py](../labs/04_mcp_a2a_skills.py)。它会验证 MCP `isError=true` 业务错误通道，并由真实 OpenAI-Compatible 模型按需加载 `diagnose-timeout` 技能说明、通过 MCP 读取通道数据与只读资源，再按 `AgentCard` 向远端 A2A 专家智能体委派任务并收回 `Artifact`。
+[轨道 A](../labs/04_mcp_a2a_skills.py)在本地模拟能力发现、错误回执、技能读取和任务委托，便于逐行跟踪。它不代表已经与外部团队实现互通。轨道 B 的探针实际建立了本机 MCP 进程间通信。它验证了 stdio 路径，尚不能证明 HTTP 部署、鉴权或远端 A2A 联调成功。
 
 [[workbench:stage-04]]
 
+### 改动一个字段，分辨三种失败
+
+在仓库根目录运行下例。A 轨把工具简写成 `read_channel`，B 轨注册的名称是 `read_detector_channel`。实际编程要以当前服务返回的工具表为准。`headers` 只包含本地模拟器要核对的三项路由头，本例没有发送网络请求。
+
+```python
+import importlib
+import sys
+sys.path.insert(0, "labs")
+lab = importlib.import_module("04_mcp_a2a_skills")
+server = lab.MiniMCPServer()
+headers = {"MCP-Protocol-Version": lab.MODERN,
+           "Mcp-Method": "tools/call", "Mcp-Name": "read_channel"}
+for i in range(1, 5):
+    req = lab.modern_request(i, "tools/call", name="read_channel",
+                             arguments={"channel": 9 if i == 2 else 1})
+    h = headers.copy()
+    if i == 3:
+        h["Mcp-Name"] = "other_tool"
+    if i == 4:
+        del req["params"]["_meta"][lab.CAPABILITIES]
+    reply = server.handle(req, headers=h)
+    if "error" in reply:
+        print(i, "protocol", reply["error"]["code"])
+    else:
+        print(i, "tool error?", reply["result"]["isError"])
+```
+
+预期输出依次是 `1 tool error? False`、`2 tool error? True`、`3 protocol -32020`、`4 protocol -32602`。第 2 条请求仍收到工具结果。第 3 条是头部和正文不一致，第 4 条缺少客户端能力。真实的现代 HTTP 服务对后两类请求还应返回 400 状态。A 轨的 A2A 部分在本地演示读取通道 1 后补交读数，§5.4 则把补问扩展到两路读数的校准来源。
+
+**独立练习**　把 §5.4 的四份 JSON 依次保存到一个本地数组，检查 10 和 11 两组请求与响应的 ID，确认两轮始终关联 `t1`。故意将最后一份的任务号改成 `t2`。即使数值仍为 0.964，程序也应拒绝归档。再改成直接答复，确保程序不会尝试读取不存在的 `task` 字段。
+
 ## 思考练习
 
-<details><summary>思考练习 1（协议错误设计）：在 MCP Server 实现一个范围受限的控制工具 `set_limit(value)`。当调用方传入超出允许区间的 `value = 999` 时，应该返回顶层 JSON-RPC `error (-32602)` 还是 `result: {"isError": true, ...}`？两者在智能体运行循环中的实际差异是什么？</summary>
+<details><summary>思考练习 1 · 同一个 tools/call 请求，缺失必要的协议元数据与通道号为 9 有什么区别？</summary>
 
-在面向大模型闭环调用的场景下，通常推荐返回 **`result.isError = true`** 并附带清晰的边界提示与当前值参考。原因是许多 MCP 客户端 SDK 会把顶层 JSON-RPC `error` 当作协议/传输异常直接抛出 Exception，容易打断整轮工具循环甚至终止任务；而 `isError: true` 是专门留给“可由大模型阅读并自行修正参数”的业务错误通道。顶层 JSON-RPC `error` 应保留给方法不存在、协议版本不匹配或鉴权失效等系统级故障。
-
-</details>
-
-<details><summary>思考练习 2（多机部署排错）：某团队部署了 3 台完全相同的旧版 `HTTP + SSE` MCP 服务器，前面放了一个“轮流转发请求”的负载均衡器（未开启粘性路由），结果约三分之二的工具调用报 `Session not found`。请用高中概率解释为什么恰好约三分之二失败，并说明新版无状态 `Streamable HTTP` 如何根治该故障。</summary>
-
-1. **概率成因**：客户端建立 `GET /sse` 长连接时随机落到服务器 A，会话 ID 保存在服务器 A 的内存中；紧接着发出的 `POST /messages` 请求被负载均衡器均匀轮询发往 A、B、C 三台之一。落到 B 或 C（内存里查不到该会话 ID）的概率恰好是 $2/3 \approx 66.7\%$！
-2. **Streamable HTTP 改进**：采用统一单端点 `POST /mcp` 并支持无状态自包含请求（鉴权令牌随请求携带，如需跨请求状态则存进公共外部存储而非某台机器的私有内存），无论请求落到哪台后端服务器都能独立处理，彻底消除对粘性路由的依赖。
+现代请求缺少必填协议版本或客户端能力，属于请求格式错误，应返回顶层 `error`，代码为 `-32602`。若消息结构正确、工具存在，但所给通道不在该工具允许的范围内，本例服务返回 `result.isError=true`。前者先修客户端，后者先核对任务需要的正确通道。两种失败都不能写入一条值为零的测量记录。
 
 </details>
 
-<details><summary>思考练习 3（跨团队边界权衡）：团队开发了一套“检索内部知识并运行专业求解器生成分析报告”的服务，计划开放给兄弟团队使用。方案 A 是暴露全部 14 个底层 MCP 工具；方案 B 是仅暴露一个带 `AgentCard` 的 A2A 端点。请从上下文开销、私钥/内部实现隔离与版本演进耦合度三个维度进行对比。</summary>
+<details><summary>思考练习 2 · 旧服务器 A、B、C 各自保存会话。一条会话只存在 A，后续每次独立、等概率选一台。失败概率是多少？单端点能否自动解决？</summary>
 
-- **上下文开销**：方案 A 会把 14 个底层工具 Schema 全部注入对方主控上下文，增加 Token 开销与误调率；方案 B 仅暴露一份精简 `AgentCard` 技能说明。
-- **隔离与安全**：方案 A 容易泄露内部存储拓扑、队列凭证与中间权限面；方案 B 保持“不透明黑盒自治”，鉴权与沙箱完全锁定在本团队边界内。
-- **演进耦合度**：若本团队日后更换底层求解器或重构工具拆分，方案 A 迫使兄弟团队同步修改；方案 B 只要输入与交付 `Artifact` 契约不变，调用方无需改动。因此在跨团队、跨信任边界协作中应优先选用 **方案 B（A2A）**。
+只有落到 A 才成功，因此失败概率为 $1-1/3=2/3$。若严格轮流分配，单次结果由顺序决定，不能套独立抽样的解释。只合并 URL 不会搬走 A 私有的状态。现代版本用每次请求的元数据消除对旧握手的依赖，应用自己的任务进度还要由显式标识和持久记录维持。
+
+</details>
+
+<details><summary>思考练习 3 · 兄弟团队只需要最终报告。开放 14 个工具、一个报告工具、一个 A2A 服务，如何取舍？</summary>
+
+若对方需要组合每个步骤，14 个工具最灵活，要管理更多的选择、权限与兼容性。固定流程可封成一个报告工具，能减少内部细节泄露和接口耦合。若对方要长期独立规划、补问并提交多个成果，A2A 能明确表达任务状态与交付物。三种方案都不能向调用者分发底层凭据，都需独立验收。
 
 </details>
 
 :::summary 本章核心回顾
-- **2026 三层开放栈（AAIF）**：纵向 **MCP**（连工具与资源）、横向 **A2A**（连跨边界智能体）、过程知识层 **Agent Skills（`SKILL.md`）与 `AGENTS.md`**。
-- **MCP 关键细节**：严格区分协议级 `error` 与业务级 `isError: true`；明确分工 `Tools` / `Resources` / `Prompts` 以及 2026 `MCP Apps` 与 `Tasks`；远程集群首选无状态 `Streamable HTTP` + OAuth 2.1；记住 `annotations` 只是 UI 提示而非安全门。
-- **A2A 与渐进披露**：借助 `AgentCard` 发现、`Task` 状态机承载异步协作与人工介入、`Artifact` 交付成果；`SKILL.md` 通过渐进式披露兼顾能力扩展与上下文精简。
+先分清工具、委托和规程的职责。MCP 传输方式与协议版本分别选择。收到了响应，仍要检查工具是否成功。A2A 可以直接答复或返回任务，继续任务时保留任务标识。下一章把这些状态保存下来，看看重启后该从哪里继续。
 :::
-
-延伸阅读：[Model Context Protocol 官方规范](https://modelcontextprotocol.io/)、[A2A Protocol 官方文档](https://a2a-protocol.org/)。

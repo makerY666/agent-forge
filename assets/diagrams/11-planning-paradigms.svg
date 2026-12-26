@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 428" width="900" height="428" role="img" aria-label="ReAct、Plan-and-Execute、Reflexion 与 LATS 树搜索四种规划范式对比图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 618" width="900" height="618" role="img" aria-label="节点字母后的数字是访问次数。回传只更新走过的路径，A 和 B 的次数保持不变。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,48 +30,70 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="428" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="428" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="426.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">四大主流规划与推理范式拓扑对比</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 11 · 从直线思考到树搜索</text>
-  <rect x="32.0" y="68.0" width="408.0" height="142.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="48.0" y="90.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">1. ReAct（边想边做，短平快）</text>
-  <rect x="52.0" y="112.0" width="96.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="66.0" y1="114.5" x2="134.0" y2="114.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="100.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Think</text><text x="100.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">分析</text>
-  <path d="M 148.0 141.0 L 176.0 141.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="179.0" y="112.0" width="96.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="193.0" y1="114.5" x2="261.0" y2="114.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="227.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Act</text><text x="227.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">调工具</text>
-  <path d="M 275.0 141.0 L 303.0 141.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
-  <rect x="306.0" y="112.0" width="110.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="320.0" y1="114.5" x2="402.0" y2="114.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="361.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Observe</text><text x="361.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">看结果</text>
-  <path d="M 361 170 L 361 194 L 100 194 L 100 173" stroke="#1B53CD" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#ab)" stroke-dasharray="4 3"/>
-  <rect x="460.0" y="68.0" width="408.0" height="142.0" rx="14" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/><text x="476.0" y="90.0" font-size="11.5" fill="#08688C" text-anchor="start" font-weight="700">2. Plan-and-Execute（先排兵布阵，动态重规划）</text>
-  <rect x="480.0" y="112.0" width="108.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="494.0" y1="114.5" x2="574.0" y2="114.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="534.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Planner</text><text x="534.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">拆解步骤</text>
-  <path d="M 588.0 141.0 L 616.0 141.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
-  <rect x="619.0" y="112.0" width="108.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="633.0" y1="114.5" x2="713.0" y2="114.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="673.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Executor</text><text x="673.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">执行 1..k</text>
-  <path d="M 727.0 141.0 L 755.0 141.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <rect x="758.0" y="112.0" width="90.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="772.0" y1="114.5" x2="834.0" y2="114.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="803.0" y="136.4" font-size="12.5" fill="#101F38" text-anchor="middle" font-weight="700">Replan</text><text x="803.0" y="155.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">修正计划</text>
-  <rect x="32.0" y="226.0" width="408.0" height="142.0" rx="14" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.3"/><text x="48.0" y="248.0" font-size="11.5" fill="#8F4F0C" text-anchor="start" font-weight="700">3. Reflexion（从失败里写复盘备忘录）</text>
-  <rect x="52.0" y="270.0" width="106.0" height="62.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="66.0" y1="272.5" x2="144.0" y2="272.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="105.0" y="296.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">尝试一局</text><text x="105.0" y="314.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">执行并得失分</text>
-  <path d="M 158.0 301.0 L 186.0 301.0" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
-  <rect x="189.0" y="270.0" width="106.0" height="62.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="203.0" y1="272.5" x2="281.0" y2="272.5" stroke="#A32E22" stroke-width="3.4" stroke-linecap="round"/><text x="242.0" y="296.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">自我反思</text><text x="242.0" y="314.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">归因错在哪</text>
-  <path d="M 295.0 301.0 L 323.0 301.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <rect x="326.0" y="270.0" width="94.0" height="62.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="340.0" y1="272.5" x2="406.0" y2="272.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="373.0" y="296.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">记忆重来</text><text x="373.0" y="314.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">避开旧坑</text>
-  <rect x="460.0" y="226.0" width="408.0" height="142.0" rx="14" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/><text x="476.0" y="248.0" font-size="11.5" fill="#0D6956" text-anchor="start" font-weight="700">4. LATS / MCTS（两层树搜索 · UCT + 回传）</text>
-  <circle cx="504" cy="304" r="20" fill="#FFFFFF" stroke="#1B53CD" stroke-width="2.2"/>
-  <text x="504.0" y="301.0" font-size="11.0" fill="#101F38" text-anchor="middle" font-weight="800">S₀</text>
-  <text x="504.0" y="315.0" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="500" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">n=5</text>
-  <path d="M 524.0 294.0 L 574.0 274.0" stroke="#0D6956" stroke-width="2.2" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <path d="M 524.0 314.0 L 574.0 336.0" stroke="#A32E22" stroke-width="1.5" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
-  <rect x="576" y="256" width="100" height="36" rx="8" fill="#FFFFFF" stroke="#0D6956" stroke-width="2"/>
-  <text x="626.0" y="271.0" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">A · W=2.4</text>
-  <text x="626.0" y="286.0" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="500">n=3 · UCT胜</text>
-  <rect x="576" y="314" width="100" height="36" rx="8" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.3"/>
-  <text x="626.0" y="329.0" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">B · W=0.2</text>
-  <text x="626.0" y="344.0" font-size="10.0" fill="#A32E22" text-anchor="middle" font-weight="500">n=2 · 剪枝</text>
-  <path d="M 676.0 268.0 L 718.0 268.0" stroke="#0D6956" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <path d="M 676.0 280.0 L 718.0 304.0" stroke="#1B53CD" stroke-width="1.5" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="720" y="256" width="132" height="28" rx="7" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.8"/>
-  <text x="786.0" y="274.0" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700">A₁ 实测 R=0.95 ✓</text>
-  <rect x="720" y="290" width="132" height="28" rx="7" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.3"/>
-  <text x="786.0" y="308.0" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="600">A₂ 待扩展 (n=0)</text>
-  <path class="flow-dash" d="M 786 318 Q 786 356 645 356 Q 504 356 504 326" stroke="#8F4F0C" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#aa)" stroke-dasharray="4 3"/>
-  <rect x="711.5" y="333.0" width="113.0" height="22.0" rx="11.0" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.1"/><text x="768.0" y="347.5" font-size="10.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">反向传播更新 W, n</text>
-  <rect x="28" y="386" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="404.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">选型口诀：简单任务用 ReAct，步骤清晰用 Plan-and-Execute，高成本不可逆决策先仿真或上树搜索</text>
+  <rect width="900" height="618" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="618" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="616.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24" y="19" width="84" height="38" rx="10" fill="#1B53CD"/>
+  <text x="66.0" y="44.0" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 11</text>
+  <text x="126.0" y="46.0" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">规划从哪里得到下一步？</text>
+  <text x="872.0" y="44.0" font-size="16.0" fill="#304B68" text-anchor="end" font-weight="600">推理与搜索</text>
+  <text x="36.0" y="102.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">ReAct</text>
+  <rect x="244.0" y="77.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="322.0" y="101.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">判断</text>
+  <rect x="459.0" y="77.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="537.0" y="101.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">行动</text>
+  <path d="M 403.0 96.0 L 455.0 96.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="674.0" y="77.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="752.0" y="101.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">观察</text>
+  <path d="M 618.0 96.0 L 670.0 96.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <text x="36.0" y="164.0" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">Plan-and-Execute</text>
+  <rect x="244.0" y="139.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#08688C" stroke-width="1.1"/><text x="322.0" y="163.6" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">列计划</text>
+  <rect x="459.0" y="139.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#08688C" stroke-width="1.1"/><text x="537.0" y="163.6" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">逐项执行</text>
+  <path d="M 403.0 158.0 L 455.0 158.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="674.0" y="139.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#08688C" stroke-width="1.1"/><text x="752.0" y="163.6" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">修订计划</text>
+  <path d="M 618.0 158.0 L 670.0 158.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <text x="36.0" y="226.0" font-size="18.0" fill="#0D6956" text-anchor="start" font-weight="700">Reflexion</text>
+  <rect x="244.0" y="201.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="322.0" y="225.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">记录失败</text>
+  <rect x="459.0" y="201.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="537.0" y="225.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">反思原因</text>
+  <path d="M 403.0 220.0 L 455.0 220.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="674.0" y="201.5" width="156.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="752.0" y="225.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">带笔记重试</text>
+  <path d="M 618.0 220.0 L 670.0 220.0" stroke="#304B68" stroke-width="1.7" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <path d="M 834 96 H 852 V 64 H 322 V 74" stroke="#1B53CD" stroke-width="1.4" fill="none" stroke-linecap="round" marker-end="url(#ab)" stroke-dasharray="4 4"/>
+  <text x="30.0" y="278.0" font-size="19.0" fill="#101F38" text-anchor="start" font-weight="700">LATS / MCTS    ·    在可复制的仿真中，沿树试走一次</text>
+  <rect x="26.0" y="299.0" width="270.0" height="247.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="44.0" y="329.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">1   选点</text>
+  <rect x="100.0" y="346.5" width="122.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="161.0" y="370.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">根  N = 12</text>
+  <path d="M 143.0 385.0 L 81.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="48.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="81.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">A 6</text>
+  <path d="M 161.0 385.0 L 161.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="128.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="161.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">B 5</text>
+  <path d="M 179.0 385.0 L 241.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="208.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="241.0" y="438.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">C 1</text>
+  <text x="161.0" y="488.0" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">UCT(C) ≈ 2.91</text>
+  <text x="161.0" y="527.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">C 只试过一次，值得再试</text>
+  <rect x="315.0" y="299.0" width="270.0" height="247.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="333.0" y="329.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">2   扩展与评估</text>
+  <rect x="389.0" y="346.5" width="122.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="450.0" y="370.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">根  N = 12</text>
+  <path d="M 432.0 385.0 L 370.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="337.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="370.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">A 6</text>
+  <path d="M 450.0 385.0 L 450.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="417.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="450.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">B 5</text>
+  <path d="M 468.0 385.0 L 530.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="497.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="530.0" y="438.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">C 1</text>
+  <path d="M 530.0 451.0 L 530.0 476.0" stroke="#0D6956" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <circle cx="530.00" cy="485.00" r="6" fill="#0D6956" stroke="white" stroke-width="1.8"/>
+  <text x="505.0" y="490.0" font-size="16.0" fill="#0D6956" text-anchor="end" font-weight="500">r = 0.2</text>
+  <text x="450.0" y="527.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">在 C 下新建分支，得 0.2</text>
+  <rect x="604.0" y="299.0" width="270.0" height="247.0" rx="14" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.3"/>
+  <text x="622.0" y="329.0" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">3   回传</text>
+  <rect x="678.0" y="346.5" width="122.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#1B53CD" stroke-width="1.1"/><text x="739.0" y="370.6" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">根  N = 13</text>
+  <path d="M 721.0 385.0 L 659.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="626.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="659.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">A 6</text>
+  <path d="M 739.0 385.0 L 739.0 412.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
+  <rect x="706.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#425779" stroke-width="1.1"/><text x="739.0" y="438.6" font-size="16.0" fill="#425779" text-anchor="middle" font-weight="700">B 5</text>
+  <path d="M 819.0 413.0 L 757.0 386.0" stroke="#0D6956" stroke-width="2.3" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="786.5" y="414.5" width="65.0" height="37.0" rx="18.5" fill="#FFFFFF" stroke="#0D6956" stroke-width="1.1"/><text x="819.0" y="438.6" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">C 2</text>
+  <path d="M 819.0 477.0 L 819.0 453.0" stroke="#0D6956" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <circle cx="819.00" cy="485.00" r="6" fill="#0D6956" stroke="white" stroke-width="1.8"/>
+  <text x="794.0" y="490.0" font-size="16.0" fill="#0D6956" text-anchor="end" font-weight="500">r = 0.2</text>
+  <text x="739.0" y="527.0" font-size="16.0" fill="#304B68" text-anchor="middle" font-weight="500">C 的均分从 0.70 降至 0.45</text>
+  <path d="M 30.00 560.00 L 870.00 560.00" fill="none" stroke="#C3D3E8" stroke-width="1.5" stroke-dasharray="none"/>
+  <text x="450.0" y="593.0" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">节点字母后的数字是访问次数。回传只更新走过的路径，A 和 B 的次数保持不变。</text>
 </svg>

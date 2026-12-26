@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 412" width="900" height="412" role="img" aria-label="Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 494" width="900" height="494" role="img" aria-label="换到第二轮，谁还记得第一轮的读数？。使用 previous_response_id 续接，需要服务端仍能读取上一轮响应。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,23 +30,46 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="412" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="412" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="410.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">智能体通信基础：HTTP / JSON-RPC 与异步事件循环</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 00a · 工程起跑通信底座</text>
-  <rect x="30.0" y="68.0" width="250.0" height="282.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="46.0" y="90.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">本地 Python 智能体进程</text>
-  <rect x="50.0" y="106.0" width="210.0" height="72.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="64.0" y1="108.5" x2="246.0" y2="108.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="155.0" y="129.2" font-size="13.0" fill="#101F38" text-anchor="middle" font-weight="700">asyncio 事件循环</text><text x="155.0" y="148.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">等待网络 I/O 时不卡死</text><text x="155.0" y="164.5" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">并发推进多路任务</text>
-  <rect x="50.0" y="190.0" width="210.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="64.0" y1="192.5" x2="246.0" y2="192.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="155.0" y="218.2" font-size="12.8" fill="#101F38" text-anchor="middle" font-weight="700">环境变量与密钥</text><text x="155.0" y="237.3" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">.env 仅放本地，绝不进 Git</text>
-  <rect x="50.0" y="268.0" width="210.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="64.0" y1="270.5" x2="246.0" y2="270.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="155.0" y="296.2" font-size="12.8" fill="#101F38" text-anchor="middle" font-weight="700">超时与指数退避重试</text><text x="155.0" y="315.3" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">429 / 5xx 自动带抖动重试</text>
-  <rect x="342.0" y="114.0" width="214.0" height="96.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="356.0" y1="116.5" x2="542.0" y2="116.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="449.0" y="138.5" font-size="10.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">REQUEST</text><text x="449.0" y="158.3" font-size="13.4" fill="#101F38" text-anchor="middle" font-weight="700">HTTP POST + JSON</text><text x="449.0" y="177.6" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">Content-Type: application/json</text><text x="449.0" y="193.7" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">携带 Authorization Bearer</text>
-  <rect x="342.0" y="232.0" width="214.0" height="92.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="356.0" y1="234.5" x2="542.0" y2="234.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="449.0" y="254.5" font-size="10.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">RESPONSE</text><text x="449.0" y="274.3" font-size="13.4" fill="#101F38" text-anchor="middle" font-weight="700">SSE 流式 / JSON-RPC 2.0</text><text x="449.0" y="293.6" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">逐 Token 推流或</text><text x="449.0" y="309.7" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">带 id 的标准方法调用</text>
-  <path class="flow-dash" d="M 280.0 160.0 L 340.0 160.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
-  <path class="flow-dash" d="M 340.0 278.0 L 280.0 278.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="618.0" y="68.0" width="252.0" height="282.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="634.0" y="90.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">远端模型与外部服务</text>
-  <rect x="638.0" y="106.0" width="212.0" height="72.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="652.0" y1="108.5" x2="836.0" y2="108.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="744.0" y="129.2" font-size="13.0" fill="#101F38" text-anchor="middle" font-weight="700">LLM 推理 API</text><text x="744.0" y="148.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">DeepSeek / Responses API</text><text x="744.0" y="164.5" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">无状态接收 messages</text>
-  <rect x="638.0" y="190.0" width="212.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="652.0" y1="192.5" x2="836.0" y2="192.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="744.0" y="218.2" font-size="13.0" fill="#101F38" text-anchor="middle" font-weight="700">MCP 工具服务器</text><text x="744.0" y="237.4" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">文档检索 / 仿真 / 仪器</text>
-  <rect x="638.0" y="268.0" width="212.0" height="66.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="652.0" y1="270.5" x2="836.0" y2="270.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="744.0" y="296.2" font-size="12.8" fill="#101F38" text-anchor="middle" font-weight="700">数据库 / Git 版本库</text><text x="744.0" y="315.3" font-size="10.6" fill="#425779" text-anchor="middle" font-weight="500">持久化状态与实验日志</text>
-  <path class="flow-dash" d="M 556.0 160.0 L 616.0 160.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
-  <path class="flow-dash" d="M 616.0 278.0 L 556.0 278.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="28" y="370" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="388.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">关键认知：每次调用 API 都是“无状态请求”——记住历史靠你自己把消息/状态重新打包发送</text>
+  <rect width="900" height="494" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="494" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="492.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24.00" y="19.00" width="84.00" height="38.00" rx="10" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="66.0" y="43.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 00a</text>
+  <text x="126.0" y="45.8" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">换到第二轮，谁还记得第一轮的读数？</text>
+  <rect x="24.00" y="78.00" width="416.00" height="334.00" rx="16" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.2"/>
+  <rect x="42.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">客户端保留对话</text>
+  <text x="105.0" y="156.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">客户端</text>
+  <path d="M105 164v222" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="5 6"/>
+  <text x="359.0" y="156.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">服务端</text>
+  <path d="M359 164v222" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="5 6"/>
+  <path d="M105 205L359 205" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="232.0" y="200.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">第一轮 · 请读出计数</text>
+  <path d="M359 262L105 262" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="232.0" y="257.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">100 个计数</text>
+  <path d="M105 355L359 355" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="232.0" y="350.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">第一轮对话 + 新问题</text>
+  <rect x="31.00" y="276.00" width="150.00" height="42.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
+  <text x="106.0" y="302.1" font-size="15.0" fill="#1B53CD" text-anchor="middle" font-weight="700">保存问题和回复</text>
+  <rect x="266.00" y="363.00" width="168.00" height="42.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
+  <text x="350.0" y="389.1" font-size="15.0" fill="#1B53CD" text-anchor="middle" font-weight="700">收到完整历史</text>
+  <rect x="460.00" y="78.00" width="416.00" height="334.00" rx="16" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.2"/>
+  <rect x="478.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#0D6956" stroke="#0D6956" stroke-width="1.2"/>
+  <text x="494.0" y="111.1" font-size="18.0" fill="#0D6956" text-anchor="start" font-weight="700">服务端保留可引用的响应</text>
+  <text x="541.0" y="156.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">客户端</text>
+  <path d="M541 164v222" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="5 6"/>
+  <text x="795.0" y="156.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">服务端</text>
+  <path d="M795 164v222" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="5 6"/>
+  <path d="M541 205L795 205" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <text x="668.0" y="200.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">第一轮 · 请读出计数</text>
+  <path d="M795 262L541 262" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <text x="668.0" y="257.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">100 个计数 + 响应 ID</text>
+  <path d="M541 355L795 355" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <text x="668.0" y="350.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">上次响应 ID + 新问题</text>
+  <rect x="467.00" y="276.00" width="150.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="542.0" y="302.1" font-size="15.0" fill="#0D6956" text-anchor="middle" font-weight="700">记下响应 ID</text>
+  <rect x="702.00" y="363.00" width="168.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="786.0" y="389.1" font-size="15.0" fill="#0D6956" text-anchor="middle" font-weight="700">根据 ID 找回上下文</text>
+  <path d="M30 436H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <text x="450.0" y="468.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">使用 previous_response_id 续接，需要服务端仍能读取上一轮响应。</text>
 </svg>

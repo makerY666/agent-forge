@@ -32,7 +32,7 @@ if str(LABS_DIR) not in sys.path:
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-FORBIDDEN_STRICT_KEYS = {
+PORTABILITY_KEYS = {
     "minimum",
     "maximum",
     "exclusiveMinimum",
@@ -56,20 +56,20 @@ def _load_module(name: str, path: Path) -> Any:
     return mod
 
 
-def _assert_no_forbidden_strict_keys(node: Any) -> None:
+def _assert_portable_schema(node: Any) -> None:
     if isinstance(node, list):
         for item in node:
-            _assert_no_forbidden_strict_keys(item)
+            _assert_portable_schema(item)
     elif isinstance(node, dict):
-        overlap = FORBIDDEN_STRICT_KEYS & set(node.keys())
-        assert not overlap, f"Forbidden strict schema keywords remained: {overlap}"
+        overlap = PORTABILITY_KEYS & set(node.keys())
+        assert not overlap, f"Keywords outside portable profile: {overlap}"
         if node.get("type") == "object" or "properties" in node:
             assert node.get("additionalProperties") is False
             props = node.get("properties")
             if isinstance(props, dict):
                 assert set(node.get("required") or []) == set(props.keys())
         for val in node.values():
-            _assert_no_forbidden_strict_keys(val)
+            _assert_portable_schema(val)
 
 
 def test_01_responses_schema_sanitized_and_pydantic_intact() -> None:
@@ -78,20 +78,15 @@ def test_01_responses_schema_sanitized_and_pydantic_intact() -> None:
     assert len(tools) == 2
     for tool in tools:
         assert tool["strict"] is True
-        _assert_no_forbidden_strict_keys(tool["parameters"])
-    assert "minLength=10" in tools[0]["parameters"]["properties"]["code"]["description"]
-
-    # Local Pydantic v2 min_length=10 enforcement stays intact
+        _assert_portable_schema(tool["parameters"])
+    assert tools[0]["parameters"]["properties"]["candidate_id"]["enum"] == ["raw", "guarded"]
     with pytest.raises(ValidationError):
         mod.WriteCandidateArgs.model_validate({"code": "short"})
-
-    ok_code = (
-        "def normalized_contrast(hi: float, lo: float) -> float:\n"
-        "    if hi < 0 or lo < 0 or lo > hi:\n"
-        "        raise ValueError('bad')\n"
-        "    return 0.0 if hi + lo == 0 else (hi - lo) / (hi + lo)\n"
-    )
-    assert mod.run_deterministic_verifier(ok_code)["passed"] is True
+    assert mod.run_deterministic_verifier("raw")["passed"] is False
+    assert mod.run_deterministic_verifier("guarded") == {"passed": True, "checked_cases": 5, "failures": []}
+    assert mod.run_deterministic_verifier("not_in_catalog")["passed"] is False
+    final = mod.run_responses_agent("选择满足边界的本地函数")
+    assert final.status == "DELIVERED" and final.steps_used == 5
 
 
 async def test_02_httpx_full_jitter_mock_and_timeout_isolation() -> None:
@@ -108,12 +103,15 @@ async def test_02_httpx_full_jitter_mock_and_timeout_isolation() -> None:
 def test_03_pydantic_gateway_strict_schema_and_runtime_guards(tmp_path: Path) -> None:
     mod = _load_module("eco_03", ECO_DIR / "03_pydantic_gateway.py")
     gw = mod.PydanticExecutionGateway(tmp_path, max_budget=2)
-    tools = gw.export_openai_tools()
+    native = gw.export_openai_tools()
+    assert native[0]["function"]["parameters"]["properties"]["target_deg"]["maximum"] == 360.0
+    assert native[1]["function"]["parameters"]["properties"]["path"]["minLength"] == 1
+    tools = gw.export_openai_tools(portable=True)
     assert len(tools) == 2
     for tool in tools:
         fn = tool["function"]
         assert fn["strict"] is True
-        _assert_no_forbidden_strict_keys(fn["parameters"])
+        _assert_portable_schema(fn["parameters"])
 
     act_props = tools[0]["function"]["parameters"]["properties"]
     assert "minimum=0.0" in act_props["target_deg"]["description"]
@@ -254,14 +252,14 @@ def test_labs_sandbox_blocks_rce_and_runs_valid_code() -> None:
 def test_stage04_protocol_2026_and_a2a_v1() -> None:
     s04 = _load_module("lab_04", LABS_DIR / "04_mcp_a2a_skills.py")
     srv = s04.MiniMCPServer()
-    init_res = srv.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
-    assert init_res["result"]["protocolVersion"] == "2026-07-28"
-
-    mismatch = srv.handle(
-        {"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "read_channel", "arguments": {"channel": 1}}},
-        headers={"Mcp-Method": "tools/list", "Mcp-Name": "read_channel"},
-    )
-    assert mismatch["error"]["code"] == -32600
+    old = {"protocolVersion": "2025-11-25", "clientInfo": {"name": "test", "version": "1.0"}, "capabilities": {}}
+    init_res = srv.handle({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": old})
+    assert init_res["result"]["protocolVersion"] == "2025-11-25"
+    assert "2026-07-28" in srv.handle(s04.modern_request(2, "server/discover"))["result"]["supportedVersions"]
+    req = s04.modern_request(3, "tools/call", name="read_channel", arguments={"channel": 1})
+    headers = {"Mcp-Method": "tools/list", "Mcp-Name": "read_channel", "MCP-Protocol-Version": "2026-07-28"}
+    assert srv.handle(req, headers=headers)["error"]["code"] == -32020
+    assert srv.handle(req, headers={**headers, "Mcp-Method": "tools/call"})["result"]["resultType"] == "complete"
 
     card = s04.MiniA2AService().agent_card()
     assert "supportedInterfaces" in card and "url" not in card

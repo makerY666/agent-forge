@@ -33,7 +33,12 @@ LAB_FILES = [
 
 
 def main() -> int:
-    live_flag = False if "--offline" in sys.argv else (True if "--live" in sys.argv else None)
+    live_flag = "--live" in sys.argv and "--offline" not in sys.argv
+    if live_flag:
+        from agent_builder.llm_client import detect_live_config
+        from urllib.parse import urlsplit
+        _, base, model = detect_live_config()
+        print("Live API: {} / {}，将消耗实际额度。".format(urlsplit(base).hostname, model), flush=True)
     t0 = time.perf_counter()
     results = []  # type: List[Dict[str, Any]]
     total_prompt = 0
@@ -47,8 +52,11 @@ def main() -> int:
             raise RuntimeError("Cannot load {}".format(fpath))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        sys.modules[spec.name] = mod
         res = mod.run_demo(live=live_flag)
-        assert res.passed is True, "Stage {} failed: {}".format(res.stage_id, res.summary)
+        if res.passed is not True:
+            print("Stage {} failed: {}".format(res.stage_id, res.summary), file=sys.stderr)
+            return 1
         d = res.to_dict()
         results.append(d)
         total_prompt += d["prompt_tokens"]

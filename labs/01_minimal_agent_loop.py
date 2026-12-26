@@ -5,33 +5,35 @@ Builds the core Observe -> Think -> Propose -> Execute -> Verify loop using
 an OpenAI-compatible LLM (DeepSeek preset) and a deterministic Python test runner.
 """
 
-import ast
+import inspect
 import sys
 import time
 from typing import Any, Dict, List, Optional
 
+
+from agent_builder.candidates import CONTRAST, check_contrast
 from agent_builder.llm_client import ChatResponse, make_client
 from agent_builder.types import AgentState, StageResult, ToolCall, ToolReceipt, ToolSpec, sha256_short
 
 
 TASK_PROMPT = (
-    "请编写并验证一个 Python 函数 `normalized_contrast(hi: float, lo: float) -> float`，"
+    "请在内置候选 raw（直接计算）与 guarded（带边界检查）中选择并验证一个 Python 函数 `normalized_contrast(hi: float, lo: float) -> float`，"
     "计算 (hi - lo) / (hi + lo)。要求：当 hi + lo == 0 时返回 0.0；"
     "当 hi < 0 或 lo < 0 或 lo > hi 时抛出 ValueError。"
-    "你必须先调用 write_candidate 提交完整代码，再调用 run_unit_tests 实测，"
+    "你必须先调用 write_candidate 选择候选编号，再调用 run_unit_tests 实测，"
     "只有收到 passed 收据后才能调用 finish_task 结束。"
 )
 
 TOOLS = [
     ToolSpec(
         name="write_candidate",
-        description="写入待测函数代码。写入后会自动重置验证状态为 unknown，必须重新测试。",
+        description="选内置函数 raw（直接计算）或 guarded（检查边界）。选择后验证状态为 unknown，必须重新测试。",
         parameters={
             "type": "object",
             "additionalProperties": False,
-            "required": ["code"],
+            "required": ["candidate_id"],
             "properties": {
-                "code": {"type": "string", "description": "仅包含 normalized_contrast 定义的完整 Python 代码"}
+                "candidate_id": {"type": "string", "enum": ["raw", "guarded"]}
             },
         },
         read_only=False,
@@ -39,7 +41,7 @@ TOOLS = [
     ),
     ToolSpec(
         name="run_unit_tests",
-        description="在隔离命名空间运行确定性单元测试套件，返回绑定当前代码哈希的收据。",
+        description="对本地候选执行 5 个固定用例，返回绑定当前代码哈希的收据。",
         parameters={"type": "object", "additionalProperties": False, "properties": {}},
         read_only=True,
         risk_level="L0",
@@ -59,82 +61,12 @@ TOOLS = [
 ]
 
 
-def _safe_eval_tests(source_code: str) -> Dict[str, Any]:
-    """Run deterministic assertions against normalized_contrast inside a restricted namespace."""
-    try:
-        tree = ast.parse(source_code)
-    except SyntaxError as exc:
-        return {"passed": False, "error": "SyntaxError: {} (line {})".format(exc.msg, exc.lineno)}
-
-    allowed_nodes = (
-        ast.Module, ast.FunctionDef, ast.arguments, ast.arg, ast.Return, ast.If,
-        ast.Compare, ast.BoolOp, ast.And, ast.Or, ast.UnaryOp, ast.USub, ast.UAdd, ast.Not,
-        ast.BinOp, ast.Add, ast.Sub, ast.Div, ast.Mult, ast.BitOr, ast.Name, ast.Load,
-        ast.Constant, ast.Raise, ast.Call, ast.Expr, ast.Lt, ast.LtE, ast.Gt,
-        ast.GtE, ast.Eq, ast.NotEq, ast.Assign, ast.AnnAssign, ast.Store, ast.Attribute,
-        ast.JoinedStr, ast.FormattedValue, ast.IfExp, ast.Tuple,
-    )
-    for node in ast.walk(tree):
-        if not isinstance(node, allowed_nodes):
-            return {"passed": False, "error": "Blocked AST node: {}".format(type(node).__name__)}
-
-    safe_builtins = {
-        "ValueError": ValueError,
-        "TypeError": TypeError,
-        "float": float,
-        "int": int,
-        "abs": abs,
-        "min": min,
-        "max": max,
-        "isinstance": isinstance,
-    }
-    ns = {}  # type: Dict[str, Any]
-    try:
-        exec(compile(tree, "<candidate>", "exec"), {"__builtins__": safe_builtins}, ns)
-    except Exception as exc:
-        return {"passed": False, "error": "Load error: {}".format(exc)}
-
-    fn = ns.get("normalized_contrast")
-    if not callable(fn):
-        return {"passed": False, "error": "未找到函数 normalized_contrast"}
-
-    cases = []  # type: List[str]
-    try:
-        assert abs(fn(10.0, 2.0) - (8.0 / 12.0)) < 1e-9, "常规用例 (10, 2) 计算有误"
-        cases.append("normal_case:OK")
-        assert fn(0.0, 0.0) == 0.0, "全零边界 (0, 0) 应返回 0.0"
-        cases.append("zero_sum_boundary:OK")
-        for bad_hi, bad_lo in [(-1.0, 0.0), (1.0, -0.5), (2.0, 5.0)]:
-            raised = False
-            try:
-                fn(bad_hi, bad_lo)
-            except ValueError:
-                raised = True
-            assert raised, "非法输入 ({}, {}) 必须抛出 ValueError".format(bad_hi, bad_lo)
-        cases.append("invalid_input_guards:OK")
-    except AssertionError as exc:
-        return {"passed": False, "error": str(exc), "passed_cases": cases}
-    except Exception as exc:
-        return {"passed": False, "error": "{}: {}".format(type(exc).__name__, exc), "passed_cases": cases}
-
-    return {"passed": True, "passed_cases": cases, "total": len(cases)}
-
-
 def _offline_script() -> List[ChatResponse]:
-    buggy = "def normalized_contrast(hi: float, lo: float) -> float:\n    return (hi - lo) / (hi + lo)\n"
-    fixed = (
-        "def normalized_contrast(hi: float, lo: float) -> float:\n"
-        "    if hi < 0 or lo < 0 or lo > hi:\n"
-        "        raise ValueError('inputs must satisfy 0 <= lo <= hi')\n"
-        "    total = hi + lo\n"
-        "    if total == 0:\n"
-        "        return 0.0\n"
-        "    return (hi - lo) / total\n"
-    )
+    """固定回放让每位同学都看见一次失败。候选的真实测试结果由本地函数计算。"""
     return [
         ChatResponse(
             content="先提交一版基础实现，然后立刻运行测试。",
-            tool_calls=[ToolCall("call_1", "write_candidate", {"code": buggy})],
+            tool_calls=[ToolCall("call_1", "write_candidate", {"candidate_id": "raw"})],
             finish_reason="tool_calls", prompt_tokens=320, completion_tokens=48, cache_hit_tokens=0, latency_ms=12.0,
         ),
         ChatResponse(
@@ -144,7 +76,7 @@ def _offline_script() -> List[ChatResponse]:
         ),
         ChatResponse(
             content="测试发现 (0, 0) 触发 ZeroDivisionError 且缺少输入校验，现提交修复版 v2。",
-            tool_calls=[ToolCall("call_3", "write_candidate", {"code": fixed})],
+            tool_calls=[ToolCall("call_3", "write_candidate", {"candidate_id": "guarded"})],
             finish_reason="tool_calls", prompt_tokens=460, completion_tokens=85, cache_hit_tokens=360, latency_ms=14.0,
         ),
         ChatResponse(
@@ -154,7 +86,7 @@ def _offline_script() -> List[ChatResponse]:
         ),
         ChatResponse(
             content="v2 已通过全部测试并持有匹配哈希的 passed 收据，申请结束。",
-            tool_calls=[ToolCall("call_5", "finish_task", {"summary": "v2 已修复全零与负值/逆序边界并通过 3 组断言"})],
+            tool_calls=[ToolCall("call_5", "finish_task", {"summary": "v2 已修复全零与负值/逆序边界并通过 5 个测试用例"})],
             finish_reason="tool_calls", prompt_tokens=620, completion_tokens=38, cache_hit_tokens=520, latency_ms=8.0,
         ),
     ]
@@ -165,12 +97,12 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     client = make_client(live=live, script=_offline_script())
     goal = (custom_prompt or TASK_PROMPT).strip()
     state = AgentState(goal=goal, max_steps=8)
-    workspace = {"code": ""}
+    workspace = {"candidate_id": ""}
     steps = []  # type: List[Dict[str, Any]]
 
     system_prompt = (
         "你是一位严谨的 Python 工程智能体。所有操作必须通过工具完成："
-        "1) 先用 write_candidate 提交完整代码；2) 用 run_unit_tests 获取实测收据；"
+        "1) 先用 write_candidate 选择候选编号；2) 用 run_unit_tests 获取实测收据；"
         "3) 若失败则阅读报错修复后重新测试；4) 仅在收到 passed 收据后调用 finish_task。"
     )
     messages = [
@@ -190,7 +122,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 
         if not resp.tool_calls:
             # 拦截纯口头结束：没有 passed 收据时退回闭环继续执行
-            if state.verify_status == "passed" and state.candidate_hash:
+            if state.verify_status == "passed" and state.candidate_hash and resp.content.strip():
                 state.status = "DELIVERED"
                 final_answer = resp.content
                 steps.append({"step": state.steps_used, "role": "AGENT", "action": "stop", "ok": True, "detail": resp.content})
@@ -203,29 +135,36 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
             continue
 
         for tc in resp.tool_calls:
+            if state.status != "RUNNING":
+                break  # 同一批中，结束之后不再执行任何动作
             if tc.name == "write_candidate":
-                code = str(tc.arguments.get("code") or "")
-                workspace["code"] = code
-                state.candidate_version += 1
-                state.candidate_hash = sha256_short(code)
-                state.verify_status = "unknown"  # 核心不变量：修改即重置验证状态
-                receipt = ToolReceipt(
-                    ok=True, call_id=tc.call_id, tool=tc.name,
-                    data={"version": state.candidate_version, "verify_status": "unknown"},
-                    mutated_artifact=True, artifact_hash=state.candidate_hash,
-                )
-            elif tc.name == "run_unit_tests":
-                if not workspace["code"]:
-                    receipt = ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name, error="请先调用 write_candidate 提交代码。")
+                key = tc.arguments.get("candidate_id")
+                if set(tc.arguments) != {"candidate_id"} or not isinstance(key, str) or key not in CONTRAST:
+                    receipt = ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name,
+                                          error="仅接受 candidate_id 为 raw 或 guarded 的候选。")
                 else:
-                    res = _safe_eval_tests(workspace["code"])
+                    workspace["candidate_id"] = key
+                    state.candidate_version += 1
+                    state.candidate_hash = sha256_short(inspect.getsource(CONTRAST[key]), 64)
+                    state.verify_status = "unknown"  # 选了新版本，必须重新测试
+                    receipt = ToolReceipt(
+                        ok=True, call_id=tc.call_id, tool=tc.name,
+                        data={"candidate_id": key, "version": state.candidate_version, "verify_status": "unknown"},
+                        mutated_artifact=True, artifact_hash=state.candidate_hash,
+                    )
+            elif tc.name == "run_unit_tests":
+                if tc.arguments or not workspace["candidate_id"]:
+                    receipt = ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name, error="请先用 write_candidate 选择候选，再用空参数测试。")
+                else:
+                    res = check_contrast(workspace["candidate_id"])
                     verdict = "passed" if res["passed"] else "failed"
                     state.verify_status = verdict
                     receipt = ToolReceipt(
                         ok=True, call_id=tc.call_id, tool=tc.name, data=res,
                         artifact_hash=state.candidate_hash, kind="verification", verdict=verdict,
                     )
-            elif tc.name == "finish_task":
+            elif (tc.name == "finish_task" and set(tc.arguments) == {"summary"}
+                  and isinstance(tc.arguments["summary"], str) and tc.arguments["summary"].strip()):
                 if state.verify_status == "passed" and state.candidate_hash:
                     state.status = "DELIVERED"
                     final_answer = str(tc.arguments.get("summary") or resp.content)
@@ -245,11 +184,13 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
                 "role": "TOOL",
                 "action": tc.name,
                 "ok": receipt.ok and receipt.verdict != "failed",
-                "detail": receipt.to_message_content()[:260],
+                "detail": receipt.to_message_content(),
                 "thought": (resp.content or "")[:160],
                 "state": state.to_snapshot(),
             })
 
+    if state.status == "RUNNING":
+        state.status = "ABORTED_BUDGET"
     total_ms = (time.perf_counter() - t0) * 1000.0
     passed = state.status == "DELIVERED" and state.verify_status == "passed"
     result = StageResult(
@@ -279,4 +220,9 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
 if __name__ == "__main__":
     use_live = False if "--offline" in sys.argv else (True if "--live" in sys.argv else None)
     out = run_demo(live=use_live)
+    for step in out.steps:
+        snap = step.get("state", {})
+        print("第 {} 步 {} | v{} {} | {}".format(
+            step["step"], step["action"], snap.get("candidate_version", "-"),
+            snap.get("verify_status", "-"), step["detail"]))
     sys.exit(0 if out.passed else 1)

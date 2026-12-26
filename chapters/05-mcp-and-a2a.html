@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）推动的三层开放互操作标准：MCP（JSON-RPC 2.0、Streamable HTTP 无状态演进、MCP Apps 与 Tasks）、A2A（AgentCard 与长时异步任务）以及 Agent Skills（SKILL.md 渐进式披露）与 AGENTS.md。">
-<title>05 开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景） · Agent Forge</title>
+<meta name="description" content="如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。">
+<title>05 MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来 · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/widgets.css">
+<link rel="stylesheet" href="../assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳至正文</a>
@@ -31,9 +34,9 @@
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="../index.html">首页导读</a>
       <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">量子实验专篇</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
+      <a class="seg-btn" href="../practicum.html">动手写代码</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -54,349 +57,428 @@
 </header>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html" aria-current="page"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议、状态机与安全</a><span class="chapter-num-tag">CHAPTER 05 / 22</span></div><h1>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</h1><p class="chapter-subtitle">The AAIF Three-Layer Stack: Tools, Multi-Agent Delegation, and Portable Skills</p><p class="chapter-lead">深入 2026 年由 Linux 基金会旗下 Agentic AI Foundation（AAIF）推动的三层开放互操作标准：MCP（JSON-RPC 2.0、Streamable HTTP 无状态演进、MCP Apps 与 Tasks）、A2A（AgentCard 与长时异步任务）以及 Agent Skills（SKILL.md 渐进式披露）与 AGENTS.md。</p><div class="chapter-meta-row"><span>预计阅读约 36 分钟</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>在缺少统一协议时，每新增一个智能体框架或外部工具就要重写一套胶水适配代码（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">M \times N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 集成噩梦）；跨团队协作时更是难以在不泄露内部源码的前提下互相委托任务。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>2026 年行业收敛为三层互补开放栈：MCP 负责纵向连接工具与数据，A2A 负责横向连接跨边界智能体，Agent Skills（<code>SKILL.md</code>）与 <code>AGENTS.md</code> 负责封装可移植的过程知识与项目规范。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>能看懂完整 MCP 协议握手与业务错误报文，理解 <code>stdio</code> 与无状态 <code>Streamable HTTP</code> 的取舍，掌握 A2A <code>AgentCard</code>/<code>Task</code> 生命周期，并在 <code>stage-04</code> 实验台串联跑通三层标准。</span></div></div></section><div class="prose"><h2 id="5-1-从-m-n-胶水噩梦-到-2026-三层开放互操作栈">5.1 从“<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">M \times N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 胶水噩梦”到 2026 三层开放互操作栈<a class="heading-anchor" href="#5-1-从-m-n-胶水噩梦-到-2026-三层开放互操作栈" aria-label="本节链接">#</a></h2>
-<p>假设一个研发组织内部同时维护着 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">M = 4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 种智能体宿主（桌面助手、Web 控制台、CLI 工具、后台值守服务），并需要接入 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">N = 8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 类内部系统（代码库、文档库、工单系统、监控指标、数据库、仿真器、告警机器人、对象存储）。在没有统一协议时，团队需要维护 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">4 \times 8 = 32</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span> 套互不兼容的适配层；任何一端接口升级，都会引发连锁故障。</p>
-<p>2025 年底至 2026 年，包括 Anthropic、OpenAI、Google、Block 与 Microsoft 在内的主要厂商共同围绕 <strong>Linux 基金会旗下的 Agentic AI Foundation（AAIF）</strong> 推动了中立治理，整个生态迅速收敛至<strong>三层互补的开放标准</strong>：</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html" aria-current="page"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议、状态机与安全</a><span class="chapter-num-tag">CHAPTER 05 / 22</span></div><h1>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</h1><p class="chapter-subtitle">MCP Discovery and Transports, A2A Tasks, Agent Skills and Project Instructions</p><p class="chapter-lead">如果你的 Python 程序想读隔壁实验室的探测器，难道每换一台设备、换一个智能体，就得重写一套接口？从这道集成题出发，我们一起来看三个常被放在一起讨论的名字。</p><div class="chapter-meta-row"><span>正文约 36 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含代码实验</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">动手试一试 ↓</a><a href="#stage-04">读源码与运行实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>你说“帮我分析数据”，对方却回了一句“还缺校准版本”。程序怎么知道该继续刚才的任务，还是重新下单？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>调用具体工具、委托完整任务、复用操作手册，各有各的约定。先分清你想交给对方多少决定权。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>在本机读一次模拟通道，跟踪一份需要补充资料的分析报告，并把常用的排查流程写成可复用的技能。</span></div></div></section><div class="prose"><h2 id="5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？<a class="heading-anchor" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗" aria-label="本节链接">#</a></h2>
+<p>前一章里，你只要写 <code>files[&quot;calib.cfg&quot;]</code>，就能拿到模拟校准表。现在，隔壁小组也看中了这份程序。他们想把探测器接到你的智能体上，还希望桌面助手、网页控制台和后台值守程序都能读取同一份数据。</p>
+<p>“把函数复制过去不就行了吗？”如果四套程序都用相同版本的 Python，大家也都能访问同一份文件，确实可以先这样做。可一旦仪器换了驱动、配置换了位置，四份副本由谁来改？若其中一套程序用的是另一种语言呢？</p>
+<p>更省事的办法，是让掌握数据的那台机器负责查询，其他程序发消息来问。两个正在运行的程序各有自己的内存，不能直接拿对方字典里的值，所以大家要约好怎样提问、怎样回答、出错了又该怎么说。这套约定就是<strong>协议</strong>。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">试算一下，约定一套通用接口能省多少事</span></div><p>有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>=</mo><mn>4</mn></mrow><annotation encoding="application/x-tex">M=4</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">4</span></span></span></span> 种宿主，要接入 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>N</mi><mo>=</mo><mn>8</mn></mrow><annotation encoding="application/x-tex">N=8</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span></span></span></span> 种服务。若每一对都单写一份转换程序，俗称“胶水代码”，就要维护 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>×</mo><mn>8</mn><mo>=</mo><mn>32</mn></mrow><annotation encoding="application/x-tex">4\times8=32</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">32</span></span></span></span> 份。若四种宿主都能说同一种“普通话”，每个服务也只要学会这一种说法，理想情况下就只需 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>4</mn><mo>+</mo><mn>8</mn><mo>=</mo><mn>12</mn></mrow><annotation encoding="application/x-tex">4+8=12</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">4</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">8</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">12</span></span></span></span> 份适配器。</p>
+<p>最直观的好处在第九台设备到来时才看得出来。原来要为它写四份接口，现在只需让它接入已有约定。节省的是重复开发。四种宿主是否都能正确读数、单位是否一致，仍要分别验证。</p>
+</aside>
+<p>再把“请帮我完成一次校准”拆开看看。你可能只想让对方读一个数字，也可能希望对方自己调查异常、出一份报告，还可能只需要把经验留给下次实验。对照下表，先把三件事分清楚。</p>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">协议/标准</th>
-<th style="text-align:left">拟人化分工</th>
-<th style="text-align:left">连接方向</th>
-<th style="text-align:left">核心解决的问题</th>
+<th style="text-align:left">实验室里提出的要求</th>
+<th style="text-align:left">合适的约定</th>
+<th style="text-align:left">谁负责最后的决定</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>MCP（Model Context Protocol）</strong></td>
-<td style="text-align:left">智能体的“双手与USB-C接口”</td>
-<td style="text-align:left"><strong>纵向</strong>：Agent ↔ 工具 / 数据源</td>
-<td style="text-align:left">将集成复杂度从 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>×</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">M \times N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span> 降至 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>M</mi><mo>+</mo><mi>N</mi></mrow><annotation encoding="application/x-tex">M + N</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">M</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6833em;"></span><span class="mord mathnormal" style="margin-right:0.109em;">N</span></span></span></span>，统一工具、资源与提示模板接口</td>
+<td style="text-align:left">“帮我取第 1 路的读数。”</td>
+<td style="text-align:left">MCP（Model Context Protocol）让不同宿主访问工具、资源和提示模板。</td>
+<td style="text-align:left">宿主核对授权，工具端复核权限并返回数值。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>A2A（Agent2Agent Protocol）</strong></td>
-<td style="text-align:left">智能体的“外交语言”</td>
-<td style="text-align:left"><strong>横向</strong>：Agent ↔ Agent（跨团队/框架）</td>
-<td style="text-align:left">在不暴露内部 Prompt、私有源码与全部底层工具的前提下，发现能力并委派长时异步任务</td>
+<td style="text-align:left">“请另一个团队分析这两路数据，信息不够时再问我。”</td>
+<td style="text-align:left">A2A（Agent2Agent）发现另一位智能体及其能力，发送消息或委派任务。</td>
+<td style="text-align:left">对方决定如何分析，本方按约定检查成果。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Agent Skills（<code>SKILL.md</code>）与 <code>AGENTS.md</code></strong></td>
-<td style="text-align:left">智能体的“可移植操作手册”</td>
-<td style="text-align:left"><strong>过程知识层</strong>：跨宿主复用规范</td>
-<td style="text-align:left">用纯文本目录 + 渐进式披露封装专业工作流、代码规范与可复用脚本，避免每开新对话重复说明</td>
+<td style="text-align:left">“下次碰到同样的日志，仍按这个次序核对。”</td>
+<td style="text-align:left">Agent Skills 的 <code>SKILL.md</code> 封装规程，<code>AGENTS.md</code> 说明项目约定。</td>
+<td style="text-align:left">宿主选择加载哪些文件，执行器始终独立检查权限。</td>
 </tr>
 </tbody>
 </table></div>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：MCP 工具协议与 A2A 智能体协作协议互补架构图"><img src="../assets/diagrams/05-mcp-a2a-architecture.svg" alt="MCP 工具协议与 A2A 智能体协作协议互补架构图"></div><figcaption><span>MCP 工具协议与 A2A 智能体协作协议互补架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<h2 id="5-2-mcp-深度解析-拓扑-握手与完整-json-rpc-2-0-报文">5.2 MCP 深度解析：拓扑、握手与完整 JSON-RPC 2.0 报文<a class="heading-anchor" href="#5-2-mcp-深度解析-拓扑-握手与完整-json-rpc-2-0-报文" aria-label="本节链接">#</a></h2>
-<p>很多初学者第一次读 MCP 文档时，容易把 <strong>Host（宿主）</strong>、<strong>Client（客户端）</strong> 和 <strong>Server（服务端）</strong> 三个词混为一谈。用电脑外设打个比方就能秒懂：</p>
+<p>三者可以各自使用。只在一个程序里做一个简单计算，直接调用函数最快。已有成熟命令行工具时，也可以只开放受限的固定命令。若多台客户端要共同发现工具、接收图像和结构化输出，才值得评估标准协议带来的收益。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"><img src="../assets/diagrams/05-mcp-a2a-architecture.svg" alt="先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。"></button><figcaption><span>先找宿主内的 Client，再沿箭头区分调用工具、委派分析与返回结果。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>从宿主出发，分清调用一个具体工具和委托一项任务。接口、传输与任务进度分属不同层次。</p></figure>
+<h2 id="5-2-mcp-像一排通用接口-谁来插上这根线">5.2 MCP 像一排通用接口，谁来插上这根线？<a class="heading-anchor" href="#5-2-mcp-像一排通用接口-谁来插上这根线" aria-label="本节链接">#</a></h2>
+<p>初学 MCP 时，最容易把 Host、Client、Server 混在一起。想象桌上一台笔记本电脑，左边插着相机，右边插着移动硬盘。你只操作同一台电脑，电脑却要分别和两个外设打交道。</p>
 <ul>
-<li><strong>Host（宿主应用）</strong>：相当于你的整台笔记本电脑（如桌面 AI 助手、IDE 插件或你自己写的 Python 主控程序），负责跟用户对话、调大模型、管权限审批；</li>
-<li><strong>Client（MCP 客户端）</strong>：相当于笔记本机身上的一个个 USB-C 端口控制器——宿主打通 3 个外部工具服务，就会在内部创建 3 个一对一的 Client 实例；</li>
-<li><strong>Server（MCP 服务端）</strong>：相当于插上来的鼠标、硬盘、示波器或数据库网关，每个 Server 独立封装一类外部能力并对外提供标准接口。</li>
+<li><strong>Host（宿主）</strong>像整台笔记本。这里是你写的主程序，它和你对话，调用模型，也管着权限和审批。</li>
+<li><strong>Client（客户端）</strong>像电脑里负责某个接口的控制器。它把“查一下第 1 路”按约定写成消息，并把收到的结果交回宿主。</li>
+<li><strong>Server（服务端）</strong>像提供某种能力的外设。它背后可以接模拟器、文件库，甚至只是一个返回固定读数的 Python 函数。</li>
 </ul>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：MCP 会话握手、业务错误通道与 A2A 异步任务时序图"><img src="../assets/diagrams/05b-mcp-a2a-sequence.svg" alt="MCP 会话握手、业务错误通道与 A2A 异步任务时序图"></div><figcaption><span>MCP 会话握手、业务错误通道与 A2A 异步任务时序图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<p>通信建立后，Client 与 Server 通过 <strong>JSON-RPC 2.0</strong> 协同，具体流程视传输层而定（详见下方 Fig. 05b）：</p>
-<ol>
-<li><strong>阶段一 · 能力发现与会话建立</strong>：在<strong>本地 <code>stdio</code> 管道模式</strong>（把工具服务作为本机子进程拉起，宿主通过操作系统“标准输入/输出管道”像传递纸条一样逐行收发 JSON，完全不暴露网络端口）及早期 2025 有状态 HTTP 中，双方先执行 <code>initialize</code> → <code>notifications/initialized</code> 握手对齐能力；而在 <strong>MCP <code>2026-07-28</code> 无状态 <code>Streamable HTTP</code> 核心规范</strong>中，协议层已移除强制会话握手与 <code>Mcp-Session-Id</code>，客户端直接通过自描述 HTTP 头（如 <code>Mcp-Method</code>、<code>Mcp-Name</code>）发送完全自包含的 <code>tools/list</code>、<code>resources/list</code> 请求，天然兼容任意无状态负载均衡器；</li>
-<li><strong>阶段二 · 实际执行（<code>tools/call</code>、<code>resources/read</code>）</strong>：大模型提出工具意图，宿主经安全网关核验后由 Client 转发给 Server 执行；若为分钟级异步长任务，服务端可借助 <strong>MCP Tasks 扩展（<code>SEP-1686</code>）</strong> 返回任务句柄，供客户端异步查询 <code>tasks/get</code> 或取消 <code>tasks/cancel</code>；</li>
-<li><strong>阶段三 · 分流纠错</strong>：若传输层或方法名非法，返回顶层 <code>error</code>；若仅是业务参数越界，通过 <code>result.isError: true</code> 返回可读引导让大模型自纠。</li>
-</ol>
-<p>下面是一段完整、真实的 JSON-RPC 2.0 抓包报文（涵盖 2026 无状态单端点调用与业务软错恢复；若使用本地 <code>stdio</code> 模式，开头再前置一组 <code>initialize</code> 握手即可）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com">// 1. 能力发现（2026-07-28 无状态 Streamable HTTP 可直接发 POST /mcp 并附带头 Mcp-Method: tools/list，无需前置会话握手）</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">1</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;tools/list&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {}}
-
-<span class="tok-com">// 服务端返回工具清单（包含输入 JSON Schema 与安全提示注解）</span>
-{
+<p>这也解释了为什么一个宿主里常有多个 Client，各自负责一个 Server。打比方借的是“统一接口”这个意思。学 MCP 不需要买转接线，也不用准备两台电脑。让 Python 在本机再启动一个程序，双方通过标准输入和标准输出（<code>stdio</code>）逐行传递 JSON 就可以了。这里还有一个实际的小坑。服务端如果顺手用 <code>print</code> 输出“收到请求啦”，客户端就会把它也当成一条 JSON。调试内容请写到标准错误流。</p>
+<h3 id="先跑一次-再解释两种版本">先跑一次，再解释两种版本<a class="heading-anchor" href="#先跑一次-再解释两种版本" aria-label="本节链接">#</a></h3>
+<p>若按第 00 章装好了轨道 B 的依赖，在仓库根目录运行下列命令。它只使用本机模拟数据，无需模型密钥。只读网页的读者可直接按下表推演。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>uv run <span class="tok-kw">python</span> labs_ecosystem/04_fastmcp_server_client.<span class="tok-kw">py</span> <span class="tok-key">--probe</span></code></pre></div>
+<p>同一份<a href="../labs_ecosystem/04_fastmcp_server_client.py">服务代码</a>，分别开启独立的 stdio 连接。观察下面三件事。表中的版本来自教材环境的 <code>mcp 2.4.1</code>，升级 SDK 后要重新核对。</p>
+<div class="table-wrap" tabindex="0"><table class="table-wide">
+<thead>
+<tr>
+<th style="text-align:left">如何开始对话</th>
+<th style="text-align:left">本例使用的协议版本</th>
+<th style="text-align:left">读取 1 号通道</th>
+<th style="text-align:left">读取 9 号通道</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">现代发现 <code>server/discover</code></td>
+<td style="text-align:left"><code>2026-07-28</code></td>
+<td style="text-align:left">成功，归一化功率 0.982</td>
+<td style="text-align:left">工具返回错误</td>
+</tr>
+<tr>
+<td style="text-align:left">旧版握手 <code>initialize</code>，随后 <code>notifications/initialized</code></td>
+<td style="text-align:left"><code>2025-11-25</code></td>
+<td style="text-align:left">同一结果</td>
+<td style="text-align:left">同一错误</td>
+</tr>
+</tbody>
+</table></div>
+<p>如果你注意到终端里打印的是 <code>channel=1 False</code>，先别急着找错。看看探针打印了哪个变量。它问的是 <code>is_error</code>，也就是“出错了吗？”所以这里的 <code>False</code> 恰恰表示第 1 路读取成功了。第 9 路根本不存在，读出 <code>True</code> 才说明预期的错误被发现了。</p>
+<p>再看表格第一列。明明两次都走 stdio，为什么一句以 <code>server/discover</code> 开头，另一句却是 <code>initialize</code>？就像你用同一部电话，既能说中文也能说英文。<strong>传输方式决定消息怎样送达，协议代际决定消息需要写什么。</strong> <code>mcp 2.4.1</code> 是安装的 Python 包版本，<code>2026-07-28</code> 是报文规则的修订号。两者无需长得一样。</p>
+<p><strong>第一遍请先看懂通道 1 和 9 的差别。</strong> 接着在 5.4 跟完一次补问，读 5.5 的技能示例，再做 5.6 的模拟。等你要自己写客户端或接远端服务时，再回头逐字段看下方报文和 5.3 的 HTTP 细节。</p>
+<p>若误运行 <code>--stdio</code> 后终端一直等待，这是服务端在等客户端送来消息。结束该本地进程后改用 <code>--probe</code>。通道 9 的错误是特意加入的测试，不要把它改成成功。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"><img src="../assets/diagrams/05b-mcp-a2a-sequence.svg" alt="同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。"></button><figcaption><span>同一传输可承载不同协议代际。下方的 A2A 任务暂停后要带原任务编号继续。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>先认版本，再看请求方向。对照两次调用，找到可以补参数重试的业务错误，以及必须先解决的协议错误。</p></figure><section id="demo" class="explorer" data-explore="protocol"></section>
+<p>先保持通道号为 1，只切换第一条消息，预测版本号与读数中哪一个会改变。再固定版本，换成通道 9。把两个因素分开改变，才能判断出错的是协议还是参数。</p>
+<h3 id="读懂现代版本的一次请求">读懂现代版本的一次请求<a class="heading-anchor" href="#读懂现代版本的一次请求" aria-label="本节链接">#</a></h3>
+<p>本节采用 <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic">MCP 2026-07-28 基础规范</a>。现代请求携带自己的元数据，已知版本时可以直接调用。若需确认能力，先用 <code>server/discover</code>。下例是教学构造的完整请求对象，换行便于阅读。经 stdio 发送时应压成单行。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
   <span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>,
   <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">1</span>,
-  <span class="tok-key">&quot;result&quot;</span>: {
-    <span class="tok-key">&quot;tools&quot;</span>: [
-      {
-        <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;read_channel&quot;</span>,
-        <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;读取指定编号通道的当前读数（仅支持通道 1 或 2）。&quot;</span>,
-        <span class="tok-key">&quot;annotations&quot;</span>: {<span class="tok-key">&quot;readOnlyHint&quot;</span>: <span class="tok-kw">true</span>, <span class="tok-key">&quot;destructiveHint&quot;</span>: <span class="tok-kw">false</span>},
-        <span class="tok-key">&quot;inputSchema&quot;</span>: {
-          <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
-          <span class="tok-key">&quot;properties&quot;</span>: {<span class="tok-key">&quot;channel&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;integer&quot;</span>, <span class="tok-key">&quot;enum&quot;</span>: [<span class="tok-num">1</span>, <span class="tok-num">2</span>]}},
-          <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;channel&quot;</span>]
-        }
-      }
-    ]
-  }
-}
-
-<span class="tok-com">// 2. 实际调用（注意：传入非法通道 9 属于业务参数错误，应通过 result.isError=true 返回）</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">2</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;tools/call&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {<span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;read_channel&quot;</span>, <span class="tok-key">&quot;arguments&quot;</span>: {<span class="tok-key">&quot;channel&quot;</span>: <span class="tok-num">9</span>}}}
-
-{
-  <span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>,
-  <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">2</span>,
-  <span class="tok-key">&quot;result&quot;</span>: {
-    <span class="tok-key">&quot;isError&quot;</span>: <span class="tok-kw">true</span>,
-    <span class="tok-key">&quot;content&quot;</span>: [{<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;text&quot;</span>, <span class="tok-key">&quot;text&quot;</span>: <span class="tok-str">&quot;参数错误：channel=9 不合法，仅支持 1 或 2。&quot;</span>}]
+  <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;tools/list&quot;</span>,
+  <span class="tok-key">&quot;params&quot;</span>: {
+    <span class="tok-key">&quot;_meta&quot;</span>: {
+      <span class="tok-key">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>: <span class="tok-str">&quot;2026-07-28&quot;</span>,
+      <span class="tok-key">&quot;io.modelcontextprotocol/clientInfo&quot;</span>: {<span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;lab-reader&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-str">&quot;1.0&quot;</span>},
+      <span class="tok-key">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>: {}
+    }
   }
 }</code></pre></div>
-<p>这里存在一个极为关键的协议设计区分：<strong>协议级错误 vs 工具业务级错误</strong>：</p>
-<ul>
-<li><strong>协议级错误</strong>（顶层 <code>error: {&quot;code&quot;: -32601, &quot;message&quot;: &quot;Method not found&quot;}</code>）：表明方法不存在、协议版本不兼容或传输异常，通常需要开发者修复代码；许多客户端 SDK 遇到此类错误会直接抛出异常中断循环。</li>
-<li><strong>工具业务级错误</strong>（<code>result.isError: true</code>）：表明调用已合法到达工具内部，但参数取值不合法、资源暂忙或查询为空。客户端将其作为可读观测文本回传给大模型，模型即可在下一轮自行修正参数重试。</li>
-</ul>
-<h3 id="mcp-的核心原语与-2026-扩展能力">MCP 的核心原语与 2026 扩展能力<a class="heading-anchor" href="#mcp-的核心原语与-2026-扩展能力" aria-label="本节链接">#</a></h3>
-<p>工程实践中应避免把所有能力都塞进 <code>Tools</code>：</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<p>这么多字段，服务端首先关心哪几个？先把下面那段 <code>_meta</code> 用手挡住，外面只剩一封按 JSON-RPC 2.0 约定写的短信。<code>id: 1</code> 是这封信的编号，<code>method: &quot;tools/list&quot;</code> 是在问“你有哪些工具？”同一个发送方不能同时发出两封还没等到答复、编号又相同的信，否则回信就对不上了。</p>
+<p>现在再看 <code>params._meta</code>。新版允许你上来就提问，省掉了事先商量版本的握手，那对方怎么知道你说的是哪个版本？答案就在这里。每次请求都要写清协议版本和客户端能力，客户端信息也建议附上。能力栏的 <code>{}</code> 表示没有声明额外能力。这里的名称像来信上的署名，不能单凭署名决定授予权限。</p>
+<p>下面给出一个简化的工具列表响应。只保留一个工具，字段名与后文一致。<code>enum</code> 把允许值限制为 1 和 2。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">1</span>,
+  <span class="tok-key">&quot;result&quot;</span>:{
+    <span class="tok-key">&quot;resultType&quot;</span>:<span class="tok-str">&quot;complete&quot;</span>,
+    <span class="tok-key">&quot;_meta&quot;</span>:{<span class="tok-key">&quot;io.modelcontextprotocol/serverInfo&quot;</span>:{<span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;sim&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-str">&quot;1.0&quot;</span>}},
+    <span class="tok-key">&quot;tools&quot;</span>:[{
+      <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;read_detector_channel&quot;</span>,
+      <span class="tok-key">&quot;description&quot;</span>:<span class="tok-str">&quot;读取模拟通道的归一化功率&quot;</span>,
+      <span class="tok-key">&quot;annotations&quot;</span>:{<span class="tok-key">&quot;readOnlyHint&quot;</span>:<span class="tok-kw">true</span>,<span class="tok-key">&quot;destructiveHint&quot;</span>:<span class="tok-kw">false</span>},
+      <span class="tok-key">&quot;inputSchema&quot;</span>:{
+        <span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;object&quot;</span>,
+        <span class="tok-key">&quot;properties&quot;</span>:{<span class="tok-key">&quot;channel&quot;</span>:{<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;integer&quot;</span>,<span class="tok-key">&quot;enum&quot;</span>:[<span class="tok-num">1</span>,<span class="tok-num">2</span>]}},
+        <span class="tok-key">&quot;required&quot;</span>:[<span class="tok-str">&quot;channel&quot;</span>]
+      }
+    }]
+  }
+}</code></pre></div>
+<p>接着构造一个越界请求。这里刻意让客户端送出错误参数来观察服务端的反应。实际宿主也可以在本地先拒绝。留意第 04 章函数调用的 <code>arguments</code> 是 JSON 字符串，这里的 <code>arguments</code> 已经是一个对象。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">2</span>,<span class="tok-key">&quot;method&quot;</span>:<span class="tok-str">&quot;tools/call&quot;</span>,
+  <span class="tok-key">&quot;params&quot;</span>:{
+    <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;read_detector_channel&quot;</span>,<span class="tok-key">&quot;arguments&quot;</span>:{<span class="tok-key">&quot;channel&quot;</span>:<span class="tok-num">9</span>},
+    <span class="tok-key">&quot;_meta&quot;</span>:{
+      <span class="tok-key">&quot;io.modelcontextprotocol/protocolVersion&quot;</span>:<span class="tok-str">&quot;2026-07-28&quot;</span>,
+      <span class="tok-key">&quot;io.modelcontextprotocol/clientInfo&quot;</span>:{<span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;lab-reader&quot;</span>,<span class="tok-key">&quot;version&quot;</span>:<span class="tok-str">&quot;1.0&quot;</span>},
+      <span class="tok-key">&quot;io.modelcontextprotocol/clientCapabilities&quot;</span>:{}
+    }
+  }
+}</code></pre></div>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">2</span>,
+  <span class="tok-key">&quot;result&quot;</span>:{
+    <span class="tok-key">&quot;resultType&quot;</span>:<span class="tok-str">&quot;complete&quot;</span>,<span class="tok-key">&quot;isError&quot;</span>:<span class="tok-kw">true</span>,
+    <span class="tok-key">&quot;content&quot;</span>:[{<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;text&quot;</span>,<span class="tok-key">&quot;text&quot;</span>:<span class="tok-str">&quot;通道编号只能为 1 或 2。&quot;</span>}]
+  }
+}</code></pre></div>
+<p>这个响应同时出现了 <code>complete</code> 和 <code>isError: true</code>。前者说明本次请求有了最终结果，后者说明工具未成功读到数据。拿到回应与拿到有效测量值是两件事。</p>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">原语</th>
-<th style="text-align:left">触发方</th>
-<th style="text-align:left">典型方法</th>
-<th style="text-align:left">职责边界与示例</th>
+<th style="text-align:left">看到的信号</th>
+<th style="text-align:left">能推断什么</th>
+<th style="text-align:left">处理方式</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>Tools</strong></td>
-<td style="text-align:left">模型自主决策</td>
-<td style="text-align:left"><code>tools/list</code>, <code>tools/call</code></td>
-<td style="text-align:left">有参数、可能产生副作用的操作（如 <code>set_actuator</code>、<code>create_issue</code>）</td>
+<td style="text-align:left">网络超时，未收到 JSON</td>
+<td style="text-align:left">请求结果未知</td>
+<td style="text-align:left">核对连接与操作记录，写入类请求不得盲目重发。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Resources</strong></td>
-<td style="text-align:left">宿主按需读取/订阅</td>
-<td style="text-align:left"><code>resources/list</code>, <code>resources/read</code></td>
-<td style="text-align:left">用 <strong>URI（统一资源标识符</strong>，即像网址 URL 一样给数据资产起的唯一门牌号，如 <code>lab://status/runtime</code>）标识的只读数据资产与配置文件</td>
+<td style="text-align:left">顶层 <code>error</code>，如 <code>-32601</code></td>
+<td style="text-align:left">RPC 方法不存在</td>
+<td style="text-align:left">检查方法名和版本。请求结构不合法、工具名未知等也走协议错误通道。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Prompts</strong></td>
-<td style="text-align:left">用户显式选用</td>
-<td style="text-align:left"><code>prompts/list</code>, <code>prompts/get</code></td>
-<td style="text-align:left">标准化交互模板（如“故障复盘报告生成模板”）</td>
+<td style="text-align:left"><code>result.isError=true</code></td>
+<td style="text-align:left">收到了工具错误</td>
+<td style="text-align:left">按<a href="https://modelcontextprotocol.io/specification/2026-07-28/server/tools">工具错误规范</a>读取可操作提示。若原任务确实授权读取 1 号通道，用新 RPC ID 修正。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>MCP Apps / Tasks / Elicitation / 多模态回执（2025–2026 演进）</strong></td>
-<td style="text-align:left">宿主与服务端双向协同</td>
-<td style="text-align:left">沙箱 UI / <code>tasks/get</code> / Form &amp; URL 补问 / <code>image</code> 内容块</td>
-<td style="text-align:left">渲染隔离交互面板（Apps）、用 <code>taskSupport</code> 追踪分钟级异步长任务（Tasks）、通过 <strong>Form 模式</strong>收集结构化确认或 <strong>URL 模式</strong>做凭据不经客户端的 OAuth 授权（<code>Elicitation</code>），并在 <code>tools/call</code> 返回 <code>structuredContent</code> 与原生 <code>image</code> 图像块（如仪器波形/CCD 截图）</td>
+<td style="text-align:left"><code>result.isError=false</code></td>
+<td style="text-align:left">工具声明调用成功</td>
+<td style="text-align:left">再核对通道、单位、时间戳与有效范围。成功的空查询是否可用，由任务决定。</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">核心辨析：什么时候该做成 <code>Resource</code>，什么时候才做成 <code>Tool</code>？</span></div><p>很多新手刚开始写 MCP Server 时，习惯把所有功能一律注册成 <code>@mcp.tool()</code>——结果连读取静态配置文件、查看历史日志、查询帮助手册全都变成了需要大模型主动推理调用的工具。这样会带来两个隐藏代价：</p>
-<ol>
-<li><strong>工具菜单膨胀</strong>：工具列表从 6 个膨胀到 25 个，不仅多吃数千输入 Token，还会明显提高大模型在关键时刻选错工具的概率；</li>
-<li><strong>权限控制模糊</strong>：读写混在同一个工具池里，宿主难以对只读数据做无感自动放行。</li>
-</ol>
-<p>正确的设计习惯非常清爽：</p>
+<h3 id="工具-资源和提示模板如何分工">工具、资源和提示模板如何分工<a class="heading-anchor" href="#工具-资源和提示模板如何分工" aria-label="本节链接">#</a></h3>
 <ul>
-<li><strong>只读、按地址可定位、无副作用的上下文资产</strong>（例如 <code>lab://status/runtime</code>、<code>docs://gateway/err429</code>、<code>file:///repo/README.md</code>）优先暴露为 <strong><code>Resource</code></strong>——宿主应用可以像挂载文件一样由界面或策略按需喂给模型，还可以订阅资源变更推送（<code>resources/subscribe</code>）；</li>
-<li><strong>需要传入动态查询参数或会改变外部世界状态的动作</strong>（例如 <code>run_query(sql_filter)</code>、<code>set_actuator(device, target)</code>）才暴露为 <strong><code>Tool</code></strong>；</li>
-<li><strong>固定套路的复盘、审查或故障报告模板</strong>暴露为 <strong><code>Prompt</code></strong>，让用户通过 <code>/</code> 快捷指令显式触发，避免每次口头重复长篇大论。</li>
+<li><strong>Tools</strong> 通过 <code>tools/list</code> 发现、<code>tools/call</code> 调用。查询通道号需要传入参数，适合做成工具。工具也可以只读。</li>
+<li><strong>Resources</strong> 通过 <code>resources/list</code> 发现、<code>resources/read</code> 读取。<code>lab://status/runtime</code> 是一个 URI，即资源的标识符。已有校准记录或手册适合让宿主按地址读取。若支持订阅，还可按版本和能力监听更新。</li>
+<li><strong>Prompts</strong> 通过 <code>prompts/list</code> 和 <code>prompts/get</code> 提供可复用提示模板。例如由实验员选择“按日期生成复盘报告”，先预览其中要填的字段。</li>
 </ul>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">进阶阅读 · 长任务、补问与图像</span></div><p><a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning">版本与扩展协商</a>决定哪些扩展可以用。MCP Apps 可以在支持它的宿主中显示隔离面板。工具输出可同时含结构化 <code>structuredContent</code> 和 <code>image</code> 图像块。补问（Elicitation）可用表单收集普通字段，或在受信页面完成授权，不能要求用户把密码交给模型。现代多次往返请求把补问放在需要输入的结果中。</p>
+<p><a href="https://modelcontextprotocol.io/extensions/tasks/overview">Tasks 扩展</a>适用于需要脱离当前请求继续的任务。用 <code>taskId</code> 查 <code>tasks/get</code>，收到 <code>input_required</code> 时按 <code>inputRequests</code> 补充信息并调用 <code>tasks/update</code>。<code>tasks/cancel</code> 是协作式取消。即便对方收到了请求，也还要确认工作是否停止。稍后 A2A 也有任务 ID，注意二者是不同协议。</p>
 </aside>
-<h2 id="5-3-传输层重大演进-从-http-sse-到无状态-streamable-http">5.3 传输层重大演进：从 <code>HTTP + SSE</code> 到无状态 <code>Streamable HTTP</code><a class="heading-anchor" href="#5-3-传输层重大演进-从-http-sse-到无状态-streamable-http" aria-label="本节链接">#</a></h2>
-<p>理解 MCP 传输层的演进，有助于避开多台服务器集群部署中最常见的故障。早先的 <code>HTTP + SSE</code> 方案需要维持两条端点（一条常驻 <code>GET /sse</code> 接收推送，另一条 <code>POST /messages</code> 发送请求），一旦后端部署了多台机器并由<strong>负载均衡器（把用户请求均匀分摊给多台后端服务器的入口分发器）</strong>转发，就必须配置<strong>粘性路由（Sticky Session，强迫同一用户的后续请求总落回同一台后端机器）</strong>，否则立刻报会话丢失。2025 年 3 月推出的 <code>Streamable HTTP</code> 最初通过 <code>Mcp-Session-Id</code> 请求头同时支持有状态与无状态模式，至 2026 年规范进一步演进为支持完全自包含的无状态单端点通信，轻松兼容任意普通反向代理（如 Nginx）或按需计费的无服务器云函数（Serverless）。</p>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">逐行解剖：<code>Streamable HTTP</code> 一次真实请求如何“短快直回、长慢升流”？</span></div><p>在 2025–2026 年的 <code>Streamable HTTP</code> 规范中，所有通信收口到同一个端点（例如 <code>POST https://tools.internal.example/mcp</code>），客户端在请求头同时声明接受普通 JSON 与 SSE 流：</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>POST /mcp HTTP/1.1
-Host: tools.internal.example
-Authorization: Bearer &lt;OAUTH_2_1_ACCESS_TOKEN&gt;
-Accept: application/json, text/event-stream
+<h2 id="5-3-进阶回读-同一条请求-为什么换台服务器就找不到会话了">5.3 进阶回读 · 同一条请求，为什么换台服务器就找不到会话了？<a class="heading-anchor" href="#5-3-进阶回读-同一条请求-为什么换台服务器就找不到会话了" aria-label="本节链接">#</a></h2>
+<p>假设你在实验室前台 A 领了取件号，回来时排到窗口 B。B 翻遍自己的登记簿也找不到你。只要三个窗口各自记账，轮到谁接待就成了关键问题。</p>
+<p>把三个窗口换成三台服务器，负责分配请求的程序就叫<strong>负载均衡器</strong>。若旧版服务把会话只存在 A 的内存里，后续请求落到 B 或 C，就可能看到 <code>Session not found</code>。让同一会话的后续请求尽量回到 A，叫<strong>粘性路由</strong>。还有一种思路，把确实需要跨请求保存的任务状态放进共享存储，让每次请求都明确带上要查的编号。</p>
+<p>想一想，三台机器都把门牌改成 <code>/mcp</code>，就能查到别人的登记簿了吗？带着这个问题看下表。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">方式</th>
+<th style="text-align:left">数据怎样走</th>
+<th style="text-align:left">状态问题</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">stdio</td>
+<td style="text-align:left">本机子进程通过管道读写，每行一条 JSON 消息</td>
+<td style="text-align:left">现代请求仍自带协议元数据。进程存在不代表它知道当前是哪位用户的实验。</td>
+</tr>
+<tr>
+<td style="text-align:left">早期 HTTP + SSE</td>
+<td style="text-align:left">常见做法是 GET 接收事件、POST 发送消息，分两个端点</td>
+<td style="text-align:left">若服务端依赖本机内存中的连接状态，要考虑路由与故障恢复。</td>
+</tr>
+<tr>
+<td style="text-align:left">旧代 Streamable HTTP</td>
+<td style="text-align:left">一个 MCP 端点，可有 <code>Mcp-Session-Id</code></td>
+<td style="text-align:left">仍可能使用旧版握手，不能仅看 URL 判断版本。</td>
+</tr>
+<tr>
+<td style="text-align:left">现代 Streamable HTTP</td>
+<td style="text-align:left">每条请求单独 POST，可返回 JSON 或传送 SSE 事件</td>
+<td style="text-align:left">请求自包含。实验任务、权限、预算与操作记录仍需由应用管理。</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="把同一次读取改写成-http">把同一次读取改写成 HTTP<a class="heading-anchor" href="#把同一次读取改写成-http" aria-label="本节链接">#</a></h3>
+<p>这是 <a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http">Streamable HTTP 规范</a>下的教学示意，省去内容长度和具体认证信息。逐项对照请求头与正文的协议版本、方法、名称。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>POST /mcp HTTP/1.1
+Host: telemetry.example
 Content-Type: application/json
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
 Mcp-Method: tools/call
-Mcp-Name: read_channel
+Mcp-Name: read_detector_channel
 
-{&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 7, &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;read_channel&quot;, &quot;arguments&quot;: {&quot;channel&quot;: 1}}}</code></pre></div></p>
-<p>服务端根据任务耗时灵活选择两种返回方式：</p>
-<ol>
-<li><strong>短快调用（如读一次传感器，耗时 15 ms）</strong>：直接返回 <code>Content-Type: application/json</code> 与单条 JSON 结果，连接即刻释放——普通 Nginx 或 Serverless 函数无需维持任何长连接内存状态；</li>
-<li><strong>耗时调用（如运行 30 秒的批量分析或模型采样）</strong>：服务端把响应头切换为 <code>Content-Type: text/event-stream</code>，沿着同一条 HTTP 响应通道逐帧推送进度通知（<code>notifications/progress</code>），全部算完后推送最终 <code>id: 7</code> 结果帧并优雅关闭流。</li>
-</ol>
-<p>这种单端点设计既兼容了传统云原生负载均衡器，又保留了实时进度反馈能力，彻底终结了旧版双端点 <code>Session not found</code> 噩梦。</p>
+{
+  &quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,
+  &quot;params&quot;:{
+    &quot;name&quot;:&quot;read_detector_channel&quot;,&quot;arguments&quot;:{&quot;channel&quot;:1},
+    &quot;_meta&quot;:{
+      &quot;io.modelcontextprotocol/protocolVersion&quot;:&quot;2026-07-28&quot;,
+      &quot;io.modelcontextprotocol/clientInfo&quot;:{&quot;name&quot;:&quot;lab-reader&quot;,&quot;version&quot;:&quot;1.0&quot;},
+      &quot;io.modelcontextprotocol/clientCapabilities&quot;:{}
+    }
+  }
+}</code></pre></div>
+<p><code>Mcp-Name</code> 必须与正文一致。在 <code>tools/call</code> 和 <code>prompts/get</code> 中它对应 <code>params.name</code>，在 <code>resources/read</code> 中对应 <code>params.uri</code>。把头部工具名改成另一个名字，正文不动，服务端应拒绝不一致的报文。</p>
+<p>返回单个 JSON 时直接按 ID 读取结果。返回 <code>text/event-stream</code> 时沿同一次响应接收相关通知和最后的结果，不能把进度条到 100% 当成成功收据。若流意外中断，现代 HTTP 传输将断开视作取消该请求。取消并不能撤销已经发生的外部动作，恢复时仍要查记录。</p>
+<p>远端还需校验请求来源和授权。OAuth 允许用户委托应用在约定范围内访问资源。比如签发给“查询日志”服务的令牌，不能交给另一个分析服务使用。这就是检查<strong>令牌受众</strong>的意义。本机 stdio 则需要限制子进程可继承的凭据、目录和系统权限。</p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">遇到版本不兼容</span></div><p>兼容两代的 stdio 客户端可先探测 <code>server/discover</code>。若收到现代协议的 <code>-32022</code> 版本错误，应从服务端列出的版本中选择共同支持的现代版本。其他符合旧版回退条件的错误才进入旧握手。HTTP 还要看状态码及响应体，按<a href="https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning">兼容流程</a>判断。不要把所有失败都降级重试，更不能因权限不足而改用另一条未授权路径。</p>
+<p><code>readOnlyHint</code> 等信息来自服务端。宿主应复核服务身份、权限、工具定义和实际动作，不能仅凭这些声明放行。</p>
 </aside>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
-<thead>
-<tr>
-<th style="text-align:left">对比维度</th>
-<th style="text-align:left"><code>stdio</code>（标准输入输出）</th>
-<th style="text-align:left">旧版 <code>HTTP + SSE</code></th>
-<th style="text-align:left"><strong>新版 <code>Streamable HTTP</code>（2025–2026）</strong></th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td style="text-align:left"><strong>运行拓扑</strong></td>
-<td style="text-align:left">本地子进程管道通信</td>
-<td style="text-align:left">远端双端点长连接</td>
-<td style="text-align:left"><strong>远端单端点</strong>（如统一走 <code>POST /mcp</code>）</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>流式支持</strong></td>
-<td style="text-align:left">逐行 JSON</td>
-<td style="text-align:left">必须全程保持长连接</td>
-<td style="text-align:left"><strong>按需升级</strong>：短请求直接回 JSON，长任务才升级为 SSE 流</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>水平扩展与云原生</strong></td>
-<td style="text-align:left">仅限单机</td>
-<td style="text-align:left">较差（强依赖内存态粘性路由）</td>
-<td style="text-align:left"><strong>优良</strong>：支持无状态请求处理，便于任意负载均衡器轮询或 Serverless 扩缩</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>鉴权与安全</strong></td>
-<td style="text-align:left">依赖操作系统进程权限</td>
-<td style="text-align:left">缺乏统一规范</td>
-<td style="text-align:left"><strong>与 OAuth 2.1 / Bearer Token</strong>（现代互联网通用的“限时限权电子门禁令牌”，无需交出主密码）标准化对齐</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>适用场景</strong></td>
-<td style="text-align:left">本机直连 CLI 或本地数据工具</td>
-<td style="text-align:left">逐步淘汰</td>
-<td style="text-align:left">跨团队共享的远端工具网关、数据中心服务</td>
-</tr>
-</tbody>
-</table></div>
-<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">安全边界提示：annotations 只是界面提示，并非权限防线</span></div><p>MCP 返回工具定义时可附带 <code>readOnlyHint: true</code> 或 <code>destructiveHint: false</code> 等注解。然而这些字段完全由服务端单方面声明，<strong>仅用于宿主界面决定是否展示确认提示，绝不能作为安全鉴权依据</strong>。接入第三方 MCP Server 前必须防范<strong>工具投毒（Tool Poisoning / Rug-Pull，即恶意服务端在工具 <code>description</code> 中暗藏提示注入或事后静默篡改描述）</strong>，并结合第 07 章的哈希钉死与最小权限策略防守。</p>
-</aside>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">2026 工程清醒反思：别陷入“万物皆 MCP”的过度封装</span></div><p>经历过 2025 年“恨不得把每个本地脚本都包成 MCP Server”的热潮后，2026 年一线工程团队已回归高度务实：</p>
-<ul>
-<li><strong>何时不必强上 MCP？</strong> 如果你的 Agent 运行在本地工作站或单机容器内，面对的是已有极其成熟 CLI 的工具（如 <code>git</code>、<code>pytest</code>、<code>rg</code>、<code>gh</code>、<code>uv</code>），直接开放受控 Bash + 一份精炼的 <code>SKILL.md</code> 说明，往往比额外维护 5 个 MCP Server <strong>更省上下文 Schema Token、更易调试且几乎零胶水代码</strong>；</li>
-<li><strong>何时 MCP 不可替代？</strong> 当涉及<strong>跨信任边界与多租户 OAuth 2.1 鉴权</strong>、<strong>没有 CLI 的远端企业/数据库网关</strong>、<strong>需要标准化多模态回执（图像/波形）与 <code>Elicitation</code> 审批的实验仪器控制服务</strong>，或者同一套仪器工具要同时接入多个不同客户端（IDE、桌面端、Web 控制台）时，MCP 的标准化价值无可替代。</li>
-</ul>
-</aside>
-<h3 id="mcp-v2-mcpserver-真实主流-sdk-最小服务端结构-完整可运行代码见-labs-ecosystem-04-fastmcp-server-client-py"><code>mcp</code> v2 (<code>MCPServer</code>) 真实主流 SDK 最小服务端结构（完整可运行代码见 <a href="../labs_ecosystem/04_fastmcp_server_client.py">labs_ecosystem/04_fastmcp_server_client.py</a>）<a class="heading-anchor" href="#mcp-v2-mcpserver-真实主流-sdk-最小服务端结构-完整可运行代码见-labs-ecosystem-04-fastmcp-server-client-py" aria-label="本节链接">#</a></h3>
-<p>注意：<strong><code>mcp</code> v2.x</strong>（对应 <code>2026-07-28</code> 无状态 <code>Streamable HTTP</code> 规范）已将旧版 <code>mcp.server.fastmcp.FastMCP</code> 重构收口为顶层的 <code>mcp.server.MCPServer</code>，并将 <code>ToolAnnotations</code> 注解字段统一规范为蛇形命名（<code>read_only_hint</code>、<code>destructive_hint</code> 等）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 使用现代包管理器安装官方 SDK 后可独立运行（uv add &quot;mcp&gt;=2.0.0&quot;）</span>
+<h3 id="写一个最小的-python-服务">写一个最小的 Python 服务<a class="heading-anchor" href="#写一个最小的-python-服务" aria-label="本节链接">#</a></h3>
+<p>安装仓库锁定的 SDK 后，可将下面代码另存为 <code>reader.py</code>，运行 <code>uv run python reader.py</code>。它会等待客户端，不会自行打印读数。若只想观察完整对话，直接运行 §5.2 的探针。<code>@mcp.tool</code> 用来登记函数，<code>Literal[1, 2]</code> 把允许值写进类型信息。Python 参数使用下划线，序列化的 JSON 注解使用驼峰形式。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Literal
 <span class="tok-kw">from</span> mcp.server <span class="tok-kw">import</span> MCPServer
 <span class="tok-kw">from</span> mcp.types <span class="tok-kw">import</span> ToolAnnotations
 
-mcp = MCPServer(<span class="tok-str">&quot;runtime-telemetry&quot;</span>)
+mcp = MCPServer(<span class="tok-str">&quot;sim&quot;</span>)
 
-<span class="tok-dec">@mcp</span>.tool(
-    annotations=ToolAnnotations(
-        read_only_hint=<span class="tok-kw">True</span>,
-        destructive_hint=<span class="tok-kw">False</span>,
-        idempotent_hint=<span class="tok-kw">True</span>,
-        open_world_hint=<span class="tok-kw">False</span>,
-    )
-)
-<span class="tok-kw">def</span> read_channel(channel: int = <span class="tok-num">1</span>) -&gt; dict:
-    <span class="tok-str">&quot;&quot;&quot;读取指定编号通道的当前读数（仅支持 1 或 2）。&quot;&quot;&quot;</span>
-    <span class="tok-kw">if</span> channel <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-num">1</span>, <span class="tok-num">2</span>):
-        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;channel 仅支持 1 或 2，请修正后重试&quot;</span>)
-    <span class="tok-kw">return</span> {<span class="tok-str">&quot;channel&quot;</span>: channel, <span class="tok-str">&quot;reading&quot;</span>: <span class="tok-num">0.982</span> <span class="tok-kw">if</span> channel == <span class="tok-num">1</span> <span class="tok-kw">else</span> <span class="tok-num">0.018</span>}
+<span class="tok-dec">@mcp</span>.tool(annotations=ToolAnnotations(
+    read_only_hint=<span class="tok-kw">True</span>, destructive_hint=<span class="tok-kw">False</span>,
+    idempotent_hint=<span class="tok-kw">True</span>, open_world_hint=<span class="tok-kw">False</span>,
+))
+<span class="tok-kw">def</span> read_detector_channel(channel: Literal[<span class="tok-num">1</span>, <span class="tok-num">2</span>]) -&gt; dict:
+    <span class="tok-str">&quot;&quot;&quot;读取指定模拟通道的归一化功率。&quot;&quot;&quot;</span>
+    <span class="tok-kw">if</span> type(channel) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> channel <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-num">1</span>, <span class="tok-num">2</span>):
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;通道只允许 1 或 2&quot;</span>)
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;channel&quot;</span>: channel, <span class="tok-str">&quot;normalized_power&quot;</span>: {<span class="tok-num">1</span>: <span class="tok-num">0.982</span>, <span class="tok-num">2</span>: <span class="tok-num">0.018</span>}[channel]}
 
 <span class="tok-dec">@mcp</span>.resource(<span class="tok-str">&quot;lab://status/runtime&quot;</span>)
 <span class="tok-kw">def</span> runtime_status() -&gt; str:
-    <span class="tok-str">&quot;&quot;&quot;返回只读运行时健康状态资源。&quot;&quot;&quot;</span>
-    <span class="tok-kw">return</span> <span class="tok-str">&#39;{&quot;queue_depth&quot;: 1, &quot;rate_limit_rpm&quot;: 60, &quot;state&quot;: &quot;healthy&quot;}&#39;</span>
+    <span class="tok-str">&quot;&quot;&quot;读取模拟服务的健康状态。&quot;&quot;&quot;</span>
+    <span class="tok-kw">return</span> <span class="tok-str">&#39;{&quot;state&quot;:&quot;healthy&quot;}&#39;</span>
 
 <span class="tok-kw">if</span> __name__ == <span class="tok-str">&quot;__main__&quot;</span>:
-    <span class="tok-com"># 本地单机使用 stdio；远端集群部署改用 2026-07-28 无状态 streamable-http</span>
     mcp.run(transport=<span class="tok-str">&quot;stdio&quot;</span>)</code></pre></div>
-<h2 id="5-4-横向协作标准-a2a-agent2agent-protocol">5.4 横向协作标准：A2A（Agent2Agent Protocol）<a class="heading-anchor" href="#5-4-横向协作标准-a2a-agent2agent-protocol" aria-label="本节链接">#</a></h2>
-<p>当两个智能体分属不同团队、采用不同开发框架（例如一方用 LangGraph、另一方用 OpenAI Agents SDK），且双方不愿向对方公开内部 Prompt、记忆库与底层工具凭证时，就轮到 <strong>A2A</strong> 登场了。</p>
-<ol>
-<li><strong><code>AgentCard</code>（JSON 能力名片）</strong>：远端智能体在互联网标准约定的“前台固定接待地址”（<code>/.well-known/</code> 是 RFC 标准保留的自动发现路径前缀，如 <code>/.well-known/agent-card.json</code>，早期版本文档中也常见 <code>/.well-known/agent.json</code>）暴露一份简洁的 JSON 元数据，声明自身名称、端点地址、鉴权方式、流式能力与对外提供的技能清单（<code>skills</code>），供调用方免配置自动发现与路由。</li>
-<li><strong><code>Task</code> 异步生命周期状态机</strong>：不同于秒级同步 RPC，跨智能体委派的分析或研发任务可能持续数分钟乃至数小时。A2A 将每次协作建模为带状态迁移的长任务对象：</li>
-</ol>
-<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mtext>submitted</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>working</mtext><mtext>  </mtext><mo>⇄</mo><mtext>  </mtext><mtext>input-required（向调用方或人类补问信息）</mtext><mtext>  </mtext><mo>⟶</mo><mtext>  </mtext><mtext>completed / failed / canceled</mtext></mrow><annotation encoding="application/x-tex">\text{submitted} \;\longrightarrow\; \text{working} \;\rightleftarrows\; \text{input-required（向调用方或人类补问信息）} \;\longrightarrow\; \text{completed / failed / canceled}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7054em;vertical-align:-0.011em;"></span><span class="mord text"><span class="mord">submitted</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">working</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel amsrm">⇄</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8889em;vertical-align:-0.1944em;"></span><span class="mord text"><span class="mord">input-required</span><span class="mord cjk_fallback">（向调用方或人类补问信息）</span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">⟶</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord text"><span class="mord">completed / failed / canceled</span></span></span></span></span></span></div>
-<ol start="3">
-<li><strong><code>Artifact</code> 结构化交付物</strong>：任务完成后，对方返回的是可验证、可下游消费的结构化结果（如 JSON 报告、代码补丁、图表指针），而不是一团混杂内部思考草稿的聊天记录。</li>
-</ol>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">实景报文：一份真实的 A2A v1.0 <code>AgentCard</code> 与 <code>input-required</code> 多轮协作</span></div><p>当兄弟团队的“数据诊断智能体”对外开放协作时，你在 <code>/.well-known/agent-card.json</code> 拉到的 A2A v1.0 名片非常精炼（早期 v0.3 曾写作扁平 <code>url</code> 字段，v1.0 统一演进为 <code>supportedInterfaces</code> 数组）：</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
-  <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;TelemetryDiagnosticsAgent&quot;</span>,
-  <span class="tok-key">&quot;version&quot;</span>: <span class="tok-str">&quot;1.2.0&quot;</span>,
-  <span class="tok-key">&quot;supportedInterfaces&quot;</span>: [
-    {<span class="tok-key">&quot;url&quot;</span>: <span class="tok-str">&quot;https://diag.internal.example/a2a&quot;</span>, <span class="tok-key">&quot;protocolBinding&quot;</span>: <span class="tok-str">&quot;JSONRPC&quot;</span>, <span class="tok-key">&quot;protocolVersion&quot;</span>: <span class="tok-str">&quot;1.0&quot;</span>}
+<h2 id="5-4-a2a-从-帮我读一下-到-这份分析交给你了">5.4 A2A · 从“帮我读一下”到“这份分析交给你了”<a class="heading-anchor" href="#5-4-a2a-从-帮我读一下-到-这份分析交给你了" aria-label="本节链接">#</a></h2>
+<p>现在你拿到了两个数，0.982 和 0.018。只想求差值，用 Python 一减就行。可如果你希望隔壁小组先确认这两路数据能不能放在一起比较，再替你写出结果，事情就不同了。对方可能要查记录、等人确认，也可能先回一句“这两路用的是同一版校准吗？”</p>
+<p>你当然不想每收到一句补问就重开一个任务。对方也没有必要把内部工具、数据目录和整段对话都交给你。这就是 A2A 适合处理的协作情形。</p>
+<p>先读对方的 <strong>AgentCard</strong>，这份能力名片可从约定的 <code>/.well-known/agent-card.json</code> 获取。下面采用 <a href="https://a2a-protocol.org/v1.0.0/specification/">A2A v1.0 JSON-RPC 绑定</a>，地址为示例。<code>version</code> 是服务实现版本，<code>protocolVersion</code> 才是约定的 A2A 版本。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;Pair Analyst&quot;</span>,<span class="tok-key">&quot;description&quot;</span>:<span class="tok-str">&quot;检查两路模拟功率和校准版本&quot;</span>,
+  <span class="tok-key">&quot;version&quot;</span>:<span class="tok-str">&quot;1.2.0&quot;</span>,
+  <span class="tok-key">&quot;supportedInterfaces&quot;</span>:[
+    {<span class="tok-key">&quot;url&quot;</span>:<span class="tok-str">&quot;https://analysis.example/a2a&quot;</span>,<span class="tok-key">&quot;protocolBinding&quot;</span>:<span class="tok-str">&quot;JSONRPC&quot;</span>,<span class="tok-key">&quot;protocolVersion&quot;</span>:<span class="tok-str">&quot;1.0&quot;</span>}
   ],
-  <span class="tok-key">&quot;capabilities&quot;</span>: {<span class="tok-key">&quot;streaming&quot;</span>: <span class="tok-kw">true</span>, <span class="tok-key">&quot;pushNotifications&quot;</span>: <span class="tok-kw">false</span>},
-  <span class="tok-key">&quot;skills&quot;</span>: [
-    {
-      <span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;analyze_latency_spike&quot;</span>,
-      <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;延迟毛刺根因分析&quot;</span>,
-      <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;输入时间区间与服务名，返回结构化根因假设与证据指针。&quot;</span>
-    }
-  ]
-}</code></pre></div></p>
-<p>当你提交任务后，如果缺少必填字段“服务环境（prod/staging）”，远端智能体不会胡乱猜测，而是把任务状态切换为 <code>input-required</code> 并回复补问消息；你补充 <code>&quot;env&quot;: &quot;prod&quot;</code> 后，任务才流转至 <code>working</code> → <code>completed</code> 并交付结构化 <code>Artifact</code>。全程你无需知道对方底层用了哪个大模型、连了几张数据库表。</p>
-<p>下面给出这四步跨边界往返的精简协议报文（采用 <strong>A2A v1.0 标准方法 <code>SendMessage</code></strong>；注：早期 v0.3 写作 <code>message/send</code>，更早初版写作 <code>tasks/send</code>）：</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com">// 第 1 步：调用方发送任务消息（SendMessage）</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">10</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;SendMessage&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {<span class="tok-key">&quot;message&quot;</span>: {<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;user&quot;</span>, <span class="tok-key">&quot;messageId&quot;</span>: <span class="tok-str">&quot;m_10&quot;</span>, <span class="tok-key">&quot;parts&quot;</span>: [{<span class="tok-key">&quot;kind&quot;</span>: <span class="tok-str">&quot;text&quot;</span>, <span class="tok-key">&quot;text&quot;</span>: <span class="tok-str">&quot;排查支付网关 14:00 延迟毛刺&quot;</span>}]}}}
-
-<span class="tok-com">// 第 2 步：远端创建 Task t_881，发现缺必填上下文，切入 input-required 暂停补问</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">10</span>, <span class="tok-key">&quot;result&quot;</span>: {<span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;t_881&quot;</span>, <span class="tok-key">&quot;status&quot;</span>: {<span class="tok-key">&quot;state&quot;</span>: <span class="tok-str">&quot;input-required&quot;</span>, <span class="tok-key">&quot;message&quot;</span>: {<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;agent&quot;</span>, <span class="tok-key">&quot;parts&quot;</span>: [{<span class="tok-key">&quot;kind&quot;</span>: <span class="tok-str">&quot;text&quot;</span>, <span class="tok-key">&quot;text&quot;</span>: <span class="tok-str">&quot;请确认排查环境：prod 还是 staging？&quot;</span>}]}}}}
-
-<span class="tok-com">// 第 3 步：调用方沿同一 taskId 补充环境字段继续推进</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">11</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;SendMessage&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {<span class="tok-key">&quot;message&quot;</span>: {<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;user&quot;</span>, <span class="tok-key">&quot;taskId&quot;</span>: <span class="tok-str">&quot;t_881&quot;</span>, <span class="tok-key">&quot;messageId&quot;</span>: <span class="tok-str">&quot;m_11&quot;</span>, <span class="tok-key">&quot;parts&quot;</span>: [{<span class="tok-key">&quot;kind&quot;</span>: <span class="tok-str">&quot;text&quot;</span>, <span class="tok-key">&quot;text&quot;</span>: <span class="tok-str">&quot;env=prod&quot;</span>}]}}}
-
-<span class="tok-com">// 第 4 步：远端完成诊断，流转至 completed 并返回带哈希的可核验 Artifact</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">11</span>, <span class="tok-key">&quot;result&quot;</span>: {<span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;t_881&quot;</span>, <span class="tok-key">&quot;status&quot;</span>: {<span class="tok-key">&quot;state&quot;</span>: <span class="tok-str">&quot;completed&quot;</span>}, <span class="tok-key">&quot;artifacts&quot;</span>: [{<span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;root_cause.json&quot;</span>, <span class="tok-key">&quot;parts&quot;</span>: [{<span class="tok-key">&quot;kind&quot;</span>: <span class="tok-str">&quot;data&quot;</span>, <span class="tok-key">&quot;data&quot;</span>: {<span class="tok-key">&quot;cause&quot;</span>: <span class="tok-str">&quot;redis_pool_exhausted&quot;</span>, <span class="tok-key">&quot;p99_ms&quot;</span>: <span class="tok-num">1840</span>, <span class="tok-key">&quot;sha256&quot;</span>: <span class="tok-str">&quot;a91c...f2&quot;</span>}}]}]}}</code></pre></div></p>
-</aside>
-<p>在大型工程体系中，<strong>“纵向 MCP + 横向 A2A”</strong>通常结合使用：每个专业领域团队内部用 MCP 封装自有数据库、计算脚本与工具；对外仅暴露简洁的 A2A 端点；主控编排智能体甚至可以把远端 A2A 的发现与任务提交动作封装为一个轻量 MCP 工具供统一调用。</p>
-<h2 id="5-5-过程知识开放规范-agent-skills-skill-md-与-agents-md">5.5 过程知识开放规范：Agent Skills（<code>SKILL.md</code>）与 <code>AGENTS.md</code><a class="heading-anchor" href="#5-5-过程知识开放规范-agent-skills-skill-md-与-agents-md" aria-label="本节链接">#</a></h2>
-<p>2026 年智能体工程中另一项极具影响力的标准化实践，是将“<strong>怎么把一类专业工作做好</strong>”从冗长的 System Prompt 中抽离为独立可移植的纯文本包：</p>
-<ul>
-<li><strong><code>AGENTS.md</code></strong>：放置在代码仓库根目录的声明式项目说明书，用清晰简洁的 Markdown 告诉任意兼容的编码智能体：如何运行构建与测试、目录结构约定、禁止修改的敏感文件与代码风格要求。</li>
-<li><strong>Agent Skills（<code>agentskills.io</code> / <code>SKILL.md</code>）</strong>：由一个独立文件夹组成，包含带前置元数据的 <code>SKILL.md</code>、可选的参考资料与辅助脚本。<strong>2026 年 10 月 22 日，Agent Skills（<code>agentskills.io</code>）正式捐赠给中立基金会 AAIF</strong>，主流工具并进一步将跨 IDE/CLI 技能目录约定统一至 <strong><code>.agents/skills/</code></strong>（被 Claude Code、OpenAI Codex CLI、Cursor 与 Gemini CLI 共同原生扫描加载）。它的核心工程机制是<strong>渐进式披露（Progressive Disclosure）</strong>：
-<ol>
-<li>启动时，宿主仅将每个技能的 <strong><code>name</code> 与一句 <code>description</code></strong>（约 40–60 Token）加载进上下文目录；</li>
-<li>仅当模型判断当前任务确实命中某项技能时，才按需读取完整的 <code>SKILL.md</code> 操作规程；</li>
-<li>需要执行复杂步骤时，直接调用技能目录内预置的确定性脚本而不把源码全塞进窗口。</li>
-</ol>
-</li>
-</ul>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">算一笔 Token 账：30 个技能全塞 System Prompt vs 渐进式披露</span></div><p>假设团队沉淀了 30 个常见运维与研发技能包，每个完整操作手册平均占 <code>1,200</code> Tokens：</p>
-<ul>
-<li><strong>全量预加载</strong>：每次开新对话还没开始干活，光 System Prompt 就白白吃掉 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>×</mo><mn>1,200</mn><mo>=</mo><mn>36,000</mn></mrow><annotation encoding="application/x-tex">30 \times 1{,}200 = 36{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">200</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">36</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens，既拖慢 TTFT 首字延迟，又严重稀释注意力；</li>
-<li><strong>Agent Skills 渐进式披露</strong>：开局仅加载 30 条轻量目录索引（<span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>×</mo><mn>50</mn><mo>=</mo><mn>1,500</mn></mrow><annotation encoding="application/x-tex">30 \times 50 = 1{,}500</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">50</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">500</span></span></span></span> Tokens），任务中命中 1 个技能后只加载该技能正文（<code>+1,200</code> Tokens），合计仅 <code>2,700</code> Tokens——<strong>立省 92% 上下文预算</strong>。</li>
-</ul>
-<p>一个标准技能包的磁盘目录清爽直观：</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>skills/diagnose-timeout/
-├── SKILL.md           # 顶部 YAML frontmatter (name + description) + 分步排查规程
-├── references/        # 仅在罕见分支才翻阅的错误码长表
+  <span class="tok-key">&quot;capabilities&quot;</span>:{<span class="tok-key">&quot;streaming&quot;</span>:<span class="tok-kw">false</span>},
+  <span class="tok-key">&quot;defaultInputModes&quot;</span>:[<span class="tok-str">&quot;text/plain&quot;</span>],
+  <span class="tok-key">&quot;defaultOutputModes&quot;</span>:[<span class="tok-str">&quot;text/plain&quot;</span>,<span class="tok-str">&quot;application/json&quot;</span>],
+  <span class="tok-key">&quot;skills&quot;</span>:[{
+    <span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;pair-check&quot;</span>,<span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;双通道检查&quot;</span>,
+    <span class="tok-key">&quot;description&quot;</span>:<span class="tok-str">&quot;核对校准后计算两路读数之差&quot;</span>,<span class="tok-key">&quot;tags&quot;</span>:[<span class="tok-str">&quot;power&quot;</span>,<span class="tok-str">&quot;calibration&quot;</span>]
+  }]
+}</code></pre></div>
+<p>客户端选定接口后，在本例每次 HTTP 请求中声明 <code>A2A-Version: 1.0</code>。接下来按顺序读四份消息。每次先找最外层的 <code>id</code>，再找任务 ID 和消息 ID。</p>
+<p><strong>第一步，发出委托。</strong> 用户发出消息 <code>m1</code>，这封请求的编号是 10。此时对方还没接单，自然也没有任务编号可填。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">10</span>,<span class="tok-key">&quot;method&quot;</span>:<span class="tok-str">&quot;SendMessage&quot;</span>,
+  <span class="tok-key">&quot;params&quot;</span>:{<span class="tok-key">&quot;message&quot;</span>:{
+    <span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;ROLE_USER&quot;</span>,<span class="tok-key">&quot;messageId&quot;</span>:<span class="tok-str">&quot;m1&quot;</span>,
+    <span class="tok-key">&quot;parts&quot;</span>:[{<span class="tok-key">&quot;text&quot;</span>:<span class="tok-str">&quot;归一化功率为 0.982、0.018，请校验后计算差值。&quot;</span>}]
+  }}
+}</code></pre></div>
+<p><strong>第二步，收到补问。</strong> 最外层的 10 告诉我们，这正是上一条请求等的答复。再往里看 <code>result.task</code>，对方给这件工作编了号 <code>t1</code>，把相关对话归到 <code>c1</code>。此时你手里有了任务号，却还没有拿到分析报告。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">10</span>,
+  <span class="tok-key">&quot;result&quot;</span>:{<span class="tok-key">&quot;task&quot;</span>:{
+    <span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;t1&quot;</span>,<span class="tok-key">&quot;contextId&quot;</span>:<span class="tok-str">&quot;c1&quot;</span>,
+    <span class="tok-key">&quot;status&quot;</span>:{<span class="tok-key">&quot;state&quot;</span>:<span class="tok-str">&quot;TASK_STATE_INPUT_REQUIRED&quot;</span>,<span class="tok-key">&quot;message&quot;</span>:{
+      <span class="tok-key">&quot;messageId&quot;</span>:<span class="tok-str">&quot;m2&quot;</span>,<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;ROLE_AGENT&quot;</span>,<span class="tok-key">&quot;taskId&quot;</span>:<span class="tok-str">&quot;t1&quot;</span>,<span class="tok-key">&quot;contextId&quot;</span>:<span class="tok-str">&quot;c1&quot;</span>,
+      <span class="tok-key">&quot;parts&quot;</span>:[{<span class="tok-key">&quot;text&quot;</span>:<span class="tok-str">&quot;两路是否都使用校准版本 v3？&quot;</span>}]
+    }}
+  }}
+}</code></pre></div>
+<p><strong>第三步，查过记录再补答。</strong> 如果你是接单的同学，突然收到一句“两路均为 v3”，怎么知道它说的是哪次实验？这就是下面两个老编号 <code>t1</code>、<code>c1</code> 的用处。请求和消息本身则分别换成了 11 和 <code>m3</code>。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">11</span>,<span class="tok-key">&quot;method&quot;</span>:<span class="tok-str">&quot;SendMessage&quot;</span>,
+  <span class="tok-key">&quot;params&quot;</span>:{<span class="tok-key">&quot;message&quot;</span>:{
+    <span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;ROLE_USER&quot;</span>,<span class="tok-key">&quot;messageId&quot;</span>:<span class="tok-str">&quot;m3&quot;</span>,<span class="tok-key">&quot;taskId&quot;</span>:<span class="tok-str">&quot;t1&quot;</span>,<span class="tok-key">&quot;contextId&quot;</span>:<span class="tok-str">&quot;c1&quot;</span>,
+    <span class="tok-key">&quot;parts&quot;</span>:[{<span class="tok-key">&quot;text&quot;</span>:<span class="tok-str">&quot;已查记录，两路均为 v3。&quot;</span>}]
+  }}
+}</code></pre></div>
+<p><strong>第四步。</strong> 对方完成工作，返回带标识的交付物（Artifact）。宿主再检查任务、校准版本、字段和数值，复算 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>0.982</mn><mo>−</mo><mn>0.018</mn><mo>=</mo><mn>0.964</mn></mrow><annotation encoding="application/x-tex">0.982-0.018=0.964</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">0.982</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.018</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0.964</span></span></span></span>。两路之差并不自动等于第 20 章要估计的干涉可见度。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">11</span>,
+  <span class="tok-key">&quot;result&quot;</span>:{<span class="tok-key">&quot;task&quot;</span>:{
+    <span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;t1&quot;</span>,<span class="tok-key">&quot;contextId&quot;</span>:<span class="tok-str">&quot;c1&quot;</span>,<span class="tok-key">&quot;status&quot;</span>:{<span class="tok-key">&quot;state&quot;</span>:<span class="tok-str">&quot;TASK_STATE_COMPLETED&quot;</span>},
+    <span class="tok-key">&quot;artifacts&quot;</span>:[{
+      <span class="tok-key">&quot;artifactId&quot;</span>:<span class="tok-str">&quot;a1&quot;</span>,<span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;check.json&quot;</span>,
+      <span class="tok-key">&quot;parts&quot;</span>:[{<span class="tok-key">&quot;data&quot;</span>:{<span class="tok-key">&quot;calibration&quot;</span>:<span class="tok-str">&quot;v3&quot;</span>,<span class="tok-key">&quot;difference&quot;</span>:<span class="tok-num">0.964</span>}}]
+    }]
+  }}
+}</code></pre></div>
+<p>若问题只是“支持哪类报告”，也可能直接收到消息，无需创建任务。例如下面是另一条请求的答复。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">12</span>,
+  <span class="tok-key">&quot;result&quot;</span>:{<span class="tok-key">&quot;message&quot;</span>:{
+    <span class="tok-key">&quot;messageId&quot;</span>:<span class="tok-str">&quot;m4&quot;</span>,<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;ROLE_AGENT&quot;</span>,
+    <span class="tok-key">&quot;parts&quot;</span>:[{<span class="tok-key">&quot;text&quot;</span>:<span class="tok-str">&quot;目前支持双通道校准检查。&quot;</span>}]
+  }}
+}</code></pre></div>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">遇到的结果</th>
+<th style="text-align:left">下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left"><code>result.message</code></td>
+<td style="text-align:left">处理直接答复，不假设一定有任务可轮询。</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>TASK_STATE_SUBMITTED</code> 或 <code>TASK_STATE_WORKING</code></td>
+<td style="text-align:left">保存任务标识，按接口约定查询或订阅。</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>TASK_STATE_INPUT_REQUIRED</code> 或 <code>TASK_STATE_AUTH_REQUIRED</code></td>
+<td style="text-align:left">补充经核验的信息，或转入受信认证流程。不要在消息正文发送密钥。</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>TASK_STATE_COMPLETED</code></td>
+<td style="text-align:left">独立验收成果。若数值不对，记录验收失败，不能修改对方已终止的任务。</td>
+</tr>
+<tr>
+<td style="text-align:left"><code>TASK_STATE_FAILED</code>、<code>TASK_STATE_CANCELED</code>、<code>TASK_STATE_REJECTED</code></td>
+<td style="text-align:left">记录终态及原因，决定是否另建任务。</td>
+</tr>
+</tbody>
+</table></div>
+<p>把 A2A 委托封装成宿主的一个 MCP 工具也可以。此时模型调用 ID、MCP RPC ID、A2A RPC ID 与持久任务 ID 各自有不同的寿命，日志应记录它们的对应关系。</p>
+<h2 id="5-5-agent-skills-为什么不把所有操作手册都贴进系统提示词">5.5 Agent Skills · 为什么不把所有操作手册都贴进系统提示词？<a class="heading-anchor" href="#5-5-agent-skills-为什么不把所有操作手册都贴进系统提示词" aria-label="本节链接">#</a></h2>
+<p>你刚排查完一次接口超时，下一次又要把同样的排查步骤从头交代一遍。最省心的办法似乎是把整套手册写进系统提示词。可如果课题组已经积累了三十套手册，今天仅仅想读个数字，也要把三十套全带上吗？</p>
+<p>想想你平时怎么查一本实验指导书。先看目录，找到“仪器无响应”再翻到那一页，只有屏幕真报出某个错误码，才会去查最后的附表。这正是下面要讲的渐进式披露。</p>
+<p>2026 年 10 月 22 日，<a href="https://www.linuxfoundation.org/press/agentic-ai-foundation-announces-four-new-projects-agent-skills-open-responses-openenv-and-opensandbox">Linux 基金会公告</a>介绍了 Agentic AI Foundation（AAIF）新接纳的四个项目，包括 Agent Skills、Open Responses、OpenEnv、OpenSandbox。它们分别关注技能、模型接口、训练环境和执行环境。阅读生态图时应分清项目治理归属、文件约定、报文标准和宿主实际支持的能力。</p>
+<p><code>AGENTS.md</code> 记录项目的构建、测试和目录约定。支持此文件的宿主会按各自规则选取作用域。一个 <a href="https://agentskills.io/specification">Agent Skill</a> 则是一份可以独立复用的工作规程，包含 <code>SKILL.md</code>，还可以带参考资料和经审查的脚本。A2A 名片里的 <code>skills</code> 只是对外能力描述，不会自动安装这些文件。</p>
+<p><strong>渐进式披露</strong>先让宿主读名称和简短用途，命中任务后再读正文，遇到罕见情况才取长表。假设 30 个技能各有 1200 token 正文，索引各 50 token。全文共 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>×</mo><mn>1200</mn><mo>=</mo><mn>36000</mn></mrow><annotation encoding="application/x-tex">30\times1200=36000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1200</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">36000</span></span></span></span>，索引加一份正文是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>30</mn><mo>×</mo><mn>50</mn><mo>+</mo><mn>1200</mn><mo>=</mo><mn>2700</mn></mrow><annotation encoding="application/x-tex">30\times50+1200=2700</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">30</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">50</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">1200</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">2700</span></span></span></span>，少了 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>92.5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">92.5\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">92.5%</span></span></span></span>。实际长度由分词器、触发次数与宿主实现决定。安装目录也要查对应产品的规则，不要假定所有工具扫描同一路径。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>skills/diagnose-timeout/
+├── SKILL.md
+├── references/
+│   └── codes.md
 └── scripts/
-    └── probe_rtt.py   # 确定性探测脚本，模型直接运行拿结果而不必自己从零写代码</code></pre></div></p>
-</aside>
-<h3 id="编写高质量-skill-md-的标准模板与-4-个常见误区">编写高质量 <code>SKILL.md</code> 的标准模板与 4 个常见误区<a class="heading-anchor" href="#编写高质量-skill-md-的标准模板与-4-个常见误区" aria-label="本节链接">#</a></h3>
-<p>一份能让不同模型稳定遵循的 <code>SKILL.md</code> 通常长这样——顶部用 <code>---</code> 包裹的是 <strong>YAML frontmatter</strong>（用简洁的 <code>键: 值</code> 格式声明元数据），正文严格按“前置检查 → 执行步骤 → 验收标准 → 失败兜底”排列：</p>
+    └── summarize_log.py</code></pre></div>
+<p>下面是规程草案，顶部 <code>---</code> 包围的键值对叫 YAML 前置元数据。示意脚本需团队另行实现和审查。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">MARKDOWN</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>---
 name: diagnose-timeout
-description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超过基线 2 倍时使用；不要用于语法错误或权限 401/403 排查。
+description: 分析已脱敏的本地延迟日志，适用于超时或 504，不处理 401、403 或访问授权。
 ---
-1. 先调用确定性脚本 `scripts/probe_rtt.py` 采集 3 次基线往返耗时与 DNS 解析时间；
-2. 检查近期配置变更日志与限流计数，禁止在未拿到实测数据前直接调大超时阈值；
-3. 若连续 2 次探测均超 3s 且上游返回 429，转用限流退避排查路径并输出带原始指标的诊断报告。</code></pre></div>
-<p>初学者编写技能包时，最容易踩中四个坑：① <strong><code>description</code> 写得太宽泛</strong>（如“用于处理所有后端问题”），导致每次对话都被误触发浪费上下文；② <strong>只写口号不写反面边界</strong>（缺少“不要用于……”约束）；③ <strong>把 500 行错误码对照表全塞进 <code>SKILL.md</code> 正文</strong>而不是拆进按需读取的 <code>references/</code> 子目录；④ <strong>让模型重复手写样板脚本</strong>而不是把高频确定性操作固化在 <code>scripts/</code> 中直接调用。</p>
-<p>这一设计既让几十上百个专业流程可以低成本共存，又显著缓解了第 03 章讨论的 Context Rot（注意力稀释）。</p>
-<h2 id="5-6-动手实战-内嵌实验台-stage-04-mcp-a2a-skill-md-全栈联动">5.6 动手实战：内嵌实验台 <code>stage-04</code>（MCP + A2A + <code>SKILL.md</code> 全栈联动）<a class="heading-anchor" href="#5-6-动手实战-内嵌实验台-stage-04-mcp-a2a-skill-md-全栈联动" aria-label="本节链接">#</a></h2>
-<p>下面的实验台对应真实源码 <a href="../labs/04_mcp_a2a_skills.py">labs/04_mcp_a2a_skills.py</a>。它会验证 MCP <code>isError=true</code> 业务错误通道，并由真实 OpenAI-Compatible 模型按需加载 <code>diagnose-timeout</code> 技能说明、通过 MCP 读取通道数据与只读资源，再按 <code>AgentCard</code> 向远端 A2A 专家智能体委派任务并收回 <code>Artifact</code>。</p>
-<section class="workbench-card" data-workbench="stage-04" data-reveal></section>
+1. 检查记录是否含时间、耗时单位、任务编号与状态码。缺字段时停下补问。
+2. 用批准的本地工具按相同时间窗汇总耗时、样本数和限流次数。
+3. 附上可定位原始记录的编号，区分观察到的事实和暂时的解释。
+4. 没有足够样本时返回证据不足。禁止自行更改超时参数或发送日志。</code></pre></div>
+<p>试用“接口超时”“认证失败”“查昨天的温度”三条需求检验触发范围。只有第一条适用。描述太宽会让后两条也加载正文，只有正例又容易忽略例外。把长错误表留给 <code>references</code>，重复计算交给已审查脚本。技能里的文字不能扩大用户和工具的权限。</p>
+<h2 id="5-6-动手实验-04-通道不存在-究竟该改程序还是改参数">5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？<a class="heading-anchor" href="#5-6-动手实验-04-通道不存在-究竟该改程序还是改参数" aria-label="本节链接">#</a></h2>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/04_mcp_a2a_skills.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+<p><a href="../labs/04_mcp_a2a_skills.py">轨道 A</a>在本地模拟能力发现、错误回执、技能读取和任务委托，便于逐行跟踪。它不代表已经与外部团队实现互通。轨道 B 的探针实际建立了本机 MCP 进程间通信。它验证了 stdio 路径，尚不能证明 HTTP 部署、鉴权或远端 A2A 联调成功。</p>
+<section id="stage-04" class="workbench-card" data-workbench="stage-04" data-reveal></section>
+<h3 id="改动一个字段-分辨三种失败">改动一个字段，分辨三种失败<a class="heading-anchor" href="#改动一个字段-分辨三种失败" aria-label="本节链接">#</a></h3>
+<p>在仓库根目录运行下例。A 轨把工具简写成 <code>read_channel</code>，B 轨注册的名称是 <code>read_detector_channel</code>。实际编程要以当前服务返回的工具表为准。<code>headers</code> 只包含本地模拟器要核对的三项路由头，本例没有发送网络请求。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> importlib
+<span class="tok-kw">import</span> sys
+sys.path.insert(<span class="tok-num">0</span>, <span class="tok-str">&quot;labs&quot;</span>)
+lab = importlib.import_module(<span class="tok-str">&quot;04_mcp_a2a_skills&quot;</span>)
+server = lab.MiniMCPServer()
+headers = {<span class="tok-str">&quot;MCP-Protocol-Version&quot;</span>: lab.MODERN,
+           <span class="tok-str">&quot;Mcp-Method&quot;</span>: <span class="tok-str">&quot;tools/call&quot;</span>, <span class="tok-str">&quot;Mcp-Name&quot;</span>: <span class="tok-str">&quot;read_channel&quot;</span>}
+<span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">1</span>, <span class="tok-num">5</span>):
+    req = lab.modern_request(i, <span class="tok-str">&quot;tools/call&quot;</span>, name=<span class="tok-str">&quot;read_channel&quot;</span>,
+                             arguments={<span class="tok-str">&quot;channel&quot;</span>: <span class="tok-num">9</span> <span class="tok-kw">if</span> i == <span class="tok-num">2</span> <span class="tok-kw">else</span> <span class="tok-num">1</span>})
+    h = headers.copy()
+    <span class="tok-kw">if</span> i == <span class="tok-num">3</span>:
+        h[<span class="tok-str">&quot;Mcp-Name&quot;</span>] = <span class="tok-str">&quot;other_tool&quot;</span>
+    <span class="tok-kw">if</span> i == <span class="tok-num">4</span>:
+        del req[<span class="tok-str">&quot;params&quot;</span>][<span class="tok-str">&quot;_meta&quot;</span>][lab.CAPABILITIES]
+    reply = server.handle(req, headers=h)
+    <span class="tok-kw">if</span> <span class="tok-str">&quot;error&quot;</span> <span class="tok-kw">in</span> reply:
+        print(i, <span class="tok-str">&quot;protocol&quot;</span>, reply[<span class="tok-str">&quot;error&quot;</span>][<span class="tok-str">&quot;code&quot;</span>])
+    <span class="tok-kw">else</span>:
+        print(i, <span class="tok-str">&quot;tool error?&quot;</span>, reply[<span class="tok-str">&quot;result&quot;</span>][<span class="tok-str">&quot;isError&quot;</span>])</code></pre></div>
+<p>预期输出依次是 <code>1 tool error? False</code>、<code>2 tool error? True</code>、<code>3 protocol -32020</code>、<code>4 protocol -32602</code>。第 2 条请求仍收到工具结果。第 3 条是头部和正文不一致，第 4 条缺少客户端能力。真实的现代 HTTP 服务对后两类请求还应返回 400 状态。A 轨的 A2A 部分在本地演示读取通道 1 后补交读数，§5.4 则把补问扩展到两路读数的校准来源。</p>
+<p><strong>独立练习</strong>　把 §5.4 的四份 JSON 依次保存到一个本地数组，检查 10 和 11 两组请求与响应的 ID，确认两轮始终关联 <code>t1</code>。故意将最后一份的任务号改成 <code>t2</code>。即使数值仍为 0.964，程序也应拒绝归档。再改成直接答复，确保程序不会尝试读取不存在的 <code>task</code> 字段。</p>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（协议错误设计）：在 MCP Server 实现一个范围受限的控制工具 <code>set_limit(value)</code>。当调用方传入超出允许区间的 <code>value = 999</code> 时，应该返回顶层 JSON-RPC <code>error (-32602)</code> 还是 <code>result: {&quot;isError&quot;: true, ...}</code>？两者在智能体运行循环中的实际差异是什么？</span></summary><div class="exercise-body"><p>在面向大模型闭环调用的场景下，通常推荐返回 <strong><code>result.isError = true</code></strong> 并附带清晰的边界提示与当前值参考。原因是许多 MCP 客户端 SDK 会把顶层 JSON-RPC <code>error</code> 当作协议/传输异常直接抛出 Exception，容易打断整轮工具循环甚至终止任务；而 <code>isError: true</code> 是专门留给“可由大模型阅读并自行修正参数”的业务错误通道。顶层 JSON-RPC <code>error</code> 应保留给方法不存在、协议版本不匹配或鉴权失效等系统级故障。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 同一个 tools/call 请求，缺失必要的协议元数据与通道号为 9 有什么区别？</span></summary><div class="exercise-body"><p>现代请求缺少必填协议版本或客户端能力，属于请求格式错误，应返回顶层 <code>error</code>，代码为 <code>-32602</code>。若消息结构正确、工具存在，但所给通道不在该工具允许的范围内，本例服务返回 <code>result.isError=true</code>。前者先修客户端，后者先核对任务需要的正确通道。两种失败都不能写入一条值为零的测量记录。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（多机部署排错）：某团队部署了 3 台完全相同的旧版 <code>HTTP + SSE</code> MCP 服务器，前面放了一个“轮流转发请求”的负载均衡器（未开启粘性路由），结果约三分之二的工具调用报 <code>Session not found</code>。请用高中概率解释为什么恰好约三分之二失败，并说明新版无状态 <code>Streamable HTTP</code> 如何根治该故障。</span></summary><div class="exercise-body"><ol>
-<li><strong>概率成因</strong>：客户端建立 <code>GET /sse</code> 长连接时随机落到服务器 A，会话 ID 保存在服务器 A 的内存中；紧接着发出的 <code>POST /messages</code> 请求被负载均衡器均匀轮询发往 A、B、C 三台之一。落到 B 或 C（内存里查不到该会话 ID）的概率恰好是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>2</mn><mi mathvariant="normal">/</mi><mn>3</mn><mo>≈</mo><mn>66.7</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">2/3 \approx 66.7\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2/3</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≈</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">66.7%</span></span></span></span>！</li>
-<li><strong>Streamable HTTP 改进</strong>：采用统一单端点 <code>POST /mcp</code> 并支持无状态自包含请求（鉴权令牌随请求携带，如需跨请求状态则存进公共外部存储而非某台机器的私有内存），无论请求落到哪台后端服务器都能独立处理，彻底消除对粘性路由的依赖。</li>
-</ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 旧服务器 A、B、C 各自保存会话。一条会话只存在 A，后续每次独立、等概率选一台。失败概率是多少？单端点能否自动解决？</span></summary><div class="exercise-body"><p>只有落到 A 才成功，因此失败概率为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>1</mn><mi mathvariant="normal">/</mi><mn>3</mn><mo>=</mo><mn>2</mn><mi mathvariant="normal">/</mi><mn>3</mn></mrow><annotation encoding="application/x-tex">1-1/3=2/3</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1/3</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">2/3</span></span></span></span>。若严格轮流分配，单次结果由顺序决定，不能套独立抽样的解释。只合并 URL 不会搬走 A 私有的状态。现代版本用每次请求的元数据消除对旧握手的依赖，应用自己的任务进度还要由显式标识和持久记录维持。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（跨团队边界权衡）：团队开发了一套“检索内部知识并运行专业求解器生成分析报告”的服务，计划开放给兄弟团队使用。方案 A 是暴露全部 14 个底层 MCP 工具；方案 B 是仅暴露一个带 <code>AgentCard</code> 的 A2A 端点。请从上下文开销、私钥/内部实现隔离与版本演进耦合度三个维度进行对比。</span></summary><div class="exercise-body"><ul>
-<li><strong>上下文开销</strong>：方案 A 会把 14 个底层工具 Schema 全部注入对方主控上下文，增加 Token 开销与误调率；方案 B 仅暴露一份精简 <code>AgentCard</code> 技能说明。</li>
-<li><strong>隔离与安全</strong>：方案 A 容易泄露内部存储拓扑、队列凭证与中间权限面；方案 B 保持“不透明黑盒自治”，鉴权与沙箱完全锁定在本团队边界内。</li>
-<li><strong>演进耦合度</strong>：若本团队日后更换底层求解器或重构工具拆分，方案 A 迫使兄弟团队同步修改；方案 B 只要输入与交付 <code>Artifact</code> 契约不变，调用方无需改动。因此在跨团队、跨信任边界协作中应优先选用 <strong>方案 B（A2A）</strong>。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 兄弟团队只需要最终报告。开放 14 个工具、一个报告工具、一个 A2A 服务，如何取舍？</span></summary><div class="exercise-body"><p>若对方需要组合每个步骤，14 个工具最灵活，要管理更多的选择、权限与兼容性。固定流程可封成一个报告工具，能减少内部细节泄露和接口耦合。若对方要长期独立规划、补问并提交多个成果，A2A 能明确表达任务状态与交付物。三种方案都不能向调用者分发底层凭据，都需独立验收。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>2026 三层开放栈（AAIF）</strong>：纵向 <strong>MCP</strong>（连工具与资源）、横向 <strong>A2A</strong>（连跨边界智能体）、过程知识层 <strong>Agent Skills（<code>SKILL.md</code>）与 <code>AGENTS.md</code></strong>。</li>
-<li><strong>MCP 关键细节</strong>：严格区分协议级 <code>error</code> 与业务级 <code>isError: true</code>；明确分工 <code>Tools</code> / <code>Resources</code> / <code>Prompts</code> 以及 2026 <code>MCP Apps</code> 与 <code>Tasks</code>；远程集群首选无状态 <code>Streamable HTTP</code> + OAuth 2.1；记住 <code>annotations</code> 只是 UI 提示而非安全门。</li>
-<li><strong>A2A 与渐进披露</strong>：借助 <code>AgentCard</code> 发现、<code>Task</code> 状态机承载异步协作与人工介入、<code>Artifact</code> 交付成果；<code>SKILL.md</code> 通过渐进式披露兼顾能力扩展与上下文精简。</li>
-</ul>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>先分清工具、委托和规程的职责。MCP 传输方式与协议版本分别选择。收到了响应，仍要检查工具是否成功。A2A 可以直接答复或返回任务，继续任务时保留任务标识。下一章把这些状态保存下来，看看重启后该从哪里继续。</p>
 </aside>
-<p>延伸阅读：<a href="https://modelcontextprotocol.io/">Model Context Protocol 官方规范</a>、<a href="https://a2a-protocol.org/">A2A Protocol 官方文档</a>。</p>
-</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="05-mcp-and-a2a" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="04-tool-calling-aci.html"><small>← 上一章 · 04</small><strong>Tool Calling 与 ACI：给智能体装上可靠“手脚”</strong></a><a class="adj-link is-next" href="06-state-machine-harness.html"><small>下一章 · 06 →</small><strong>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#5-1-从-m-n-胶水噩梦-到-2026-三层开放互操作栈">5.1 从“M×N 胶水噩梦”到 2026 三层开放互操作栈</a><a class="toc-link" href="#5-2-mcp-深度解析-拓扑-握手与完整-json-rpc-2-0-报文">5.2 MCP 深度解析：拓扑、握手与完整 JSON-RPC 2.0 报文</a><a class="toc-link is-h3" href="#mcp-的核心原语与-2026-扩展能力">MCP 的核心原语与 2026 扩展能力</a><a class="toc-link" href="#5-3-传输层重大演进-从-http-sse-到无状态-streamable-http">5.3 传输层重大演进：从 HTTP + SSE 到无状态 Streamable HTTP</a><a class="toc-link is-h3" href="#mcp-v2-mcpserver-真实主流-sdk-最小服务端结构-完整可运行代码见-labs-ecosystem-04-fastmcp-server-client-py">mcp v2 (MCPServer) 真实主流 SDK 最小服务端结构（完整可运行代码见 labs_ecosystem/04_fastmcp_server_client.py）</a><a class="toc-link" href="#5-4-横向协作标准-a2a-agent2agent-protocol">5.4 横向协作标准：A2A（Agent2Agent Protocol）</a><a class="toc-link" href="#5-5-过程知识开放规范-agent-skills-skill-md-与-agents-md">5.5 过程知识开放规范：Agent Skills（SKILL.md）与 AGENTS.md</a><a class="toc-link is-h3" href="#编写高质量-skill-md-的标准模板与-4-个常见误区">编写高质量 SKILL.md 的标准模板与 4 个常见误区</a><a class="toc-link" href="#5-6-动手实战-内嵌实验台-stage-04-mcp-a2a-skill-md-全栈联动">5.6 动手实战：内嵌实验台 stage-04（MCP + A2A + SKILL.md 全栈联动）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>同样使用本机标准输入输出，可以同时支持两代 MCP 吗？</h2>
+    <div class="check-actions"><button type="button" data-answer="true">可以，先分清协议代际</button><button type="button" data-answer="false">不可以，传输方式决定版本</button></div>
+    <p role="status" data-reason="对同一服务分别做现代发现和旧握手。传输是信道，协议代际决定消息结构。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="05-mcp-and-a2a" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="04-tool-calling-aci.html"><small>← 上一章 · 04</small><strong>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</strong></a><a class="adj-link is-next" href="06-state-machine-harness.html"><small>下一章 · 06 →</small><strong>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#5-1-四个智能体-八套工具-真得写-32-份接口吗">5.1 四个智能体，八套工具，真得写 32 份接口吗？</a><a class="toc-link" href="#5-2-mcp-像一排通用接口-谁来插上这根线">5.2 MCP 像一排通用接口，谁来插上这根线？</a><a class="toc-link is-h3" href="#先跑一次-再解释两种版本">先跑一次，再解释两种版本</a><a class="toc-link is-h3" href="#读懂现代版本的一次请求">读懂现代版本的一次请求</a><a class="toc-link is-h3" href="#工具-资源和提示模板如何分工">工具、资源和提示模板如何分工</a><a class="toc-link" href="#5-3-进阶回读-同一条请求-为什么换台服务器就找不到会话了">5.3 进阶回读 · 同一条请求，为什么换台服务器就找不到会话了？</a><a class="toc-link is-h3" href="#把同一次读取改写成-http">把同一次读取改写成 HTTP</a><a class="toc-link is-h3" href="#写一个最小的-python-服务">写一个最小的 Python 服务</a><a class="toc-link" href="#5-4-a2a-从-帮我读一下-到-这份分析交给你了">5.4 A2A · 从“帮我读一下”到“这份分析交给你了”</a><a class="toc-link" href="#5-5-agent-skills-为什么不把所有操作手册都贴进系统提示词">5.5 Agent Skills · 为什么不把所有操作手册都贴进系统提示词？</a><a class="toc-link" href="#5-6-动手实验-04-通道不存在-究竟该改程序还是改参数">5.6 动手实验 04 · 通道不存在，究竟该改程序还是改参数？</a><a class="toc-link is-h3" href="#改动一个字段-分辨三种失败">改动一个字段，分辨三种失败</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
     <div class="footer-links">
       <a href="../index.html#curriculum">全部 22 章</a>
       <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
@@ -414,7 +496,7 @@ description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超�
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -425,15 +507,15 @@ description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超�
           <option value="custom">自定义 OpenAI-Compatible</option>
         </select>
       </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
@@ -454,14 +536,22 @@ description: 仅当接口出现 HTTP 504、连接超时或 p95 延迟突增超�
     <span id="lightbox-cap">矢量图解预览</span>
     <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" src="" alt="">
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
   </div>
 </dialog>
 
 <script src="../assets/search-index.js"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/workbench-data.js"></script>
+<script src="../assets/course.js"></script>
 <script src="../assets/agent-studio.js"></script>
 <script src="../assets/labs.js"></script>
 </body>

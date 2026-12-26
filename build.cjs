@@ -7,6 +7,7 @@ const MarkdownIt = require('markdown-it');
 const katex = require('katex');
 
 const ROOT = __dirname;
+const course = require('./course.cjs');
 const CHAPTERS_DIR = path.join(ROOT, 'chapters');
 const ASSETS_DIR = path.join(ROOT, 'assets');
 const LABS_DIR = path.join(ROOT, 'labs');
@@ -20,6 +21,25 @@ const esc = (s) =>
     '"': '&quot;',
     "'": '&#39;',
   }[c]));
+
+// Write complete pages before replacing the prior version. On Windows, readers
+// may hold a short-lived lock while a local lesson is open.
+function publishFile(dest, contents, encoding='utf8') {
+  if (fs.existsSync(dest) && fs.readFileSync(dest, encoding) === contents) return;
+  const tmp = dest + '.' + process.pid + '.tmp';
+  fs.writeFileSync(tmp, contents, encoding);
+  try {
+    for (let attempt = 0; ; attempt++) {
+      try { fs.renameSync(tmp, dest); return; }
+      catch (error) {
+        if (attempt >= 5 || !['EPERM','EBUSY','EACCES','UNKNOWN'].includes(error.code)) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,40 * (2 ** attempt));
+      }
+    }
+  } finally {
+    if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+  }
+}
 
 const LANG_LABELS = {
   py: 'Python', python: 'Python',
@@ -290,7 +310,7 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   // 6. Workbench blocks [[workbench:stage-XX]]
   src = src.replace(/^\[\[workbench:([a-z0-9-]+)\]\]\s*$/gm, (_, name) => {
     stats.workbenches++;
-    return `\n\n${stash('WORKBENCH', `<section class="workbench-card" data-workbench="${esc(name)}" data-reveal></section>`)}\n\n`;
+    return `\n\n${stash('WORKBENCH', `<section id="${esc(name)}" class="workbench-card" data-workbench="${esc(name)}" data-reveal></section>`)}\n\n`;
   });
 
   // 7. Callout blocks :::type Title ... :::
@@ -313,6 +333,21 @@ function compileMarkdown(rawBody, stats, fileLabel) {
     return `\n\n${stash('DETAIL', `<details class="exercise" data-reveal><summary><span class="exercise-q">${sumHtml}</span></summary><div class="exercise-body">${bodyHtml}</div></details>`)}\n\n`;
   });
 
+  // Derivations use separate boundaries so they can contain ordinary callouts,
+  // code, figures and subsection headings. No nested optional sections.
+  let optionalCount = 0;
+  src = src.replace(/^:::optional[ \t]+(.+)\n([\s\S]*?)^:::endoptional[ \t]*$/gm, (_,title,body)=>{
+    if (/^:::optional|^## |AF(?:WIDGET|WORKBENCH)\d+ENDTOKEN/m.test(body)) {
+      throw Error(fileLabel + ': optional section contains a main section or required lab');
+    }
+    const id='reading-'+(++optionalCount);
+    const contents=md.render(fixCjkEmphasis(body.trim()));
+    const label=title.trim().replace(/^选读[：: ·]+/,'');
+    const block=`<details class="further" id="${id}"><summary><span>选读</span>${md.renderInline(fixCjkEmphasis(label))}</summary><div class="further-body">${contents}</div></details>`;
+    return `\n\n${stash('FURTHER',block)}\n\n`;
+  });
+  if (/^:::(?:optional|endoptional)/m.test(src)) throw Error(fileLabel+': unmatched optional block');
+
   // 9. Fix CJK emphasis in remaining outer markdown before rendering
   src = fixCjkEmphasis(src);
 
@@ -322,7 +357,7 @@ function compileMarkdown(rawBody, stats, fileLabel) {
   // 11. Restore placeholders (multi-pass for nested callouts/details containing math/code)
   for (let pass = 0; pass < 5; pass++) {
     let changed = false;
-    html = html.replace(/<p>\s*(AF(?:CODEBLK|MATHBLK|WIDGET|WORKBENCH|CALLOUT|DETAIL)\d+ENDTOKEN)\s*<\/p>/g, (_, k) => {
+    html = html.replace(/<p>\s*(AF(?:CODEBLK|MATHBLK|WIDGET|WORKBENCH|CALLOUT|DETAIL|FURTHER)\d+ENDTOKEN)\s*<\/p>/g, (_, k) => {
       changed = true;
       return store.get(k);
     });
@@ -335,6 +370,10 @@ function compileMarkdown(rawBody, stats, fileLabel) {
     });
     if (!changed) break;
   }
+
+  html = html.replaceAll('href="../practicum/README.md"', 'href="../practicum.html"');
+  html = html.replace(/<p>\[\[phase-demo\]\]<\/p>/g,course.phaseDemo);
+  if(html.includes('[[phase-demo]]'))throw Error(fileLabel+': phase-demo must be on a separate line');
 
   // 12. Wrap tables for responsive horizontal scrolling (with density classes for 4+ cols)
   html = html.replace(/<table>([\s\S]*?)<\/table>/g, (_, inner) => {
@@ -349,10 +388,11 @@ function compileMarkdown(rawBody, stats, fileLabel) {
     stats.diagrams++;
     return (
       `<figure class="diagram-card" data-reveal>` +
-      `<div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：${esc(altText)}">` +
+      `<button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，${altText}">` +
       `<img src="${srcUrl}" alt="${altText}">` +
-      `</div>` +
-      `<figcaption><span>${altText}</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption>` +
+      `</button>` +
+      `<figcaption><span>${altText}</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption>` +
+      course.figureNote(path.basename(srcUrl).split('-')[0]) +
       `</figure>`
     );
   });
@@ -408,18 +448,20 @@ function buildWorkbenchBundle() {
       '    fp = here / st["file"]',
       '    spec = importlib.util.spec_from_file_location(st["id"].replace("-", "_"), str(fp))',
       '    mod = importlib.util.module_from_spec(spec)',
+      '    sys.modules[spec.name] = mod',
       '    spec.loader.exec_module(mod)',
       '    out[st["id"]] = mod.run_demo(live=False).to_dict()',
       'print("AF_JSON_START" + json.dumps(out, ensure_ascii=False))',
     ].join('\n');
-    const raw = execFileSync('python', ['-c', pyScript], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
+    const raw = execFileSync(process.env.PYTHON || 'python', ['-X','utf8','-c', pyScript], { cwd: ROOT, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 });
     const marker = raw.indexOf('AF_JSON_START');
     if (marker !== -1) offlineSamples = JSON.parse(raw.slice(marker + 'AF_JSON_START'.length).trim());
   } catch (err) {
-    console.warn('Warning: could not pre-capture offline lab traces:', err.message);
+    throw new Error('Cannot build offline lab traces: ' + err.message);
   }
 
   const enrichedStages = meta.stages.map((st) => {
+    if (!offlineSamples[st.id]?.passed) throw new Error(`Offline acceptance failed: ${st.id}`);
     const srcPath = path.join(LABS_DIR, st.file);
     const code = fs.readFileSync(srcPath, 'utf8');
     const lineCount = code.split(/\r?\n/).length;
@@ -447,7 +489,7 @@ function buildWorkbenchBundle() {
   });
 
   const payload = { stages: enrichedStages };
-  fs.writeFileSync(
+  publishFile(
     path.join(ASSETS_DIR, 'workbench-data.js'),
     `window.WORKBENCH_DATA=${JSON.stringify(payload)};\n`,
     'utf8'
@@ -469,7 +511,7 @@ const ICON_CLOSE = `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><pat
 const ICON_ARROW = `<svg class="ico row-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`;
 
 function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extraScripts = '' }) {
-  const isHome = activeNav === 'home';
+  const isHome = !assetPrefix;
   return `<!doctype html>
 <html lang="zh-CN">
 <head>
@@ -481,6 +523,9 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="${assetPrefix}assets/katex/katex.min.css">
 <link rel="stylesheet" href="${assetPrefix}assets/style.css">
+<link rel="stylesheet" href="${assetPrefix}assets/widgets.css">
+<link rel="stylesheet" href="${assetPrefix}assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳至正文</a>
@@ -496,11 +541,11 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
     </a>
 
     <nav class="seg-control header-nav" aria-label="主导航">
-      <a class="seg-btn" href="${assetPrefix}index.html"${isHome ? ' aria-current="page"' : ''}>首页导读</a>
+      <a class="seg-btn" href="${assetPrefix}index.html"${activeNav==='home' ? ' aria-current="page"' : ''}>首页导读</a>
       <a class="seg-btn" href="${assetPrefix}index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/17-open-source-agent-architectures.html"${activeNav === 'oss' ? ' aria-current="page"' : ''}>开源源码精读</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/18-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>量子实验专篇</a>
-      <a class="seg-btn" href="${assetPrefix}chapters/21-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与路线</a>
+      <a class="seg-btn" href="${assetPrefix}practicum.html"${activeNav==='manual' ? ' aria-current="page"' : ''}>动手写代码</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/18-sdl-quantum-optics-landscape.html"${activeNav === 'optics' ? ' aria-current="page"' : ''}>实验室应用</a>
+      <a class="seg-btn" href="${assetPrefix}chapters/21-glossary-roadmap.html"${activeNav === 'glossary' ? ' aria-current="page"' : ''}>术语与论文</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -514,7 +559,7 @@ function pageShell({ title, description, assetPrefix, activeNav, bodyHtml, extra
       </div>
       <span class="tool-sep font-group" aria-hidden="true"></span>
       <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
-      ${isHome ? '' : `<button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar">${ICON_MENU}</button>`}
+${isHome ? '' : `      <button type="button" class="icon-btn" id="menu-toggle" aria-label="打开章节目录" aria-expanded="false" aria-controls="sidebar">${ICON_MENU}</button>`}
     </div>
   </div>
   <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
@@ -526,7 +571,7 @@ ${bodyHtml}
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
     <div class="footer-links">
       <a href="${assetPrefix}index.html#curriculum">全部 22 章</a>
       <a href="${assetPrefix}chapters/17-open-source-agent-architectures.html">开源源码精读</a>
@@ -544,7 +589,7 @@ ${bodyHtml}
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置">${ICON_CLOSE}</button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -555,15 +600,15 @@ ${bodyHtml}
           <option value="custom">自定义 OpenAI-Compatible</option>
         </select>
       </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
@@ -584,14 +629,22 @@ ${bodyHtml}
     <span id="lightbox-cap">矢量图解预览</span>
     <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览">${ICON_CLOSE}</button>
   </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" src="" alt="">
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
   </div>
 </dialog>
 
 <script src="${assetPrefix}assets/search-index.js"></script>
 <script src="${assetPrefix}assets/app.js"></script>
-<script src="${assetPrefix}assets/workbench-data.js"></script>
+${bodyHtml.includes('data-workbench=') ? `<script src="${assetPrefix}assets/workbench-data.js"></script>` : ''}
+<script src="${assetPrefix}assets/course.js"></script>
 <script src="${assetPrefix}assets/agent-studio.js"></script>
 ${extraScripts}
 </body>
@@ -635,7 +688,8 @@ function build() {
       throw new Error(`${file}: frontmatter workbench=${meta.workbench} does not match [[workbench:...]] presence (${hasWorkbenchTag})`);
     }
     const { html, toc } = compileMarkdown(body, stats, file);
-    const minutes = parseInt(meta.minutes || '0', 10) || Math.max(10, Math.round(stripForSearch(html).length / 400));
+    const core = html.replace(/<details class="further"[\s\S]*?<\/details>/g, '');
+    const minutes = parseInt(meta.minutes || '0', 10) || Math.max(1,Math.round(stripForSearch(core).length / 400));
     return {
       id,
       number,
@@ -682,7 +736,7 @@ function build() {
 
     return `<div class="sidebar-backdrop" id="sidebar-backdrop"></div>` +
       `<aside class="sidebar" id="sidebar" aria-label="章节目录">` +
-      `<div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/${chapters.length}</span></div>` +
+      `<a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/${chapters.length}</span></div>` +
       `${groups}</aside>`;
   };
 
@@ -693,7 +747,7 @@ function build() {
 
     const tldrHtml = (ch.tldrPainHtml || ch.tldrIdeaHtml || ch.tldrGainHtml)
       ? `<section class="tldr-card" aria-label="本章核心速览">` +
-        `<div class="tldr-head">⚡ 本章核心速览</div>` +
+        `<div class="tldr-head">本章要解决的问题</div>` +
         `<div class="tldr-rows">` +
         (ch.tldrPainHtml ? `<div class="tldr-row"><span class="tldr-label">核心问题</span><span>${ch.tldrPainHtml}</span></div>` : '') +
         (ch.tldrIdeaHtml ? `<div class="tldr-row"><span class="tldr-label">设计思想</span><span>${ch.tldrIdeaHtml}</span></div>` : '') +
@@ -703,7 +757,7 @@ function build() {
 
     const tocHtml = ch.toc.length
       ? `<aside class="toc" aria-label="本章小节">` +
-        `<div class="toc-title">本节目录</div>` +
+        `<div class="toc-title">本章目录</div>` +
         `<nav class="toc-list">` +
         ch.toc.map((t) => `<a class="toc-link${t.level === 'h3' ? ' is-h3' : ''}" href="#${t.id}">${esc(t.text)}</a>`).join('') +
         `</nav></aside>`
@@ -715,8 +769,8 @@ function build() {
       `</nav>`;
 
     const badges = [
-      ch.hasLab ? '<span class="row-badge badge-lab">含交互模拟器</span>' : '',
-      ch.hasWorkbench ? '<span class="row-badge badge-wb">含真实 API 实验台</span>' : '',
+      (ch.hasLab || course.hasExplorer(idx)) ? '<span class="row-badge badge-lab">含交互模拟器</span>' : '',
+      ch.hasWorkbench ? '<span class="row-badge badge-wb">含代码实验</span>' : '',
     ].filter(Boolean).join('');
 
     const bodyHtml = `<div class="reader-layout">` +
@@ -727,10 +781,12 @@ function build() {
       `<h1>${esc(ch.title)}</h1>` +
       (ch.subtitle ? `<p class="chapter-subtitle">${esc(ch.subtitle)}</p>` : '') +
       `<p class="chapter-lead">${ch.introHtml}</p>` +
-      `<div class="chapter-meta-row"><span>预计阅读约 ${ch.minutes} 分钟</span>${badges}</div>` +
+      `<div class="chapter-meta-row"><span>正文约 ${ch.minutes} 分钟（不含练习与选读）</span>${badges}</div>` +
       `</header>` +
+      course.chapterStart(idx, chapters) +
       tldrHtml +
-      `<div class="prose">${ch.html}</div>` +
+      `<div class="prose">${course.enrich(idx, ch.html)}</div>` +
+      course.checkpoint(idx) +
       `<div class="finish-card">` +
       `<div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div>` +
       `<button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="${ch.id}" aria-pressed="false">标记本章已完成</button>` +
@@ -748,11 +804,11 @@ function build() {
       assetPrefix: '../',
       activeNav,
       bodyHtml,
-      extraScripts: `<script src="../assets/labs.js"></script>`,
+      extraScripts: `<script src="../assets/labs.js"></script>` + (chNo===20 ? '<script src="../assets/hero-optics.js"></script>' : ''),
     });
 
     assertCleanHtml(pageHtml, `${ch.id}.html`);
-    fs.writeFileSync(path.join(CHAPTERS_DIR, `${ch.id}.html`), pageHtml, 'utf8');
+    publishFile(path.join(CHAPTERS_DIR, `${ch.id}.html`), pageHtml, 'utf8');
   });
 
   // 5. Emit offline search index
@@ -762,9 +818,12 @@ function build() {
     title: ch.title,
     part: ch.part,
     intro: ch.introPlain,
-    text: stripForSearch(ch.html),
+    sections: ch.html.split(/(?=<(?:h[23]|details class="further") id=")/).map(block => ({
+      anchor: (block.match(/^<[^>]+ id="([^"]+)"/)||[])[1] || '',
+      text: stripForSearch(block)
+    })),
   }));
-  fs.writeFileSync(
+  publishFile(
     path.join(ASSETS_DIR, 'search-index.js'),
     `window.BOOK_INDEX=${JSON.stringify(searchData)};\n`,
     'utf8'
@@ -778,24 +837,13 @@ function build() {
     }))
     .join('');
 
-  const stageCards = [
-    { no: 'STAGE 01', name: '零障碍起跑', sub: 'uv/异步底座 · 闭环思维 · 采样推理与 KV Cache', href: 'chapters/00-engineering-launchpad.html' },
-    { no: 'STAGE 02', name: '智能体骨架', sub: '五道工具网关 · MCP/A2A/Skills · 状态机 · 安全沙箱', href: 'chapters/04-tool-calling-aci.html' },
-    { no: 'STAGE 03', name: '上下文与记忆', sub: '迟滞压缩 · 混合/Agentic RAG · 长程血缘治理', href: 'chapters/08-context-engineering.html' },
-    { no: 'STAGE 04', name: '探索与协作', sub: '规划搜索 · 自主探索 · 异步总线 · 多智能体 MAST', href: 'chapters/11-reasoning-planning.html' },
-    { no: 'STAGE 05', name: '评测强化与源码', sub: '12 大基准 · pass^k · DAPO/TIS · 六大开源源码精读', href: 'chapters/15-evaluation-observability.html' },
-    { no: 'STAGE 06', name: '量子实验闭环', sub: '零光学基础仪器抽象 · 数字孪生互锁 · MZI 实战', href: 'chapters/18-sdl-quantum-optics-landscape.html' },
-  ].map((s) =>
-    `<a class="stage-card" href="${s.href}"><small>${s.no}</small><strong>${s.name}</strong><span>${s.sub}</span></a>`
-  ).join('');
-
   const curriculumSections = partOrder.map((part, i) => {
     const items = partMap.get(part);
     const rows = items.map((ch) =>
       `<li><a class="chapter-row" data-chapter="${ch.id}" href="chapters/${ch.id}.html">` +
       `<span class="row-num">${ch.number}</span>` +
       `<div class="row-body">` +
-      `<div class="row-title-line"><span class="row-title">${esc(ch.title)}</span>${ch.hasWorkbench ? '<span class="row-badge badge-wb">真实 API 实验台</span>' : ''}${ch.hasLab ? '<span class="row-badge badge-lab">交互模拟器</span>' : ''}<span class="row-badge">图解</span></div>` +
+      `<div class="row-title-line"><span class="row-title">${esc(ch.title)}</span>${ch.hasWorkbench ? '<span class="row-badge badge-wb">代码实验</span>' : ''}${ch.hasLab || course.hasExplorer(Number(ch.number)) ? '<span class="row-badge badge-lab">交互模拟器</span>' : ''}<span class="row-badge">图解</span></div>` +
       `<p class="row-intro">${ch.introHtml}</p>` +
       `</div>` +
       `<span class="row-end"><span class="done-dot" title="完成状态"></span><span>${ch.minutes} 分钟</span>${ICON_ARROW}</span>` +
@@ -814,51 +862,19 @@ function build() {
 
   const homeBody = `
 <section class="hero-section" aria-labelledby="hero-title">
-  <div id="hero-canvas-stage"></div>
-  <div class="hero-inner">
-    <div class="hero-copy">
-      <div class="eyebrow" style="--i:0">自主智能体从零到精通 · 2026 权威工程教材与实战平台</div>
-      <h1 class="hero-title" id="hero-title" style="--i:1">自主智能体</h1>
-      <p class="hero-deck" lang="en" style="--i:2">From Zero to Autonomous Agents</p>
-      <p class="hero-intro" style="--i:3">面向具备基础 Python 语法的读者与自主智能体构建者：以通用自主智能体为核心，贯穿 2026 主流生态（Responses API / Pydantic v2 / MCPServer / LangGraph / OpenAI Agents SDK / OTel）与六大开源项目源码精读，并面向无需光学背景的读者无缝衔接量子实验仪器操作与安全闭环。</p>
-      <div class="hero-actions" style="--i:4">
-        <a class="glass-primary" href="chapters/00-engineering-launchpad.html">开始第 00 章 →</a>
-        <a class="glass-btn" href="#curriculum">浏览全部 ${chapters.length} 章</a>
-      </div>
-      <div class="hero-note" style="--i:5">
-        <span>支持离线阅读与本地工作台 · 右上角「API」可填入 DeepSeek / OpenAI-Compatible Key · 按 <kbd>Ctrl</kbd>+<kbd>K</kbd> 或 <kbd>/</kbd> 全书搜索</span>
-      </div>
-    </div>
-  </div>
-  <button type="button" class="glass-btn hero-motion-btn" id="hero-motion-toggle" aria-label="暂停背景动效" aria-pressed="false"></button>
+  ${course.cover}
 </section>
 
 <div class="home-wrap">
-  <div class="stats-strip" data-reveal>
-    <div class="stat-card"><strong>${chapters.length}</strong><span>系统精讲章节（含开源源码精读与科研专篇）</span></div>
-    <div class="stat-card"><strong>${svgCount}</strong><span>矢量原理图（自动零重叠审计）</span></div>
-    <div class="stat-card"><strong>${stats.workbenches}</strong><span>双轨真实 API 实验台（内核 + 主流 SDK）</span></div>
-    <div class="stat-card"><strong>${stats.exercises}</strong><span>定量推导、排错与架构练习</span></div>
-  </div>
-
+  ${course.practice(chapters)}
   <div class="progress-banner" data-reveal>
     <div class="progress-info">
-      <span class="progress-label">我的学习进度</span>
+      <span class="progress-label">已读章节</span>
       <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
       <span class="progress-count">0 / ${chapters.length} 章 (0%)</span>
     </div>
-    <a class="glass-btn" href="chapters/20-closed-loop-quantum-agent.html">直达 MZI 闭环实战 →</a>
+    <a class="glass-btn" href="chapters/17-open-source-agent-architectures.html">读开源 Agent 源码 →</a>
   </div>
-
-  <section class="home-section" data-reveal>
-    <div class="section-heading">
-      <div class="section-heading-left">
-        <h2>六阶研发路线</h2>
-        <span class="italic-tag">Roadmap</span>
-      </div>
-    </div>
-    <div class="stage-grid">${stageCards}</div>
-  </section>
 
   <section class="home-section" id="curriculum">
     <div class="curriculum-head" data-reveal>
@@ -873,10 +889,10 @@ function build() {
 
   <section class="labs-banner" data-reveal>
     <div>
-      <div class="eyebrow">DUAL-TRACK REAL-API AGENT LABS</div>
-      <h3>12 阶双轨真实智能体工程（零依赖内核 + 主流 2026 SDK）</h3>
-      <p><strong>轨道 A（<code>labs/</code>）</strong> 纯 Python 标准库零依赖，透明拆解每一行协议、状态机、安全门与并发调度内核；<strong>轨道 B（<code>labs_ecosystem/</code>）</strong> 通过 <code>uv sync</code> 一键对接 2026 工业主流生态（<code>openai</code> Responses API、<code>pydantic</code> v2、<code>httpx</code>、<code>MCPServer</code>、<code>LangGraph</code>、<code>OpenAI Agents SDK</code>、<code>pytest</code> + <code>OpenTelemetry</code>），并在各章网页实验台并排对照。</p>
-      <a class="glass-primary" href="chapters/21-glossary-roadmap.html">查看 12 周双轨实战计划 →</a>
+      <div class="eyebrow">本地实验环境</div>
+      <h3>从标准库到 SDK，比较两种实现</h3>
+      <p><strong>轨道 A（<code>labs/</code>）</strong> 用标准库演示协议、状态机和并发调度。<strong>轨道 B（<code>labs_ecosystem/</code>）</strong> 通过 <code>uv sync</code> 安装配套 SDK（<code>openai</code> Responses API、<code>pydantic</code> v2、<code>httpx</code>、<code>MCPServer</code>、<code>LangGraph</code>、<code>OpenAI Agents SDK</code>、<code>pytest</code> + <code>OpenTelemetry</code>），并在各章网页实验台并排对照。</p>
+      <a class="glass-primary" href="chapters/21-glossary-roadmap.html">查阅术语和原始论文 →</a>
     </div>
     <div class="labs-cmd" aria-label="运行渐进式实验命令">
       <span class="c-dim"># 轨道 A：启动本地交互工作台（静态书 + API 代理 + 真实 Python）</span><br>
@@ -891,16 +907,33 @@ function build() {
   </section>
 </div>`;
 
+  const handbook = path.join(ROOT, 'practicum/README.md');
+  if (fs.existsSync(handbook)) {
+    const practiceLinks = [];
+    const guide = md.render(fs.readFileSync(handbook, 'utf8'))
+      .replace(/<h3>(选做)?任务 (\d+) · ([^<]+)<\/h3>/g, (_,optional,n,title)=>{
+        const id='task-'+Number(n);
+        practiceLinks.push(`<a href="#${id}"><span>${n}</span>${esc(title.split('（')[0])}${optional?'（选做）':''}</a>`);
+        return `<h3 id="${id}">${optional?'选做 · ':''}${n} · ${title}</h3>`;
+      }).replace(/href="(?!https?:|#|\.\.\/)([^"]+)"/g,'href="practicum/$1"').replace(/href="\.\.\//g,'href="');
+    if(practiceLinks.length!==12) throw Error('Incomplete practice index');
+    const contents=guide.replace('<h2>第一次运行</h2>', `<nav class="practice-index" aria-label="按问题选择练习">${practiceLinks.join('')}</nav><h2>第一次运行</h2>`);
+    publishFile(path.join(ROOT, 'practicum.html'), pageShell({
+      title:'给现成的实验 API 写一个 Agent', description:'用 Python 从一次读数写到实验助手的自主决策',
+      assetPrefix:'', activeNav:'manual',
+      bodyHtml: `<article class="manual"><a href="index.html">← 教材首页</a><div class="prose">${contents}</div><a href="index.html#curriculum">回到章节目录 →</a></article>`
+    }));
+  }
   const indexHtml = pageShell({
-    title: '自主智能体从零到精通',
-    description: `自主智能体从零到精通 2026 权威工程教材，含 ${chapters.length} 章精讲、${svgCount} 张矢量图解、${stats.widgets} 个概念模拟器、${stats.workbenches} 阶双轨真实 API 实验台、六大开源源码精读与 ${stats.exercises} 道思考练习。`,
+    title: '自主智能体工程 · 从工具调用到独立完成任务',
+    description: `自主智能体工程与量子光学模拟实验教程，含 ${chapters.length} 章精讲、${svgCount} 张矢量图解、${stats.widgets} 个概念模拟器、${stats.workbenches} 阶代码实验、六大开源源码精读与 ${stats.exercises} 道思考练习。`,
     assetPrefix: '',
     activeNav: 'home',
     bodyHtml: homeBody,
-    extraScripts: `<script src="assets/hero-optics.js"></script>`,
+
   });
   assertCleanHtml(indexHtml, 'index.html');
-  fs.writeFileSync(path.join(ROOT, 'index.html'), indexHtml, 'utf8');
+  publishFile(path.join(ROOT, 'index.html'), indexHtml, 'utf8');
 
   console.log(
     `Built ${chapters.length} chapters | ${stats.math} KaTeX formulas | ${stats.diagrams} diagrams | ${stats.widgets} widgets | ${stats.workbenches}/${workbenchCount} workbenches | ${stats.callouts} callouts | ${stats.exercises} exercises`

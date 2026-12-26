@@ -1,72 +1,84 @@
-# Agent Forge · 自主智能体从零到精通（2026 权威工程教材与双轨实战平台）
+# Agent Forge · 自主智能体工程
 
-> **在线阅读（GitHub Pages）**：https://makerY666.github.io/agent-forge/
+假设你交给助手一项简单的任务：“帮我看看第 17 批的三条记录收齐了没有？”它从工具里读到了 `[1, 1, 3]`，数一数，正好三条。你一眼就能看出漏了 2 号。那怎样让助手也发现问题，自己去查一次存档，查不到时如实说明还缺什么？
 
-面向**具备基础 Python 语法（`if/for/def`）的读者及自主智能体开发者**的系统化交互式工程教材。全书以**自主智能体工程本身为核心**（**第 00–17 章**覆盖现代通用 Agent 架构、主流 2026 生态与六大开源项目源码精读），并在 **第 18–21 章** 面向**无需量子光学背景的读者**无缝衔接实验仪器抽象、信号处理与物理安全互锁实战（不陷入深奥物理理论推导）。
+这套教程从这样的小问题讲起，带你用 Python 搭一个能调用工具、根据结果调整行动、在权限和预算内独立完成任务的 Agent。全书 22 章，包括 38 张图、16 个概念模拟器、8 个随文推演、22 道即时判断题和 66 道展开式练习。
 
-全书包含：
-- **22 章、6 大篇**系统精讲（第 00 章工程起跑先行，大模型拆分为采样推理与 Transformer/KV Cache 两章，新增第 17 章六大主流开源 Agent 源码精读与 GUI 智能体）
-- **38 张自绘无重叠矢量原理图**（含因果注意力热力图、FSM 掩码图、六类仪器噪声真实信号曲线、正交 MZI 光路与开源架构全景图，全量通过 Chrome 几何重叠/裁切/溢出校验）
-- **16 个浏览器端交互模拟器**（采样、自注意力与因果掩码、KV Prefix Cache、asyncio 时间轴、执行网关、状态机、上下文预算、二维语义向量、RRF、记忆衰减、UCT、异步甘特图、`pass^k`、GRPO、MZI 干涉仪等）
-- **12 阶双轨内嵌网页真实 API 实验台**：**轨道 A（`labs/`）** 零第三方依赖纯标准库剖析核心原理；**轨道 B（`labs_ecosystem/`）** 同步展示 2026 真实主流生态 SDK（`openai` Responses API、`pydantic` v2、`httpx`、`mcp` v2 `MCPServer`、`LangGraph`、`OpenAI Agents SDK`、`pytest` + `OpenTelemetry`）
-- **66 道深度思考练习**（每章 3 题，含定量推导、故障诊断、架构权衡与综合设计）
+**读者只需要会简单的 Python，具备高中数学和初步微积分、线性代数基础。无需学过量子光学。** 第 00–17 章讲通用智能体工程。第 18–21 章以实验室为应用场景，假设实验团队已经提供设备、操作规程和分析接口。你只负责智能体软件。涉及具体光学原理的推导和计算练习均可选读。
 
-## 快速体验
+## 从哪里开始
 
-### 方式一：在线阅读或纯离线静态阅读（无需 Python / Node / API Key）
-直接访问上方 **GitHub Pages** 在线地址，或双击本地 `index.html`，即可完整阅读全部 22 章、操作 16 个交互模拟器、浏览 12 阶双轨源码解剖与离线录制轨迹，支持 `Ctrl+K` / `/` 全书搜索、浅色 / 深色主题与本地进度保存。
+- **读教材**　[在线阅读](https://makerY666.github.io/agent-forge/)或下载仓库、解压并双击 `index.html`。按 Ctrl+K 或 / 可直接查到相关小节。点图或聚焦后按 Enter 放大，预览中可用 +、−、0 和方向键，也可触屏平移。
+- **动手写代码**　打开[编程手册](practicum/README.md)，给现成的模拟 API 写一个助手。只做智能体部分时，用 `--agent` 检查八个核心函数，计算工具由参考实现提供。
+- **深入原理**　从[注意力与缓存](chapters/03-transformer-kv-context.md)、[统计评测](chapters/15-evaluation-observability.md)、[策略梯度与后训练](chapters/16-agentic-rl-posttraining.md)和[六个开源项目的源码](chapters/17-open-source-agent-architectures.md)进入。第 21 章附[术语和论文索引](chapters/21-glossary-roadmap.md)。
 
-### 方式二：启动本地交互工作台（轨道 A：Python 3.8+ 纯标准库零依赖）
+网页实验使用模拟数据，不接真实仪器。软件验证不能替代实验团队的设备安全评估。
+
+## 第一次动手
+
+在含 `index.html` 的目录打开终端。使用 Python 3.8 以上版本即可离线完成下列练习，建议新装 Python 3.11 以上版本。
+
 ```bash
-# Windows PowerShell / macOS / Linux 均可直接运行
-python server.py
-```
-浏览器打开 `http://127.0.0.1:3000/` 后，点击右上角 **「API」** 按钮填入任意 OpenAI-Compatible Key（支持 DeepSeek-V4、OpenAI `gpt-6.2-sol` / `gpt-6.3-astra`、OpenRouter、Kimi K3.1 Pro / MiniMax M4 / GLM-5.4 或本地 Ollama `qwen4`）；若启动前已设置环境变量（PowerShell: `$env:DEEPSEEK_API_KEY="sk-..."`，Bash: `export DEEPSEEK_API_KEY="sk-..."`），可直接勾选使用本地环境变量运行（密钥不会暴露给浏览器）。
-
-### 方式三：运行 2026 真实主流生态实战（轨道 B：Python 3.11+ 与 `uv`）
-```bash
-# 安装 uv（若未安装）：https://docs.astral.sh/uv/
-uv sync
-
-# 离线零成本运行 EDD 回归门 + OpenTelemetry Span 追踪
-uv run pytest labs_ecosystem/07_pytest_edd_and_otel.py
-
-# 运行 LangGraph 持久化状态机与人工审批挂起/恢复
-uv run python labs_ecosystem/05_langgraph_state_machine.py
+python --version
+python labs/01_minimal_agent_loop.py --offline
+python practicum/run.py --agent
 ```
 
-## 双轨渐进式真实 Agent 工程
+第一条实验命令应显示 `Stage 01 PASS`。先看为什么第一次测试失败，再查为何第二次可以交付。下一条演示助手怎样检查读数、选择工具、处理重试并复核结果。读过[手册](practicum/README.md)后修改 `practicum/student.py` 的 `quality` 函数，执行 `python practicum/run.py --task 1 --student`。未实现该函数时应收到失败提示。
 
-### 轨道 A：`labs/`（12 阶零依赖内核，共享 `labs/agent_builder/`）
+想直接试试自己会不会写，可以从一个具体问题入手。比如把探测器的一个读数改成空值，另一个读数恰好为零。助手应该怎样报告？先在 `practicum/student.py` 写出判断，再用 `--task 1 --student` 单独测试。其他函数由参考程序补齐，所以你也可以直接挑感兴趣的题做。
+
+用 `python practicum/run.py --agent --student` 把自己写的八个核心函数连起来检查。如果还想实现上游分析工具，可以另做四个选做任务，再用 `--all --student` 检查全部函数。下表中的 `labs/` 是配套的原理实验，比如 S01 讲工具调用循环，S12 比较几种实验策略，和 `practicum/` 里的编程题各自独立。
+
+## 12 阶代码实验
+
+| 实验 | 章节 | 要验证的问题 | 生态对照 |
+|---|---|---|---|
+| [S01](labs/01_minimal_agent_loop.py) | 01 | 提交新候选后，旧收据还能用吗？ | [Responses + Pydantic](labs_ecosystem/01_openai_responses_agent.py) |
+| [S02](labs/02_async_resilient_client.py) | 00、02、03 | 中文跨字节、流式分帧、超时与重试 | [httpx](labs_ecosystem/02_httpx_async_client.py) |
+| [S03](labs/03_tool_gateway_aci.py) | 04 | 同一操作重试、异参冲突和预算 | [Pydantic 网关](labs_ecosystem/03_pydantic_gateway.py) |
+| [S04](labs/04_mcp_a2a_skills.py) | 05 | MCP 发现与业务错误、A2A 消息、技能加载 | [真实 stdio 双版本探针](labs_ecosystem/04_fastmcp_server_client.py) |
+| [S05](labs/05_state_machine_harness.py) | 06 | 交付终态、快照与收据校验 | [LangGraph 审批](labs_ecosystem/05_langgraph_state_machine.py) |
+| [S06](labs/06_security_defense.py) | 07 | 外部文本的权限、缺测和单位 | 见第 07 章 |
+| [S07](labs/07_context_engineering.py) | 08 | 三次压缩后重新核对原始证据 | 见第 08 章 |
+| [S08](labs/08_hybrid_agentic_rag.py) | 09 | 混合检索与证据版本校验 | 见第 09 章 |
+| [S09](labs/09_memory_governance.py) | 10 | 记忆更新、多层依赖撤回 | 见第 10 章 |
+| [S10](labs/10_planning_exploration.py) | 11、12 | 树搜索、进展判断与可落实的复盘 | 见第 12 章 |
+| [S11](labs/11_async_multi_agent.py) | 13、14 | 乱序、故障隔离、盲测与独立验收 | [Agents SDK](labs_ecosystem/06_openai_agents_sdk_handoff.py) |
+| [S12](labs/12_eval_and_mzi_agent.py) | 15–20 | 拟合、复测、停止、隐含参数盲评与策略比较 | [pytest + OpenTelemetry](labs_ecosystem/07_pytest_edd_and_otel.py) |
+
+### 离线、联机和计算费用
+
+网页离线回放展示构建时采集的固定结果。执行 `python server.py` 后打开 [本机工作台](http://127.0.0.1:3000/)，可在服务端重跑 Python。无需密钥即可完成离线实验。静态网页直连模型只作单轮文字推演，无法验证本地 Python 执行结果。
+
+只有主动联网才使用模型服务。建议使用本机环境变量：DeepSeek 使用 `DEEPSEEK_API_KEY`、`DEEPSEEK_MODEL` 和 `DEEPSEEK_BASE_URL`，OpenAI 使用 `OPENAI_API_KEY`、`OPENAI_MODEL` 和 `OPENAI_BASE_URL`。若同时配置两套，本地 A 轨优先选 OpenAI。模型、端点和账户权限须匹配。测试连接同样可能计费。不要在请求里放入实验室凭证或未获授权的数据。
+
+选用本地环境密钥时，目标端点和模型由服务端配置决定。手填密钥只在当前标签页会话中保留，关闭共享设备前请清除密钥。网页实验台明确选联网运行后才会发送任务。命令行单阶加 `--live`，整套为 `python labs/run_all.py --live`，会产生多次模型请求。S01、S05 和 S11 只允许模型选择受控候选或提供结构化数据，勿将陌生代码直接交给本机解释器。
+
+## 复测和构建
+
 ```bash
-# 离线确定性回归验证（零 API 成本，秒级跑通全部 12 阶）
 python labs/run_all.py --offline
-
-# 使用本机 DEEPSEEK_API_KEY / OPENAI_API_KEY 端到端实测全部 12 阶
-python labs/run_all.py --live
+python -m unittest discover -s practicum/tests -v
+python labs/12_eval_and_mzi_agent.py --blind
 ```
 
-| 阶段 | 内核脚本（`labs/`） | 对应章节 | 主流生态对照（`labs_ecosystem/`） | 核心工程能力 |
-| :--- | :--- | :--- | :--- | :--- |
-| S01 | `01_minimal_agent_loop.py` | Ch 01 | `01_openai_responses_agent.py` | 最小闭环 Agent、受限验证器与 Responses API |
-| S02 | `02_async_resilient_client.py` | Ch 00 / 02–03 | `02_httpx_async_client.py` | 增量 UTF-8 SSE、`TaskGroup` 并发与前缀缓存探针 |
-| S03 | `03_tool_gateway_aci.py` | Ch 04 | `03_pydantic_gateway.py` | 五道执行网关（幂等先于预算）、Pydantic v2 严格校验 |
-| S04 | `04_mcp_a2a_skills.py` | Ch 05 | `04_fastmcp_server_client.py` | `mcp` v2 `MCPServer`、A2A `AgentCard`/`SendMessage` 与 `SKILL.md` |
-| S05 | `05_state_machine_harness.py` | Ch 06 | `05_langgraph_state_machine.py` | 双哈希状态机、原子快照与 `LangGraph` `interrupt()` 审批 |
-| S06 | `06_security_defense.py` | Ch 07 | — | 工具描述 SHA-256 钉死防 Rug-Pull 与 Dual-LLM / CaMeL |
-| S07 | `07_context_engineering.py` | Ch 08 | — | 四层缓存友好排版、Pointer-over-Payload 与迟滞压缩 |
-| S08 | `08_hybrid_agentic_rag.py` | Ch 09 | — | Contextual Retrieval + 中英 BM25 + Dense + RRF 多跳 |
-| S09 | `09_memory_governance.py` | Ch 10 | — | 巩固衰减、ACE 增量整理器、防投毒写入门与血缘 DAG |
-| S10 | `10_planning_exploration.py` | Ch 11–12 | — | UCT 树搜索、含进展键空转熔断与三要素 Reflexion |
-| S11 | `11_async_multi_agent.py` | Ch 13–14 | `06_openai_agents_sdk_handoff.py` | `PriorityQueue` 抢占、域隔离 `epoch` 与 Agents SDK 交接护栏 |
-| S12 | `12_eval_and_mzi_agent.py` | Ch 15–20 | `07_pytest_edd_and_otel.py` | 无偏 `pass@k` / Bootstrap / `pytest`+OTel 与 MZI 闭环（1,200× 卸载） |
-
-## 构建与自动化验收
+B 轨需要 Python 3.11 以上版本和 [uv](https://docs.astral.sh/uv/)。安装依赖可能需要网络，下面的实验无需调用付费模型。
 
 ```bash
-npm install
-npm run diagrams   # 重新生成全部 38 张矢量原理图
-npm run build      # 编译 22 章 HTML、校验 walkthrough 行号与生态代码、执行零裸露 Markdown/Math 门禁
-npm run labs       # 运行全部 12 阶离线实验断言
-npm test           # 运行 Playwright 全站审计（38 SVG 零重叠 + 16 模拟器 + 12 双轨实验台 + 4 视口零溢出 + 双主题 WCAG AA）
+uv sync --locked
+uv run python labs_ecosystem/04_fastmcp_server_client.py --probe
+uv run python labs_ecosystem/05_langgraph_state_machine.py
+uv run pytest -q
 ```
+
+网页已在仓库中生成。编辑章节后再构建，需 Node.js、Python 与本机 Chrome 或 Edge。其他 Chromium 可通过 `CHROMIUM_PATH` 指定可执行文件。
+
+```bash
+npm ci
+npm run diagrams
+npm run build
+npm test
+```
+
+修改正文请编辑 `chapters/*.md`。图示来源为 `assets/draw_diagrams.py`，实验台导读为 `labs/workbench_meta.json`。构建时会重跑离线阶段、检查导读行号并生成本地搜索索引与实训手册。站点回归检查图中文字边界、实际控件、四种视口与双主题 axe 规则。自动化检查不能替代学生试读或真实实验室的安全审查。

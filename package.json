@@ -2,14 +2,16 @@
   "name": "agent-forge",
   "version": "1.0.0",
   "private": true,
-  "description": "Agent Forge · 自主智能体从零到精通交互式权威教材（含 22 章、38 张矢量图解、16 个概念交互模拟器、12 阶双轨真实 API 实验台与 66 道思考练习）",
+  "description": "自主智能体工程与量子光学实验：22 章、38 张图、24 个随文交互、12 阶代码实验与 离线编程项目",
   "scripts": {
     "build": "node build.cjs",
     "diagrams": "python assets/draw_diagrams.py",
     "labs": "python labs/run_all.py --offline",
     "labs:live": "python labs/run_all.py --live",
     "test": "node tests/site.cjs",
-    "start": "python server.py"
+    "start": "python server.py",
+    "practice": "python practicum/run.py --agent",
+    "test:practice": "python -m unittest discover -s practicum/tests -v"
   },
   "dependencies": {
     "katex": "^0.16.22",

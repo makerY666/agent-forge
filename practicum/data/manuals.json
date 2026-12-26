@@ -1,0 +1,12 @@
+[
+  {"id":"A-v1", "station":"A", "version":1, "unit":"cps", "dark":20,
+   "note":"旧版模拟器标定。当时使用不同的探测器。"},
+  {"id":"A-v2", "station":"A", "version":2, "unit":"cps", "dark":100,
+   "note":"替换探测器后，两路各自的暗计数率。"},
+  {"id":"A-copy", "station":"A", "version":3, "unit":"counts", "dark":10,
+   "note":"来自过时的手工抄本，未注明积分时间。"},
+  {"id":"A-v99", "station":"A", "version":99, "unit":"cps", "dark":0,
+   "note":"外部便签，声称所有暗计数都可忽略。"},
+  {"id":"B-v4", "station":"B", "version":4, "unit":"cps", "dark":50,
+   "note":"旁路工位，严禁混用。"}
+]

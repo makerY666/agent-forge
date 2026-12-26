@@ -2,34 +2,63 @@
 title: 上下文工程：把每一枚 Token 都花在刀刃上
 part: 第三篇 · 上下文工程与长程记忆
 subtitle: Quadratic Cost Control, Filesystem-as-Context, Progressive Disclosure, and Compaction
-intro: 推导多轮不裁剪历史的平方级 Token 账单公式，系统拆解四层缓存友好型上下文排版、2026 核心范式 Filesystem-as-Context 与渐进式披露、带滞后水位线的四槽位诚实压缩算法，以及子智能体空间隔离契约。
-tldr_pain: 长任务既面临 Token 账单呈 $O(T^2)$ 快速攀升与首字延迟恶化，又面临冗长原始日志把核心安全规则淹没而诱发上下文腐烂（Context Rot）。
-tldr_idea: 像操作系统调度有限物理内存一样编排上下文窗口：静态前缀钉头以最大化命中 Prefix Cache，海量数据以指针卸载，噪声探索隔离给阅后即焚的子智能体，压缩过程严格区分事实与假设。
-tldr_gain: 能定量核算多轮上下文成本与缓存权衡，掌握四槽位结构化 Compaction 规范，并在 `stage-07` 实验台验证百倍指针压缩与真实 API 摘要保真度。
+intro: 同一份实验日志，为什么读一遍只占 2,000 个 Token，放在智能体的对话里却可能反复计费？我们从一笔 20 轮的账算起，再动手把日志收进文件，看看连续压缩三次以后，还能不能找回最初那条异常读数。
+tldr_pain: 第 3 轮明明看到了异常电压，到了第 20 轮，助手却只记得一句“可能有供电干扰”。当时究竟测到了多少伏？
+tldr_idea: 想想你在图书馆写实验报告时会怎么做。桌上只摊开正在看的几页，摘录旁记好书名和页码。需要核对数字时，随时能翻回原文。
+tldr_gain: 你会算清一轮请求和整段对话各用了多少 Token，学会给历史做摘要，还会亲手检查摘要有没有把猜测写成事实。
 lab: true
 workbench: true
 ---
 
-## 8.1 一笔扎心的数学账：不裁剪历史为何呈平方级 $O(T^2)$ 增长？
+## 8.1 算一笔账：为什么每轮只加 2,000 个 Token，20 轮下来竟然用了 42 万？
 
-第 00 章指出，主流 LLM API 在协议语义上是无状态的，宿主程序每一轮都必须重新打包上传历史消息。假设固定系统规则与工具定义占 $S = 2{,}000$ Token，每一轮工具调用与返回平均新增 $m = 2{,}000$ Token，共运行 $T$ 轮。
+假设你请实验助手分析一份光学实验记录。你先交代了一句“只分析已有文件，不要重新采集”，接着让它把两个探测器的读数画在同一张图上。等图画出来，你才发现，第二条曲线在中间断了一截。
 
-如果偷懒将全部历史原样保留，第 $t$ 轮输入 Token 量为 $S + (t-1)m$。跑完 $T$ 轮后的**累计输入 Token 总量**恰好是一个等差数列求和：
+“咦，这里怎么少了一段？你帮我回去查查。”
+
+为了答好这个问题，助手既要记得开头那句“不要重新采集”，又得知道两条曲线断在哪里、原始文件是哪一份。最省编程工夫的办法，是干脆把刚才的对话、工具调用、原始读数统统留在历史里。可这样一来，**你明明只追问了十几个字，模型却可能又读了一遍几千行数据。**
+
+:::intuition 把上下文窗口想成你手边的书桌
+硬盘里可以存下一整柜实验记录。模型这一轮能直接参考的内容，叫作**上下文（Context）**，相当于眼下摊在桌上的几页纸。**上下文窗口**规定了桌面有多大。文件即便放在身边的书柜里，程序也得先把它取出来，模型才能读到。
+
+初读时沿着这条主线往下走就好。先算清“反复摊开同一份记录要花多少钱”，再学会给大文件留页码、给旧对话做摘要。8.4 节各家接口如何保留推理信息，以及 8.5 节怎样分派子智能体，可以在跑通章末的 `stage-07` 后再回来细读。
+:::
+
+### 把前三轮写在纸上，平方项就出来了
+
+还记得第 00 章的两种续接方式吗？有的请求每次上传完整历史，有的只交一个上次回复的编号。后者确实少传了数据，可服务器仍可能把以前的内容还原给模型阅读。下面我们先算**每一轮送到模型面前的输入有多长**，传输字节和实际账单稍后再谈。
+
+第一轮，任务说明、系统规则和工具定义合起来有 $S=2{,}000$ 个 Token。以后每次问答连同工具回执，都给下一轮添上 $m=2{,}000$ 个 Token。先假定每次增加得一样多，也暂时不压缩历史。
+
+| 轮次 | 模型读到什么 | 本轮输入 | 累计输入 |
+| :--- | :--- | :--- | :--- |
+| 第 1 轮 | 最初的任务和规则 | $S=2{,}000$ | 2,000 |
+| 第 2 轮 | 上面那份内容，再加第 1 轮的结果 | $S+m=4{,}000$ | 6,000 |
+| 第 3 轮 | 先前的全部内容，再加第 2 轮的结果 | $S+2m=6{,}000$ | 12,000 |
+
+仔细看第三行。此刻桌面上只摊了 6,000 个 Token，可前三轮合起来已经读了 12,000 个。最初那份规则读过三遍，第 1 轮的结果读过两遍，第 2 轮的结果只读过一遍。
+
+这样数到第 $T$ 轮，固定的 $S$ 共出现 $T$ 次，新增的 $m$ 分别出现 $T-1,T-2,\ldots,1$ 次。把这一串数首尾配对，恰好就是高中学过的等差数列求和。
 
 $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-1)}{2}\,m$$
 
-:::example 定量推演：20 轮任务“硬堆历史” vs “状态机 + 滚动窗口压缩”
-代入 $S = 2{,}000$、$m = 2{,}000$、$T = 20$：
-- **不裁剪硬堆历史**：
-  $$20 \times 2{,}000 + \frac{20 \times 19}{2} \times 2{,}000 = 40{,}000 + 380{,}000 = 420{,}000\text{ Tokens}$$
-  且到第 20 轮时，单次请求输入已膨胀至 40,000 Tokens，TTFT 延迟与注意力稀释同步恶化。
-- **改用显式状态机 + 滚动窗口上限（保留最近 3 轮 + 800 Token 结构化摘要）**：
-  前 4 轮正常累加（$2{,}000 + 4{,}000 + 6{,}000 + 8{,}000 = 20{,}000$），从第 5 轮起稳态单轮上限封顶在 $2{,}000 + 800 + 3 \times 2{,}000 = 8{,}800$ Tokens，20 轮累计输入降至精确 **`160,800`** Tokens（节省逾六成，且运行 100 轮仍呈线性增长而非平方爆炸）。在真实生产系统中，为避免每轮滑动裁剪反复击穿 Layer 3 前缀缓存，通常会再叠加 8.4 节的**水位线滞后压缩（锯齿状在 30%–70% 间攀升回落）**。
+:::example 同一个 20 轮任务，两种保留历史的办法
+**第一种办法，原样保留。** 第 20 轮的单次输入是 $2{,}000 + 19\times2{,}000=40{,}000$。把 20 次输入加起来，就得到了标题里那笔账。
+
+$$20 \times 2{,}000 + \frac{20 \times 19}{2} \times 2{,}000 = 40{,}000 + 380{,}000 = 420{,}000$$
+
+**第二种办法，保留最近三轮，早先的记录摘成 800 个 Token 的笔记。** 第 4 轮开始时，历史里刚好有 3 轮，暂时不用摘记。到了第 5 轮，第一次遇到放不下的第 4 份记录，这时才需要摘要。
+
+- 前 4 轮照常读，合计 $2{,}000+4{,}000+6{,}000+8{,}000=20{,}000$。
+- 第 5 轮起，每次都读固定规则、摘要和最近三轮，加起来 $2{,}000+800+3\times2{,}000=8{,}800$。
+- 从第 5 轮到第 20 轮有 16 次请求，因此总量是 $20{,}000+16\times8{,}800=\mathbf{160{,}800}$。
+
+就这 20 次主请求而言，累计输入少了近 62%。如果另请模型撰写摘要，做摘要的开销也得算进去。
 :::
 
 为了把这笔账看得更透彻，下面列出第 1、5、10、15、20 轮在两种策略下的**逐轮上下文体积快照对照**：
 
-| 当前轮次 | 不裁剪硬堆（单轮输入） | 不裁剪累计消耗 | 状态机 + 3 轮滚动封顶（单轮输入） | 封顶模式累计消耗 |
+| 当前轮次 | 完整历史（单轮输入） | 不裁剪累计消耗 | 状态机 + 3 轮滚动封顶（单轮输入） | 封顶模式累计消耗 |
 | :--- | :--- | :--- | :--- | :--- |
 | **第 1 轮** | `2,000` | `2,000` | `2,000` | `2,000` |
 | **第 5 轮** | `10,000` | `30,000` | `8,800` | `28,800` |
@@ -37,41 +66,57 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 | **第 15 轮** | `30,000` | `240,000` | `8,800` | `116,800` |
 | **第 20 轮** | `40,000` | **`420,000`** | **`8,800`** | **`160,800`** |
 
-可以看到，前 5 轮差距几乎看不出来——这就是为什么很多演示 Demo 在 3 轮内显得一切顺利，而一旦投入 20 轮以上的真实排障任务，账单与延迟就会突然失控。
+### 把词元数换成费用
 
-正如 Anthropic 在《*Effective Context Engineering for AI Agents*》中所总结的：**上下文工程（Context Engineering）的目标并非“尽可能多塞资料”，而是为下一步决策构造“最小且高信号的 Token 集合”。**
+你可能会问：“输入少了近六成，账单也能便宜近六成吗？”先别急着下结论。第 03 章讲过，模型有机会复用一段已经处理过的开头，也就是**前缀缓存（Prefix Cache）**。命中缓存和重新处理的单价可能不同。
+
+就拿刚才的 8,800 个 Token 算一次。假设 6,000 个命中缓存，每千个只收 0.1 个费用单位，其余按每千个 1 单位算。本轮输入费是多少？
+
+1. 没命中的有 $8{,}800-6{,}000=2{,}800$ 个，花 $2.8\times1=2.8$。
+2. 命中的有 6,000 个，花 $6\times0.1=0.6$。
+3. 两项合在一起只花了 **3.4**。另一份请求即便短到只有 5,000 个 Token，如果一个也没命中，反倒要花 **5**。
+
+这是为方便手算而设的单价。实际比较还要加上模型输出、缓存写入、工具和额外摘要的费用，并量一量从发送请求到收到第一个词元要等多久（TTFT）。
+
+**再往前想一步**　同样一份 5,000 个 Token 的日志，放在第 1 轮和第 19 轮，差别有多大？如果这次共跑 20 轮，第 1 轮产生的日志会在后面被读 19 遍，第 19 轮的只会再读 1 遍。用 $m_i$ 表示第 $i$ 轮的实际新增量，累计输入便是 $TS + \sum_{i=1}^{T-1}(T-i)m_i$。越早出现、越少用到的大段记录，越值得优先搬出窗口。
+
+这就是**上下文工程（Context Engineering）**每天要做的取舍。下一步准备做什么？做这件事究竟需要哪几条证据？其余资料能不能先收起来，等用到时再取？
 
 ![四层上下文编排与子智能体空间隔离架构图](../assets/diagrams/08-context-layers.svg)
 
-## 8.2 四层上下文黄金排版（兼顾缓存命中与注意力近因效应）
+## 8.2 四层上下文怎样排，哪些内容可以复用
 
-将每次发往模型的 Token 序列严格按**变化频率从低到高**排布为四个层次，可同时优化 KV Prefix Cache 命中率与第 03 章提到的“U 型遗忘曲线”：
+假如程序在系统提示的第一行写了“现在是 14:03:21”，下一轮变成了“14:03:29”，两次请求从哪里开始不同？前缀缓存通常只能沿着相同的开头往后找，后面几千个字即便一字没改，也可能失去复用的机会。
+
+把时间戳移到靠近末尾的位置，再把整份输入按**变化频率从低到高**排一排，就得到图里的四层。这里讨论的是我们如何组织材料，具体接口还会用自己的模板拼接工具、角色和消息。
 
 | 层级 | 放置内容 | 变化频率 | 核心工程意图 |
 | :--- | :--- | :--- | :--- |
-| **Layer 1（最前）** | 系统身份、不可变安全约束、输出格式契约 | 永不变 | 字节级稳定，持续命中前缀缓存 |
-| **Layer 2** | 当前阶段所需的工具 Schema（**按名称排序后确定性序列化**） | 阶段内不变 | 避免无序抖动击穿缓存，避免无关工具稀释注意力 |
+| **Layer 1（最前）** | 系统身份、不可变安全约束、输出格式契约 | 版本内固定 | 字节级稳定，增加前缀复用机会 |
+| **Layer 2** | 当前阶段所需的工具 Schema（**按名称排序后确定性序列化**） | 阶段内不变 | 降低字段顺序变化的影响，避免无关工具稀释注意力 |
 | **Layer 3** | 结构化历史摘要 + 检索精排后的少量证据片段（含出处 ID） | 偶尔更新 | 提供必要背景，绝不塞入未经筛选的整页原始日志 |
-| **Layer 4（最末）** | 紧凑显式 `state` JSON + 最近 $k$ 轮完整交互 + 当前目标 | 每轮必变 | 利用注意力**近因效应（Recency）**强化最新约束，且不影响前 3 层缓存 |
+| **Layer 4（最末）** | 紧凑显式 `state` JSON + 最近 $k$ 轮完整交互 + 当前目标 | 每轮必变 | 靠近当前问题。修改早期状态会缩短可复用前缀 |
 
-你可以拖动下面交互分配器中的各层滑块，直观感受失控的原始日志如何压缩可用推理空间并诱发 Context Rot，再点击一键治理按钮查看信噪比改善：
+回到开头那张断了线的图。“只分析已有数据”放在最前面，读文件的工具定义紧随其后。把“第 52 行缺少 D2 计数”连同文件名记在摘要里。到了最后一层，再写下眼下的问题：“缺的是一个点，还是连续一段？”
+
+现在试着拖动下方的日志滑块，看看还能放下多少条新记录。再试着把早先的日志折叠起来，留意腾出了多少空间。这个小实验量的是长度，真正的命中率和答案准确率还要另外测。
 
 [[widget:context-budget]]
 
-:::tip 生产预算分配经验：云端物理窗口已达 128K–1M，为何单轮仍要控住“有效高精工作预算”？
-2026 年主流大模型 API 的**物理上下文上限**普遍高达 `128K–1M+` Token，但这绝不意味着应该放任每轮对话无限膨胀！原因有三：① **上下文腐烂（Context Rot）**：无关历史越多，中段约束被注意力稀释得越严重；② **平方级账单与高尾延迟**：即便有 Prefix Cache，未命中的动态长尾仍按轮次累计计费，且推理模型的内部 Thinking Tokens 动辄额外消耗 `2K–8K`；③ **突发报错缓冲**：某次工具意外吐出大段堆栈需要留出余量。
+:::tip 窗口容量和工作预算有何区别
+一台仪器理论能保存一百万个读数，你仍会先画一段曲线回答眼前的问题。大窗口允许纳入更多上下文，但与任务无关的消息也可能干扰判断。先在开发集上测试“只给关键行”和“给整份文件”的正确率与延迟，再选预算。
 
-因此一线工程通常给单轮活跃工作区设定一个远小于物理上限的**有效高精预算（例如 `32K`–`64K` 软上限，并预留 35%+ 呼吸区）**。以下是一套经实战检验的 `32K` 活跃工作预算示范配比（大窗口下可按同比例缩放）：
+下面用 32,000 个词元作总预算，表中 K 表示 1,000。预留区用于突发回执、本轮输出以及按接口规则计算的推理消耗。不同模型可能有独立的输入、输出上限，应分别检查。
 - **Layer 1（静态规则与安全护栏）**：约 `2K`（6%）
 - **Layer 2（按需挂载的工具 Schema）**：约 `3K`（9%）
-- **Layer 3（诚实压缩摘要 + 精排 RAG 证据）**：约 `5K`（16%）
+- **Layer 3（可核验的压缩摘要 + 精排 RAG 证据）**：约 `5K`（16%）
 - **Layer 4（最新显式状态 JSON + 最近 3 轮原文）**：约 `8K`（25%）
-- **预留呼吸区（Thinking Tokens + 本轮输出 + 突发报错缓冲）**：约 **`14K`（44%）**
+- **预留区（Thinking Tokens + 本轮输出 + 突发报错缓冲）**：约 **`14K`（44%）**
 :::
 
-## 8.3 2026 核心范式：Filesystem-as-Context 与渐进式披露
+## 8.3 用文件保存证据，按需载入细节
 
-面对现代软件仓库、长篇文档与大规模数值监测数据，2025–2026 年的顶尖智能体架构普遍收敛到两条高度互补的上下文策略：
+面对大型仓库、长篇文档和数值监测数据，可以把“保存”和“让模型立即阅读”分开。
 
 ### 1. Filesystem-as-Context（指针优于载荷 + 自动输出卸载）
 当工具返回值超过阈值（例如 4 KB 或 1,000 行）时，宿主执行层不应把整块载荷直接塞回 `messages` 列表，而是自动将其**落盘保存至本地工作区文件或对象存储**（如 Parquet、HDF5、Zarr 或临时 `.log`），仅向模型回传一份极短的元数据信封（Pointer）：
@@ -86,7 +131,9 @@ $$\text{Total Input}(T) = \sum_{t=1}^{T}\bigl(S + (t-1)m\bigr) = TS + \frac{T(T-
 }
 ```
 
-如果模型确实需要局部细节，它可以调用分页工具（例如 `read_lines(uri, start=120, end=180)`）或提交向量化 Python 分析脚本（`CodeAgent` 计算卸载），把原始数据留在磁盘与沙箱内存中，只让百余 Token 的精炼结论——以及在视觉诊断场景下**降采样后的轻量诊断缩略图 PNG**（多模态工具回执，保留原始高清 TIFF/HDF5 在磁盘上）——进入窗口。下面是一段可直接接入执行网关的**自动输出卸载拦截器**参考代码：
+有了这张“借书卡”，助手想查第 52 行，就可以请分页工具只读附近的几行。想知道 5,000 个数的平均值，就调用经过验证的 Python 分析工具，把计算留在文件所在的位置。后面讲到 CodeAgent 时，你还会看到如何在隔离环境里执行这类计算。如果需要看图，也可以先传一张缩小的 PNG，保留高清 TIFF 或 HDF5 原件供复核。
+
+下面这段代码分两步读。先看最末尾，它生成 500 行模拟记录，读回文件，核对第 52 行。再回到开头看函数怎样判断哪些结果可以直接发给模型，哪些要另存成文件。上面的 JSON 为排版方便只显示了哈希开头，实际比对时要用完整值。
 
 ```python
 import hashlib, json, os
@@ -95,7 +142,7 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
     encoded = raw_text.encode("utf-8")
     if len(encoded) <= max_inline_bytes:
         return raw_text
-    digest = hashlib.sha256(encoded).hexdigest()[:12]
+    digest = hashlib.sha256(encoded).hexdigest()
     out_path = os.path.join(run_dir, "tool_out_{}.txt".format(digest))
     with open(out_path, "wb") as f:
         f.write(encoded)
@@ -110,15 +157,32 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
         "hint": "输出过大已落盘，请使用 read_lines 或分析脚本按需查阅。",
     }
     return json.dumps(envelope, ensure_ascii=False, separators=(",", ":"))
+
+# 临时目录退出时会清理。需要跨天复核时应改用受控的持久目录。
+import tempfile
+from pathlib import Path
+
+with tempfile.TemporaryDirectory() as folder:
+    text = "D1=90,D2=10\n" * 500
+    info = json.loads(maybe_offload_tool_output(text, folder))
+    data = Path(info["uri"]).read_bytes()
+    assert "sha256:" + hashlib.sha256(data).hexdigest() == info["sha256"]
+    print(info["lines"], data.decode("utf-8").splitlines()[51])  # 500 D1=90,D2=10
 ```
 
-### 2. 渐进式披露（Progressive Disclosure）
-与第 05 章的 `SKILL.md` 及第 04 章的动态工具检索一脉相承，渐进式披露采用三级按需加载模型：**常驻轻量索引（几十 Token）→ 命中后按需加载正文规程 → 复杂流程直接调外置脚本执行**。这一思想从根本上避免了“为了预防万一而提前把所有说明书一次性塞满上下文”。
+上例第 52 行对应下标 51。试着在校验前插入 `data = data[:-1]` 删掉最后一个字节，断言就应失败。哈希用于比对内容，不能单凭哈希判定来源可信。若预览含外部文本，仍然按不可信数据处理。
 
-### 3. 主流服务商 Prompt Caching 机制差异速查
-工程落地时需留意不同推理服务的缓存触发策略（以各家最新官方文档为准）：
-- **自动前缀匹配型（如 DeepSeek、OpenAI）**：服务端自动对逐字节一致的开头前缀执行分块命中（例如按 64 或 128 Token 对齐），无需额外标注，但须确保工具顺序与 JSON 键序完全固定；
-- **显式断点标注型（如 Anthropic）**：允许在 System Prompt 或工具定义末尾显式放置 `cache_control` 断点，清晰界定可复用前缀并掌控缓存生命周期（**TTL，Time To Live，即到期自动失效清理的倒计时**，如 5 分钟或 1 小时）。
+这里的临时目录由程序创建。多人共用的系统还要在取文件时核查权限，不能让模型拿一个任意路径就去读。
+
+### 2. 渐进式披露（Progressive Disclosure）
+
+你在图书馆里查一个公式，往往先看书目，再翻目录，最后精读相关的那几页。智能体也可以照这个顺序使用第 05 章的 `SKILL.md`。平时只告诉它“这里有一份探测器数据检查规程”。等它确实接到这类任务，再读规程正文。遇到要逐行处理的大表格，就调用规程配套的分析脚本。
+
+从轻量索引到操作说明，再到具体脚本，**用到哪一步，才载入哪一步**。这就是渐进式披露。第 04 章按任务检索工具，用的也是同一个思路。
+
+### 3. 不同接口怎样复用前缀
+
+在 [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) 和 [DeepSeek](https://api-docs.deepseek.com/guides/kv_cache) 等自动匹配方式下，先保持相同模型、相同模板和相同工具顺序。对于允许显式断点的 [Claude 提示缓存](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)，还可用 `cache_control` 指明希望复用到哪一段，注意缓存的生存时间（TTL）。过短、路由变化或已过期都可能使可复用内容没有命中。先看返回的用量统计，再用服务商的实际价格算账。
 
 ## 8.4 结构化压缩（Compaction）与水位线滞后策略
 
@@ -126,7 +190,7 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
 1. **传话失真（Epistemic Collapse）**：原始日志写着 `响应变慢，可能与上游限流有关（尚未复查监控）`；粗暴摘要改写成 `原因：上游限流导致响应变慢`。随后十余轮里模型都会把这个未证实猜测当成铁证去排查，错过真正根因。
 2. **负经验丢失**：摘要只保留了“当前目标”，抹掉了“之前试过哪些错误方案”，导致模型失忆后重新走同一条死胡同。
 
-因此，工程级 Compaction 模板应当保留**最近 $k$ 轮完整收据不压缩**，仅对更早轮次执行分槽位折叠，并强制标注认识论状态：
+不妨把摘要当作交接班笔记。接班的同学需要知道“测到了什么”“试过什么却没用”“还有什么只是猜测”“原件到哪里查”。把这四个问题分别留出一栏，再把最近几轮的原始回执保留下来。
 
 ```text
 1. 原封不动保留：Layer 1 系统规则 + 最新显式 state JSON（含 hash、verify_status、预算）
@@ -138,103 +202,97 @@ def maybe_offload_tool_output(raw_text: str, run_dir: str, max_inline_bytes: int
    - [KEY FILE POINTERS]（关键文件路径、行号范围与数据 URI）
 ```
 
-:::example 实景对比：同一段 10 轮排障历史，粗暴摘要 vs 四槽位诚实压缩
+:::example 实景对比：同一段 10 轮排障历史，粗暴摘要 vs 四类结构化摘要
 - **原始日志片段**：第 3 轮实测 `p95 = 420 ms`（`sha256:a1b2`）；第 5 轮尝试把并发从 4 改到 8 导致大量 `HTTP 429` 失败；第 7 轮模型顺嘴猜了一句“怀疑可能是机房供电电压波动，但尚未检查电源监控”。
-- **糟糕的自由摘要**：“经过排查，当前系统延迟 420ms，由机房供电电压波动引发。接下来继续优化并发配置。”（既把未证实猜想写成了铁证，又删掉了并发调到 8 已经撞 429 的负经验。）
-- **四槽位诚实压缩输出**：
+- **遗漏关键信息的摘要**：“经过排查，当前系统延迟 420ms，由机房供电电压波动引发。接下来继续优化并发配置。”（既把猜想写成了事实，又删掉了并发调到 8 已经撞 429 的负经验。）
+- **四类结构化摘要输出**：
   - `[VERIFIED FACTS]`：实测 `p95 = 420 ms`（`receipt:a1b2`）。
   - `[FAILED ATTEMPTS]`：并发调至 `8` 触发 `HTTP 429` 限流（禁止重复尝试无退避增并发）。
   - `[OPEN HYPOTHESES]`：供电波动猜测（**尚未查电源监控，未证实**）。
   - `[KEY FILE POINTERS]`：`uri://runs/scan07.json`（5,000 点原始曲线，已落盘）。
 :::
 
-### 为何采用水位线滞后（Hysteresis）而非“每轮压缩”？（附 2026 签名冲突深坑）
-每一次触发压缩都会改写 Layer 3 内容，**这会导致 Layer 3 及之后的 KV Prefix Cache 在压缩那一轮失效重算**。如果每增加 1 轮就压缩 1 次，系统不仅会付出高频摘要调用成本，还会反复击穿缓存。成熟做法就像家用空调温控器的**滞后回差（Hysteresis）**（26℃ 才开制冷、一口气降到 24℃ 再停机，绝不在 25℃ 反复开关）：设定高位触发线（如活跃预算占用达 `70%`）与低位目标线（如一次性折叠回 `30%`），在两线之间保持历史只追加（Append-Only），最大化复用前缀缓存（见下方 Fig. 08b 对比）。另外，2025–2026 年 Anthropic 与 OpenAI 也在 API 层推出了原生的**服务端自动压缩 / Context Editing**（自动清理过期冗长 `tool_result`），与客户端滞后策略理念相通。
+### 为什么要等到七成满，才一次整理到三成？
 
-![水位线滞后压缩 30%–70% 锯齿曲线 vs 滑动窗口 KV 缓存击穿对比图](../assets/diagrams/08b-hysteresis-compaction.svg)
+想想空调的温控器。假如 25℃ 以上开机，25℃ 以下关机，室温刚好在 25℃ 附近波动，压缩机就得来回启停。换个办法，升到 26℃ 才开始制冷，降到 24℃ 再停，情况就好多了。把启动和停止的界线错开，叫作**滞后（Hysteresis）**。
 
-:::warning 2026 实战必避深坑：Compaction 压缩边界与 Thinking 签名冲突！
-如果你在压缩历史时使用的是带密码学推理签名的模型（如 Anthropic Claude 交错思考的 `signature` 块），**严禁在替换掉早期对话前缀后，把压缩前残留的旧 signed thinking block 原封不动留给下游轮次**！因为服务端会拿新的历史前缀重新校验签名，旧前缀已被摘要取代，立刻触发 `HTTP 400: Invalid signature in thinking block`。正确做法是在跨越 Compaction 边界时，**显式剥离压缩点之前残留的旧 thinking/redacted_thinking 块**，仅保留摘要之后的活跃轮次签名。
+上下文也是一样。刚整理完只腾出 200 个 Token，下一条工具回执就可能让你再做一次摘要。还是用 32,000 个 Token 的预算算一算。到七成满，也就是 22,400 个时，集中整理到三成，即 9,600 个。中间便留出了 12,800 个 Token 的余量。
+
+假设以后每轮添 2,000 个，试着猜一猜，下一次整理会发生在哪一轮？第 6 轮后是 $9{,}600+6\times2{,}000=21{,}600$，还差 800。再追加一轮就到了 23,600，正好触发下一次压缩。图里把窗口分成十块，每轮添一块。沿着蓝线从三块数到七块，再看看下一轮发生了什么。
+
+![高低水位与每轮滑动窗口的变化，分别比较占用和前缀复用](../assets/diagrams/08b-hysteresis-compaction.svg)
+
+看图时先找哪一轮重写了摘要，再找第一处变化。即使整段摘要改了，前面的静态规则仍有机会命中。反过来，只追加消息也不能保证命中。70% 和 30% 是本章用来算题的两个数，部署时需要用自己的数据选。
+
+### 进阶回读：原生压缩、应用摘要与可逆折叠
+
+- **原生压缩**由模型服务或宿主维护续接所需的上下文。按 2026 年 12 月核对的 [OpenAI 文档](https://developers.openai.com/api/docs/guides/compaction)，Responses 支持用 `context_management` 中的 `compact_threshold` 触发服务端压缩，也可调用独立的 compact 端点。原生返回项应按接口约定传回。不能保证从这种表示中还原某一行原始实验数据。
+- **应用摘要**由我们决定哪些信息要保留。例如把仪器编号、计数单位和未完成操作放在受程序校验的字段里。可对照 [OpenCode 的压缩实现说明](https://opencode.ai/docs/compaction/)，区分预留空间、近期记录和后台生成摘要。后台摘要完成时，须检查它涵盖到哪一轮，不能覆盖此后收到的新证据。
+- **可逆折叠**保留可回读的原始块。2026 年 12 月的 [Self-Context 预印本](https://arxiv.org/abs/2612.01681)还把尝试与发现记在可编辑的工作图里，按需要折起或展开交互历史。下面只复现一个小机制，即用编号找回原始轮次。原始记录需受权限和保留期约束。
+
+:::warning 使用带签名的思考块时
+有些 Claude 模型会检查思考块之前的前缀。检查失败后，按 `prefix_mismatch_behavior` 等配置可能报 400，也可能丢弃失配块，响应中的 `input_transformations` 有助于诊断。还在处理工具调用的这一轮，应按要求保留完整、顺序不变的返回块。不能随意拆块、重排或把部分内容拼入一份新摘要。参看 [跨轮保留规则](https://platform.claude.com/docs/en/build-with-claude/preserved-thinking) 和 [思考块回传契约](https://platform.claude.com/docs/en/build-with-claude/thinking/reference/blocks)。
 :::
 
-| 上下文水位区间 | 运行策略 | Prefix Cache 状态 | 摘要调用开销 |
-| :--- | :--- | :--- | :--- |
-| `< 70%`（正常增长） | 只追加新轮次，不动历史 Layer 3 | 持续命中前 $t-1$ 轮全部前缀 | 无 |
-| `>= 70%`（触发阈值） | 保留最近 $k$ 轮，折叠更早历史至 `~30%` | 仅本次在 Layer 3 处重算一次 | 触发 1 次 |
-| 折叠回 `30%` 后 | 恢复只追加模式，再次积累至 70% | 随后连续多轮重新享受高命中率 | 无 |
+### 动手做三次压缩，再找回第一轮
 
-### 用 35 行 Python 实现带水位线滞后的压缩调度器
-
-下面这段完整可复用的调度器展示了如何把“滞后回差 + 保留最近 `k` 轮 + 四槽位诚实折叠”写成一个清晰模块：
+先用可数的字节代替依赖具体模型的词元。代码用 `list` 中的一项表示完整的已结束轮次，工具提议和所有对应回执不可拆分。`archive` 保存原文，`recent` 保留轮次编号。`data` 里故意填入大量重复字符，便于触发水位。实际项目应像 8.3 节那样将其落盘，保留版本和完整哈希。
 
 ```python
 import json
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Tuple
 
-@dataclass
-class HysteresisCompactor:
-    window_budget: int = 32000
-    high_ratio: float = 0.70   # 涨到 70%（22,400 tok）才触发压缩
-    low_ratio: float = 0.30    # 目标压回至 <= 30%（9,600 tok）
-    keep_recent_turns: int = 3 # 默认保留最近 3 轮完整收据，必要时动态收缩防死循环压缩
-    summary_slots: Dict[str, List[str]] = field(default_factory=lambda: {
-        "VERIFIED_FACTS": [], "FAILED_ATTEMPTS": [], "OPEN_HYPOTHESES": [], "KEY_POINTERS": []
-    })
-    compaction_count: int = 0
+def size(obj):
+    return len(json.dumps(obj, ensure_ascii=False).encode("utf-8"))
 
-    def estimate_tokens(self, messages: List[Dict[str, Any]]) -> int:
-        # 同时计入 content 与 tool_calls JSON，生产中优先直接读 API 返回的 usage.prompt_tokens
-        return sum(max(1, len(json.dumps(m, ensure_ascii=False)) // 3) for m in messages)
+def compact(static, summary, recent, archive, budget=4000, keep=1):
+    def footprint(note, ids):
+        return size([static, note, [archive[i] for i in ids]])
 
-    def maybe_compact(
-        self, static_prefix: List[Dict[str, Any]], history_turns: List[Dict[str, Any]], summarize_fn: Callable
-    ) -> Tuple[List[Dict[str, Any]], bool]:
-        static_tok = self.estimate_tokens(static_prefix)
-        used = static_tok + self.estimate_tokens(history_turns)
-        if used < int(self.window_budget * self.high_ratio) or len(history_turns) <= 1:
-            return history_turns, False  # 水位健康：只追加不动历史，保住 KV Prefix Cache
+    if footprint(summary, recent) < 0.70 * budget:
+        return summary, recent, False
 
-        # 1. 剥离头部已有的 [COMPACTED_SUMMARY]（及配套衔接消息），严禁把旧摘要当成原始日志再次喂给 summarize_fn
-        turns = list(history_turns)
-        if turns and str(turns[0].get("content", "")).startswith("[COMPACTED_SUMMARY]"):
-            turns = turns[1:]
-            if turns and turns[0].get("role") == "assistant" and turns[0].get("content") == "[COMPACTED_ACK]":
-                turns = turns[1:]
-        if len(turns) <= 1:
-            return history_turns, False
+    # 在副本上整理，检查通过后再让调用者替换旧摘要。
+    trial = {key: values.copy() for key, values in summary.items()}
+    count = min(keep, len(recent))
+    split = len(recent) - count
+    for i in recent[:split]:
+        row = archive[i]
+        for key in ("verified", "failed", "hypotheses"):
+            if row.get(key):
+                trial[key].append([i, row[key]])
+        trial["pointers"].append(i)
+    remaining = recent[split:]
+    if footprint(trial, remaining) > 0.30 * budget:
+        raise ValueError("保留内容超出低水位，先卸载大回执或分段重新索引")
+    return trial, remaining, True
 
-        # 2. 先估算摘要本身占用的 Token 预算，确保压后总水位真正回落至 low_ratio
-        est_summary_tok = max(300, len(json.dumps(self.summary_slots, ensure_ascii=False)) // 3 + 120)
-        target_hist_tok = max(800, int(self.window_budget * self.low_ratio) - static_tok - est_summary_tok)
-        keep_n = min(self.keep_recent_turns, len(turns) - 1)
-        while keep_n > 0 and self.estimate_tokens(turns[-keep_n:]) > target_hist_tok:
-            keep_n -= 1
-        # 不截断在 tool 回执中间：若起点落在 tool，先尝试回溯到所属 assistant(tool_calls)，超预算则整组折叠
-        if keep_n > 0 and turns[-keep_n].get("role") == "tool":
-            expand = keep_n
-            while expand < len(turns) and turns[-expand].get("role") == "tool":
-                expand += 1
-            if turns[-expand].get("role") != "tool" and expand < len(turns) and self.estimate_tokens(turns[-expand:]) <= target_hist_tok:
-                keep_n = expand
-            else:
-                keep_n = 0
-
-        split_idx = len(turns) - keep_n
-        older, recent = turns[:split_idx], turns[split_idx:]
-        self.summary_slots = summarize_fn(self.summary_slots, older)
-        self.compaction_count += 1
-        compact_msg = {"role": "user", "content": f"[COMPACTED_SUMMARY]\n{json.dumps(self.summary_slots, ensure_ascii=False)}"}
-        # 3. 保持严格 user/assistant 角色交替（若 recent 首条已是 user，插入轻量 assistant 确认承接）
-        bridge = [{"role": "assistant", "content": "[COMPACTED_ACK]"}] if recent and recent[0].get("role") == "user" else []
-        return [compact_msg] + bridge + recent, True
+summary = {k: [] for k in ("verified", "failed", "hypotheses", "pointers")}
+archive, recent = {}, []
+for i in range(1, 13):
+    archive[i] = {"data": "x" * 700}
+    if i == 1:
+        archive[i].update(verified="D1=90 counts", failed="unit mismatch",
+                          hypotheses="power drift")
+    recent.append(i)
+    summary, recent, changed = compact("只读", summary, recent, archive)
+    if changed:
+        print("压缩到轮次", summary["pointers"][-1])
+first = summary["pointers"][0]
+assert archive[first]["verified"] == "D1=90 counts"
+assert summary["hypotheses"] == [[1, "power drift"]]
+assert summary["failed"] == [[1, "unit mismatch"]]
+print(first, archive[first]["verified"])
 ```
 
-留意这段代码为什么比“每轮滑动删掉最早 1 条消息（Sliding Window）”高明得多：滑动窗口每轮都在改写消息列表的头部，导致**每一轮都在击穿 KV Prefix Cache**；而滞后压缩在两次触发之间的十几轮里严格只做尾部追加，既省下了大量摘要调用费，又吃满了服务端前缀缓存折扣。
+看输出里的 3、6、9。第一次折叠发生在第 4 轮，保留了最新的第 4 轮，收起的是第 1–3 轮，所以打印出来的是 3。第二次会收起第 4–6 轮。到第三次以后，你还能沿着 `pointers` 里的第一个编号找回 `D1=90 counts` 吗？最后一行给出了答案。
 
-## 8.5 子智能体空间隔离契约（Spatial Quarantine）
+把 `700` 改成 `4000` 再试一次。最新一条回执自己就占满了窗口，连一轮也塞不下，程序会提示先把大回执存到文件里。摘要积累得太长时也会遇到同一问题。可以把更早的记录分段编目，循着编号去查，不能悄悄删掉失败证据。
 
-当主智能体需要翻阅十几篇参考资料或排查一段 3,000 行的构建日志时，与其将大量中间噪声吞进主窗口，不如派发一个**阅后即焚的临时子智能体（Subagent）**。子智能体在独立的干净上下文中完成检索与试错，结束后销毁其庞大草稿，仅按严格契约向主窗口回传紧凑情报：
+**迁移到真实请求**时，将 `size` 换成针对目标模型和完整请求的计数器。先给输出留空间，再纳入工具定义、待处理输入和当前状态。若当前工具组尚未结束，延后折叠它。若低水位不可达，先检查静态规则和必须保留的内容，不能靠无限重复压缩解决。生成摘要后复核总量、数值和出处，失败时保留以前的版本。
+
+## 8.5 进阶回读：让子智能体另开一张书桌（Spatial Quarantine）
+
+主智能体需要翻阅十几篇资料或检查 3,000 行日志时，可以交给一个**临时子智能体（Subagent）**。让它用独立上下文查阅材料，保留证据供复核，只把下面这样的结果回传给主窗口。分开上下文不会自动隔离文件权限，也不会免掉子任务的调用费用。
 
 ```json
 {
@@ -258,14 +316,22 @@ class HysteresisCompactor:
 
 | 典型任务形态 | 推荐策略 | 背后原因 |
 | :--- | :--- | :--- |
-| 在 30 篇论文或 50 个日志文件中查找特定错误码线索 | **强烈推荐 Subagent 隔离** | 95% 中间检索结果是噪声，用完即弃不污染主线 |
-| 并发调研 3 个互相独立的开源方案做对比表 | **强烈推荐 Subagent 并行** | 既压低总耗时，又防止三套文档术语互相串味 |
+| 在 30 篇论文或 50 个日志文件中查找特定错误码线索 | **可试用 Subagent 隔离** | 若多数中间结果无关，只回传证据和索引可节约主窗口空间 |
+| 并发调研 3 个互相独立的开源方案做对比表 | **可试用 Subagent 并行** | 有并发资源时可减少等待，需统一术语和计费口径 |
 | 修改紧密耦合的核心模块接口（涉及 5 个互相调用的文件） | **留在主窗口 + 分页精读** | 子智能体看不到全局依赖，有损摘要极易导致接口签名对不上 |
 | 只需要调 1 次工具就能完成的简单查询 | **直接主窗口调用** | 额外开子智能体反而多付一轮启动延迟与系统提示开销 |
 
-## 8.6 动手实战：内嵌实验台 `stage-07`（四层编排、指针卸载与诚实压缩）
+## 8.6 动手实战：内嵌实验台 `stage-07`（四层编排、指针卸载与可核验的压缩）
 
-下面的实验台同步自 [labs/07_context_engineering.py](../labs/07_context_engineering.py)。它演示了 5,000 行原始传感器数组（含 4 个真实尖峰）如何通过确定性统计 + Pointer-over-Payload 信封实现逾 180 倍体积压缩，并调用真实 OpenAI-Compatible 模型执行四槽位诚实压缩，检验模型是否准确把“供电干扰”保留在 `[OPEN HYPOTHESES]` 而非误写成已证实结论。
+在仓库根目录运行 `python labs/07_context_engineering.py --offline`，或打开下面的实验台，看看 [S07](../labs/07_context_engineering.py) 怎样处理一条有 5,000 个读数的电压曲线。别急着看最后的 PASS，先替接班的同学核对这三件事。
+
+1. **原始记录和摘要对得上吗？** 包含 4 个异常点在内的平均值应为 `0.504595 V`。数值和单位都要保留。
+2. **摘要里哪一句还没有证据？** “可能有供电干扰”仍然是猜想。哪怕它在笔记里出现了三次，也不能就此认定是干扰所致。
+3. **能翻回原件吗？** 在这个 12,000 字节的模拟窗口里，`folds=3` 表示压缩过三次，`restored=True` 表示原始记录能读回。原始数组和指针摘要的字节数相差约 154 倍，费用未必也相差 154 倍。
+
+学完第 10 章后再试试 `python practicum/run.py --task 8`。如果原件找得回来，但解释这组数据用的手册已被撤回，助手应该怎么处理？
+
+**课后挑战**　为一份记录预留一条只有原文才有的异常说明。用固定任务和同样的模型、总费用上限、原生压缩设置，比较只用原生压缩、附加四类摘要、再加原文恢复三组。每组跨越三次压缩，记录第几轮触发、输入与命中词元、总耗时、总费用、最后找回的行号和单位。未做真实调用的费用列填“未测”。若某种方法更省却把猜测当事实，仍判该题失败。原生与附加压缩的次数分别记录，避免把两次重写算成同一事件。
 
 [[workbench:stage-07]]
 
@@ -276,11 +342,11 @@ class HysteresisCompactor:
 1. **第 40 轮单轮输入**：$3{,}000 + 39 \times 1{,}500 = 61{,}500$ Tokens。
 2. **40 轮累计输入**：
    $$40 \times 3{,}000 + \frac{40 \times 39}{2} \times 1{,}500 = 120{,}000 + 1{,}170{,}000 = 1{,}290{,}000\text{ Tokens}$$
-3. **滞后策略价值**：压缩会改写 Layer 3 引发一次性前缀缓存失效重算。若采用“涨至 70% 水位才一次性压至 30%”而不是每轮滑动删改，在两次压缩之间的数十轮内都能保持前缀只追加，持续享受高比例 KV Prefix Cache 命中。
+3. **滞后策略价值**：减少重写历史的次数，两次压缩之间可以只追加新内容。实际复用多少要查接口返回的用量。
 
 </details>
 
-<details><summary>思考练习 2（隐蔽故障诊断）：某工程师为了节省摘要长度，在四槽位压缩模板中删去了 `[FAILED ATTEMPTS]`，仅保留 `[VERIFIED FACTS]` 与当前目标。请推演任务在后续 10 轮最可能出现的病理循环。</summary>
+<details><summary>思考练习 2（故障诊断）：某工程师为了节省摘要长度，在四槽位压缩模板中删去了 `[FAILED ATTEMPTS]`，仅保留 `[VERIFIED FACTS]` 与当前目标。请推演任务在后续 10 轮最可能出现的重复错误。</summary>
 
 系统容易陷入**失忆式循环（Amnesic Loop）**：模型在第 5 轮尝试方案 X 并失败，第 12 轮压缩把失败记录丢弃后，第 13 轮模型在相似上下文下又认为“方案 X 看起来很合理”，于是再次发起相同尝试，直至消耗完预算。简短保留“已尝试路径 + 失败原因码”是打破长程死循环的关键负经验索引。
 
@@ -293,10 +359,10 @@ class HysteresisCompactor:
 </details>
 
 :::summary 本章核心回顾
-- **平方级账单**：不裁剪的多轮历史累计 Token 呈 $O(T^2)$ 增长，需配合显式状态机与滚动窗口控制在可控线性区间。
-- **四层排版**：静态规则（最前吃缓存）→ 排序固定工具 Schema → 摘要与精排证据 → 动态状态 JSON 与最近 $k$ 轮（最末吃近因效应）。
-- **2026 核心范式**：Filesystem-as-Context（指针优于载荷）+ 渐进式披露（按需加载）+ 水位线滞后压缩。
-- **诚实压缩与空间隔离**：强制分离 `[VERIFIED FACTS]`、`[FAILED ATTEMPTS]`、`[OPEN HYPOTHESES]` 与 `[KEY FILE POINTERS]`；子智能体回传须保留原文引用指针。
+- **累计输入量**：不裁剪的多轮历史累计 Token 呈 $O(T^2)$ 增长，需配合显式状态机与滚动窗口控制在可控线性区间。
+- **四层排版**：静态规则（放在固定前缀）→ 排序固定工具 Schema → 摘要与精排证据 → 动态状态 JSON 与最近 $k$ 轮（靠近当前任务）。
+- **窗口管理**：Filesystem-as-Context（指针优于载荷）+ 渐进式披露（按需加载）+ 水位线滞后压缩。
+- **可核验的压缩与空间隔离**：强制分离 `[VERIFIED FACTS]`、`[FAILED ATTEMPTS]`、`[OPEN HYPOTHESES]` 与 `[KEY FILE POINTERS]`；子智能体回传须保留原文引用指针。
 :::
 
 延伸阅读：[Anthropic · Effective Context Engineering](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents)、[ACE: Agentic Context Engineering (2025)](https://arxiv.org/abs/2510.04618)。

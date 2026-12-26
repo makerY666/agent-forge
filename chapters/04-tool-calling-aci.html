@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="从真实线路层多轮 tool_calls JSON 报文出发，深入解剖五道确定性执行网关及幂等顺序证明、SWE-agent 的 ACI 设计哲学、2026 年动态工具检索（Tool Search）、CodeAgent 范式与绝对目标值幂等接口。">
-<title>04 Tool Calling 与 ACI：给智能体装上可靠“手脚” · Agent Forge</title>
+<meta name="description" content="你说了一句“按校准表调一下”，模拟转台就转到了 22.5°。从一行 Python 函数调用出发，看看中间究竟发生了什么。">
+<title>04 Tool Calling 与 ACI：给智能体装上可靠的“手脚” · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/widgets.css">
+<link rel="stylesheet" href="../assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳至正文</a>
@@ -31,9 +34,9 @@
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="../index.html">首页导读</a>
       <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">量子实验专篇</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
+      <a class="seg-btn" href="../practicum.html">动手写代码</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -54,326 +57,401 @@
 </header>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html" aria-current="page"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议、状态机与安全</a><span class="chapter-num-tag">CHAPTER 04 / 22</span></div><h1>Tool Calling 与 ACI：给智能体装上可靠“手脚”</h1><p class="chapter-subtitle">Function Calling, Five-Gate Execution Gateways, ACI, and CodeAgent</p><p class="chapter-lead">从真实线路层多轮 <code>tool_calls</code> JSON 报文出发，深入解剖五道确定性执行网关及幂等顺序证明、SWE-agent 的 ACI 设计哲学、2026 年动态工具检索（Tool Search）、CodeAgent 范式与绝对目标值幂等接口。</p><div class="chapter-meta-row"><span>预计阅读约 33 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>工具数量增多后模型容易选错或传错参数单位，网络重试可能引发重复写入或重复动作，生硬的堆栈报错往往让模型在原地反复试错十余轮。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>Tool Calling 本质上是结构化回合制文本协议，安全性与可靠性取决于外围五道确定性执行网关；优质的 ACI（智能体-计算机接口）是专门面向模型 Token 窗口设计的操作界面。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>掌握多轮并行的 <code>tool_calls</code> 协议配对细节，理解幂等缓存必须在扣预算之前检查，学会编写可自纠的错误信息，并在 <code>stage-03</code> 实验台中亲手测试五道安检网关。</span></div></div></section><div class="prose"><h2 id="4-1-线路层真相-一次完整的-tool-calling-往返报文">4.1 线路层真相：一次完整的 Tool Calling 往返报文<a class="heading-anchor" href="#4-1-线路层真相-一次完整的-tool-calling-往返报文" aria-label="本节链接">#</a></h2>
-<p>初学者常误以为大模型内部存在某种“直接调用 Python 函数”的硬件开关。事实上，大模型从始至终只做一件事：<strong>根据当前输入上下文，预测下一个 Token 的概率分布</strong>。之所以能“调用工具”，是因为宿主程序与模型约定了一套严谨的<strong>回合制结构化文本协议</strong>。</p>
-<p>下面这段简化后的真实线路层 JSON 往返，清晰展示了整个过程（以一个带物理边界的抽象执行器 <code>set_actuator</code> 为例，你无需任何光学知识即可理解其数值范围语义）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com">// Turn 1 · 宿主发给模型：同时传入工具 Schema 与用户需求</span>
-{
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html" aria-current="page"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第二篇 · 智能体骨架：工具、协议、状态机与安全</a><span class="chapter-num-tag">CHAPTER 04 / 22</span></div><h1>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</h1><p class="chapter-subtitle">Function Calling, Execution Gateways, Idempotency and Agent-Computer Interfaces</p><p class="chapter-lead">你说了一句“按校准表调一下”，模拟转台就转到了 22.5°。从一行 Python 函数调用出发，看看中间究竟发生了什么。</p><div class="chapter-meta-row"><span>正文约 38 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含代码实验</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">动手试一试 ↓</a><a href="#stage-03">读源码与运行实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>你只吩咐转一次，转台却动了两次。翻查记录，模型只提议了一次，哪一步出了问题？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>跟着一条请求往返，分清谁提议、谁批准、谁真正执行。遇到重试，先核对旧收据，再决定要不要动。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>读懂一轮工具调用，亲手验证五道检查的次序，写出能帮模型改正参数的错误提示。</span></div></div></section><div class="prose"><h2 id="4-1-大模型是怎么调用-python-函数的">4.1 大模型是怎么调用 Python 函数的？<a class="heading-anchor" href="#4-1-大模型是怎么调用-python-函数的" aria-label="本节链接">#</a></h2>
+<p>读完前两章，你可能已经有了一个疑问。既然大模型是在一个词片接一个词片地生成内容，那它写出 <code>set_actuator(&quot;stage_a&quot;, 22.5)</code>，和你在聊天框里敲出这一行字，到底有什么区别？转台为什么会动？</p>
+<p>不妨先把运行智能体的 Python 主程序关掉。现在让模型把那行字写上十遍，转台也不会动一下。要让它动，得有一个程序接过这句话，认出要调用的函数，检查参数、权限，再去执行。我们把这个负责接应的程序叫作<strong>宿主</strong>。模型与宿主约好怎样传递函数名和参数，便有了本章要讲的<strong>工具调用（Tool Calling）</strong>。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">把一次工具调用想成给实验室值班的同学递一张操作单</span></div><p>你在纸上写“把转台 A 调到校准表推荐的角度”。值班同学看了一眼，问你“哪张表？多少度？”你答“先帮我查一下 <code>calib.cfg</code>。”他翻到 22.5°，把数字写在单子背面交给你，你才有依据填好第二张调节单。</p>
+<p>这里就藏着一个重要的先后关系。即使查表和调角度两个函数都已经写好了，也得先拿到查表结果，才能填第二张单子。若查不到，碰巧猜对角度也不能算按要求完成。</p>
+</aside>
+<p>接下来我们就把这两张操作单和两张<strong>收据</strong>逐一拆开。收据记录执行器接到了什么、做了什么、结果如何。本章的“转台”只是内存里一个数，允许的 0–360° 也只是课堂约定。真机上，收到请求、写入目标值、传感器读回已经到位，是三件要分别确认的事。平台代为执行的搜索等工具也有自己的回执与权限规则，本节先用你能逐行查看的本地函数。</p>
+<p><strong>第一次读，先追着 22.5 这个数字走。</strong> 看它在哪一行第一次出现，又是怎么传到第二次调用里的。接着试 4.2 的重复投递和 4.6 的离线实验。等你要接入更多工具时，再回读不同模型的字段约定和 4.4 的批处理。</p>
+<h3 id="先用一个字典传张纸条">先用一个字典传张纸条<a class="heading-anchor" href="#先用一个字典传张纸条" aria-label="本节链接">#</a></h3>
+<p>下面只用 Python 标准库。请在运行前猜一猜，既然 <code>message[&quot;content&quot;]</code> 里装的是一段文字，最后一行怎么能取出一个能做加减法的数？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
+
+<span class="tok-com"># 假设这是模型回复中的一个调用。arguments 仍然是字符串。</span>
+call = {<span class="tok-str">&quot;id&quot;</span>: <span class="tok-str">&quot;r1&quot;</span>, <span class="tok-str">&quot;function&quot;</span>: {
+    <span class="tok-str">&quot;name&quot;</span>: <span class="tok-str">&quot;read_config&quot;</span>, <span class="tok-str">&quot;arguments&quot;</span>: <span class="tok-str">&#39;{&quot;path&quot;:&quot;calib.cfg&quot;}&#39;</span>
+}}
+args = json.loads(call[<span class="tok-str">&quot;function&quot;</span>][<span class="tok-str">&quot;arguments&quot;</span>])
+files = {<span class="tok-str">&quot;calib.cfg&quot;</span>: {<span class="tok-str">&quot;calibration_target_deg&quot;</span>: <span class="tok-num">22.5</span>}}
+<span class="tok-kw">if</span> call[<span class="tok-str">&quot;function&quot;</span>][<span class="tok-str">&quot;name&quot;</span>] != <span class="tok-str">&quot;read_config&quot;</span> <span class="tok-kw">or</span> args != {<span class="tok-str">&quot;path&quot;</span>: <span class="tok-str">&quot;calib.cfg&quot;</span>}:
+    <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;本例只支持读取指定的模拟配置&quot;</span>)
+receipt = {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;data&quot;</span>: files[args[<span class="tok-str">&quot;path&quot;</span>]]}
+message = {<span class="tok-str">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>, <span class="tok-str">&quot;tool_call_id&quot;</span>: call[<span class="tok-str">&quot;id&quot;</span>],
+           <span class="tok-str">&quot;content&quot;</span>: json.dumps(receipt)}
+print(message[<span class="tok-str">&quot;tool_call_id&quot;</span>], type(message[<span class="tok-str">&quot;content&quot;</span>]).__name__)
+print(json.loads(message[<span class="tok-str">&quot;content&quot;</span>])[<span class="tok-str">&quot;data&quot;</span>][<span class="tok-str">&quot;calibration_target_deg&quot;</span>])</code></pre></div>
+<p>第一行打印 <code>r1 str</code>，说明手里拿到的是一张编号为 <code>r1</code> 的回单，内容仍是字符串。接着 <code>json.loads</code> 把文字还原成字典，沿 <code>data</code> 和 <code>calibration_target_deg</code> 两个键往里找，第二行才打印出数值 <code>22.5</code>。反方向的操作就是 <code>json.dumps</code>。试着删掉参数字符串末尾的 <code>}</code>，就会在查文件前遇到 <code>JSONDecodeError</code>。如果你在这里替程序补一个“默认 0°”，一处文字格式错误就可能变成一次意外动作。</p>
+<h3 id="逐轮拆开-chat-completions-的工具报文">逐轮拆开 Chat Completions 的工具报文<a class="heading-anchor" href="#逐轮拆开-chat-completions-的工具报文" aria-label="本节链接">#</a></h3>
+<p>把字典放到网络上，最容易被一层又一层的大括号绕晕。第一遍只看两个 <code>name</code>。一个函数负责查表，另一个负责写入。再往下读各自的 <code>parameters</code>，你就会发现它和第 00 章讲的表格填写规则一样。<code>properties</code> 列出有哪些格子，<code>required</code> 指出哪几格不能空，<code>additionalProperties: false</code> 表示不要擅自添格子。</p>
+<p>以下用支持函数调用的 Chat Completions 风格接口举例，省去 HTTP 请求头、模型名和响应外围的 <code>choices</code>，各段都能单独用 JSON 解析器读入。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
   <span class="tok-key">&quot;messages&quot;</span>: [
-    {<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;user&quot;</span>, <span class="tok-key">&quot;content&quot;</span>: <span class="tok-str">&quot;请先读取 calib.cfg，再将 stage_a 设置到推荐目标角度。&quot;</span>}
+    {<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;user&quot;</span>,<span class="tok-key">&quot;content&quot;</span>:<span class="tok-str">&quot;先读取 calib.cfg，再将模拟 stage_a 设置到推荐角度。&quot;</span>}
   ],
   <span class="tok-key">&quot;tools&quot;</span>: [
-    {
-      <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;function&quot;</span>,
-      <span class="tok-key">&quot;function&quot;</span>: {
-        <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;set_actuator&quot;</span>,
-        <span class="tok-key">&quot;parameters&quot;</span>: {
-          <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
-          <span class="tok-key">&quot;additionalProperties&quot;</span>: <span class="tok-kw">false</span>,
-          <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>],
-          <span class="tok-key">&quot;properties&quot;</span>: {
-            <span class="tok-key">&quot;device&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>, <span class="tok-key">&quot;enum&quot;</span>: [<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>]},
-            <span class="tok-key">&quot;target_deg&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">0.0</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">360.0</span>}
-          }
-        }
+    {<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;function&quot;</span>,<span class="tok-key">&quot;function&quot;</span>:{
+      <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;read_config&quot;</span>,
+      <span class="tok-key">&quot;description&quot;</span>:<span class="tok-str">&quot;只读查看模拟校准文件&quot;</span>,
+      <span class="tok-key">&quot;parameters&quot;</span>:{
+        <span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;object&quot;</span>,<span class="tok-key">&quot;additionalProperties&quot;</span>:<span class="tok-kw">false</span>,
+        <span class="tok-key">&quot;properties&quot;</span>:{<span class="tok-key">&quot;path&quot;</span>:{<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;string&quot;</span>,<span class="tok-key">&quot;enum&quot;</span>:[<span class="tok-str">&quot;calib.cfg&quot;</span>]}},
+        <span class="tok-key">&quot;required&quot;</span>:[<span class="tok-str">&quot;path&quot;</span>]
       }
-    }
-  ]
-}
-
-<span class="tok-com">// Turn 1 · 模型暂停生成自然语言回答，输出结构化“动作提议”（finish_reason = &quot;tool_calls&quot;）</span>
-{
-  <span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;assistant&quot;</span>,
-  <span class="tok-key">&quot;content&quot;</span>: <span class="tok-kw">null</span>,
-  <span class="tok-key">&quot;tool_calls&quot;</span>: [
-    {
-      <span class="tok-key">&quot;id&quot;</span>: <span class="tok-str">&quot;call_9f2a&quot;</span>,
-      <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;function&quot;</span>,
-      <span class="tok-key">&quot;function&quot;</span>: {
-        <span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;set_actuator&quot;</span>,
-        <span class="tok-key">&quot;arguments&quot;</span>: <span class="tok-str">&quot;{\&quot;device\&quot;:\&quot;stage_a\&quot;,\&quot;target_deg\&quot;:22.5}&quot;</span>
+    }},
+    {<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;function&quot;</span>,<span class="tok-key">&quot;function&quot;</span>:{
+      <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;set_actuator&quot;</span>,
+      <span class="tok-key">&quot;description&quot;</span>:<span class="tok-str">&quot;设置模拟转台的绝对目标角度，单位为度&quot;</span>,
+      <span class="tok-key">&quot;parameters&quot;</span>:{
+        <span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;object&quot;</span>,<span class="tok-key">&quot;additionalProperties&quot;</span>:<span class="tok-kw">false</span>,
+        <span class="tok-key">&quot;properties&quot;</span>:{
+          <span class="tok-key">&quot;device&quot;</span>:{<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;string&quot;</span>,<span class="tok-key">&quot;enum&quot;</span>:[<span class="tok-str">&quot;stage_a&quot;</span>,<span class="tok-str">&quot;stage_b&quot;</span>]},
+          <span class="tok-key">&quot;target_deg&quot;</span>:{<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;number&quot;</span>,<span class="tok-key">&quot;minimum&quot;</span>:<span class="tok-num">0</span>,<span class="tok-key">&quot;maximum&quot;</span>:<span class="tok-num">360</span>}
+        },
+        <span class="tok-key">&quot;required&quot;</span>:[<span class="tok-str">&quot;device&quot;</span>,<span class="tok-str">&quot;target_deg&quot;</span>]
       }
-    }
+    }}
   ]
-}
-
-<span class="tok-com">// Turn 2 · 宿主完成安检与真实执行后，使用完全相同的 tool_call_id 回传收据</span>
-{
-  <span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>,
-  <span class="tok-key">&quot;tool_call_id&quot;</span>: <span class="tok-str">&quot;call_9f2a&quot;</span>,
-  <span class="tok-key">&quot;content&quot;</span>: <span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;stage\&quot;:\&quot;executed\&quot;,\&quot;data\&quot;:{\&quot;device\&quot;:\&quot;stage_a\&quot;,\&quot;target_deg\&quot;:22.5}}&quot;</span>
 }</code></pre></div>
-<p>解析该协议时有三个极易踩坑的 2026 实战细节：</p>
-<ol>
-<li><strong><code>arguments</code> 在线路层是转义后的 JSON 字符串</strong>：宿主程序必须自行调用 <code>json.loads()</code> 并捕获解析异常，切忌假设它一定是合法对象（即便是开启受限解码，某些兼容代理节点仍可能透传异常截断字符串）。</li>
-<li><strong><code>tool_call_id</code> 必须严格配对，且推理块须原样回传</strong>：现代模型支持在单轮内<strong>并行提议多个工具调用（Parallel Tool Calling）</strong>。宿主回传每条 <code>role: &quot;tool&quot;</code> 消息时必须携带对应的 <code>call_id</code>；同时若底层是原生推理模型（回顾第 02 章），<strong><code>assistant</code> 轮次附带的 <code>reasoning_content</code> / <code>encrypted_content</code> / <code>thought_signature</code> 必须原样保留在历史里</strong>，否则下一轮请求会触发 <code>400 Bad Request</code>。</li>
-<li><strong>2026 原生多模态工具回执（Multimodal Tool Results）</strong>：工具输出早已不再局限于纯文本或 JSON！现代主流 API 与 MCP 协议均原生支持在工具回执中直接返回<strong>图像内容块（Image Content Block）</strong>——对搭建量子实验智能体尤其关键：工具可以把<strong>示波器波形截图、CCD 光斑图或干涉条纹残差图</strong>连同紧凑 JSON 摘要一并回传给多模态模型，让它一眼识别纯标量指标（如 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msup><mi>R</mi><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R^2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8141em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.0077em;">R</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8141em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span></span></span></span></span></span></span></span>）容易漏掉的平顶饱和、双峰畸变或光斑偏心。</li>
-</ol>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">逐行看懂“并行工具调用（Parallel Tool Calling）”的配对规则</span></div><p>假设模型在同一轮回复里同时提出两个只读查询，此时 <code>assistant</code> 消息的 <code>tool_calls</code> 数组里有两项：</p>
-<ul>
-<li>第 1 项：<code>id = &quot;call_a1&quot;</code>, <code>name = &quot;read_config&quot;</code>, <code>arguments = &quot;{\&quot;file\&quot;:\&quot;calib.cfg\&quot;}&quot;</code></li>
-<li>第 2 项：<code>id = &quot;call_b2&quot;</code>, <code>name = &quot;list_devices&quot;</code>, <code>arguments = &quot;{}&quot;</code></li>
-</ul>
-<p>宿主程序可以用第 00 章的 <code>asyncio.gather</code> 并发执行这两个查询，然后<strong>必须按每条独立 <code>role: &quot;tool&quot;</code> 消息依次追加回 <code>messages</code></strong>：</p>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>, <span class="tok-key">&quot;tool_call_id&quot;</span>: <span class="tok-str">&quot;call_a1&quot;</span>, <span class="tok-key">&quot;content&quot;</span>: <span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;target_deg\&quot;:22.5}&quot;</span>}
-{<span class="tok-key">&quot;role&quot;</span>: <span class="tok-str">&quot;tool&quot;</span>, <span class="tok-key">&quot;tool_call_id&quot;</span>: <span class="tok-str">&quot;call_b2&quot;</span>, <span class="tok-key">&quot;content&quot;</span>: <span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;devices\&quot;:[\&quot;stage_a\&quot;,\&quot;stage_b\&quot;]}&quot;</span>}</code></pre></div></p>
-<p>只要漏回其中任意一条 <code>tool_call_id</code>（哪怕另一个调用中途抛了异常），下一轮请求 API 时服务端就会直接报错拒绝服务。因此，工具执行失败时也<strong>必须</strong>封装成 <code>{&quot;ok&quot;: false, &quot;error&quot;: &quot;...&quot;}</code> 合法收据按对应 <code>tool_call_id</code> 回传，而不是直接跳过不回。</p>
+<p>第一轮，模型给出 <code>assistant</code> 消息，宿主执行后追加 <code>tool</code> 消息。下列数组表示依次加入 <code>messages</code> 的两条记录。外层是 JSON，里面的 <code>arguments</code> 又是 JSON 字符串，所以要写成带反斜杠的引号。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[
+  {<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;assistant&quot;</span>,<span class="tok-key">&quot;content&quot;</span>:<span class="tok-kw">null</span>,<span class="tok-key">&quot;tool_calls&quot;</span>:[
+    {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;r1&quot;</span>,<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;function&quot;</span>,<span class="tok-key">&quot;function&quot;</span>:{
+      <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;read_config&quot;</span>,<span class="tok-key">&quot;arguments&quot;</span>:<span class="tok-str">&quot;{\&quot;path\&quot;:\&quot;calib.cfg\&quot;}&quot;</span>
+    }}
+  ]},
+  {<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;tool&quot;</span>,<span class="tok-key">&quot;tool_call_id&quot;</span>:<span class="tok-str">&quot;r1&quot;</span>,
+   <span class="tok-key">&quot;content&quot;</span>:<span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;data\&quot;:{\&quot;calibration_target_deg\&quot;:22.5}}&quot;</span>}
+]</code></pre></div>
+<p>第二轮，宿主连同前面的记录重新发请求。模型现在才有依据填写 <code>22.5</code>。宿主还要检查设备确实是用户指定的 A、校准版本仍有效、工具调用已经获准。Schema 虽允许 A 和 B，<strong>这次任务只授权 A</strong>。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[
+  {<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;assistant&quot;</span>,<span class="tok-key">&quot;content&quot;</span>:<span class="tok-kw">null</span>,<span class="tok-key">&quot;tool_calls&quot;</span>:[
+    {<span class="tok-key">&quot;id&quot;</span>:<span class="tok-str">&quot;w1&quot;</span>,<span class="tok-key">&quot;type&quot;</span>:<span class="tok-str">&quot;function&quot;</span>,<span class="tok-key">&quot;function&quot;</span>:{
+      <span class="tok-key">&quot;name&quot;</span>:<span class="tok-str">&quot;set_actuator&quot;</span>,<span class="tok-key">&quot;arguments&quot;</span>:<span class="tok-str">&quot;{\&quot;device\&quot;:\&quot;stage_a\&quot;,\&quot;target_deg\&quot;:22.5}&quot;</span>
+    }}
+  ]},
+  {<span class="tok-key">&quot;role&quot;</span>:<span class="tok-str">&quot;tool&quot;</span>,<span class="tok-key">&quot;tool_call_id&quot;</span>:<span class="tok-str">&quot;w1&quot;</span>,
+   <span class="tok-key">&quot;content&quot;</span>:<span class="tok-str">&quot;{\&quot;ok\&quot;:true,\&quot;data\&quot;:{\&quot;device\&quot;:\&quot;stage_a\&quot;,\&quot;target_deg\&quot;:22.5,\&quot;seq\&quot;:1}}&quot;</span>}
+]</code></pre></div>
+<p>下一次请求才让模型据此回答“模拟转台 A 的目标值已设为 22.5°”。要报告到位，还需查独立读回。试把第一条工具消息改成 <code>{&quot;ok&quot;:false,&quot;error&quot;:&quot;config_missing&quot;}</code>。此时即使模型碰巧猜对了角度，宿主也应拒绝写入。</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">同一轮出现两个调用，怎样知道谁先结束</span></div><p>若另有只读工具 <code>list_devices</code>，可以让 <code>r1</code> 读文件、<code>r2</code> 列设备。两次读取互不依赖，可以用第 00 章的 <code>asyncio.gather</code> 并发执行。即使 <code>r2</code> 先完成，收据也按 ID 配对。宿主可按提议顺序回填两条消息，失败也要占一条，例如 <code>{&quot;role&quot;:&quot;tool&quot;,&quot;tool_call_id&quot;:&quot;r1&quot;,&quot;content&quot;:&quot;{\&quot;ok\&quot;:false,\&quot;error\&quot;:\&quot;timeout\&quot;}&quot;}</code>。要先保存完整 assistant 消息，再给每个调用恰好一份结果。两个调用同时出现，只说明模型同时提议了它们。若写入依赖读取，仍须先得到有效读数，再决定是否写。</p>
 </aside>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：Tool Calling 五步协议链路与五道确定性执行网关图"><img src="../assets/diagrams/04-tool-calling-pipeline.svg" alt="Tool Calling 五步协议链路与五道确定性执行网关图"></div><figcaption><span>Tool Calling 五步协议链路与五道确定性执行网关图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<h2 id="4-2-五道确定性执行网关与幂等顺序证明">4.2 五道确定性执行网关与幂等顺序证明<a class="heading-anchor" href="#4-2-五道确定性执行网关与幂等顺序证明" aria-label="本节链接">#</a></h2>
-<p>即使开启了第 02 章介绍的受限解码（Structured Outputs）以确保 JSON 语法正确，生产系统也不应把模型输出的字典直接传入 <code>subprocess</code>、数据库写接口或设备驱动。宿主层应在真实执行之前设置五道顺序严密的确定性安检门：</p>
+<h3 id="进阶回读-换个模型-为什么同一段代码又报错了">进阶回读 · 换个模型，为什么同一段代码又报错了？<a class="heading-anchor" href="#进阶回读-换个模型-为什么同一段代码又报错了" aria-label="本节链接">#</a></h3>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">闸门</th>
-<th style="text-align:left">校验内容</th>
-<th style="text-align:left">防范的典型故障</th>
+<th style="text-align:left">场景</th>
+<th style="text-align:left">宿主需要保存和回传什么</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>Gate 1：Schema 结构门</strong></td>
-<td style="text-align:left">工具名存在于注册白名单、必填字段齐全、<code>additionalProperties: false</code></td>
-<td style="text-align:left">模型幻觉调用未授权函数或自造参数名</td>
+<td style="text-align:left">本节 Chat 风格</td>
+<td style="text-align:left">从 <code>tool_calls[i].id</code> 取 ID，写回 <code>role: &quot;tool&quot;</code> 的 <code>tool_call_id</code>。流式参数必须先按调用聚合完整片段，确认未截断再解析。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Gate 2：类型与范围门</strong></td>
-<td style="text-align:left">排除 Python 布尔值冒充整数（<code>isinstance(True, int)</code> 为 <code>True</code>）、拒绝带单位字符串（如 <code>&quot;22.5°&quot;</code>）、卡死数值上下界</td>
-<td style="text-align:left">单位混淆、越界写入、除零或硬件超程</td>
+<td style="text-align:left">OpenAI Responses</td>
+<td style="text-align:left">将 <code>function_call.call_id</code> 填入 <code>function_call_output.call_id</code>，不要误用输出项自身的 <code>id</code>。可以用 <code>previous_response_id</code> 续接，手工组装历史时要按文档保留相应推理项和工具结果。<a href="https://developers.openai.com/api/docs/guides/function-calling">调用指南</a></td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Gate 3：路径与权限白名单门</strong></td>
-<td style="text-align:left">拼接根目录并规范化路径（<code>posixpath.normpath</code> + 末尾 <code>/</code> 边界检查，真实文件系统加 <code>os.path.realpath</code> 防符号链接逃逸）；按当前阶段最小权限矩阵过滤</td>
-<td style="text-align:left"><code>../../etc/passwd</code> 路径穿越（<code>..</code> 在 Linux/macOS/Windows 均表示上一级目录）、同级前缀绕过（<code>/workspace_secret</code>）与越权外发</td>
+<td style="text-align:left">DeepSeek 思考模式</td>
+<td style="text-align:left">使用 <code>tools</code> 时按接口说明回传各轮 <code>reasoning_content</code>。不带工具时规则不同。通用字典若只保留正文和函数名，会丢失接口需要的字段。<a href="https://api-docs.deepseek.com/guides/thinking_mode/">思考模式</a></td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Gate 4：幂等 <code>call_id</code> 缓存门（先于预算门）</strong></td>
-<td style="text-align:left">以 <code>call_id</code> 为键检索已成功收据（并核验工具名一致），命中则直接返回缓存结果且不重做副作用</td>
-<td style="text-align:left">网络抖动触发重试时重复扣费、重复建单或重复驱动执行器</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>Gate 5：全局预算门</strong></td>
-<td style="text-align:left">联合检查调用次数、累计 Token 与绝对墙钟截止时间 <code>deadline_epoch_s</code>（Unix 纪元秒级时间戳）</td>
-<td style="text-align:left">死循环耗尽预算或长时间阻塞队列</td>
+<td style="text-align:left">带签名的模型</td>
+<td style="text-align:left">Gemini 的 <code>thought_signature</code> 等随原返回部分保存，按该接口规定的顺序送回。不要将一个厂商的字段拼进另一个厂商的报文。<a href="https://ai.google.dev/gemini-api/docs/thought-signatures">Gemini 签名说明</a></td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">关键顺序证明：为何幂等缓存（Gate 4）必须排在全局预算（Gate 5）之前？</span></div><p><strong>幂等性（Idempotency）</strong>在软件工程中指“同一个操作被重复执行一次或多次，对外部系统产生的最终状态影响完全相同”。设想预算上限 <code>max_budget = 3</code>，前 3 次合法调用已成功执行并消耗了全部预算。此时第 1 次调用 <code>c-001</code> 因网络闪断重传：</p>
-<ul>
-<li>若<strong>先查预算门再查幂等缓存</strong>：网关会误报 <code>budget_exceeded</code>，上层误以为 <code>c-001</code> 从未成功执行，进而陷入状态不一致。更糟的是，如果预算尚余 1 点且先执行 <code>budget_used += 1</code>，重传就会白白多扣预算。</li>
-<li>若<strong>在合法性校验（Gate 1–3）之后、预算扣减（Gate 5）与副作用执行之前先查 Gate 4 幂等缓存</strong>：重传既不会重复触发副作用，也不会重复消耗预算，还能安全取回原始收据。</li>
-</ul>
+<p>支持多模态结果的接口还可附上波形或光斑图片。第 05 章的 MCP 工具可用 <code>image</code> 内容块和 <code>structuredContent</code> 一起传递。遇到只接受文本的适配器，要显式转换成摘要和受控的图像引用。让模型看图发现疑点，再用原始数值重算。例如，曲线顶端是否连续 8 点达到量程上限，应由程序检查。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，一次调用的提议、检查、执行与结果返回。重放旧收据和拒绝请求都不产生新动作。"><img src="../assets/diagrams/04-tool-calling-pipeline.svg" alt="一次调用的提议、检查、执行与结果返回。重放旧收据和拒绝请求都不产生新动作。"></button><figcaption><span>一次调用的提议、检查、执行与结果返回。重放旧收据和拒绝请求都不产生新动作。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>重试到达时沿检查顺序走一遍。只有确认是同一操作，才能返回已有结果并跳过再次扣费。</p></figure>
+<h2 id="4-2-五道执行网关-为什么连顺序都有讲究">4.2 五道执行网关，为什么连顺序都有讲究？<a class="heading-anchor" href="#4-2-五道执行网关-为什么连顺序都有讲究" aria-label="本节链接">#</a></h2>
+<p>先别急着把模型给出的字典整个传给函数。比如它把 <code>22.5</code> 写成 <code>&quot;22.5°&quot;</code>，你一看就懂，Python 读到的却是字符串。再比如它把 A 写成 B，参数类型、数值范围样样合格，动的却是另一台设备。</p>
+<p>若每个工具各写一套检查，很容易有一个忘记查权限，另一个忘记记账。所以我们在所有工具前面设一个共同入口，叫作<strong>执行网关</strong>。沿着下面五道检查走一遍，特别留意哪几步可以直接返回，连工具函数都不用进。我们把写文件、扣费、改变角度这些函数返回值以外的变化统称为<strong>副作用</strong>。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th style="text-align:left">次序</th>
+<th style="text-align:left">关心的问题</th>
+<th style="text-align:left">拒绝或分流的例子</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:left">1 结构</td>
+<td style="text-align:left">工具有定义吗？参数是字典吗？必填字段与多余字段呢？</td>
+<td style="text-align:left">把 <code>target_deg</code> 拼成 <code>target</code>，不能私自猜测字段对应关系。</td>
+</tr>
+<tr>
+<td style="text-align:left">2 类型与单位</td>
+<td style="text-align:left">角度是有限的数吗？在教学区间内吗？</td>
+<td style="text-align:left"><code>&quot;22.5°&quot;</code> 是字符串。Python 的 <code>True</code> 也会通过普通整数检查。无穷大、非数值 NaN 一并拒绝。</td>
+</tr>
+<tr>
+<td style="text-align:left">3 权限与路径</td>
+<td style="text-align:left">当前用户、本次任务有权访问这个对象吗？</td>
+<td style="text-align:left">这次只许写转台 A、读指定文件。权限撤销后，旧收据也不可直接泄露。</td>
+</tr>
+<tr>
+<td style="text-align:left">4 幂等与冲突</td>
+<td style="text-align:left">这次业务操作此前做过吗？参数一致吗？</td>
+<td style="text-align:left">同操作同参返回原收据。同操作换参报冲突。未确定是否完成时先对账。</td>
+</tr>
+<tr>
+<td style="text-align:left">5 新动作预算</td>
+<td style="text-align:left">还有调用次数、时间和费用吗？</td>
+<td style="text-align:left">没有预算就拒绝新的执行。本节小程序只计算新动作次数。</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>幂等</strong>的直觉是重复同一操作，最终状态不再发生额外变化。例如把变量赋为 22.5 两次，结果仍为 22.5。把它加 5 两次，结果比原来大 10。设备可能每接收一次设置都重新运动，因此我们还想避免第二次真正下发。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">先查旧收据，再为新动作扣费</span></div><p>设初始预算为 3，已经执行了 3 个不同操作。最后一次回包丢失，调用者重发相同操作。此时剩余额度是 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>3</mn><mo>−</mo><mn>3</mn><mo>=</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">3-3=0</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">3</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">0</span></span></span></span>，但正确答复应是原收据。若先拒绝预算为零的请求，调用者就分不清“没执行”和“执行成功但回包丢失”。若预算仍有余量，先扣费也会给重放多记一次。这里的预算针对工具新动作。模型请求、读取缓存和网络流量仍有成本，应单独限额。</p>
 </aside>
-<h3 id="用-35-行-python-吃透五道安检网关的关键细节">用 35 行 Python 吃透五道安检网关的关键细节<a class="heading-anchor" href="#用-35-行-python-吃透五道安检网关的关键细节" aria-label="本节链接">#</a></h3>
-<p>把下面这段精简版网关逻辑逐行读一遍（并在下方 <code>stage-03</code> 的「2. 真实主流生态 (SDK)」标签中对照 <a href="../labs_ecosystem/03_pydantic_gateway.py">labs_ecosystem/03_pydantic_gateway.py</a> 用 Pydantic v2 <code>StrictFloat</code> + <code>Path.is_relative_to()</code> 的生产写法），里面藏着三个极易踩中的 Python 陷阱：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> posixpath
+<h3 id="换了一张快递单-算不算又买了一件东西">换了一张快递单，算不算又买了一件东西？<a class="heading-anchor" href="#换了一张快递单-算不算又买了一件东西" aria-label="本节链接">#</a></h3>
+<p>你在网上买了一本书，物流途中换了一张运单。快递单号变了，订单号却没变，书店当然不能再扣一次钱。工具调用也有这两种编号。</p>
+<ul>
+<li><code>tool_call_id</code> 像快递单号，回答“这份回包属于模型的哪次提议”。</li>
+<li>宿主分配的 <code>operation_id</code> 像订单号，回答“这是不是同一件获准的事”。</li>
+</ul>
+<p>例如超时后模型重新提议，调用 ID 从 <code>w1</code> 变到 <code>w2</code>，原来的业务操作仍叫 <code>align-17</code>。反过来，明天有意再做一次同样的测量，即使参数完全相同，也得领一个新操作号。</p>
+<p>还有个容易忽略的细节。假如你拿着同一订单号，第二次却要求店家寄另一本书，合理的答复是什么？旧发货单证明不了新书已寄出，直接再寄一本又会重复发货。这时要明确报“编号与内容冲突”。</p>
+<p>所以查账分两步。先用 <code>(scope, operation_id)</code> 找原记录，<code>scope</code> 把不同项目、用户和任务的账分开。找到了，再比对工具名和按统一规则整理过的参数。若一开始就拿“编号加全部参数”去找，换过参数的请求会像一笔全新的订单，恰恰漏掉了冲突。</p>
+<h3 id="亲手让两个线程同时重发">亲手让两个线程同时重发<a class="heading-anchor" href="#亲手让两个线程同时重发" aria-label="本节链接">#</a></h3>
+<p>假设有两个值班同学，各拿到一份相同的调节单。两人先后翻过登记簿，都看见“还没人办”，接着各自执行一次，再把结果写进去。即使每个人都遵守了“先查后做”，最后还是办了两次。</p>
+<p>解决办法是给这本登记簿配一把钥匙。谁拿到钥匙，谁就把查询、扣费、修改模拟值和登记结果这一整段做完再归还。代码里的 <code>Lock</code> 就是这把钥匙，<code>with</code> 结束时自动归还。放在同一把锁保护下的这一段叫<strong>临界区</strong>。第一次读代码可以先从末尾的 <code>send</code> 看起，再回头找 <code>with self.lock</code>，看看第二个线程进来时账本上已经多了什么。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> concurrent.futures <span class="tok-kw">import</span> ThreadPoolExecutor
+<span class="tok-kw">from</span> threading <span class="tok-kw">import</span> Lock
+<span class="tok-kw">import</span> math
+<span class="tok-kw">import</span> posixpath
 
 <span class="tok-kw">class</span> MiniGateway:
-    ALLOWED_SCHEMA = {
-        <span class="tok-str">&quot;read_file&quot;</span>: {<span class="tok-str">&quot;required&quot;</span>: {<span class="tok-str">&quot;path&quot;</span>}, <span class="tok-str">&quot;allowed&quot;</span>: {<span class="tok-str">&quot;path&quot;</span>}},
-        <span class="tok-str">&quot;set_actuator&quot;</span>: {<span class="tok-str">&quot;required&quot;</span>: {<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>}, <span class="tok-str">&quot;allowed&quot;</span>: {<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>}},
-    }
+    fields = {<span class="tok-str">&quot;read_config&quot;</span>: {<span class="tok-str">&quot;path&quot;</span>}, <span class="tok-str">&quot;set_actuator&quot;</span>: {<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>}}
 
-    <span class="tok-kw">def</span> __init__(self, allowed_root: str = <span class="tok-str">&quot;/workspace&quot;</span>, max_budget: int = <span class="tok-num">5</span>):
-        self.root = posixpath.normpath(allowed_root)
-        self.budget_left = max_budget
-        self.cache = {}  <span class="tok-com"># call_id -&gt; 已执行的历史收据</span>
+    <span class="tok-kw">def</span> __init__(self, budget=<span class="tok-num">2</span>):
+        self.lock = Lock()
+        self.left, self.writes, self.target = budget, <span class="tok-num">0</span>, <span class="tok-kw">None</span>
+        self.cache = {}
 
-    <span class="tok-kw">def</span> dispatch(self, call_id: str, tool: str, args: dict) -&gt; dict:
-        <span class="tok-com"># Gate 1: 工具白名单、多余字段与必填字段检查（additionalProperties: false）</span>
-        <span class="tok-kw">if</span> tool <span class="tok-kw">not</span> <span class="tok-kw">in</span> self.ALLOWED_SCHEMA:
-            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;工具 {tool} 不在白名单内，请仅从注册列表选择。&quot;</span>}
-        spec = self.ALLOWED_SCHEMA[tool]
-        extra = set(args.keys()) - spec[<span class="tok-str">&quot;allowed&quot;</span>]
-        missing = spec[<span class="tok-str">&quot;required&quot;</span>] - set(args.keys())
-        <span class="tok-kw">if</span> extra <span class="tok-kw">or</span> missing:
-            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;Schema 校验失败：多余字段={sorted(extra)}，缺少必填={sorted(missing)}。&quot;</span>}
-
-        <span class="tok-com"># Gate 2: 类型与数值范围检查（陷阱 1：Python 里 isinstance(True, int) 为 True）</span>
+    <span class="tok-kw">def</span> dispatch(self, scope, operation_id, tool, args):
+        <span class="tok-com"># 1. 这里的 scope 和 operation_id 由宿主传入。</span>
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> isinstance(tool, str) <span class="tok-kw">or</span> tool <span class="tok-kw">not</span> <span class="tok-kw">in</span> self.fields:
+            <span class="tok-kw">return</span> <span class="tok-str">&quot;UNKNOWN_TOOL&quot;</span>
+        <span class="tok-kw">if</span> <span class="tok-kw">not</span> isinstance(args, dict) <span class="tok-kw">or</span> set(args) != self.fields[tool]:
+            <span class="tok-kw">return</span> <span class="tok-str">&quot;SCHEMA&quot;</span>
+        <span class="tok-com"># 2、3. 先校验，再用不可变的元组记住这次要做的事。</span>
+        <span class="tok-kw">if</span> scope != <span class="tok-str">&quot;class-A&quot;</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> isinstance(operation_id, str) <span class="tok-kw">or</span> <span class="tok-kw">not</span> operation_id:
+            <span class="tok-kw">return</span> <span class="tok-str">&quot;DENIED&quot;</span>
         <span class="tok-kw">if</span> tool == <span class="tok-str">&quot;set_actuator&quot;</span>:
-            deg = args.get(<span class="tok-str">&quot;target_deg&quot;</span>)
-            <span class="tok-kw">if</span> isinstance(deg, bool) <span class="tok-kw">or</span> <span class="tok-kw">not</span> isinstance(deg, (int, float)):
-                <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;target_deg 须为纯数字 float（如 22.5），不能带单位或传布尔值。&quot;</span>}
-            <span class="tok-kw">if</span> <span class="tok-kw">not</span> (<span class="tok-num">0.0</span> &lt;= deg &lt;= <span class="tok-num">360.0</span>):
-                <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;target_deg={deg} 超出安全区间 [0, 360]，禁止静默取模。&quot;</span>}
+            deg = args[<span class="tok-str">&quot;target_deg&quot;</span>]
+            <span class="tok-kw">if</span> type(deg) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (int, float) <span class="tok-kw">or</span> <span class="tok-kw">not</span> <span class="tok-num">0</span> &lt;= deg &lt;= <span class="tok-num">360</span>:
+                <span class="tok-kw">return</span> <span class="tok-str">&quot;BAD_ANGLE&quot;</span>
+            <span class="tok-kw">if</span> <span class="tok-kw">not</span> math.isfinite(deg) <span class="tok-kw">or</span> args[<span class="tok-str">&quot;device&quot;</span>] != <span class="tok-str">&quot;stage_a&quot;</span>:
+                <span class="tok-kw">return</span> <span class="tok-str">&quot;DENIED&quot;</span>
+            request = (tool, <span class="tok-str">&quot;stage_a&quot;</span>, float(deg))
+        <span class="tok-kw">else</span>:
+            path = args[<span class="tok-str">&quot;path&quot;</span>]
+            <span class="tok-kw">if</span> <span class="tok-kw">not</span> isinstance(path, str):
+                <span class="tok-kw">return</span> <span class="tok-str">&quot;BAD_PATH&quot;</span>
+            path = posixpath.normpath(posixpath.join(<span class="tok-str">&quot;/workspace&quot;</span>, path))
+            <span class="tok-kw">if</span> path != <span class="tok-str">&quot;/workspace/calib.cfg&quot;</span>:
+                <span class="tok-kw">return</span> <span class="tok-str">&quot;DENIED&quot;</span>
+            request = (tool, path)
+        <span class="tok-kw">with</span> self.lock:
+            key = (scope, operation_id)
+            <span class="tok-com"># 4. 找到旧操作时，比较内容，绝不重新执行。</span>
+            <span class="tok-kw">if</span> key <span class="tok-kw">in</span> self.cache:
+                previous, data = self.cache[key]
+                <span class="tok-kw">return</span> (<span class="tok-str">&quot;REPLAY&quot;</span>, data) <span class="tok-kw">if</span> previous == request <span class="tok-kw">else</span> <span class="tok-str">&quot;CONFLICT&quot;</span>
+            <span class="tok-com"># 5. 从这里开始才是新动作。</span>
+            <span class="tok-kw">if</span> self.left &lt;= <span class="tok-num">0</span>:
+                <span class="tok-kw">return</span> <span class="tok-str">&quot;BUDGET&quot;</span>
+            self.left -= <span class="tok-num">1</span>
+            <span class="tok-kw">if</span> tool == <span class="tok-str">&quot;read_config&quot;</span>:
+                data = <span class="tok-num">22.5</span>
+            <span class="tok-kw">else</span>:
+                self.target = data = request[<span class="tok-num">2</span>]
+                self.writes += <span class="tok-num">1</span>
+            self.cache[key] = (request, data)
+            <span class="tok-kw">return</span> (<span class="tok-str">&quot;OK&quot;</span>, data)
 
-        <span class="tok-com"># Gate 3: 路径穿越与前缀绕过检查（陷阱 2：先 join 再 normpath，并补斜杠防 /workspace_secret 绕过）</span>
-        <span class="tok-kw">if</span> tool == <span class="tok-str">&quot;read_file&quot;</span>:
-            raw = str(args.get(<span class="tok-str">&quot;path&quot;</span>, <span class="tok-str">&quot;&quot;</span>)).replace(<span class="tok-str">&quot;\\&quot;</span>, <span class="tok-str">&quot;/&quot;</span>)
-            norm = posixpath.normpath(posixpath.join(self.root, raw))
-            <span class="tok-kw">if</span> <span class="tok-kw">not</span> (norm == self.root <span class="tok-kw">or</span> norm.startswith(self.root + <span class="tok-str">&quot;/&quot;</span>)):
-                <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;越权路径拦截：{norm} 超出允许目录 {self.root}&quot;</span>}
+gw = MiniGateway()
+status, angle = gw.dispatch(<span class="tok-str">&quot;class-A&quot;</span>, <span class="tok-str">&quot;read-1&quot;</span>, <span class="tok-str">&quot;read_config&quot;</span>, {<span class="tok-str">&quot;path&quot;</span>: <span class="tok-str">&quot;calib.cfg&quot;</span>})
+<span class="tok-kw">if</span> status != <span class="tok-str">&quot;OK&quot;</span>:
+    <span class="tok-kw">raise</span> RuntimeError(<span class="tok-str">&quot;缺少校准值，停止&quot;</span>)
 
-        <span class="tok-com"># Gate 4（先于预算门）: 幂等缓存命中则核验 tool 一致性后复用旧收据，不重复扣预算</span>
-        <span class="tok-kw">if</span> call_id <span class="tok-kw">in</span> self.cache:
-            prev = self.cache[call_id]
-            <span class="tok-kw">if</span> prev[<span class="tok-str">&quot;tool&quot;</span>] != tool:
-                <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: f<span class="tok-str">&quot;call_id={call_id} 冲突：原工具为 {prev[&#39;tool&#39;]}，禁止复用到 {tool}。&quot;</span>}
-            <span class="tok-kw">return</span> {**prev, <span class="tok-str">&quot;replayed&quot;</span>: <span class="tok-kw">True</span>}
+<span class="tok-kw">def</span> send(value, op=<span class="tok-str">&quot;align-17&quot;</span>):
+    <span class="tok-kw">return</span> gw.dispatch(<span class="tok-str">&quot;class-A&quot;</span>, op, <span class="tok-str">&quot;set_actuator&quot;</span>,
+                       {<span class="tok-str">&quot;device&quot;</span>: <span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>: value})
 
-        <span class="tok-com"># Gate 5: 全局预算检查与扣减</span>
-        <span class="tok-kw">if</span> self.budget_left &lt;= <span class="tok-num">0</span>:
-            <span class="tok-kw">return</span> {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: <span class="tok-str">&quot;预算耗尽，触发全局熔断。&quot;</span>}
-
-        self.budget_left -= <span class="tok-num">1</span>
-        receipt = {<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;call_id&quot;</span>: call_id, <span class="tok-str">&quot;tool&quot;</span>: tool, <span class="tok-str">&quot;args&quot;</span>: args}
-        self.cache[call_id] = receipt
-        <span class="tok-kw">return</span> receipt</code></pre></div>
-<p>你可以在下面的交互模拟器中依次点击「合法调用 → 类型错误 → 提示注入攻击 → 重复投递」，直观体验五道安检门对每类请求的拦截行为：</p>
-<div class="lab-card" data-widget="tool-validator" data-reveal></div>
-<h2 id="4-3-swe-agent-与-aci-智能体-计算机接口-设计哲学">4.3 SWE-agent 与 ACI（智能体-计算机接口）设计哲学<a class="heading-anchor" href="#4-3-swe-agent-与-aci-智能体-计算机接口-设计哲学" aria-label="本节链接">#</a></h2>
-<p>普林斯顿大学团队在 <strong>SWE-agent</strong>（2024）中提出了一个深刻改变行业工具设计范式的概念：<strong>ACI（Agent-Computer Interface，智能体-计算机接口）</strong>。该研究在真实开源 GitHub 代码修复基准 <strong>SWE-bench</strong>（包含真实仓库、真实 Issue 与真实单元测试套件）上证实：保持底层模型完全不变，仅仅把面向人类的原始命令行工具替换为专为大模型设计的 ACI，问题解决率就能显著提升。</p>
-<p>核心原因在于<strong>感知介质不同</strong>：人类工程师有高分辨率屏幕、滚动条、语法高亮与 IDE 错误波浪线，而大模型只能通过有限的 Token 窗口读写文本。以下是几项经反复验证的 ACI 黄金设计（下方 Fig. 04b 直观对照了糟糕脚本接口与 ACI 契约的差异）：</p>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：脆弱底层脚本接口与面向智能体的 ACI 契约设计对照图"><img src="../assets/diagrams/04b-aci-bad-vs-good.svg" alt="脆弱底层脚本接口与面向智能体的 ACI 契约设计对照图"></div><figcaption><span>脆弱底层脚本接口与面向智能体的 ACI 契约设计对照图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<span class="tok-kw">with</span> ThreadPoolExecutor(max_workers=<span class="tok-num">2</span>) <span class="tok-kw">as</span> pool:
+    print(sorted(pool.map(send, [angle, angle])))
+print(send(<span class="tok-num">45.0</span>), send(<span class="tok-num">45.0</span>, <span class="tok-str">&quot;align-18&quot;</span>), send(<span class="tok-kw">True</span>))
+print(gw.writes, gw.left, gw.target)</code></pre></div>
+<p>期望得到下面三行。线程先后次序不确定，所以先排序再显示。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>[(&#39;OK&#39;, 22.5), (&#39;REPLAY&#39;, 22.5)]
+CONFLICT BUDGET BAD_ANGLE
+1 0 22.5</code></pre></div>
+<p>第一份额度读配置，第二份额度改设定值。换参仍用 <code>align-17</code> 命中历史，故返回冲突。<code>align-18</code> 才到预算检查。把 <code>budget</code> 改为 3，预测哪几行会变化，再运行一次。</p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">一把进程内的锁能保护到哪里</span></div><p>上例只有一个进程，读的是虚拟文件，执行没有外部等待。若有多个进程，要用共享存储的唯一约束和事务把认领操作、登记参数、预留预算一起提交。先记 <code>PENDING</code>，再经执行器提交，确认完成后写 <code>DONE</code>。别持有全局锁等待慢设备。若设备已经动过、进程却在登记前退出，恢复时去设备侧按操作号查记录，或在允许的范围内读回并人工复核。证据不足记 <code>UNKNOWN</code>，暂停相关写操作。只靠本地记账无法保证外部动作恰好执行一次。第 06 章会继续这个例子。</p>
+</aside>
+<p>在下面的模拟器里先做一次合法调用，再重放，观察预算与执行次数。试着解释为什么非法角度应在查重之前被拦下。</p>
+<div id="demo" class="lab-card" data-widget="tool-validator" data-reveal></div>
+<h2 id="4-3-swe-agent-的-aci-设计-怎样让模型少走弯路">4.3 SWE-agent 的 ACI 设计，怎样让模型少走弯路？<a class="heading-anchor" href="#4-3-swe-agent-的-aci-设计-怎样让模型少走弯路" aria-label="本节链接">#</a></h2>
+<p>假如你给一位刚进实验室的同学排查程序错误的任务，却不许他滚动屏幕，也不许他打开编辑器，只能每次给你发一句话，你再把结果发回去。他问“第 214 行怎么了”，你把整份 600 行程序贴过去。下次他还想找一行，又要从头翻一遍。换成你来设计这个界面，会给他哪几个按钮？</p>
+<p>能按行查看、能在文件中搜索、改错了能看到前后几行，这些对人来说习以为常的操作，对模型同样有用。<a href="https://arxiv.org/abs/2405.15793">SWE-agent 的原始研究</a>把这类设计称为 <strong>ACI（Agent-Computer Interface，智能体与计算机之间的接口）</strong>。同一个模型面对同一个任务，能看到什么、能做什么、做错后收到什么反馈，都会影响它下一步的判断。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，分页查看、绝对设值与具体错误反馈如何改变下一轮决策。"><img src="../assets/diagrams/04b-aci-bad-vs-good.svg" alt="分页查看、绝对设值与具体错误反馈如何改变下一轮决策。"></button><figcaption><span>分页查看、绝对设值与具体错误反馈如何改变下一轮决策。</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把自己当成只能看到工具回复的调用者。哪个错误提示足够你修正单位、范围并重新提交？</p></figure>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">工具环节</th>
-<th style="text-align:left">传统原始命令（面向人类 HCI）</th>
-<th style="text-align:left">面向模型优化的 ACI 设计</th>
-<th style="text-align:left">核心工程收益</th>
+<th style="text-align:left">任务</th>
+<th style="text-align:left">不便之处</th>
+<th style="text-align:left">更适合模型的接口</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>查看文件</strong></td>
-<td style="text-align:left"><code>cat large_file.py</code>（一次输出数千行）</td>
-<td style="text-align:left"><strong>带行号分页窗口</strong>（如每次 100 行 + 总行数与翻页提示）</td>
-<td style="text-align:left">避免单次读取灌爆上下文诱发 Context Rot</td>
+<td style="text-align:left">查看文件</td>
+<td style="text-align:left">一次返回数千行，关键信息难找</td>
+<td style="text-align:left">分页给出带行号片段、总行数和下一页入口。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>检索符号</strong></td>
-<td style="text-align:left"><code>grep -rn foo .</code>（吐回海量杂乱匹配行）</td>
-<td style="text-align:left"><strong>按文件聚合计数</strong>（若匹配过多提示缩小查询范围）</td>
-<td style="text-align:left">引导模型“先定位文件，再按行精读”</td>
+<td style="text-align:left">检索</td>
+<td style="text-align:left">大量重复匹配占用窗口</td>
+<td style="text-align:left">先按文件聚合数量，再让模型缩小范围。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>编辑代码</strong></td>
-<td style="text-align:left">直接 <code>sed -i</code> 原地覆写</td>
-<td style="text-align:left"><strong>写入前自动运行语法/Linter 检查</strong>，失败则自动回滚并返回出错行与上下文</td>
-<td style="text-align:left">防止一个缩进失误破坏整个文件</td>
+<td style="text-align:left">编辑</td>
+<td style="text-align:left">文件已覆盖，后来才发现语法问题</td>
+<td style="text-align:left">先在临时副本执行语法检查和静态检查，拒绝错误写入，返回原行号及邻近几行。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>空结果/报错</strong></td>
-<td style="text-align:left">沉默返回空字符串或冷冰冰的异常堆栈</td>
-<td style="text-align:left"><strong>显式返回可行动的自纠提示</strong>（含格式要求、合法范围与当前状态参考）</td>
-<td style="text-align:left">帮助模型在下一轮一次修正参数</td>
+<td style="text-align:left">读传感器</td>
+<td style="text-align:left">空字符串可能是无数据、断线或无权限</td>
+<td style="text-align:left">用不同错误码说明能否重试、推荐操作和可公开的诊断信息。</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">报错信息对比：决定模型下一轮是“一次修对”还是“原地打转”</span></div><ul>
-<li><strong>低质量报错</strong>：<code>ValueError: could not convert string to float: &#39;22.5°&#39;</code>（缺乏上下文与规则，模型可能改成 <code>&#39;22.5 deg&#39;</code> 再次失败）。</li>
-<li><strong>高质量 ACI 报错</strong>：<code>REJECTED [gate2_type_range]: target_deg=&#39;22.5°&#39; 必须是纯数字 float（例如 22.5），请移除单位符号并保证取值位于 [0.0, 360.0]。提示：stage_a 当前位置为 10.0。</code></li>
-</ul>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">从一条反馈判断能否重试</span></div><p>收到 <code>ValueError</code>，模型不知道是单位错了，还是用户根本没有写权限。改成 <code>BAD_ANGLE: target_deg 需要 0 到 360 的数字，例 22.5。未执行。</code>，模型可以修正参数。若是 <code>UNKNOWN: 写入后未收到确认</code>，下一步只能对账。错误消息里也不要夹带凭据、未经处理的外部文本或完整堆栈。</p>
+<p>编辑程序也一样。若 <code>gateway.py</code> 第 214 行缩进有误，先在内存中用 <code>ast.parse</code> 解析候选文本，再返回第 208–220 行和“原文件未变”。这只能说明语法是否可解析，行为正确性还要靠测试。</p>
 </aside>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">实景对照：文件编辑 ACI 的“原子语法回滚”如何救下一整个代码库？</span></div><p>设想智能体正在修改一份 600 行的 <code>gateway.py</code>：</p>
-<ul>
-<li><strong>原始 <code>write_file</code> / <code>sed</code> 工具</strong>：模型在第 214 行少敲了两个缩进空格。工具沉默返回 <code>&quot;OK: written 600 lines&quot;</code>。直到 3 轮后跑测试才抛出 <code>IndentationError</code>，此时模型又改了另外两个文件，现场已经一团糟。</li>
-<li><strong>SWE-agent 风格 ACI 编辑工具</strong>：写入前先在内存里调用 <code>ast.parse(new_code)</code> 做语法检查——一旦发现第 214 行缩进非法，<strong>拒绝覆盖磁盘原文件（自动回滚）</strong>，并立刻返回第 208–220 行的带行号片段与精准定位：<code>EDIT_REJECTED: 第 214 行 IndentationError（原文件未改动），请修正缩进后重试</code>。模型只需 1 轮就能干净修对，绝不留下半损坏的中间态。</li>
-</ul>
-</aside>
-<h2 id="4-4-2026-工具扩展新标准-动态工具检索与三种动作范式">4.4 2026 工具扩展新标准：动态工具检索与三种动作范式<a class="heading-anchor" href="#4-4-2026-工具扩展新标准-动态工具检索与三种动作范式" aria-label="本节链接">#</a></h2>
-<p>当一个企业级智能体需要连接数十个系统、上百个工具时，把所有工具 Schema 无条件拼进每次请求的顶部会带来两个严重后果：① 仅工具定义就吃掉数万 Token（且拉高首字延迟）；② 相似名称的工具大幅增加模型选错的概率。</p>
-<p>2025–2026 年的成熟方案是 <strong>动态工具检索 / 延迟加载（Tool Search / Deferred Tool Loading）</strong>：开局仅常驻少量核心元工具（例如 <code>search_tools(query)</code> 与基础读写工具），其余几十上百个业务工具按需检索出 Top-3–5 的 Schema 后再动态挂载进当前轮次。配合第 05 章的 <code>SKILL.md</code> 渐进式披露，可同时兼顾工具覆盖面与上下文信噪比。</p>
-<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">算一笔清晰账：80 个企业工具的“全量挂载 vs 动态工具检索”</span></div><p>假设每个工具的 JSON Schema 平均占 <code>300</code> Tokens，公司共有 80 个业务工具：</p>
-<ul>
-<li><strong>全量预挂载</strong>：每一轮请求还没写任务正文，工具表就先吃掉 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mo>×</mo><mn>300</mn><mo>=</mo><mn>24,000</mn></mrow><annotation encoding="application/x-tex">80 \times 300 = 24{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">80</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">24</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span> Tokens；而且像 <code>get_user_orders</code>、<code>list_recent_orders</code>、<code>query_order_status</code> 这类近义工具并排出现时，模型选错率明显上升；</li>
-<li><strong>动态工具检索（2 轮按需加载）</strong>：开局仅常驻 1 个 <code>search_tools(query)</code> 与 2 个高频基础工具（约 <code>900</code> Tokens）；第 1 轮模型搜索 <code>&quot;order refund&quot;</code>，工具索引返回最相关的 3 个工具 Schema（<code>+900</code> Tokens）挂载至当前会话。总工具开销从 <code>24,000</code> 骤降至 <code>1,800</code> Tokens（<strong>节省 92.5%</strong>），选择准确率反而更高。</li>
-</ul>
-</aside>
-<p>此外，在“大模型如何表达动作”这一维度上，业界形成了三种主流范式，工程师应按场景取舍：</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<h2 id="4-4-进阶回读-工具有了八十个-还要一次全给模型看吗">4.4 进阶回读 · 工具有了八十个，还要一次全给模型看吗？<a class="heading-anchor" href="#4-4-进阶回读-工具有了八十个-还要一次全给模型看吗" aria-label="本节链接">#</a></h2>
+<h3 id="动态检索工具说明书">动态检索工具说明书<a class="heading-anchor" href="#动态检索工具说明书" aria-label="本节链接">#</a></h3>
+<p>把 80 个工具的说明同时放进模型上下文，若每个平均占 300 个 token，仅定义就占 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>80</mn><mo>×</mo><mn>300</mn><mo>=</mo><mn>24,000</mn></mrow><annotation encoding="application/x-tex">80\times300=24{,}000</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">80</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">24</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">000</span></span></span></span>。现在只常驻检索器和两个基础工具，再按任务找到 3 个工具。加载后单次请求的工具定义占 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">(</mo><mn>3</mn><mo>+</mo><mn>3</mn><mo stretchy="false">)</mo><mo>×</mo><mn>300</mn><mo>=</mo><mn>1,800</mn></mrow><annotation encoding="application/x-tex">(3+3)\times300=1{,}800</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">3</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">3</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">300</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8389em;vertical-align:-0.1944em;"></span><span class="mord">1</span><span class="mord"><span class="mpunct">,</span></span><span class="mord">800</span></span></span></span>，减少 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mn>1</mn><mo>−</mo><mn>1800</mn><mi mathvariant="normal">/</mi><mn>24000</mn><mo>=</mo><mn>92.5</mn><mi mathvariant="normal">%</mi></mrow><annotation encoding="application/x-tex">1-1800/24000=92.5\%</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.7278em;vertical-align:-0.0833em;"></span><span class="mord">1</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">1800/24000</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.8056em;vertical-align:-0.0556em;"></span><span class="mord">92.5%</span></span></span></span>。这只是<strong>该轮定义长度</strong>的估算。若算两次请求，第一轮还有 900 个定义 token，第二轮还会带着检索结果。总费用和速度须计入额外往返、缓存折扣和失败重试。</p>
+<p>延迟加载（Deferred Tool Loading）把暂时不用的定义留在目录中。以 <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/tool-search-tool">Claude Tool Search</a> 为例，客户端仍可提交完整定义，将部分标为 <code>defer_loading: true</code>，至少保留一个非延迟工具。自行实现时，先按权限过滤目录，再按任务检索。修改固定工具前缀可能降低缓存命中，能否按需追加取决于接口。<strong>把工具说明当文本读到，不会自动注册可执行函数。</strong></p>
+<p>做一组小对照。选 10 道有明确正确工具的任务，全量、按需各跑一次。记录正确工具有没有被找回、找到后有没有选对、调用成本和最终完成数。检索漏掉关键工具时，模型即使判断正确也无法执行。这个分法将在第 09 章再次用到。</p>
+<h3 id="模型可以怎么表达一个动作">模型可以怎么表达一个动作<a class="heading-anchor" href="#模型可以怎么表达一个动作" aria-label="本节链接">#</a></h3>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">动作范式</th>
-<th style="text-align:left">代表项目</th>
-<th style="text-align:left">优势</th>
-<th style="text-align:left">局限与安全前提</th>
+<th style="text-align:left">形式</th>
+<th style="text-align:left">例子</th>
+<th style="text-align:left">收益与约束</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>JSON Tool Calling</strong></td>
-<td style="text-align:left">OpenAI / DeepSeek / MCP</td>
-<td style="text-align:left">结构严密、权限粒度细、易过五道网关</td>
-<td style="text-align:left">多步循环或批量计算时来回调用轮次多</td>
+<td style="text-align:left">JSON 函数调用</td>
+<td style="text-align:left">传设备名与目标值</td>
+<td style="text-align:left">逐项审计方便。若只有单条读取接口，批量读取可能需要大量结果回传。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>CodeAgent（代码即动作）</strong></td>
-<td style="text-align:left">Hugging Face <code>smolagents</code>、CodeAct</td>
-<td style="text-align:left">模型输出一段 Python 完成循环、条件、变量复用与向量化计算，大幅减少交互轮次</td>
-<td style="text-align:left">执行任意生成代码存在高风险，<strong>必须在容器/微虚拟机沙箱中运行</strong>，绝不可在宿主机裸跑 <code>exec()</code></td>
+<td style="text-align:left">代码即动作</td>
+<td style="text-align:left">CodeAct、smolagents 的 CodeAgent</td>
+<td style="text-align:left">用循环、变量与条件处理批量数据。运行不可信代码前须有独立隔离和限额，见第 07 章。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>CLI / GUI Computer Use</strong></td>
-<td style="text-align:left">终端 Agent、桌面操作模型</td>
-<td style="text-align:left">复用人类现成软件生态，无需逐个封装专用 API</td>
-<td style="text-align:left">屏幕截图识别延迟高、像素坐标点击易受 UI 改版影响，误操作难以精细审计</td>
+<td style="text-align:left">命令行或图形界面</td>
+<td style="text-align:left">受控终端、桌面助手</td>
+<td style="text-align:left">可复用已有软件。需核验当前目录、窗口、目标与执行后状态，界面变化时要停止复查。</td>
 </tr>
 </tbody>
 </table></div>
-<p>在实际复杂系统中，推荐采用混合策略：<strong>对状态修改与高危外部动作走严格 JSON Tool Calling + 五道网关；对大规模数据分析、统计拟合与离线批量处理走强沙箱 <code>CodeAgent</code> 计算卸载。</strong></p>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">2026 前沿联动：动态工具检索的 KV Cache 陷阱、编程式工具调用与“极简原语”收敛</span></div><ol>
-<li><strong>动态挂载别改请求顶部 <code>tools</code> 数组（防击穿 KV Prefix Cache）</strong>：回顾第 03 章黄金法则，若每轮动态增删请求头部的 <code>tools</code> 列表，会瞬间击穿整段 Layer 2 前缀缓存。2026 生产方案（如 Anthropic Tool Search / 延迟加载机制）要么保持顶部静态工具索引不变、把按需搜到的工具说明书注入 Layer 4 尾部工具回执中，要么使用服务端原生 <code>defer_loading</code> 协议字段；</li>
-<li><strong>编程式工具调用（Programmatic Tool Calling / Code Mode，2026 核心演进）</strong>：在纯 JSON 单步调用与裸 <code>CodeAgent</code> 之间，<strong>Anthropic <code>code_execution_20260120+</code></strong> 与 <strong>Cloudflare Code Mode</strong> 开辟了极强有力的统一中间路线——模型不再一次只调 1 个工具再等一轮回传，而是在<strong>持久 REPL 沙箱</strong>中编写一小段编排脚本，在沙箱内直接并发调用由宿主注入的<strong>强类型工具函数</strong>，把成千上万行中间原始数据留在沙箱内存里过滤统计，只把最终极精简的结果 <code>print</code> 回 LLM 上下文！这既保留了五道网关的参数级审计，又把 20 轮串行往返压成 1–2 轮：</li>
-</ol>
-<p><div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 模型在持久 REPL 沙箱内生成的编排代码（沙箱内注入的 run_metric / read_run 均仍走五道网关）</span>
-<span class="tok-kw">import</span> asyncio
+<p>以 50 份实验报告为例，先找出得分不低于 0.95 的报告，再按延迟升序取前三名。只有 <code>list_files</code> 和 <code>read_json</code> 时，逐份读取需要 51 次工具调用，但多条提议可合并在同一模型轮，不能直接算成 51 轮。这个任务若经常出现，优先提供审核过的 <code>top_runs</code> 函数。下面是可独立运行的批处理示例，输入为合成数据。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio
 
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> batch_triage(run_ids: list[str]) -&gt; dict:
-    <span class="tok-com"># 并发拉取 50 份运行摘要（中间数万行明细彻底不进入 LLM 上下文）</span>
-    reports = <span class="tok-kw">await</span> asyncio.gather(*(read_run(rid) <span class="tok-kw">for</span> rid <span class="tok-kw">in</span> run_ids))
-    failing = [r <span class="tok-kw">for</span> r <span class="tok-kw">in</span> reports <span class="tok-kw">if</span> r[<span class="tok-str">&quot;score&quot;</span>] &lt; <span class="tok-num">0.95</span>]
-    failing.sort(key=<span class="tok-kw">lambda</span> r: r[<span class="tok-str">&quot;latency_ms&quot;</span>], reverse=<span class="tok-kw">True</span>)
-    <span class="tok-kw">return</span> {<span class="tok-str">&quot;total&quot;</span>: len(reports), <span class="tok-str">&quot;fail_count&quot;</span>: len(failing), <span class="tok-str">&quot;top3&quot;</span>: failing[:<span class="tok-num">3</span>]}
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> read_run(i):
+    <span class="tok-kw">await</span> asyncio.sleep(<span class="tok-num">0</span>)  <span class="tok-com"># 模拟一次只读等待</span>
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;id&quot;</span>: i, <span class="tok-str">&quot;score&quot;</span>: <span class="tok-num">0.96</span> <span class="tok-kw">if</span> i % <span class="tok-num">2</span> == <span class="tok-num">0</span> <span class="tok-kw">else</span> <span class="tok-num">0.90</span>, <span class="tok-str">&quot;latency_ms&quot;</span>: <span class="tok-num">100</span>-i}
 
-print(asyncio.run(batch_triage([f<span class="tok-str">&quot;run_{i:02d}&quot;</span> <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(<span class="tok-num">50</span>)])))</code></pre></div></p>
-<ol start="3">
-<li><strong>随模型变强向“极简核心原语”收敛</strong>：第 17 章精读 <code>mini-SWE-agent</code> 与 <code>Codex CLI</code> 源码时会看到，随着 2025–2026 基座模型代码理解力大涨，通用编码场景往往只需 5–8 个极简原子工具（读/改/搜/受控 Shell）配合确定性 Hooks，而非堆砌几十个沉重的定制命令——但在<strong>高危数据库写入与精密实验仪器控制</strong>侧，严格强类型 ACI 契约仍是不可动摇的安全底线。</li>
-</ol>
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> batch_triage(ids):
+    sem = asyncio.Semaphore(<span class="tok-num">5</span>)
+    <span class="tok-kw">async</span> <span class="tok-kw">def</span> fetch(i):
+        <span class="tok-kw">async</span> <span class="tok-kw">with</span> sem:
+            <span class="tok-kw">return</span> <span class="tok-kw">await</span> read_run(i)
+    reports = <span class="tok-kw">await</span> asyncio.gather(*(fetch(i) <span class="tok-kw">for</span> i <span class="tok-kw">in</span> ids))
+    eligible = [r <span class="tok-kw">for</span> r <span class="tok-kw">in</span> reports <span class="tok-kw">if</span> r[<span class="tok-str">&quot;score&quot;</span>] &gt;= <span class="tok-num">0.95</span>]
+    <span class="tok-kw">return</span> sorted(eligible, key=<span class="tok-kw">lambda</span> r: (r[<span class="tok-str">&quot;latency_ms&quot;</span>], r[<span class="tok-str">&quot;id&quot;</span>]))[:<span class="tok-num">3</span>]
+
+print([r[<span class="tok-str">&quot;id&quot;</span>] <span class="tok-kw">for</span> r <span class="tok-kw">in</span> asyncio.run(batch_triage(range(<span class="tok-num">50</span>)))])</code></pre></div>
+<p>在命令行运行应得 <code>[48, 46, 44]</code>。49 的延迟最低，但得分不够。<code>Semaphore(5)</code> 同时允许至多五次读取，不能限制总读取次数。把输入换成真实服务时，还需逐项处理失败和截止时间，不能将读不到的记录当成低分。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">进阶阅读 · 编程式工具调用</span></div><p>当筛选规则经常变化，可以让模型在隔离执行环境中编排一组获准函数，只把统计结果放回上下文。对照 <a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling">Anthropic Programmatic Tool Calling</a> 和 <a href="https://developers.cloudflare.com/agents/tools/codemode/api-reference/">Cloudflare Code Mode</a>，留意谁执行代码、谁接收工具调用、谁能看到原始数据。上面的 Python 示例只说明批处理逻辑。真实系统中每次子调用仍须独立校验权限、预算和输出。脚本只调用一次，内部访问了 50 份数据，账本应记 50 次读取。</p>
+<p>第 17 章还会比较 mini-SWE-agent 和 Codex。编程环境可以用少量通用工具组合很多操作。允许任意命令会扩大权限范围，设备侧仍应只开放受限动作。</p>
 </aside>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">一道题看懂 JSON Tool Calling 与 CodeAgent 的真实轮次差距</span></div><p>任务：“遍历 <code>runs/</code> 目录下 50 个实验结果 JSON 文件，挑出 <code>score &gt;= 0.95</code> 且延迟最低的前 3 个文件名。”</p>
-<ul>
-<li><strong>纯 JSON Tool Calling</strong>（假设只有 <code>list_files</code> 和 <code>read_json(path)</code>）：模型先调 1 次 <code>list_files</code>，接着不得不发出 50 次 <code>read_json</code> 把 50 份文件全部吞进上下文窗口，最后靠自己肉眼排序——耗时十余秒、消耗数万 Token 且极易排错序；</li>
-<li><strong>沙箱 <code>CodeAgent</code>（代码即动作）</strong>：模型仅用 <strong>1 轮</strong>输出 7 行标准 Python（遍历目录、过滤 <code>&gt;= 0.95</code>、按延迟排序取前 3），在只读断网容器中 <code>20 ms</code> 算完，只把 3 个文件名和数值回传给上下文。这正是第 08 章与第 20 章“计算卸载”威力的最佳注脚。</li>
-</ul>
+<h2 id="4-5-转到-15-和-再转-5-究竟差在哪里">4.5 “转到 15°”和“再转 5°”究竟差在哪里？<a class="heading-anchor" href="#4-5-转到-15-和-再转-5-究竟差在哪里" aria-label="本节链接">#</a></h2>
+<p>回到开头那台转台。假设它现在正好停在 10°，我们想调到 15°。第一条命令发出去了，回包却没收到。你能确定再发一次会停在哪儿吗？</p>
+<p>把当前位置记作 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>，两种写法分别对应 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mn>15</mn></mrow><annotation encoding="application/x-tex">f(x)=15</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">15</span></span></span></span> 和 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>g</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><mi>x</mi><mo>+</mo><mn>5</mn></mrow><annotation encoding="application/x-tex">g(x)=x+5</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6667em;vertical-align:-0.0833em;"></span><span class="mord mathnormal">x</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span></span></span></span>。把函数再套用一次，就能直接看到差别。</p>
+<div class="math-block" tabindex="0"><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">(</mo><mn>10</mn><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mn>15</mn><mo separator="true">,</mo><mspace width="2em"/><mi>g</mi><mo stretchy="false">(</mo><mi>g</mi><mo stretchy="false">(</mo><mn>10</mn><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">(</mo><mn>10</mn><mo>+</mo><mn>5</mn><mo stretchy="false">)</mo><mo>+</mo><mn>5</mn><mo>=</mo><mn>20.</mn></mrow><annotation encoding="application/x-tex">f(f(10))=15,\qquad g(g(10))=(10+5)+5=20.</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord">10</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">15</span><span class="mpunct">,</span><span class="mspace" style="margin-right:2em;"></span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.0359em;">g</span><span class="mopen">(</span><span class="mord">10</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">(</span><span class="mord">10</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">5</span><span class="mclose">)</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">5</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.6444em;"></span><span class="mord">20.</span></span></span></span></span></div>
+<p>看起来第一次效果完全相同的两条命令，重试以后可能相差整整 5°。对于任意允许的 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span> 都有 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>f</mi><mo stretchy="false">(</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>=</mo><mi>f</mi><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">f(f(x))=f(x)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">))</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal" style="margin-right:0.1076em;">f</span><span class="mopen">(</span><span class="mord mathnormal">x</span><span class="mclose">)</span></span></span></span>，这就是赋值的幂等性。</p>
+<p>设当前位置为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>x</mi></mrow><annotation encoding="application/x-tex">x</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">x</span></span></span></span>、目标为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>y</mi></mrow><annotation encoding="application/x-tex">y</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.625em;vertical-align:-0.1944em;"></span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span></span></span></span>、单步限制为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>s</mi></mrow><annotation encoding="application/x-tex">s</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>。除范围外还得检查 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo stretchy="false">∣</mo><mi>y</mi><mo>−</mo><mi>x</mi><mo stretchy="false">∣</mo><mo>≤</mo><mi>s</mi></mrow><annotation encoding="application/x-tex">\lvert y-x\rvert\le s</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mopen">∣</span><span class="mord mathnormal" style="margin-right:0.0359em;">y</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">−</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord mathnormal">x</span><span class="mclose">∣</span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">≤</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:0.4306em;"></span><span class="mord mathnormal">s</span></span></span></span>。若在排队期间位置发生变化，要在获得设备独占权后重新读取。绝对目标值也不能阻止重复曝光、重复计费或重复启动电机，仍需操作号和读回。</p>
+<p>角度是周期量，机械行程却可能有限。<code>-5 % 360</code> 得 355，数学上方向相同，设备的行进路径却可能完全不同。拒绝越界值，让调用者确认坐标系与单位。</p>
+<h2 id="4-6-动手实验-03-收到四张回单-转台到底动了几次">4.6 动手实验 03 · 收到四张回单，转台到底动了几次？<a class="heading-anchor" href="#4-6-动手实验-03-收到四张回单-转台到底动了几次" aria-label="本节链接">#</a></h2>
+<p>在仓库根目录运行下列命令。<code>--offline</code> 使用预录的模型提议，网关判断由本地程序实际执行。即使选择在线模式，转台也仍是模拟对象。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/03_tool_gateway_aci.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+<p>打开<a href="../labs/03_tool_gateway_aci.py">标准库实现</a>，从 <code>execute</code> 追到修改模拟状态的函数，找到哪些分支在扣预算前就返回。再读 <a href="../labs_ecosystem/03_pydantic_gateway.py">Pydantic 版本</a>，区分数据校验和执行授权。先预测四类无效请求的结果，即带单位字符串、越界值、越出许可目录的路径和未授权工具。再核对回放中合法设值与重放后的执行次数，应只有一次实际设值。</p>
+<section id="stage-03" class="workbench-card" data-workbench="stage-03" data-reveal></section>
+<h3 id="把重试送到恢复后的网关">把重试送到恢复后的网关<a class="heading-anchor" href="#把重试送到恢复后的网关" aria-label="本节链接">#</a></h3>
+<p>下面直接复用实验里的 <code>ExecutionGateway</code>。文件名以数字开头，普通 <code>import</code> 语法不接受这种名字，所以用 <code>importlib.import_module</code> 按文件名取出模块。<code>sys.path.insert</code> 让解释器在本仓库的 <code>labs</code> 目录查找。请在已核对的仓库根目录运行。<code>TemporaryDirectory</code> 为本次测试提供临时目录，用完自动清理。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> importlib
+<span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+<span class="tok-kw">import</span> sys
+<span class="tok-kw">import</span> tempfile
+
+sys.path.insert(<span class="tok-num">0</span>, <span class="tok-str">&quot;labs&quot;</span>)
+lab = importlib.import_module(<span class="tok-str">&quot;03_tool_gateway_aci&quot;</span>)
+gw = lab.ExecutionGateway(max_budget=<span class="tok-num">1</span>)
+
+<span class="tok-kw">def</span> request(call_id, operation, angle):
+    tc = lab.ToolCall(call_id, <span class="tok-str">&quot;set_actuator&quot;</span>,
+                      {<span class="tok-str">&quot;device&quot;</span>: <span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>: angle})
+    rc = gw.execute(tc, scope=<span class="tok-str">&quot;A/run7&quot;</span>, operation_id=operation)
+    print(rc.call_id, rc.stage, gw.actuation_count, gw.budget_used)
+
+<span class="tok-kw">with</span> tempfile.TemporaryDirectory() <span class="tok-kw">as</span> d:
+    path = str(Path(d) / <span class="tok-str">&quot;receipts.json&quot;</span>)
+    request(<span class="tok-str">&quot;w1&quot;</span>, <span class="tok-str">&quot;align-17&quot;</span>, <span class="tok-num">22.5</span>)
+    gw.save_atomic(path)
+    gw = lab.ExecutionGateway.load(path)
+    request(<span class="tok-str">&quot;w2&quot;</span>, <span class="tok-str">&quot;align-17&quot;</span>, <span class="tok-num">22.5</span>)
+    request(<span class="tok-str">&quot;w3&quot;</span>, <span class="tok-str">&quot;align-17&quot;</span>, <span class="tok-num">45.0</span>)
+    request(<span class="tok-str">&quot;w4&quot;</span>, <span class="tok-str">&quot;align-18&quot;</span>, <span class="tok-num">45.0</span>)</code></pre></div>
+<p>四次调用各自有一个编号。先只看后两列，执行次数和已用预算都应始终为 1。再读中间的处理结果。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>w1 executed 1 1
+w2 gate4_idempotent_hit 1 1
+w3 gate4_idempotent_conflict 1 1
+w4 gate5_budget 1 1</code></pre></div>
+<p>只在一个进程里换掉网关对象，就可以检查收据是否真的从文件恢复。第 06 章会再进一步，让第一个进程退出，并专门测试收据尚未落盘的情况。本实验在省略 <code>operation_id</code> 时沿用本轮调用 ID，便于演示最简单的重放。需要跨模型轮次识别同一意图时，应像上例一样由宿主明确传入业务编号。</p>
+<p><strong>独立练习</strong>　用自己的校准表替换上面的模拟读数。交一张记录表，每行写调用 ID、操作 ID、原参数、执行次数、剩余额度和收据。重发一次，换参数一次，耗尽预算后再重发一次。只看最后的角度，能不能证明从未重复动作？</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">把转台换成探测器</span></div><p>现在试着在<a href="../practicum.html">实训手册</a>的任务 3 中写 <code>permitted</code>。模型提议复测 100 毫秒，究竟应该接受 <code>100</code>、<code>&quot;100&quot;</code>，还是 <code>True</code>？再做任务 4 的 <code>decide</code>，把同一请求连送两次。运行 <code>python practicum/run.py --task 4 --student</code>，看看当预算刚好用完，能不能查回原来的收据。专项实验 03 讲转台，实训任务 3、4 讲复测，二者复用的是同一套判断方法。</p>
 </aside>
-<h2 id="4-5-接口幂等设计准则-优先-绝对目标值-谨慎使用-相对增量">4.5 接口幂等设计准则：优先“绝对目标值”，谨慎使用“相对增量”<a class="heading-anchor" href="#4-5-接口幂等设计准则-优先-绝对目标值-谨慎使用-相对增量" aria-label="本节链接">#</a></h2>
-<p>在设计会改变外部状态的工具接口（如更新库存、调节参数、移动滑台）时，务必自问：“如果这条请求因网络超时被重发两次，最终状态会怎样？”</p>
-<ul>
-<li><strong>脆弱的相对增量接口</strong>：<code>adjust_position(delta=+5.0)</code>。一旦幂等缓存失效或跨进程重启丢失，重试一次就会变成 <code>+10.0</code>，造成难以察觉的累计漂移。</li>
-<li><strong>稳健的绝对目标接口</strong>：<code>set_actuator(target_deg=22.5)</code> 搭配 <code>call_id</code> 幂等键。即便重复投递多次，目标值依然收敛在 <code>22.5</code>。如果底层执行器有“单次变化幅度不能过大”的安全约束，应由网关读取当前位置后计算 <code>|target - current| &lt;= max_step</code> 进行核查，而不是退回相对增量接口。</li>
-</ul>
-<p>同样重要的是：<strong>切勿对越界参数做“静默取模兜底”</strong>。例如对存在机械线缆限位的旋转设备，若模型传入 <code>-5.0</code>，自动做 <code>-5.0 % 360.0</code> 会变成 <code>355.0</code>，导致电机朝反方向旋转 <code>350°</code> 拉扯线缆。网关应当明确拒绝并提示合法区间，让模型重新决策。</p>
-<h2 id="4-6-动手实战-内嵌实验台-stage-03-五道执行网关与真实-api-调用">4.6 动手实战：内嵌实验台 <code>stage-03</code>（五道执行网关与真实 API 调用）<a class="heading-anchor" href="#4-6-动手实战-内嵌实验台-stage-03-五道执行网关与真实-api-调用" aria-label="本节链接">#</a></h2>
-<p>下面的实验台同步自 <a href="../labs/03_tool_gateway_aci.py">labs/03_tool_gateway_aci.py</a>。它会先用 4 组对抗请求（字符串带单位、数值越界、路径穿越、未授权外传工具）检验网关拦截，再连接真实 OpenAI-Compatible API 完成“读取配置 → 设置执行器绝对位置 → 重放相同 <code>call_id</code> 验证不重复动作且不重复扣预算”的完整闭环。</p>
-<section class="workbench-card" data-workbench="stage-03" data-reveal></section>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（隐蔽顺序缺陷）：在 <code>labs/03_tool_gateway_aci.py</code> 中，如果把 Gate 4（查询 <code>call_id</code> 幂等缓存）挪到 Gate 5（检查并递增 <code>budget_used</code>）之后，当 <code>max_budget = 3</code> 且已经成功执行了 3 次不同调用时，第 1 次调用 <code>c_move</code> 因网络延迟触发重传，会发生什么故障？</span></summary><div class="exercise-body"><p>网关会在预算门直接返回 <code>budget_exceeded</code> 拒绝请求，而实际上 <code>c_move</code> 早已成功执行并缓存在收据表中。这会让上层智能体误判该操作失败，甚至重新生成一个新的 <code>call_id</code> 再次提交，彻底破坏幂等性并造成状态混乱。更隐蔽的情形是当预算还剩 1 点且先递增后查缓存时，重传会额外消耗 1 点预算。因此幂等缓存查询（Gate 4）必须置于合法性校验之后、预算扣减（Gate 5）与副作用执行之前。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1 · 三次操作用完预算，第一次的回包丢失。重发时模型生成了新调用 ID。该如何判断是否执行？</span></summary><div class="exercise-body"><p>宿主从持久记录找回原操作 ID，复核当前权限和参数。若已成功，使用新调用 ID 关联原收据，并注明重放。若换了参数则报冲突。若仍在执行或结果未知，先对账。预算为零只拒绝新动作。单靠新调用 ID 无法判断用户是在重试还是另开任务。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（路径校验绕过排错）：某开发者在 Gate 3 写下 <code>norm = posixpath.normpath(posixpath.join(self.allowed_root, raw_path))</code>（其中 <code>self.allowed_root = &quot;/workspace&quot;</code>），但下一行只写了 <code>if norm.startswith(self.allowed_root):</code> 而漏掉了末尾斜杠检查。请构造一个能直接绕过该校验读取敏感文件的输入 <code>raw_path</code>，并说明在真实磁盘文件系统上为何还需要 <code>os.path.realpath</code>（或 <code>Path.resolve()</code>）。</span></summary><div class="exercise-body"><p>只需传入相对路径 <code>../workspace_secrets/api_keys.json</code>（或绝对路径 <code>/workspace/../workspace_secrets/api_keys.json</code>）：经 <code>join(&quot;/workspace&quot;, ...)</code> 再 <code>normpath</code> 规范化后变为 <code>&quot;/workspace_secrets/api_keys.json&quot;</code>，它确实以 <code>&quot;/workspace&quot;</code> 开头，从而成功骗过缺少末尾 <code>/</code> 的 <code>startswith</code> 校验！（注意：若网关未先 <code>join</code> 根目录，单纯对相对路径 <code>../workspace_secrets/...</code> 调 <code>normpath</code> 不会变成绝对路径，必须传 <code>/workspace_secrets/...</code>。）</p>
-<p>修复方法至少需满足 <code>norm == allowed_root or norm.startswith(allowed_root + &quot;/&quot;)</code>。在存在符号链接（Symlink，类似快捷方式的文件指针）的真实操作系统目录上，还需用 <code>os.path.realpath</code> 或 Python 3.9+ 的 <code>Path.resolve().is_relative_to(allowed_root)</code> 解析物理真实路径后再判定，防止攻击者在 <code>/workspace</code> 内放一个指向 <code>/etc/passwd</code> 的符号链接绕过纯字符串检查。</p>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2 · 目录为 /workspace。为什么检查字符串开头不足以证明文件在目录内？如何验证只读输入？</span></summary><div class="exercise-body"><p><code>/workspace</code> 与 <code>/workspace_backup</code> 有相同的字符串开头，但它们是两个同级目录。虚拟路径可先用 <code>posixpath.join</code> 和 <code>normpath</code> 处理，再按目录边界判断。真实文件有符号链接，应把授权根目录和目标都用 <code>Path.resolve(strict=True)</code> 解析，再用 <code>target.is_relative_to(root)</code>（Python 3.9 起）或 <code>target.relative_to(root)</code> 检查父子关系。限定读取预先登记的文件通常更简单。若目录可能同时被修改，检查与实际打开之间仍有竞态，实际读取还要受系统权限和只读挂载限制。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（范式选型权衡）：对比“只给模型一个通用 <code>bash(cmd)</code> 工具”与“设计 8 个定制专用 ACI 工具（分页读文件、Linter 回滚编辑、聚合搜索等）”，分析两者在泛化能力、上下文效率与安全审计粒度上的权衡，并说明在受控硬件/生产数据库侧应如何组合。</span></summary><div class="exercise-body"><ul>
-<li><strong>通用 <code>bash</code> 单工具</strong>：Schema 极短、泛化表达能力极强，但输出极易失控灌爆上下文，语法错误缺少自动回滚，权限审计也只能看到粗粒度的命令行字符串。</li>
-<li><strong>定制 ACI 工具集</strong>：初期研发封装成本较高、无法覆盖极冷门操作，但上下文信噪比高、报错可精准指导自纠，且能够做到参数级最小权限控制。</li>
-<li><strong>混合组合</strong>：面向生产数据库写入或物理设备控制等高风险面，应优先采用定制 ACI 与严格 JSON 契约；面向只读统计、日志筛选与离线分析，可在强隔离容器沙箱内结合脚本或 <code>CodeAgent</code> 兼得灵活性。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3 · 一个通用终端工具与八个专用工具，如何比较它们在软件维护和实验控制中的价值？</span></summary><div class="exercise-body"><p>通用终端表达灵活，初始说明短，但一次命令能接触的资源多，返回量也难控制。专用工具便于分页、语法检查、按参数审计，代价是维护接口。给相同任务、相同预算，比较产物通过率、参数错误、回传长度和拒绝次数。在隔离的开发环境里可以保留受控终端，在实验控制侧只提供已审核的有限操作，禁止通过通用命令绕过网关。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>协议真相</strong>：Tool Calling 是基于 <code>tools</code>、<code>tool_calls</code> 与 <code>tool_call_id</code> 配对的结构化回合制文本协议；宿主必须安全解析转义后的 <code>arguments</code> 字符串。</li>
-<li><strong>五道网关与顺序</strong>：Schema 结构 → 类型与范围（排除 <code>bool</code> 冒充数字）→ 路径与白名单（防前缀绕过）→ 幂等 <code>call_id</code> 缓存（先于预算扣减）→ 全局预算门。</li>
-<li><strong>ACI 与 2026 工具演进</strong>：为 Token 窗口设计分页、聚合、自动回滚与可自纠报错；工具过多时使用动态工具检索；高危写操作优先 JSON 契约，重分析走沙箱 <code>CodeAgent</code>。</li>
-<li><strong>绝对优于相对</strong>：尽量设计绝对目标值接口并杜绝静默取模兜底。</li>
-</ul>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><p>工具调用先看依赖次序，再看调用编号。结构、类型和权限通过后，按业务操作查重，最后才为新动作扣预算。结果未知时先对账。设计工具时，既要让模型能据错误反馈改正，也要让执行器能在模型判断错误时独立拒绝。</p>
 </aside>
-<p>延伸阅读：<a href="https://arxiv.org/abs/2405.15793">SWE-agent: Agent-Computer Interfaces (Yang et al., 2024)</a>、<a href="https://huggingface.co/docs/smolagents">Hugging Face smolagents 文档</a>、<a href="https://platform.openai.com/docs/guides/function-calling">OpenAI Function Calling 指南</a>。</p>
-</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="04-tool-calling-aci" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="03-transformer-kv-context.html"><small>← 上一章 · 03</small><strong>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</strong></a><a class="adj-link is-next" href="05-mcp-and-a2a.html"><small>下一章 · 05 →</small><strong>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#4-1-线路层真相-一次完整的-tool-calling-往返报文">4.1 线路层真相：一次完整的 Tool Calling 往返报文</a><a class="toc-link" href="#4-2-五道确定性执行网关与幂等顺序证明">4.2 五道确定性执行网关与幂等顺序证明</a><a class="toc-link is-h3" href="#用-35-行-python-吃透五道安检网关的关键细节">用 35 行 Python 吃透五道安检网关的关键细节</a><a class="toc-link" href="#4-3-swe-agent-与-aci-智能体-计算机接口-设计哲学">4.3 SWE-agent 与 ACI（智能体-计算机接口）设计哲学</a><a class="toc-link" href="#4-4-2026-工具扩展新标准-动态工具检索与三种动作范式">4.4 2026 工具扩展新标准：动态工具检索与三种动作范式</a><a class="toc-link" href="#4-5-接口幂等设计准则-优先-绝对目标值-谨慎使用-相对增量">4.5 接口幂等设计准则：优先“绝对目标值”，谨慎使用“相对增量”</a><a class="toc-link" href="#4-6-动手实战-内嵌实验台-stage-03-五道执行网关与真实-api-调用">4.6 动手实战：内嵌实验台 stage-03（五道执行网关与真实 API 调用）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+<p>下一章把这套只读查询交给另一个进程，观察函数调用怎样变成协议消息。</p>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>重试使用同一操作号，目标从 22.5° 改成 45°。该返回旧成功吗？</h2>
+    <div class="check-actions"><button type="button" data-answer="false">可以，同一编号就代表同一意图</button><button type="button" data-answer="true">拒绝冲突，核对目标后再发起新操作</button></div>
+    <p role="status" data-reason="原来的收据只证明 22.5° 的请求已处理。参数改变后，既不应冒充成功，也不能静默重复动作。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="04-tool-calling-aci" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="03-transformer-kv-context.html"><small>← 上一章 · 03</small><strong>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</strong></a><a class="adj-link is-next" href="05-mcp-and-a2a.html"><small>下一章 · 05 →</small><strong>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#4-1-大模型是怎么调用-python-函数的">4.1 大模型是怎么调用 Python 函数的？</a><a class="toc-link is-h3" href="#先用一个字典传张纸条">先用一个字典传张纸条</a><a class="toc-link is-h3" href="#逐轮拆开-chat-completions-的工具报文">逐轮拆开 Chat Completions 的工具报文</a><a class="toc-link is-h3" href="#进阶回读-换个模型-为什么同一段代码又报错了">进阶回读 · 换个模型，为什么同一段代码又报错了？</a><a class="toc-link" href="#4-2-五道执行网关-为什么连顺序都有讲究">4.2 五道执行网关，为什么连顺序都有讲究？</a><a class="toc-link is-h3" href="#换了一张快递单-算不算又买了一件东西">换了一张快递单，算不算又买了一件东西？</a><a class="toc-link is-h3" href="#亲手让两个线程同时重发">亲手让两个线程同时重发</a><a class="toc-link" href="#4-3-swe-agent-的-aci-设计-怎样让模型少走弯路">4.3 SWE-agent 的 ACI 设计，怎样让模型少走弯路？</a><a class="toc-link" href="#4-4-进阶回读-工具有了八十个-还要一次全给模型看吗">4.4 进阶回读 · 工具有了八十个，还要一次全给模型看吗？</a><a class="toc-link is-h3" href="#动态检索工具说明书">动态检索工具说明书</a><a class="toc-link is-h3" href="#模型可以怎么表达一个动作">模型可以怎么表达一个动作</a><a class="toc-link" href="#4-5-转到-15-和-再转-5-究竟差在哪里">4.5 “转到 15°”和“再转 5°”究竟差在哪里？</a><a class="toc-link" href="#4-6-动手实验-03-收到四张回单-转台到底动了几次">4.6 动手实验 03 · 收到四张回单，转台到底动了几次？</a><a class="toc-link is-h3" href="#把重试送到恢复后的网关">把重试送到恢复后的网关</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
     <div class="footer-links">
       <a href="../index.html#curriculum">全部 22 章</a>
       <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
@@ -391,7 +469,7 @@ print(asyncio.run(batch_triage([f<span class="tok-str">&quot;run_{i:02d}&quot;</
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -402,15 +480,15 @@ print(asyncio.run(batch_triage([f<span class="tok-str">&quot;run_{i:02d}&quot;</
           <option value="custom">自定义 OpenAI-Compatible</option>
         </select>
       </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
@@ -431,14 +509,22 @@ print(asyncio.run(batch_triage([f<span class="tok-str">&quot;run_{i:02d}&quot;</
     <span id="lightbox-cap">矢量图解预览</span>
     <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" src="" alt="">
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
   </div>
 </dialog>
 
 <script src="../assets/search-index.js"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/workbench-data.js"></script>
+<script src="../assets/course.js"></script>
 <script src="../assets/agent-studio.js"></script>
 <script src="../assets/labs.js"></script>
 </body>

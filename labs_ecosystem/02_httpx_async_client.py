@@ -5,20 +5,24 @@
     uv run python labs_ecosystem/02_httpx_async_client.py
 
 对比 labs/02_async_resilient_client.py（纯标准库 urllib 阻塞请求）：
-- 真正非阻塞的 httpx.AsyncClient（HTTP/2 连接池、不冻结 asyncio 事件循环）
+- 用 httpx.AsyncClient 和本机 MockTransport 演练可重复的 HTTP 响应
 - Python 3.11+ asyncio.TaskGroup 结构化并发 + asyncio.Semaphore + asyncio.timeout
-- 完整尊重 429 Retry-After 响应头 + Full Jitter 指数退避
+- 有 Retry-After 时遵守等待时间，超预算则延期。否则采用 Full Jitter 退避
 """
 
 from __future__ import annotations
 
 import asyncio
-import os
 import random
+import sys
+from pathlib import Path
 from typing import Any
 
 import httpx
 from openai import AsyncOpenAI
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "labs"))
+from agent_builder.llm_client import detect_live_config, parse_retry_after
 
 
 async def request_with_full_jitter(
@@ -37,13 +41,14 @@ async def request_with_full_jitter(
             if resp.status_code in (429, 500, 502, 503, 504):
                 if attempt == max_retries - 1:
                     resp.raise_for_status()
-                retry_after = resp.headers.get("Retry-After")
-                if retry_after and retry_after.replace(".", "", 1).isdigit():
-                    delay = min(15.0, float(retry_after))
-                else:
-                    delay = random.uniform(0.0, min(15.0, base_delay_s * (2 ** attempt)))
+                retry_after = parse_retry_after(resp.headers.get("Retry-After"))
+                if retry_after is not None and retry_after > 15:
+                    raise RuntimeError("预算内无法遵守 Retry-After，请稍后重新发起。")
+                delay = (retry_after if retry_after is not None
+                         else random.uniform(0.0, min(15.0, base_delay_s * (2 ** attempt))))
                 await asyncio.sleep(delay)
                 continue
+            resp.raise_for_status()
             return resp
         except (httpx.TimeoutException, httpx.NetworkError):
             if attempt == max_retries - 1:
@@ -74,27 +79,22 @@ async def poll_instruments_concurrently(endpoints: list[tuple[str, float]]) -> l
 
 async def stream_llm_with_usage() -> None:
     """使用官方 AsyncOpenAI 异步流式读取，并启用 stream_options 获取精确 Token 与缓存命中统计。"""
-    api_key = os.environ.get("DEEPSEEK_API_KEY") or os.environ.get("OPENAI_API_KEY")
+    api_key, base_url, model = detect_live_config()
     if not api_key:
-        print("未检测到 API Key，跳过远端流式调用，仅运行本地并发隔离演练。")
-        return
-
-    base_url = os.environ.get("DEEPSEEK_BASE_URL", "https://api.deepseek.com/v1")
-    model = os.environ.get("DEEPSEEK_MODEL", "deepseek-chat")
-    client = AsyncOpenAI(api_key=api_key, base_url=base_url)
-
-    stream = await client.chat.completions.create(
-        model=model,
-        messages=[{"role": "user", "content": "用一句话解释为什么异步事件循环里不能写 time.sleep()"}],
-        temperature=0.0,
-        stream=True,
-        stream_options={"include_usage": True},
-    )
-    async for chunk in stream:
-        if chunk.choices and chunk.choices[0].delta.content:
-            print(chunk.choices[0].delta.content, end="", flush=True)
-        if chunk.usage:
-            print(f"\n[usage] prompt={chunk.usage.prompt_tokens}, completion={chunk.usage.completion_tokens}")
+        raise SystemExit("没有配置密钥。请去掉 --live 后继续离线练习。")
+    async with AsyncOpenAI(api_key=api_key, base_url=base_url) as client:
+        # 这里演示不含工具的单次文本流，明确使用 Chat Completions。
+        stream = await client.chat.completions.create(
+            model=model,
+            messages=[{"role": "user", "content": "用一句话解释异步事件循环中 time.sleep() 的影响。"}],
+            stream=True,
+            stream_options={"include_usage": True},
+        )
+        async for chunk in stream:
+            if chunk.choices and chunk.choices[0].delta.content:
+                print(chunk.choices[0].delta.content, end="", flush=True)
+            if chunk.usage:
+                print(f"\n[usage] prompt={chunk.usage.prompt_tokens}, completion={chunk.usage.completion_tokens}")
 
 
 async def demo_full_jitter_mock() -> dict[str, Any]:
@@ -105,7 +105,7 @@ async def demo_full_jitter_mock() -> dict[str, Any]:
         if request.url.path == "/telemetry":
             attempts["retry_path"] += 1
             if attempts["retry_path"] == 1:
-                return httpx.Response(429, headers={"Retry-After": "0.01"}, json={"error": "rate_limited"})
+                return httpx.Response(429, headers={"Retry-After": "0"}, json={"error": "rate_limited"})
             if attempts["retry_path"] == 2:
                 return httpx.Response(503, json={"error": "upstream_busy"})
             return httpx.Response(200, json={"status": "ok", "power_mw": 1.24})
@@ -138,7 +138,8 @@ async def main() -> None:
         ("shutter_ctrl", 0.04),
     ])
     print("并发仪器轮询结果：", res)
-    await stream_llm_with_usage()
+    if "--live" in sys.argv and "--offline" not in sys.argv:
+        await stream_llm_with_usage()
 
 
 if __name__ == "__main__":

@@ -14,13 +14,14 @@ from __future__ import annotations
 
 import copy
 import os
+import threading
 from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, ValidationError
 
 
-_UNSUPPORTED_STRICT_KEYS = (
+_PORTABILITY_KEYS = (
     "minimum",
     "maximum",
     "exclusiveMinimum",
@@ -35,8 +36,8 @@ _UNSUPPORTED_STRICT_KEYS = (
 )
 
 
-def sanitize_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
-    """剥离 OpenAI strict=True 不支持的范围/长度关键字并写入 description，同时保留本地 Pydantic 强校验。"""
+def sanitize_strict_schema(schema: dict[str, Any], *, portable: bool = False) -> dict[str, Any]:
+    """默认保留限制。仅在兼容较窄的 Schema 子集时启用 portable，本地校验始终保留。"""
     cleaned = copy.deepcopy(schema)
 
     def _walk(node: Any) -> None:
@@ -48,7 +49,7 @@ def sanitize_strict_schema(schema: dict[str, Any]) -> dict[str, Any]:
             return
 
         extracted: list[str] = []
-        for key in _UNSUPPORTED_STRICT_KEYS:
+        for key in (_PORTABILITY_KEYS if portable else ()):
             if key in node:
                 val = node.pop(key)
                 extracted.append(f"{key}={val}")
@@ -98,11 +99,12 @@ class PydanticExecutionGateway:
         self.allowed_root = allowed_root.resolve()
         self.max_budget = max_budget
         self.budget_used = 0
-        self.receipt_cache: dict[str, dict[str, Any]] = {}
+        self.receipt_cache: dict[tuple[str, str], dict[str, Any]] = {}
+        self.lock = threading.Lock()
         self.current_deg = {"stage_a": 10.0, "stage_b": 0.0}
 
-    def export_openai_tools(self) -> list[dict[str, Any]]:
-        """把 Pydantic 模型清洗并导出为兼容 strict=True 的 OpenAI / DeepSeek 原生 Tool Schema。"""
+    def export_openai_tools(self, *, portable: bool = False) -> list[dict[str, Any]]:
+        """导出 Chat 工具列表。针对已核对过的模型和端点选择约束子集。"""
         return [
             {
                 "type": "function",
@@ -110,7 +112,7 @@ class PydanticExecutionGateway:
                     "name": "set_actuator",
                     "description": "将受控执行器设置到绝对目标角度 [0.0, 360.0]。",
                     "strict": True,
-                    "parameters": sanitize_strict_schema(SetActuatorArgs.model_json_schema()),
+                    "parameters": sanitize_strict_schema(SetActuatorArgs.model_json_schema(), portable=portable),
                 },
             },
             {
@@ -119,12 +121,21 @@ class PydanticExecutionGateway:
                     "name": "read_config",
                     "description": "只读获取工作区内的仪器校准配置文件。",
                     "strict": True,
-                    "parameters": sanitize_strict_schema(ReadConfigArgs.model_json_schema()),
+                    "parameters": sanitize_strict_schema(ReadConfigArgs.model_json_schema(), portable=portable),
                 },
             },
         ]
 
-    def dispatch(self, call_id: str, tool_name: str, raw_args: dict[str, Any]) -> dict[str, Any]:
+    def dispatch(self, call_id: str, tool_name: str, raw_args: dict[str, Any], *,
+                 scope: str = "demo", operation_id: str | None = None) -> dict[str, Any]:
+        operation_id = call_id if operation_id is None else operation_id
+        if not all(isinstance(v, str) and v.strip() for v in (call_id, scope, operation_id)):
+            return {"ok": False, "stage": "gate1_schema", "error": "请求标识和作用域不能为空"}
+        with self.lock:
+            return self._dispatch(call_id, tool_name, raw_args, (scope, operation_id))
+
+    def _dispatch(self, call_id: str, tool_name: str, raw_args: dict[str, Any],
+                  key: tuple[str, str]) -> dict[str, Any]:
         # Gate 1 + Gate 2: Pydantic v2 统一完成白名单字段、严格类型与数值边界校验
         if tool_name == "set_actuator":
             try:
@@ -140,19 +151,24 @@ class PydanticExecutionGateway:
                 args = ReadConfigArgs.model_validate(raw_args)
             except ValidationError as exc:
                 return {"ok": False, "stage": "gate1_2_pydantic", "error": str(exc.errors()[0]["msg"])}
-            # Gate 3: 使用 realpath/resolve + is_relative_to 彻底封堵 ../ 路径穿越与软链接逃逸
-            target = (self.allowed_root / args.path).resolve()
-            if not target.is_relative_to(self.allowed_root):
+            # Gate 3: 用 resolve 和 is_relative_to 判断当前路径。此例不实际打开文件。
+            try:
+                target = (self.allowed_root / args.path).resolve()
+            except (OSError, ValueError, RuntimeError):
+                return {"ok": False, "stage": "gate3_path_guard", "error": "路径不可解析"}
+            if (Path(args.path).is_absolute() or target == self.allowed_root
+                    or not target.is_relative_to(self.allowed_root)):
                 return {"ok": False, "stage": "gate3_path_guard", "error": f"越权路径拦截：{args.path}"}
         else:
             return {"ok": False, "stage": "gate1_whitelist", "error": f"未授权工具：{tool_name}"}
 
-        # Gate 4（先于预算门）: 幂等 call_id 缓存命中，防止网络重传重复驱动执行器或重复扣费
-        if call_id in self.receipt_cache:
-            prev = self.receipt_cache[call_id]
-            if prev["tool"] != tool_name:
-                return {"ok": False, "stage": "gate4_idempotent_conflict", "error": "call_id 与工具名不匹配"}
-            return {**prev, "replayed": True}
+        # Gate 4：重试共享业务编号，新 call_id 只负责把收据送回本轮。
+        normalized = args.model_dump() if isinstance(args, SetActuatorArgs) else {"path": str(target)}
+        if key in self.receipt_cache:
+            prev = self.receipt_cache[key]
+            if prev["tool"] != tool_name or prev["args"] != normalized:
+                return {"ok": False, "stage": "gate4_idempotent_conflict", "error": "同一业务编号的工具或参数不一致"}
+            return {**copy.deepcopy(prev["receipt"]), "call_id": call_id, "replayed": True}
 
         # Gate 5: 全局调用预算门
         if self.budget_used >= self.max_budget:
@@ -166,7 +182,7 @@ class PydanticExecutionGateway:
             data = {"path": args.path, "recommended_deg": 22.5}
 
         receipt = {"ok": True, "call_id": call_id, "tool": tool_name, "data": data}
-        self.receipt_cache[call_id] = receipt
+        self.receipt_cache[key] = {"tool": tool_name, "args": normalized, "receipt": copy.deepcopy(receipt)}
         return receipt
 
 

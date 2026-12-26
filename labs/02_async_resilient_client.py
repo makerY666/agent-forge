@@ -115,7 +115,10 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     })
 
     total_ms = (time.perf_counter() - t0) * 1000.0
-    passed = decoded == "智能体" and ok_count == 2 and bool(streamed_text)
+    # 相同前缀并不保证服务端命中。离线检查预录统计，在线如实记录是否命中。
+    cache_ok = 0 <= r2.cache_hit_tokens <= r2.prompt_tokens and (client.is_live or r2.cache_hit_tokens == 896)
+    passed = (decoded == "智能体" and ok_count == 2 and streamed_text.strip() == "流式响应就绪"
+              and cache_ok and frame_count > 0 and bool(r1.content.strip() and r2.content.strip()))
     result = StageResult(
         stage_id="stage-02",
         title="抗抖动异步客户端、SSE 分帧与前缀缓存",
@@ -125,6 +128,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         summary={
             "utf8_sse_ok": decoded == "智能体",
             "async_isolated_ok": "{}/4".format(ok_count),
+            "cache_observation": "实测" if client.is_live else "预录示例",
             "cache_hit_r2": r2.cache_hit_tokens,
             "sse_frames": frame_count,
         },

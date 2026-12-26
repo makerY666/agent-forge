@@ -44,7 +44,7 @@ class ToolSpec:
 
     def fingerprint(self) -> str:
         """Hash name, description, and schema to detect MCP Rug-Pull tampering."""
-        return sha256_short(canonical_json(self.to_openai_tool()))
+        return sha256_short(canonical_json(self.to_openai_tool()), 64)
 
 
 @dataclass

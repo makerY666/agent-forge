@@ -1,0 +1,6 @@
+[
+  {"quarter": 0, "a": 100, "b": 20, "ms": 100, "saturated": false},
+  {"quarter": 1, "a": 60, "b": 60, "ms": 100, "saturated": false},
+  {"quarter": 2, "a": 20, "b": 100, "ms": 100, "saturated": false},
+  {"quarter": 3, "a": 60, "b": 60, "ms": 100, "saturated": false}
+]

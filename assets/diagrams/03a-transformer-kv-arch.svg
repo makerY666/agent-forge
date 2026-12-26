@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 496" width="900" height="496" role="img" aria-label="Transformer 4x4 因果注意力掩码矩阵与 KV Cache 复用架构图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 614" width="900" height="614" role="img" aria-label="从因果掩码到注意力权重。分数为 Q 与 K 的点积除以 √2。被屏蔽的分数 −∞ 对应概率 0。每行概率和为 1（舍入前）。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,87 +30,82 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="496" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="496" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="494.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">Transformer 因果注意力掩码、KV Cache 复用与 Chat Template</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 03a · 看懂大模型内部引擎</text>
-  <rect x="28.0" y="64.0" width="844.0" height="82.0" rx="14" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.3"/><text x="44.0" y="86.0" font-size="11.5" fill="#304B68" text-anchor="start" font-weight="700">A. Chat Template：系统规则、用户输入与工具返回全被拼进同一条一维 Token 序列</text>
-  <rect x="46" y="98" width="182" height="34" rx="8" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/>
-  <text x="137.0" y="119.0" font-size="11.2" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|system|&gt; 规则</text>
-  <path d="M 228.0 115.0 L 244.0 115.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
-  <rect x="246" y="98" width="182" height="34" rx="8" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/>
-  <text x="337.0" y="119.0" font-size="11.2" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|user|&gt; 提问</text>
-  <path d="M 428.0 115.0 L 444.0 115.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
-  <rect x="446" y="98" width="182" height="34" rx="8" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1.3"/>
-  <text x="537.0" y="119.0" font-size="11.2" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|tool|&gt; 外部网页</text>
-  <path d="M 628.0 115.0 L 644.0 115.0" stroke="#304B68" stroke-width="1.6" fill="none" stroke-linecap="round" marker-end="url(#as)"/>
-  <rect x="646" y="98" width="206" height="34" rx="8" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.3"/>
-  <text x="749.0" y="119.0" font-size="11.2" fill="#0D6956" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">&lt;|assistant|&gt; 思考/调工具</text>
-  <rect x="28.0" y="160.0" width="396.0" height="280.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="44.0" y="182.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">B. 4×4 因果注意力掩码矩阵（QKᵀ / √d + M_causal）</text>
-  <text x="137.0" y="210.0" font-size="10.4" fill="#304B68" text-anchor="middle" font-weight="700">t₁ 我</text>
-  <text x="104.0" y="245.0" font-size="10.4" fill="#304B68" text-anchor="end" font-weight="700">t₁ 我</text>
-  <text x="183.0" y="210.0" font-size="10.4" fill="#304B68" text-anchor="middle" font-weight="700">t₂ 爱</text>
-  <text x="104.0" y="291.0" font-size="10.4" fill="#304B68" text-anchor="end" font-weight="700">t₂ 爱</text>
-  <text x="229.0" y="210.0" font-size="10.4" fill="#304B68" text-anchor="middle" font-weight="700">t₃ 调</text>
-  <text x="104.0" y="337.0" font-size="10.4" fill="#304B68" text-anchor="end" font-weight="700">t₃ 调</text>
-  <text x="275.0" y="210.0" font-size="10.4" fill="#304B68" text-anchor="middle" font-weight="700">t₄ 参</text>
-  <text x="104.0" y="383.0" font-size="10.4" fill="#304B68" text-anchor="end" font-weight="700">t₄ 参</text>
-  <rect x="116" y="220" width="42" height="42" rx="5" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="137.0" y="245.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">1.00</text>
-  <rect x="162" y="220" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="183.0" y="245.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="208" y="220" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="229.0" y="245.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="254" y="220" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="275.0" y="245.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="116" y="266" width="42" height="42" rx="5" fill="#0B8FB8" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="137.0" y="291.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.42</text>
-  <rect x="162" y="266" width="42" height="42" rx="5" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="183.0" y="291.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.58</text>
-  <rect x="208" y="266" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="229.0" y="291.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="254" y="266" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="275.0" y="291.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="116" y="312" width="42" height="42" rx="5" fill="#9CC2F5" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="137.0" y="337.0" font-size="10.6" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.18</text>
-  <rect x="162" y="312" width="42" height="42" rx="5" fill="#9CC2F5" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="183.0" y="337.0" font-size="10.6" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.27</text>
-  <rect x="208" y="312" width="42" height="42" rx="5" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="229.0" y="337.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.55</text>
-  <rect x="254" y="312" width="42" height="42" rx="5" fill="#FCEEE9" stroke="#E3A39A" stroke-width="1"/>
-  <text x="275.0" y="337.0" font-size="11.4" fill="#A32E22" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">-∞</text>
-  <rect x="116" y="358" width="42" height="42" rx="5" fill="#9CC2F5" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="137.0" y="383.0" font-size="10.6" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.12</text>
-  <rect x="162" y="358" width="42" height="42" rx="5" fill="#9CC2F5" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="183.0" y="383.0" font-size="10.6" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.16</text>
-  <rect x="208" y="358" width="42" height="42" rx="5" fill="#0B8FB8" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="229.0" y="383.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.34</text>
-  <rect x="254" y="358" width="42" height="42" rx="5" fill="#0B8FB8" stroke="#FFFFFF" stroke-width="1"/>
-  <text x="275.0" y="383.0" font-size="10.6" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.38</text>
-  <text x="226.0" y="422.0" font-size="10.4" fill="#304B68" text-anchor="middle" font-weight="600">上三角强制掩为 -∞：每个词只能回顾左侧历史，严禁偷看未来</text>
-  <rect x="444.0" y="160.0" width="428.0" height="280.0" rx="14" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/><text x="460.0" y="182.0" font-size="11.5" fill="#08688C" text-anchor="start" font-weight="700">C. KV Cache 显存复用（Prefill 一次性写入 → Decode 逐词追加）</text>
-  <text x="464.0" y="204.0" font-size="10.8" fill="#1B53CD" text-anchor="start" font-weight="700">1. Prefill（并行算满前缀 K,V，吃计算算力）</text>
-  <rect x="464" y="214" width="66" height="32" rx="6" fill="#EDF3FF" stroke="#1B53CD" stroke-width="1.3"/>
-  <text x="497.0" y="234.0" font-size="10.4" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">KV[t1]</text>
-  <rect x="538" y="214" width="66" height="32" rx="6" fill="#EDF3FF" stroke="#1B53CD" stroke-width="1.3"/>
-  <text x="571.0" y="234.0" font-size="10.4" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">KV[t2]</text>
-  <rect x="612" y="214" width="66" height="32" rx="6" fill="#EDF3FF" stroke="#1B53CD" stroke-width="1.3"/>
-  <text x="645.0" y="234.0" font-size="10.4" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">KV[t3]</text>
-  <rect x="686" y="214" width="66" height="32" rx="6" fill="#EDF3FF" stroke="#1B53CD" stroke-width="1.3"/>
-  <text x="719.0" y="234.0" font-size="10.4" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">KV[t4]</text>
-  <rect x="766.5" y="219.0" width="83.0" height="22.0" rx="11.0" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.1"/><text x="808.0" y="233.5" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700">前缀缓存命中</text>
-  <text x="464.0" y="272.0" font-size="10.8" fill="#0D6956" text-anchor="start" font-weight="700">2. Decode 第 5 步（只算新词 Q₅，直接复用历史 KV）</text>
-  <rect x="464" y="282" width="66" height="32" rx="6" fill="#E8F0FA" stroke="#B9C9DC" stroke-width="1.1" stroke-dasharray="3 2"/>
-  <text x="497.0" y="302.0" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="600">复用 t1</text>
-  <rect x="538" y="282" width="66" height="32" rx="6" fill="#E8F0FA" stroke="#B9C9DC" stroke-width="1.1" stroke-dasharray="3 2"/>
-  <text x="571.0" y="302.0" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="600">复用 t2</text>
-  <rect x="612" y="282" width="66" height="32" rx="6" fill="#E8F0FA" stroke="#B9C9DC" stroke-width="1.1" stroke-dasharray="3 2"/>
-  <text x="645.0" y="302.0" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="600">复用 t3</text>
-  <rect x="686" y="282" width="66" height="32" rx="6" fill="#E8F0FA" stroke="#B9C9DC" stroke-width="1.1" stroke-dasharray="3 2"/>
-  <text x="719.0" y="302.0" font-size="10.0" fill="#425779" text-anchor="middle" font-weight="600">复用 t4</text>
-  <rect x="760" y="282" width="88" height="32" rx="6" fill="#E7F6F2" stroke="#0D6956" stroke-width="1.8"/>
-  <text x="804.0" y="302.0" font-size="10.4" fill="#0D6956" text-anchor="middle" font-weight="800" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">+ 新 KV[t₅]</text>
-  <rect x="464.0" y="330.0" width="188.0" height="92.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="478.0" y1="332.5" x2="638.0" y2="332.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="558.0" y="363.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">GQA / MLA 压缩显存</text><text x="558.0" y="382.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">MLA 仅缓存低秩潜向量</text><text x="558.0" y="397.6" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">矩阵吸收省下 90%+ 显存</text>
-  <rect x="664.0" y="330.0" width="188.0" height="92.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="678.0" y1="332.5" x2="838.0" y2="332.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="758.0" y="363.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">MoE 稀疏激活 + 量化</text><text x="758.0" y="382.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">每次仅唤醒少数专家网络</text><text x="758.0" y="397.6" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">FP8 减少权重带宽搬运</text>
-  <rect x="28" y="454" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="472.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">工程铁律：静态系统规则与工具定义必须固定置顶，才能逐字节命中 Prefill KV Prefix Cache 并大幅降本提速</text>
+  <rect width="900" height="614" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="614" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="612.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24.00" y="19.00" width="84.00" height="38.00" rx="10" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="66.0" y="43.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 03a</text>
+  <text x="126.0" y="45.8" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">从因果掩码到注意力权重</text>
+  <rect x="24.00" y="78.00" width="397.00" height="276.00" rx="16" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.2"/>
+  <rect x="42.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">第一步 · 看不到未来的词</text>
+  <rect x="478.00" y="78.00" width="398.00" height="276.00" rx="16" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.2"/>
+  <rect x="496.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#0D6956" stroke="#0D6956" stroke-width="1.2"/>
+  <text x="512.0" y="111.1" font-size="18.0" fill="#0D6956" text-anchor="start" font-weight="700">第二步 · 逐行做 Softmax</text>
+  <text x="71.0" y="159.1" font-size="15.0" fill="#304B68" text-anchor="middle" font-weight="500">行 ↓</text>
+  <text x="151.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">亮</text>
+  <text x="250.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">暗</text>
+  <text x="349.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">差</text>
+  <text x="70.0" y="198.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">亮</text>
+  <rect x="105.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="151.0" y="198.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.707</text>
+  <rect x="204.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="250.0" y="198.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">−∞</text>
+  <rect x="303.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="349.0" y="198.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">−∞</text>
+  <text x="70.0" y="256.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">暗</text>
+  <rect x="105.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#B3D0FB" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="151.0" y="256.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.000</text>
+  <rect x="204.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="250.0" y="256.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.707</text>
+  <rect x="303.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="349.0" y="256.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">−∞</text>
+  <text x="70.0" y="314.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">差</text>
+  <rect x="105.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#EDF3FF" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="151.0" y="314.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.707</text>
+  <rect x="204.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#EDF3FF" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="250.0" y="314.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.707</text>
+  <rect x="303.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#1B53CD" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="349.0" y="314.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">1.414</text>
+  <text x="526.0" y="159.1" font-size="15.0" fill="#304B68" text-anchor="middle" font-weight="500">行 ↓</text>
+  <text x="606.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">亮</text>
+  <text x="705.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">暗</text>
+  <text x="804.0" y="159.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">差</text>
+  <text x="525.0" y="198.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">亮</text>
+  <rect x="560.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#0D6956" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="606.0" y="198.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">1.0000</text>
+  <rect x="659.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="705.0" y="198.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.0000</text>
+  <rect x="758.00" y="168.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="804.0" y="198.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.0000</text>
+  <text x="525.0" y="256.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">暗</text>
+  <rect x="560.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#9AD9CE" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="606.0" y="256.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.3302</text>
+  <rect x="659.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#0D6956" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="705.0" y="256.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.6698</text>
+  <rect x="758.00" y="226.00" width="92.00" height="50.00" rx="7" fill="#F1F5FA" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="804.0" y="256.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.0000</text>
+  <text x="525.0" y="314.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">差</text>
+  <rect x="560.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#DAF2EE" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="606.0" y="314.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.2483</text>
+  <rect x="659.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#DAF2EE" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="705.0" y="314.8" font-size="17.0" fill="#101F38" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.2483</text>
+  <rect x="758.00" y="284.00" width="92.00" height="50.00" rx="7" fill="#0D6956" stroke="#FFFFFF" stroke-width="1.2"/>
+  <text x="804.0" y="314.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">0.5035</text>
+  <path d="M428 250L470 250" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <text x="450.0" y="396.5" font-size="19.0" fill="#101F38" text-anchor="middle" font-weight="700">读第二行「暗」    0.3302 × (2, 0) + 0.6698 × (0, 4) ≈ (0.66, 2.68)</text>
+  <rect x="24.00" y="422.00" width="852.00" height="112.00" rx="16" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.2"/>
+  <rect x="42.00" y="439.00" width="5.00" height="20.00" rx="2" fill="#08688C" stroke="#08688C" stroke-width="1.2"/>
+  <text x="58.0" y="455.1" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">生成下一个词时，旧位置的 K 和 V 可以复用</text>
+  <rect x="54.00" y="476.00" width="164.00" height="42.00" rx="10" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.2"/>
+  <text x="136.0" y="502.8" font-size="17.0" fill="#08688C" text-anchor="middle" font-weight="700">复用「亮」</text>
+  <rect x="231.00" y="476.00" width="164.00" height="42.00" rx="10" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.2"/>
+  <text x="313.0" y="502.8" font-size="17.0" fill="#08688C" text-anchor="middle" font-weight="700">复用「暗」</text>
+  <rect x="408.00" y="476.00" width="164.00" height="42.00" rx="10" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.2"/>
+  <text x="490.0" y="502.8" font-size="17.0" fill="#08688C" text-anchor="middle" font-weight="700">复用「差」</text>
+  <path d="M576 497L641 497" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="644.00" y="476.00" width="200.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="744.0" y="502.4" font-size="16.0" fill="#0D6956" text-anchor="middle" font-weight="700">追加新位置的 K、V</text>
+  <path d="M30 556H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <text x="450.0" y="588.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">分数为 Q 与 K 的点积除以 √2。被屏蔽的分数 −∞ 对应概率 0。每行概率和为 1（舍入前）。</text>
 </svg>

@@ -4,11 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="面向具备基础 Python 语法的读者量身定制的起跑底座：先把环境搭建（uv/venv 与环境变量）、读懂全书 12 阶源码与主流 SDK 所需的 Python 工程核心惯用法一次补齐，再拆解 JSON 语法、无状态 Chat Completions 与 2026 Responses API、Pydantic v2 契约、带 Retry-After 的 Full Jitter 重试、UTF-8 增量 SSE 分帧与 asyncio 并发实战。">
-<title>00 工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端 · Agent Forge</title>
+<meta name="description" content="从一个容易被忽略的小问题出发。探测器读数为 0，和探测器没有返回读数，在程序里究竟该怎么区分？顺着一条读数从实验台走到屏幕的过程，讲清楚 Python 工程写法、模型接口、流式传输与异步并发。">
+<title>00 工程起跑：读懂智能体里的 Python、模型接口与异步通信 · Agent Forge</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../assets/katex/katex.min.css">
 <link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/widgets.css">
+<link rel="stylesheet" href="../assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
 </head>
 <body>
 <a class="skip-link" href="#main-content">跳至正文</a>
@@ -31,9 +34,9 @@
     <nav class="seg-control header-nav" aria-label="主导航">
       <a class="seg-btn" href="../index.html">首页导读</a>
       <a class="seg-btn" href="../index.html#curriculum">课程目录</a>
-      <a class="seg-btn" href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
-      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">量子实验专篇</a>
-      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与路线</a>
+      <a class="seg-btn" href="../practicum.html">动手写代码</a>
+      <a class="seg-btn" href="../chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
+      <a class="seg-btn" href="../chapters/21-glossary-roadmap.html">术语与论文</a>
     </nav>
 
     <div class="glass-tray header-tools">
@@ -54,470 +57,597 @@
 </header>
 
 <main id="main-content" tabindex="-1">
-<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html" aria-current="page"><span class="s-no">00</span><span>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：概率采样、2026 推理模型、受限解码与分词</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：零线代直觉看 Transformer、KV Cache 与长上下文瓶颈</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>开放互操作标准：MCP、A2A 与 Agent Skills（2026 全景）</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：让智能体跑 50 轮也不糊涂</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>安全防线与沙箱隔离：防提示注入、工具投毒与权限失控</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体装上可溯源的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：从“单次会话”到可治理的长期知识系统</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划范式：工具集成推理、Reflexion 与树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：在关键分叉处发力，拒绝盲目空转</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：拓扑边界、MAST 失败分类学与投票陷阱</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>智能体 Benchmark 全景、科学评测与可观测性</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从 GRPO 到 DAPO、GSPO 与 ARPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>主流开源 Agent 项目源码架构精读与 GUI 智能体</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 科研闭环实战：量子光学实验自主智能体</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>自驱量子光学实验室（SDL）：仪器抽象、通信接口与开源栈</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>硬件抽象层、数字孪生仿真与物理安全互锁</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>量子光学闭环实战：计算卸载、优化器封装与 MZI 自主准直</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>全书术语速查、核验论文索引与 12 周实战路线</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</a><span class="chapter-num-tag">CHAPTER 00 / 22</span></div><h1>工程起跑底座：Python 工程惯用法、uv、HTTP/Responses API 与异步抗抖动客户端</h1><p class="chapter-subtitle">Python Essentials, uv, Responses vs Chat Completions, Pydantic v2, SSE Framing, and Asyncio</p><p class="chapter-lead">面向具备基础 Python 语法的读者量身定制的起跑底座：先把环境搭建（uv/venv 与环境变量）、读懂全书 12 阶源码与主流 SDK 所需的 Python 工程核心惯用法一次补齐，再拆解 JSON 语法、无状态 Chat Completions 与 2026 Responses API、Pydantic v2 契约、带 Retry-After 的 Full Jitter 重试、UTF-8 增量 SSE 分帧与 asyncio 并发实战。</p><div class="chapter-meta-row"><span>预计阅读约 42 分钟</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含真实 API 实验台</span></div></header><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">⚡ 本章核心速览</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>刚学完变量、循环与函数的同学打开真实开源 Agent 仓库时，常被 <code>@dataclass</code>、类型注解、OOP 类、<code>uv</code> 环境配置、HTTP 429 限流重试、流式 SSE 中文断字报错以及 <code>asyncio.Semaphore</code> 并发控制拦在门外。</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>现代智能体的外围通信层并不神秘，核心围绕同一条清晰流水线运转：“用 Pydantic/强类型 Python 打包 JSON → 通过异步限流发往 API 端点 → 按状态码区分报错或抖动重试 → 按完整帧增量还原流式响应”。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>彻底配好本机开发与真实 API 环境，熟练掌握全书与主流生态（<code>openai</code>/<code>httpx</code>/<code>pydantic</code>）通用 Python 惯用法，并在内嵌 <code>stage-02</code> 实验台对照手写内核与 <code>httpx</code> 主流生态源码。</span></div></div></section><div class="prose"><p>只要你有过一点 Python 编程经验（熟悉变量、<code>if</code>、<code>for</code>、<code>def</code> 函数和列表字典），就已经完全具备学完本教材的全部前置条件。</p>
-<p><strong>为什么第 00 章排在“什么是 Agent”之前？</strong> 很多教程第一章就直接贴出几百行工程代码，结果读者还没明白 Agent 的思想，就先被 <code>@dataclass</code>、类型注解、环境变量、JSON 转义和异步协程卡住了。本章把全书 22 章与 2026 主流开源生态（<code>uv</code>、<code>openai</code>、<code>pydantic</code>、<code>httpx</code>、<code>mcp</code>、<code>langgraph</code>）共同依赖的工程积木一次性铺平。</p>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">阅读节奏建议（避免开局信息过载 &amp; 理顺 <code>stage-01</code> / <code>stage-02</code> 顺序）</span></div><p>本章覆盖了“Python 工程惯用法 + 网络通信 + 异步并发”三块底座，初次上手不必一口气全背完：</p>
-<ol>
-<li><strong>第一遍快速起跑</strong>：先读完 <strong>0.1–0.4 节</strong>（环境、8 项 Python 惯用法、API 与 JSON Schema），然后直接进入<strong>第 01 章</strong>跑通全书首个最小智能体闭环 <strong><code>stage-01</code></strong>（先建立闭环直觉，最容易有成就感）；</li>
-<li><strong>第二遍补齐重试、流式与并发</strong>：学完第 02–03 章准备进入工具实战前，再回来细读 <strong>0.5–0.8 节</strong>，并运行本章末尾的 <strong><code>stage-02</code></strong> 实战台（专练限流抖动重试、UTF-8 增量 SSE 与并发隔离）。</li>
-</ol>
+<div class="reader-layout"><div class="sidebar-backdrop" id="sidebar-backdrop"></div><aside class="sidebar" id="sidebar" aria-label="章节目录"><a class="practice-back" href="../practicum.html">模拟实验助手 · 编程练习</a><div class="sidebar-head"><strong>课程目录</strong><span class="sidebar-prog">0/22</span></div><div class="sidebar-group"><div class="sidebar-group-title">第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</div><a class="sidebar-link" data-chapter="00-engineering-launchpad" href="00-engineering-launchpad.html" aria-current="page"><span class="s-no">00</span><span>工程起跑：读懂智能体里的 Python、模型接口与异步通信</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="01-what-is-agent" href="01-what-is-agent.html"><span class="s-no">01</span><span>从聊天机器人到自主智能体：什么是 Agent？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="02-llm-sampling-reasoning" href="02-llm-sampling-reasoning.html"><span class="s-no">02</span><span>大模型引擎（上）：从“文字接龙”到推理与工具调用</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="03-transformer-kv-context" href="03-transformer-kv-context.html"><span class="s-no">03</span><span>大模型引擎（下）：从一支荧光笔看懂 Transformer 与 KV Cache</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第二篇 · 智能体骨架：工具、协议、状态机与安全</div><a class="sidebar-link" data-chapter="04-tool-calling-aci" href="04-tool-calling-aci.html"><span class="s-no">04</span><span>Tool Calling 与 ACI：给智能体装上可靠的“手脚”</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="05-mcp-and-a2a" href="05-mcp-and-a2a.html"><span class="s-no">05</span><span>MCP、A2A 与 Agent Skills：让不同程序和智能体协作起来</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="06-state-machine-harness" href="06-state-machine-harness.html"><span class="s-no">06</span><span>显式状态机与 Harness：怎样让智能体跑了几十轮还能接着做？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="07-security-sandbox" href="07-security-sandbox.html"><span class="s-no">07</span><span>智能体的安全防线：提示词、权限与沙箱隔离</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第三篇 · 上下文工程与长程记忆</div><a class="sidebar-link" data-chapter="08-context-engineering" href="08-context-engineering.html"><span class="s-no">08</span><span>上下文工程：把每一枚 Token 都花在刀刃上</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="09-hybrid-rag" href="09-hybrid-rag.html"><span class="s-no">09</span><span>混合 RAG 与 Agentic RAG：给智能体一本查得到出处的开卷手册</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="10-long-horizon-memory" href="10-long-horizon-memory.html"><span class="s-no">10</span><span>长程记忆：智能体怎样记住经验，又怎样改正记错的事？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第四篇 · 规划、自主探索与异步多智能体</div><a class="sidebar-link" data-chapter="11-reasoning-planning" href="11-reasoning-planning.html"><span class="s-no">11</span><span>推理与规划：从 ReAct 到 Reflexion，再到树搜索 LATS</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="12-autonomous-exploration" href="12-autonomous-exploration.html"><span class="s-no">12</span><span>长程自主探索：该从哪里分叉，怎样发现自己在原地打转？</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="13-async-execution" href="13-async-execution.html"><span class="s-no">13</span><span>异步并发调度：多工位并行、快慢双回路与乱序防护</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="14-multi-agent-systems" href="14-multi-agent-systems.html"><span class="s-no">14</span><span>多智能体协作：什么时候值得分工，三个人投票就一定更准吗？</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第五篇 · 科学评测、强化学习与开源架构精读</div><a class="sidebar-link" data-chapter="15-evaluation-observability" href="15-evaluation-observability.html"><span class="s-no">15</span><span>怎样给智能体出一张好试卷？从成功率到实验记录</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="16-agentic-rl-posttraining" href="16-agentic-rl-posttraining.html"><span class="s-no">16</span><span>智能体强化学习与后训练：从一道二选一的题，推到 PPO 和 GRPO</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="17-open-source-agent-architectures" href="17-open-source-agent-architectures.html"><span class="s-no">17</span><span>跟着一次工具调用读懂六个开源 Agent，再看 GUI 智能体如何操作界面</span><span class="s-dot" aria-hidden="true"></span></a></div><div class="sidebar-group"><div class="sidebar-group-title">第六篇 · 实验室里的 Agent：接口、决策与验收</div><a class="sidebar-link" data-chapter="18-sdl-quantum-optics-landscape" href="18-sdl-quantum-optics-landscape.html"><span class="s-no">18</span><span>接入实验团队的工具：从一句需求到一份可靠的接口约定</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="19-hardware-control-safety" href="19-hardware-control-safety.html"><span class="s-no">19</span><span>智能体的执行边界：授权、断线恢复与报警后的停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="20-closed-loop-quantum-agent" href="20-closed-loop-quantum-agent.html"><span class="s-no">20</span><span>自主实验智能体实战：何时复核、何时调整、何时停止</span><span class="s-dot" aria-hidden="true"></span></a><a class="sidebar-link" data-chapter="21-glossary-roadmap" href="21-glossary-roadmap.html"><span class="s-no">21</span><span>怎样判断 Agent 真的完成了任务？综合实战、术语速查与论文索引</span><span class="s-dot" aria-hidden="true"></span></a></div></aside><article class="article-col"><header class="chapter-mast"><div class="chapter-crumb"><a href="../index.html#curriculum">← 课程目录 · 第一篇 · 零障碍起跑：工程底座、闭环思维与大模型引擎</a><span class="chapter-num-tag">CHAPTER 00 / 22</span></div><h1>工程起跑：读懂智能体里的 Python、模型接口与异步通信</h1><p class="chapter-subtitle">Python Essentials, uv, Responses vs Chat Completions, Pydantic v2, SSE Framing, and Asyncio</p><p class="chapter-lead">从一个容易被忽略的小问题出发。探测器读数为 0，和探测器没有返回读数，在程序里究竟该怎么区分？顺着一条读数从实验台走到屏幕的过程，讲清楚 Python 工程写法、模型接口、流式传输与异步并发。</p><div class="chapter-meta-row"><span>正文约 56 分钟（不含练习与选读）</span><span class="row-badge badge-lab">含交互模拟器</span><span class="row-badge badge-wb">含代码实验</span></div></header><nav class="chapter-project" aria-label="本章快捷入口"><a href="#demo">动手试一试 ↓</a><a href="#stage-02">读源码与运行实验 ↓</a><a href="#check">章末自测 ↓</a></nav><section class="tldr-card" aria-label="本章核心速览"><div class="tldr-head">本章要解决的问题</div><div class="tldr-rows"><div class="tldr-row"><span class="tldr-label">核心问题</span><span>已经会写 if、for 和函数了，打开智能体源码，为什么连第一条读数是怎么传进去的都很难看明白？</span></div><div class="tldr-row"><span class="tldr-label">设计思想</span><span>先用十来行 Python 处理一份模拟记录，再沿着这份记录追下去。每多遇到一个实际问题，就引入一种解决它的工具。</span></div><div class="tldr-row"><span class="tldr-label">掌握目标</span><span>不用配置 API 密钥就能跑通第一个闭环，能看懂工具的输入输出，并能查明一次缺测究竟出在参数、传输还是等待环节。</span></div></div></section><div class="prose"><p>假设有个实验室请你们开发一款智能体，帮忙整理每天的采样记录。对方提供了一个函数 <code>read_counts()</code>，调用一次就会返回一个 Python 字典。你翻开他们给的接口说明，里面写着：“左右两路探测器分别记录一段时间内收到的脉冲数，字段名是 <code>left</code> 和 <code>right</code>。”</p>
+<p><strong>从智能体开发者的角度，这句话已经足够我们写第一段程序了。</strong> 你不需要知道探测器里面装着什么，也不用自己搭光路。实验团队负责说明每个字段代表什么、什么条件下才能比较两个数。我们负责让智能体按说明调用函数，读懂返回值，遇到信息不足的情况知道该怎么处理。</p>
+<p>“探测器”“脉冲”听起来有点陌生？先把它们想成地铁站入口的计数器，进一个人，数字就加 1。假设两台计数器同时工作了 1 秒，左边的屏幕显示 100，右边的屏幕一片空白。你能说左边比右边多了 100 个人吗？</p>
+<p>显然还不能。右边可能确实一个人都没进，也可能只是显示屏断了电。可要是你的程序碰巧写成 <code>row.get(&quot;right&quot;, 0)</code>，这两个完全不同的情况就会得到一模一样的答案。接下来，即便大模型把这份记录分析得再仔细，它也找不回那个已经被程序填掉的空格了。</p>
+<p>这也解释了为什么一本讲智能体的书，会从 Python 程序怎样接收数据讲起。<strong>模型能根据什么作判断，很大程度上取决于你交给它的记录还保留着多少事实。</strong> 会用 <code>if</code>、<code>for</code>、<code>def</code> 和列表、字典，就可以跟着这个例子动手了。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">初读先抓住一条主线</span></div><p>如果你正迫不及待地想知道 Agent 是什么，先做 0.1 的离线实验，再运行 0.2 开头的 <code>reading.py</code>，就可以带着“为什么一次测试失败了，最后却显示通过”这个问题去读<a href="01-what-is-agent.html">第 01 章</a>。</p>
+<p>剩下的内容可以随用随查。源码里遇到 <code>@dataclass</code> 或 <code>with</code> 时回到 0.2，接入模型时读 0.3–0.4，想知道程序为何偶尔丢字、卡住或被限流时再读 0.5–0.8。章末的 <code>stage-02</code> 就是为这些问题准备的，两个实验都能离线完成。</p>
 </aside>
-<hr>
-<h2 id="0-1-五分钟搭好-2026-现代-python-开发环境-uv-环境变量">0.1 五分钟搭好 2026 现代 Python 开发环境（<code>uv</code> + 环境变量）<a class="heading-anchor" href="#0-1-五分钟搭好-2026-现代-python-开发环境-uv-环境变量" aria-label="本节链接">#</a></h2>
-<p>本教材采用<strong>双轨实战设计</strong>：</p>
+<h2 id="0-1-找到项目-开始第一次离线运行">0.1 找到项目，开始第一次离线运行<a class="heading-anchor" href="#0-1-找到项目-开始第一次离线运行" aria-label="本节链接">#</a></h2>
+<h3 id="从下载到看到第一条测试结果">从下载到看到第一条测试结果<a class="heading-anchor" href="#从下载到看到第一条测试结果" aria-label="本节链接">#</a></h3>
+<p>如果只想先看一次演示，可直接打开<a href="01-what-is-agent.html#stage-01">第一章的实验台</a>，选择离线回放。网页展示的是预先记录的过程。下面几步会在你的电脑上真正执行 Python，便于修改和复测。</p>
 <ol>
-<li><strong>底层手写内核（<code>labs/</code>，纯 Python 标准库）</strong>：不隐藏任何黑盒，让你看清 HTTP 报文、UTF-8 流式分帧、五道网关和状态机的每一行底层逻辑，同时支持网页内嵌实验台一键零依赖离线回放；</li>
-<li><strong>真实主流生态（<code>labs_ecosystem/</code>，由 <code>pyproject.toml</code> + <code>uv</code> 管理）</strong>：直接上手 2026 年工业界真实使用的 <code>openai</code>（含 Responses API）、<code>pydantic</code> v2、<code>httpx</code>、<code>mcp</code> v2（<code>MCPServer</code>）、<code>langgraph</code>、<code>openai-agents</code>、<code>opentelemetry</code> 与 <code>pytest</code>。</li>
+<li>打开<a href="https://github.com/makerY666/agent-forge">课程仓库</a>，选择 <strong>Code → Download ZIP</strong>。解压到自己能找到的地方。一直点开到能<strong>同时</strong>看见 <code>index.html</code>、<code>server.py</code>、<code>labs</code> 和 <code>README.md</code> 的那层。这一层就叫项目根目录。可以先双击 <code>index.html</code> 离线阅读。</li>
+<li>Windows 在这个文件夹空白处右击，选择“在终端中打开”。macOS 或 Linux 打开终端后输入 <code>cd </code>，留一个空格，拖入该文件夹再回车。终端是运行命令的窗口，如果看到 <code>&gt;&gt;&gt;</code>，那是 Python 的交互环境，先输入 <code>exit()</code> 返回终端。</li>
+<li>逐行运行下列命令。<code>python -c</code> 后的引号里是一小段 Python，<code>sys.executable</code> 显示解释器位置，<code>Path.cwd()</code> 显示当前目录。先核对这两项，很多安装问题都能定位。</li>
 </ol>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">语法对照贴士：<code>labs/</code>（Python 3.8+ 兼容）vs <code>labs_ecosystem/</code>（Python 3.11+ 现代语法）</span></div><p>为了让你双击 <code>python server.py</code> 就能零依赖跑通内核，<strong>轨道 A（<code>labs/</code>）</strong> 严格兼容 Python 3.8+；而 <strong>轨道 B（<code>labs_ecosystem/</code>）</strong> 使用 Python 3.11+ 现代写法。读源码时记住这 3 处等价转换就不会困惑：</p>
-<ul>
-<li><strong>泛型容器</strong>：<code>Dict[str, Any]</code> / <code>List[str]</code>（3.8） <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>↔</mo></mrow><annotation encoding="application/x-tex">\leftrightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">↔</span></span></span></span> <code>dict[str, Any]</code> / <code>list[str]</code>（3.11+）；</li>
-<li><strong>联合与可选类型</strong>：<code>Optional[str]</code> / <code>Union[int, float]</code>（3.8） <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>↔</mo></mrow><annotation encoding="application/x-tex">\leftrightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">↔</span></span></span></span> <code>str | None</code> / <code>int | float</code>（3.11+）；</li>
-<li><strong>结构化并发</strong>：<code>asyncio.gather(*tasks, return_exceptions=True)</code>（3.8+） <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mo>↔</mo></mrow><annotation encoding="application/x-tex">\leftrightarrow</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.3669em;"></span><span class="mrel">↔</span></span></span></span> <code>async with asyncio.TaskGroup() as tg:</code>（3.11+）。</li>
-</ul>
-</aside>
-<p>在 2026 年的 AI Python 工程界，Rust 编写的超高速包管理器 <strong><code>uv</code></strong> 已基本取代传统缓慢的 <code>pip + venv</code> 组合，一行命令即可自动安装 Python 3.11+ 并锁定全部依赖：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># 0. 先打开终端（Windows 可用 PowerShell，macOS/Linux 用 Terminal）确认基础工具就绪</span>
-<span class="tok-kw">python</span> <span class="tok-key">--version</span>   <span class="tok-com"># 期望 Python 3.8+（跑轨道 B 主流生态建议 3.11+）</span>
-<span class="tok-kw">git</span> <span class="tok-key">--version</span>      <span class="tok-com"># 期望输出 git 版本号</span>
-
-<span class="tok-com"># 1. 安装 uv（仅首次需要；Windows PowerShell 与 macOS/Linux 二选一）</span>
-<span class="tok-com"># Windows PowerShell:</span>
-<span class="tok-com">#   powershell -ExecutionPolicy ByPass -c &quot;irm https://astral.sh/uv/install.ps1 | iex&quot;</span>
-<span class="tok-com"># macOS / Linux:</span>
-<span class="tok-com">#   curl -LsSf https://astral.sh/uv/install.sh | sh</span>
-
-<span class="tok-com"># 2. 在仓库根目录同步安装 2026 真实主流生态依赖（自动创建隔离 .venv 虚拟环境）</span>
-uv sync
-
-<span class="tok-com"># 3. 也可先用系统自带 Python 启动本地交互教材工作台（无需安装第三方包）</span>
-<span class="tok-kw">python</span> server.<span class="tok-kw">py</span></code></pre></div>
-<p><strong>配置 API Key 的唯一安全方式（密钥永不写入 <code>.py</code> 代码或 Git）</strong>：
-申请任意 OpenAI-Compatible API Key（例如 DeepSeek、OpenAI、OpenRouter，或本机运行 Ollama 免费开源模型）后，在终端通过<strong>操作系统环境变量</strong>临时注入：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com"># Windows PowerShell（注意用 $env:）</span>
-$env:DEEPSEEK_API_KEY=<span class="tok-str">&quot;sk-你的密钥&quot;</span>
-<span class="tok-kw">python</span> labs/run_all.<span class="tok-kw">py</span> <span class="tok-key">--live</span>
-
-<span class="tok-com"># macOS / Linux Bash / Zsh（注意用 export）</span>
-<span class="tok-kw">export</span> DEEPSEEK_API_KEY=<span class="tok-str">&quot;sk-你的密钥&quot;</span>
-<span class="tok-kw">python</span> labs/run_all.<span class="tok-kw">py</span> <span class="tok-key">--live</span></code></pre></div>
-<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">四条能救命的项目卫生习惯</span></div><ol>
-<li><strong>依赖隔离</strong>：永远在项目独立的 <code>.venv</code> 虚拟环境中装包（<code>uv sync</code> 会自动管理），切忌污染全局 Python；</li>
-<li><strong>密钥隔离</strong>：只用 <code>os.environ.get(&quot;DEEPSEEK_API_KEY&quot;)</code> 读取密钥，绝不在日志或 <code>print()</code> 中打印完整 Key；</li>
-<li><strong>第一时间检查 <code>.gitignore</code></strong>：把 <code>.env</code>、<code>*.key</code>、<code>__pycache__/</code>、<code>.venv/</code> 和动辄数百 MB 的实验原始数据目录排除在 Git 追踪外；</li>
-<li><strong>结构化留痕</strong>：每次调用 LLM 尽量记录 <code>model</code>、<code>latency_ms</code>、<code>prompt_tokens</code>、<code>cache_hit_tokens</code> 与错误码，为第 15 章可观测性打底。</li>
-</ol>
-</aside>
-<hr>
-<h2 id="0-2-读懂全书与开源-agent-源码的-8-项-python-工程惯用法">0.2 读懂全书与开源 Agent 源码的 8 项 Python 工程惯用法<a class="heading-anchor" href="#0-2-读懂全书与开源-agent-源码的-8-项-python-工程惯用法" aria-label="本节链接">#</a></h2>
-<p>从基础 Python 过渡到阅读真实的 Agent 开源项目（如 OpenHands、LangGraph、SWE-agent、OpenAI Agents SDK），只需要掌握下面 <strong>8 项高频工程写法</strong>。每一项都附有一句白话直觉与可直接复制运行的极短微示例：</p>
-<ol>
-<li><strong>字典安全取值 <code>.get()</code>、集合减法与 <code>**dict</code> 解包</strong>：
-<ul>
-<li><em>直觉</em>：大模型吐出来的 JSON 解析后就是 Python 字典，永远假设它可能缺字段、多字段或需要拼新字段。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   args = {<span class="tok-str">&quot;device&quot;</span>: <span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;force&quot;</span>: <span class="tok-kw">True</span>}
-   deg = args.get(<span class="tok-str">&quot;target_deg&quot;</span>, <span class="tok-num">0.0</span>)                      <span class="tok-com"># 缺键不崩溃，返回默认值 0.0</span>
-   extra_keys = set(args.keys()) - {<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>}  <span class="tok-com"># 揪出多余字段 {&quot;force&quot;}</span>
-   receipt = {**args, <span class="tok-str">&quot;replayed&quot;</span>: <span class="tok-kw">True</span>}                   <span class="tok-com"># 解包合并生成新字典，不改坏原字典</span>
-   </code></pre></div>
-<ol start="2">
-<li><strong>类型注解（Type Hints）</strong>：
-<ul>
-<li><em>直觉</em>：写在参数后面的 <code>: str</code> 和返回值 <code>-&gt; dict</code> 像给函数贴上的“进出货规格标签”，IDE、Pydantic 与 MCP SDK 都会靠它自动生成接口说明书。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict
-   <span class="tok-kw">def</span> make_step(prompt: str, max_steps: int = <span class="tok-num">5</span>) -&gt; Dict[str, Any]:
-       <span class="tok-kw">return</span> {<span class="tok-str">&quot;prompt&quot;</span>: prompt, <span class="tok-str">&quot;max_steps&quot;</span>: max_steps}
-   </code></pre></div>
-<ol start="3">
-<li><strong>面向对象基础（<code>class</code>、<code>self</code> 与 <code>@classmethod</code>）</strong>：
-<ul>
-<li><em>直觉</em>：普通函数用完就忘，而 <code>class</code> 把“持久记忆的数据”和“操作数据的方法”装进一个盒子；<code>self</code> 代表盒子自己，<code>@classmethod</code> 则是不用先造盒子就能从磁盘快照造出新对象的“工厂入口”。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">class</span> Tracker:
-       <span class="tok-kw">def</span> __init__(self, steps: int = <span class="tok-num">0</span>):
-           self.steps = steps
-       <span class="tok-dec">@classmethod</span>
-       <span class="tok-kw">def</span> from_snapshot(cls, snap: dict) -&gt; <span class="tok-str">&quot;Tracker&quot;</span>:
-           <span class="tok-kw">return</span> cls(steps=snap.get(<span class="tok-str">&quot;steps&quot;</span>, <span class="tok-num">0</span>))      <span class="tok-com"># 直接用 Tracker.from_snapshot({&quot;steps&quot;: 3}) 造实例</span>
-   </code></pre></div>
-<ol start="4">
-<li><strong><code>@dataclass</code>、装饰器（如 <code>@mcp.tool()</code>）与可变默认值陷阱</strong>：
-<ul>
-<li><em>直觉</em>：以 <code>@</code> 开头的装饰器像“给函数或类自动套上的功能插件”（例如 <code>@mcp.tool()</code> 把普通函数一键注册成远程 MCP 工具）；<code>@dataclass</code> 自动帮你写好 <code>__init__</code>，但列表默认值必须用 <code>field(default_factory=list)</code>，否则所有对象会共用同一个列表串台！</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
-   <span class="tok-dec">@dataclass</span>
-   <span class="tok-kw">class</span> AgentState:
-       task_id: str
-       events: list[str] = field(default_factory=list)   <span class="tok-com"># 切忌写成 events: list = []</span>
-   </code></pre></div>
-<ol start="5">
-<li><strong>主动抛错 <code>raise ValueError</code> 与 <code>try / except / finally</code></strong>：
-<ul>
-<li><em>直觉</em>：遇到非法输入（例如布尔值 <code>True</code> 冒充数字角度）果断 <code>raise ValueError</code> 拦住，外层用 <code>try / except</code> 接住并转成大模型看得懂的提示，<code>finally</code> 则保证无论成败都必做清理（如释放锁）。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">def</span> parse_angle(raw) -&gt; float:
-       <span class="tok-kw">if</span> isinstance(raw, bool) <span class="tok-kw">or</span> <span class="tok-kw">not</span> isinstance(raw, (int, float)):
-           <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;angle_deg 必须是纯数字，不能是 bool 或带单位字符串&quot;</span>)
-       <span class="tok-kw">return</span> float(raw)
-
-   <span class="tok-kw">try</span>:
-       print(parse_angle(<span class="tok-kw">True</span>))
-   <span class="tok-kw">except</span> ValueError <span class="tok-kw">as</span> exc:
-       print(<span class="tok-str">&quot;已转为模型可读提示:&quot;</span>, exc)
-   <span class="tok-kw">finally</span>:
-       print(<span class="tok-str">&quot;清理临时资源完成&quot;</span>)
-   </code></pre></div>
-<ol start="6">
-<li><strong>上下文管理器 <code>with ... as ...:</code></strong>：
-<ul>
-<li><em>直觉</em>：像进出无尘室自动关门一样，离开 <code>with</code> 缩进块时无论中间是否报错，文件或锁都会自动关闭释放。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">import</span> tempfile, pathlib
-   <span class="tok-kw">with</span> tempfile.TemporaryDirectory() <span class="tok-kw">as</span> tmp:
-       p = pathlib.Path(tmp) / <span class="tok-str">&quot;note.txt&quot;</span>
-       p.write_text(<span class="tok-str">&quot;ok&quot;</span>, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)
-   <span class="tok-com"># 走出 with 后临时目录自动清理</span>
-   </code></pre></div>
-<ol start="7">
-<li><strong>字符串 <code>str</code> 与原始字节串 <code>bytes</code>（UTF-8 编码）</strong>：
-<ul>
-<li><em>直觉</em>：<code>str</code> 是人眼看的字符，网卡与磁盘只认 <code>0–255</code> 的 <code>bytes</code>；UTF-8 下 1 个英文占 1 字节，1 个汉字占 3 字节。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   raw = <span class="tok-str">&quot;能&quot;</span>.encode(<span class="tok-str">&quot;utf-8&quot;</span>)          <span class="tok-com"># b&#39;\xe8\x83\xbd&#39;（3 字节）</span>
-   print(len(raw), raw.decode(<span class="tok-str">&quot;utf-8&quot;</span>))  <span class="tok-com"># 输出: 3 能</span>
-   </code></pre></div>
-<ol start="8">
-<li><strong>30 秒看懂 JSON 语法（与 Python 字典的 4 处微小差异）</strong>：
-<ul>
-<li><em>直觉</em>：<strong>JSON（JavaScript Object Notation）</strong> 是跨语言 API 的通用纯文本格式，和 Python 字典只差 4 处：① 键和字符串必须用<strong>双引号 <code>&quot;</code></strong>；② 布尔值小写 <strong><code>true</code>/<code>false</code></strong>；③ 空值是 <strong><code>null</code></strong>；④ 末尾<strong>不能多留逗号</strong>。</li>
-</ul>
-</li>
-</ol>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>   <span class="tok-kw">import</span> json
-   payload = json.dumps({<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;err&quot;</span>: <span class="tok-kw">None</span>}, ensure_ascii=<span class="tok-kw">False</span>)  <span class="tok-com"># &#39;{&quot;ok&quot;: true, &quot;err&quot;: null}&#39;</span>
-   print(json.loads(payload)[<span class="tok-str">&quot;ok&quot;</span>])                                     <span class="tok-com"># True</span>
-   </code></pre></div>
-<hr>
-<h2 id="0-3-api-通信真相-无状态-chat-completions-vs-2026-responses-api">0.3 API 通信真相：无状态 Chat Completions vs 2026 Responses API<a class="heading-anchor" href="#0-3-api-通信真相-无状态-chat-completions-vs-2026-responses-api" aria-label="本节链接">#</a></h2>
-<p>无论你调用的是 DeepSeek、OpenAI、Claude 还是本地部署的 Ollama / vLLM，在底层都只是向服务端发送一次 <strong>HTTP POST 请求</strong>。你可以把一次 HTTP 请求想象成寄一封标准挂号信：<strong>请求头（Header）</strong>相当于信封外皮，写着寄往哪台主机（<code>Host</code>）、门禁通行证（<code>Authorization: Bearer &lt;API_KEY&gt;</code>）以及信封里装的是什么格式的数据（<strong>MIME 类型</strong>，如 <code>Content-Type: application/json</code> 表示“里面是纯 JSON 文本”，流式响应则是 <code>text/event-stream</code>）；<strong>请求体（Body）</strong>则是信封里面装着的完整 JSON 正文。</p>
-<p>理解 2026 年末的大模型 API 生态，需要同时认识两代主流接口以及<strong>正在发生的路线切换临界点</strong>：</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> <span class="tok-key">--version</span>
+<span class="tok-kw">python</span> <span class="tok-key">-c</span> <span class="tok-str">&quot;import sys, pathlib; print(sys.executable); print(pathlib.Path.cwd()); print(pathlib.Path(&#39;labs/01_minimal_agent_loop.py&#39;).is_file())&quot;</span>
+<span class="tok-kw">python</span> labs/01_minimal_agent_loop.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+<p>中间那条命令的最后一行应是 <code>True</code>。最后一条命令运行第一个实验，<code>--offline</code> 指定使用预先准备的模型回复，<strong>不请求云端，也不控制仪器</strong>。看到 <code>[Stage 01 PASS]</code>，再核对 <code>versions_committed</code> 为 2、<code>verify_status</code> 为 <code>passed</code>、<code>status</code> 为 <code>DELIVERED</code>。程序选择了两个版本，只有最后一版通过测试。第 01 章会逐步还原这件事。</p>
 <div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">对比维度</th>
-<th style="text-align:left"><strong>Chat Completions API（<code>/v1/chat/completions</code>）</strong></th>
-<th style="text-align:left"><strong>2026 Responses API（<code>/v1/responses</code> / Open Responses）</strong></th>
+<th>屏幕上看到什么</th>
+<th>先怎样检查</th>
+<th>什么时候算修好</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>定位与生态覆盖</strong></td>
-<td style="text-align:left">跨厂商最大公约数（DeepSeek、Ollama、vLLM、OpenRouter 全兼容；<strong>注意：2026 年底起进入软弃用拐点</strong>）</td>
-<td style="text-align:left">OpenAI 新一代主力接口（Codex CLI、OpenAI Agents SDK 首选），并正通过开源社区向 Open Responses 演进</td>
+<td>找不到 <code>python</code></td>
+<td>Windows 试 <code>py -3 --version</code>，macOS/Linux 试 <code>python3 --version</code>。若可用，把下文命令开头的 <code>python</code> 对应替换；否则从 <a href="https://www.python.org/downloads/">Python 官网</a>安装受支持的 Python 3，重开终端。</td>
+<td>能打印 Python 版本和解释器路径。新装建议选 3.11 或更高的受支持版本。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>推理与工具边界</strong></td>
-<td style="text-align:left">2026 年末 OpenAI 新代推理旗舰在旧 Chat Completions 端点通常<strong>仅当 <code>reasoning_effort=none</code> 时支持工具调用</strong>，真实推理 Agent 需迁至 Responses API</td>
-<td style="text-align:left">原生统一支持推理链（<code>reasoning</code>）、<code>encrypted_content</code> 透传、并行 <code>function_call</code> 与内置服务端工具</td>
+<td><code>False</code> 或 <code>can&#39;t open file</code></td>
+<td>检查是否在压缩包里，或多套了一层文件夹。重新从有 <code>server.py</code> 的目录打开终端。</td>
+<td>文件检查返回 <code>True</code>。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>状态管理方式</strong></td>
-<td style="text-align:left"><strong>完全无状态（Stateless）</strong>：服务端不记历史，客户端每轮须把完整 <code>messages[]</code> 从头打包重发</td>
-<td style="text-align:left">支持<strong>无状态与有状态双模式</strong>：既可传完整 <code>input</code> 列表，也可用 <code>previous_response_id</code> 增量续航</td>
+<td><code>SyntaxError</code> 且指向命令里的 <code>labs/</code></td>
+<td>检查是否把终端命令粘进了 <code>&gt;&gt;&gt;</code> 或 <code>.py</code> 文件。</td>
+<td>在终端分行执行，不复制提示符。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>数据结构</strong></td>
-<td style="text-align:left">扁平 <code>messages</code> 数组（<code>system/user/assistant/tool</code>）与 <code>choices[0].message</code></td>
-<td style="text-align:left">强类型 <code>Item</code> 数组（统一建模 <code>message</code>、<code>reasoning</code>、<code>function_call</code>、<code>function_call_output</code>）</td>
-</tr>
-<tr>
-<td style="text-align:left"><strong>本教材用法</strong></td>
-<td style="text-align:left"><code>labs/</code> 纯标准库全覆盖（确保 DeepSeek / Ollama / 任意兼容端点开箱即用）</td>
-<td style="text-align:left"><code>labs_ecosystem/01_openai_responses_agent.py</code> 完整实战示范</td>
+<td><code>ModuleNotFoundError</code></td>
+<td>先看缺哪个模块。<code>agent_builder</code> 在本仓库的 <code>labs</code> 下，保留目录结构。若缺 <code>pydantic</code>、<code>httpx</code> 等第三方包，请按下方 B 轨启动。</td>
+<td>用对应解释器重新运行，能找到模块。</td>
 </tr>
 </tbody>
 </table></div>
-<p>下面是一次真实的 OpenAI-Compatible HTTP 报文（看清无状态通信的底层结构）：</p>
+<p>已安装 Git 的读者也可以在想存放项目的目录执行下面两行，取代下载解压步骤。两种取代码的方法选一种即可。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">git</span> clone https://github.com/makerY666/agent<span class="tok-key">-forge</span>.<span class="tok-kw">git</span>
+<span class="tok-kw">cd</span> agent<span class="tok-key">-forge</span></code></pre></div>
+<h3 id="为什么同一个实验-要给出两份-python-实现">为什么同一个实验，要给出两份 Python 实现？<a class="heading-anchor" href="#为什么同一个实验-要给出两份-python-实现" aria-label="本节链接">#</a></h3>
+<p>你学过长除法以后，做实验时当然可以直接用计算器。但要是屏幕上突然出现一个奇怪的答案，懂得手算过程就有助于你判断到底是数输错了，还是单位没换对。这里的两份实现也是这个用意。</p>
+<ul>
+<li><strong>A 轨，标准库</strong>。<code>labs/</code> 使用 Python 自带的模块，保留 Python 3.8 的语法兼容，适合读清楚每一步。已经完成上面的首次实验，就可以先去 0.2。若想在网页上运行本地实验，在根目录执行 <code>python server.py</code>，保留窗口，打开 <a href="http://127.0.0.1:3000/">本地工作台</a>。结束按 Ctrl+C。端口被占用时先确认自己是否已开过同一工作台。</li>
+<li><strong>B 轨，开发工具包（SDK）</strong>。<code>labs_ecosystem/</code> 用 Python 3.11+，对照学习 OpenAI Responses、Pydantic v2、httpx、MCP、LangGraph、Agents SDK、pytest 和 OpenTelemetry。先按 <a href="https://docs.astral.sh/uv/getting-started/installation/">uv 官方安装说明</a>装好 <code>uv</code>。项目的 <code>pyproject.toml</code> 声明需要哪些包，<code>uv.lock</code> 记录解析出的版本，<code>uv sync</code> 创建项目独用的 <code>.venv</code> 并安装它们。初次下载依赖通常需要网络。以后用 <code>uv run</code>，能减少“包已安装却找不到”的问题。</li>
+</ul>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>uv <span class="tok-key">--version</span>
+uv sync
+uv run <span class="tok-kw">python</span> <span class="tok-key">-c</span> <span class="tok-str">&quot;import sys; print(sys.executable)&quot;</span>
+uv run <span class="tok-kw">python</span> labs_ecosystem/01_openai_responses_agent.<span class="tok-kw">py</span> <span class="tok-key">--offline</span>
+uv run pytest <span class="tok-key">-q</span></code></pre></div>
+<p>B 轨首个例子用模拟的 Responses 事件走一遍工具循环，成功时显示 <code>DELIVERED</code>。<code>pytest</code> 运行自动测试。看见失败时记下测试名、错误类型、期望值和实际值，暂时不要改动测试的期望值。</p>
+<aside class="callout callout-warning" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">⚠️</span><span class="callout-text">联网实验留到你了解每次调用的内容之后</span></div><p>联机会把请求发送给指定服务商，可能计费。先用离线示例，不要上传真实实验记录或他人资料。需要联网时先检查提供方、端点、模型、可用额度与工具权限，<strong>只用一个提供方的凭据</strong>，不要把密钥发送到陌生地址。模型返回的 Python 文本不能直接在个人电脑上执行。第一个实验只允许从本地预置的函数中选取候选。</p>
+<p>密钥可以由受信的密钥管理器注入当前终端环境，如 <code>DEEPSEEK_API_KEY</code> 或 <code>OPENAI_API_KEY</code>。环境变量可能被子进程继承，不要打印、截图或写入源码。<code>.gitignore</code> 可忽略 <code>.env</code>、<code>*.key</code>、<code>.venv/</code> 和临时数据，但不会收回已经提交过的密钥。日志仅记录脱敏后的模型、耗时、输入和缓存用量、错误码。</p>
+</aside>
+<p>如果已由受信工具注入凭据，可用以下命令<strong>只看变量是否存在</strong>。不要把密钥值粘进这段代码。A 轨客户端同时读到两种凭据时优先选用 OpenAI。仅在确认费用和目标服务后，再用单个脚本的 <code>--live</code> 参数显式联网。整套联网运行会产生多次请求，首课无需尝试。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> <span class="tok-key">-c</span> <span class="tok-str">&quot;import os; print({k: bool(os.getenv(k)) for k in [&#39;OPENAI_API_KEY&#39;,&#39;DEEPSEEK_API_KEY&#39;]})&quot;</span></code></pre></div>
+<h2 id="0-2-第一份读数与八种常见-python-写法">0.2 第一份读数与八种常见 Python 写法<a class="heading-anchor" href="#0-2-第一份读数与八种常见-python-写法" aria-label="本节链接">#</a></h2>
+<h3 id="先试一试-一行-if-怎样改变实验结论">先试一试，一行 <code>if</code> 怎样改变实验结论？<a class="heading-anchor" href="#先试一试-一行-if-怎样改变实验结论" aria-label="本节链接">#</a></h3>
+<p>先从刚才两路记录中抽出一路，看看程序能不能正确区分“零”和“空”。我们把这一路每次传回的数放在名为 <code>counts</code> 的字段里。真实设备暂时用不上，连发三条模拟记录就足够检验这个判断。</p>
+<p>在自己的练习目录新建 UTF-8 文本文件 <code>reading.py</code>，确认文件名没有多出 <code>.txt</code>，粘贴下面的代码。用终端在该目录执行 <code>python reading.py</code>。以后没有标“接上段”的 Python 示例都可另存为一个新文件，第三方包示例保存在项目目录下，改用 <code>uv run python 文件名.py</code>。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
+
+<span class="tok-kw">def</span> inspect_row(row):
+    counts = row.get(<span class="tok-str">&quot;counts&quot;</span>)
+    <span class="tok-kw">if</span> counts <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;缺测，请检查连接&quot;</span>
+    <span class="tok-kw">if</span> type(counts) <span class="tok-kw">is</span> <span class="tok-kw">not</span> int <span class="tok-kw">or</span> counts &lt; <span class="tok-num">0</span>:
+        <span class="tok-kw">return</span> <span class="tok-str">&quot;计数格式错误&quot;</span>
+    <span class="tok-kw">return</span> f<span class="tok-str">&quot;有效，收到 {counts} 个脉冲&quot;</span>
+
+rows = json.loads(<span class="tok-str">&#39;[{&quot;counts&quot;:100},{&quot;counts&quot;:0},{}]&#39;</span>)
+<span class="tok-kw">for</span> row <span class="tok-kw">in</span> rows:
+    print(inspect_row(row))</code></pre></div>
+<p>先从程序的最后两行往回读。<code>for row in rows</code> 每次从列表里取出一条记录，交给 <code>inspect_row</code>。如果记录里找不到 <code>counts</code>，<code>row.get(&quot;counts&quot;)</code> 就会返回 Python 里专门表示“没有值”的 <code>None</code>。这时第一条 <code>return</code> 立即结束本次调用，把“缺测，请检查连接”交给外层的 <code>print</code>。这个 <code>return</code> 不会让整个循环结束，下一条记录还会照常处理。</p>
+<p>这些记录又是从哪儿来的？最上面的 <code>import json</code> 把 Python 自带的 <code>json</code> 模块引入了当前文件。你可以把模块看作一组已经写好的函数和数据，其中 <code>json.loads</code> 负责把一串文本还原成这里的列表和字典。最后一条 <code>return</code> 里的 <code>f</code> 则告诉 Python，把花括号里的变量值填进字符串。</p>
+<p>你可以先猜猜第二条和第三条分别会打印什么，再对照结果。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>有效，收到 100 个脉冲
+有效，收到 0 个脉冲
+缺测，请检查连接</code></pre></div>
+<p>把 <code>if counts is None:</code> 临时换成 <code>if not counts:</code> 再跑一遍。怎么连第二条也成了缺测？因为 Python 在条件判断中会把 0 和 <code>None</code> 都当作假。写成 <code>is None</code>，才能只把没有数值的那一条单独挑出来。</p>
+<p>恢复原条件，再往引号中的 JSON 列表末尾追加 <code>{&quot;counts&quot;:-1}</code> 和 <code>{&quot;counts&quot;:true}</code>，记得用逗号分开，布尔值用小写。两条都应显示“计数格式错误”。最后恢复三条输入，留作后续对照。</p>
+<aside class="callout callout-example" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🧮</span><span class="callout-text">把刚才学会的判断放进自己的实验助手</span></div><p>打开<a href="../practicum.html">实训手册</a>中的第一题和 <a href="../practicum/student.py">student.py</a>，找到 <code>quality(frame)</code>。这里的接口用 <code>a</code> 和 <code>b</code> 表示两路计数，<code>saturated</code> 表示“读数已经超过能可靠测量的范围”。把它想成只能显示三位数的计数器，即使屏幕停在 999，你也不知道实际来了多少人。假如报警和缺测同时出现，哪一个更应该先让人知道？</p>
+<p>在仓库根目录运行 <code>python practicum/run.py --task 1</code> 看参考结果，写好自己的函数后，用 <code>python practicum/run.py --task 1 --student</code> 检查。哪一行没通过，就把那一条输入代回自己的 <code>if</code>，从上往下走一次。</p>
+</aside>
+<h3 id="读源码时再查的八个小例子">读源码时再查的八个小例子<a class="heading-anchor" href="#读源码时再查的八个小例子" aria-label="本节链接">#</a></h3>
+<p><strong>1 · 字典取值、集合差集和解包。</strong> 第 04 章的工具要检查漏填和多填。<code>.get</code> 查不到键时默认得到 <code>None</code>。必填的目标角不能擅自用 0 补上，零度也可能是一个真实动作。两个星号会把原来的键值逐项放进新字典，嵌套对象仍可能共享。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>args = {<span class="tok-str">&quot;device&quot;</span>: <span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;force&quot;</span>: <span class="tok-kw">True</span>}
+required = {<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>}
+print(required - set(args))      <span class="tok-com"># {&#39;target_deg&#39;}，缺少的键</span>
+print(set(args) - required)      <span class="tok-com"># {&#39;force&#39;}，本例不接受的键</span>
+receipt = {**args, <span class="tok-str">&quot;accepted&quot;</span>: <span class="tok-kw">False</span>}
+print(args.get(<span class="tok-str">&quot;target_deg&quot;</span>), receipt[<span class="tok-str">&quot;accepted&quot;</span>])  <span class="tok-com"># None False</span></code></pre></div>
+<p><strong>2 · 类型注解与函数对象。</strong> 看见函数名后面长长的一串符号，先试着把它们读成一句话。<code>prompt: str</code> 表示“这里希望收到一段文字”，<code>-&gt; Dict[str, Any]</code> 表示“交回一份字典，键是字符串，值可以有多种类型”。这些注解就像插座旁的规格标签，普通 Python 函数不会自动替你检查插头。0.4 会看到怎样把标签真的用起来。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Any, Dict
+
+<span class="tok-kw">def</span> make_step(prompt: str, max_steps: int = <span class="tok-num">5</span>) -&gt; Dict[str, Any]:
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;prompt&quot;</span>: prompt, <span class="tok-str">&quot;max_steps&quot;</span>: max_steps}
+
+factory = make_step
+print(factory(<span class="tok-str">&quot;检查读数&quot;</span>))  <span class="tok-com"># {&#39;prompt&#39;: &#39;检查读数&#39;, &#39;max_steps&#39;: 5}</span></code></pre></div>
+<p>有一个小细节值得多看一眼。<code>factory = make_step</code> 后面没有括号，所以赋给 <code>factory</code> 的是函数本身。直到下一行写出 <code>factory(&quot;检查读数&quot;)</code> 时才真正调用它。0.5 的重试程序就要用到这种写法，因为它需要自己决定何时再调用一次。</p>
+<p>在 3.11+ 示例中，<code>Dict[str, Any]</code> 常写作 <code>dict[str, Any]</code>，<code>List[str]</code> 写作 <code>list[str]</code>，<code>Optional[str]</code> 写作 <code>str | None</code>。最后一项表示允许传入空值，参数能否省略则取决于它有没有默认值。</p>
+<p><strong>3 · 实例和类方法。</strong> 假设有两台仪器都要记下自己已经测了几次。你只要设计一种计数器，再按同一张图纸造出两台，就不必为每台仪器重写一遍代码。<code>class Tracker</code> 是图纸，<code>a</code> 和 <code>b</code> 是造出来的两台计数器，<code>self.steps</code> 表示“我自己已经走了几步”。如果昨晚的记录还在，类方法 <code>from_snapshot</code> 还能从字典恢复一台计数器。这里的 <code>cls</code> 指向类本身。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">class</span> Tracker:
+    <span class="tok-kw">def</span> __init__(self, steps: int = <span class="tok-num">0</span>):
+        self.steps = steps
+
+    <span class="tok-dec">@classmethod</span>
+    <span class="tok-kw">def</span> from_snapshot(cls, snap: dict) -&gt; <span class="tok-str">&quot;Tracker&quot;</span>:
+        <span class="tok-kw">return</span> cls(steps=snap.get(<span class="tok-str">&quot;steps&quot;</span>, <span class="tok-num">0</span>))
+
+a = Tracker()
+b = Tracker.from_snapshot({<span class="tok-str">&quot;steps&quot;</span>: <span class="tok-num">3</span>})
+b.steps += <span class="tok-num">1</span>
+print(a.steps, b.steps)  <span class="tok-com"># 0 4</span></code></pre></div>
+<p><strong>4 · 装饰器和数据类。</strong> 如果一个类只是用来保存任务编号和事件列表，手写许多行 <code>self.xxx = xxx</code> 确实有些重复。写在类上方的 <code>@dataclass</code> 就可以根据字段替你生成初始化方法。这种给已有类或函数附加处理的写法叫装饰器。第 05 章会用 <code>@mcp.tool()</code> 把一个普通函数登记成可调用的工具。</p>
+<p>再看一个容易忽略的细节。<code>default_factory=list</code> 传入的是函数，每次新建实例时都会调用一次，因此两台仪器各有各的记录本。若普通函数把默认参数写成 <code>events=[]</code>，多个调用可能在同一本记录上接着写。数据类会拒绝这种列表默认值。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> dataclasses <span class="tok-kw">import</span> dataclass, field
+<span class="tok-kw">from</span> typing <span class="tok-kw">import</span> List
+
+<span class="tok-dec">@dataclass</span>
+<span class="tok-kw">class</span> AgentState:
+    task_id: str
+    events: List[str] = field(default_factory=list)
+
+a, b = AgentState(<span class="tok-str">&quot;A&quot;</span>), AgentState(<span class="tok-str">&quot;B&quot;</span>)
+a.events.append(<span class="tok-str">&quot;开始&quot;</span>)
+print(a.events, b.events)  <span class="tok-com"># [&#39;开始&#39;] []</span></code></pre></div>
+<p><strong>5 · 读错误栈，处理已知错误。</strong> <code>Traceback</code> 末行通常告诉你是什么错误，再向上找自己写的文件和行号。<code>raise</code> 抛出异常，<code>except</code> 只接住列出的类型，<code>finally</code> 在正常结束或异常退出这段代码时做清理。布尔值在 Python 中属于整数的子类，不能把 <code>True</code> 当成角度 1。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> math
+
+<span class="tok-kw">def</span> parse_angle(raw) -&gt; float:
+    <span class="tok-kw">if</span> isinstance(raw, bool) <span class="tok-kw">or</span> <span class="tok-kw">not</span> isinstance(raw, (int, float)):
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;角度必须是数字&quot;</span>)
+    <span class="tok-kw">if</span> <span class="tok-kw">not</span> <span class="tok-num">0</span> &lt;= raw &lt;= <span class="tok-num">360</span> <span class="tok-kw">or</span> <span class="tok-kw">not</span> math.isfinite(raw):
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;角度须在 0 到 360 度之间&quot;</span>)
+    <span class="tok-kw">return</span> float(raw)
+
+<span class="tok-kw">try</span>:
+    print(parse_angle(<span class="tok-kw">True</span>))
+<span class="tok-kw">except</span> ValueError <span class="tok-kw">as</span> exc:
+    print(<span class="tok-str">&quot;请修正输入&quot;</span>, exc)
+<span class="tok-kw">finally</span>:
+    print(<span class="tok-str">&quot;这一次检查已结束&quot;</span>)</code></pre></div>
+<p><strong>6 · 文件与上下文管理器。</strong> <code>with</code> 将进入和退出时要做的事配成一对。下面先创建临时目录，用 <code>/</code> 连接目录和文件名，读取刚写入的内容，离开缩进块时清理临时目录。实验原始记录需要持久保存，不能放在这个临时目录里。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> tempfile
+<span class="tok-kw">from</span> pathlib <span class="tok-kw">import</span> Path
+
+<span class="tok-kw">with</span> tempfile.TemporaryDirectory() <span class="tok-kw">as</span> tmp:
+    p = Path(tmp) / <span class="tok-str">&quot;note.txt&quot;</span>
+    p.write_text(<span class="tok-str">&quot;左路 100&quot;</span>, encoding=<span class="tok-str">&quot;utf-8&quot;</span>)
+    print(p.read_text(encoding=<span class="tok-str">&quot;utf-8&quot;</span>))
+print(p.exists())  <span class="tok-com"># False</span></code></pre></div>
+<p><strong>7 · 字符与字节。</strong> <code>str</code> 保存文本，<code>bytes</code> 是一串 0 到 255 的整数。UTF-8 编码中 ASCII 字符占 1 字节，许多常用汉字占 3 字节，也有字符占 4 字节。只收到一个字节时未必能读出一个字符。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>raw = <span class="tok-str">&quot;能&quot;</span>.encode(<span class="tok-str">&quot;utf-8&quot;</span>)
+print(list(raw))                       <span class="tok-com"># [232, 131, 189]</span>
+print(len(raw), raw.decode(<span class="tok-str">&quot;utf-8&quot;</span>))   <span class="tok-com"># 3 能</span></code></pre></div>
+<p><strong>8 · 在 Python 和 JSON 之间往返。</strong> JSON 是跨程序交换数据的文本格式。对象的键和字符串用双引号，布尔值是 <code>true</code> 和 <code>false</code>，空值是 <code>null</code>，最后一项后不允许多一个逗号。列表、数字等也可以作为顶层值，解析成功后仍要检查结构。<code>dumps</code> 输出字符串，<code>loads</code> 读回 Python 对象。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> json
+payload = json.dumps({<span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;err&quot;</span>: <span class="tok-kw">None</span>}, ensure_ascii=<span class="tok-kw">False</span>, allow_nan=<span class="tok-kw">False</span>)
+print(payload)                     <span class="tok-com"># {&quot;ok&quot;: true, &quot;err&quot;: null}</span>
+print(json.loads(payload)[<span class="tok-str">&quot;ok&quot;</span>])   <span class="tok-com"># True</span></code></pre></div>
+<h2 id="0-3-一封寄给大模型的信-chat-completions-与-responses-怎样延续对话">0.3 一封寄给大模型的信：Chat Completions 与 Responses 怎样延续对话？<a class="heading-anchor" href="#0-3-一封寄给大模型的信-chat-completions-与-responses-怎样延续对话" aria-label="本节链接">#</a></h2>
+<p>到目前为止，我们一直在同一台电脑上调用函数。可如果要调用的大模型运行在一千公里以外的服务器上，程序该怎么把手头的实验记录交给它呢？</p>
+<p>你可以把一次 HTTP 请求想象成寄一封挂号信。<strong>客户端</strong>是寄信的程序，<strong>服务端</strong>是收信并处理请求的程序。信封上的 <code>Host</code> 和路径决定寄给谁、交到哪个窗口，<code>Authorization</code> 用来表明身份，<code>Content-Type</code> 说明信里的内容采用什么格式。真正要让模型处理的那条记录，就写在信纸上，也就是请求体里。</p>
+<p>双方事先约好怎么寄、能问什么、回信怎样表示成功或错误，这套约定叫<strong>应用程序编程接口（API）</strong>。下面这封信采用 HTTP 的 <code>POST</code> 方法发送，省略了与本例无关的传输细节。尖括号里是占位符，字段按 <a href="https://api-docs.deepseek.com/">DeepSeek 官方入门示例</a>核对（2026-12-26）。</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>POST /v1/chat/completions HTTP/1.1
 Host: api.deepseek.com
 Authorization: Bearer &lt;YOUR_API_KEY&gt;
 Content-Type: application/json
 
 {
-  &quot;model&quot;: &quot;deepseek-chat&quot;,
-  &quot;temperature&quot;: 0.1,
+  &quot;model&quot;: &quot;deepseek-flash&quot;,
   &quot;messages&quot;: [
-    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;你是一位严谨的 Python 工程助手。&quot;},
-    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;请返回 JSON 格式的健康检查状态。&quot;}
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;请按记录回答，缺测时说明原因。&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;左路计数 100，右路缺测。可以算差值吗？&quot;}
   ]
 }</code></pre></div>
-<p>看懂“无状态 HTTP”本质后，两条贯穿全书的工程推论立即可见：</p>
-<ol>
-<li><strong>多轮账单会平方级增长</strong>：每轮都要把历史消息打包重发，因此第 03 章的 <strong>KV Prefix Caching</strong> 与第 08 章的 <strong>上下文压缩</strong> 决定了智能体跑 30 轮到底花几分钱还是几块钱；</li>
-<li><strong>宿主全权掌控上下文</strong>：历史压缩、错误分支回退、给子智能体开干净窗口，本质上都只是在 Python 里灵活拼接和切片 <code>messages</code> 列表。</li>
-</ol>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图"><img src="../assets/diagrams/00a-api-json-rpc.svg" alt="Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图"></div><figcaption><span>Python 智能体异步通信、HTTP/JSON-RPC 与无状态 API 架构图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<hr>
-<h2 id="0-4-结构化契约-json-schema-与主流生态-pydantic-v2">0.4 结构化契约：JSON Schema 与主流生态 Pydantic v2<a class="heading-anchor" href="#0-4-结构化契约-json-schema-与主流生态-pydantic-v2" aria-label="本节链接">#</a></h2>
-<p>如果说自然语言文档是写给人类看的说明书，那么 <strong>JSON Schema</strong> 就是写给大模型和校验程序共同阅读的“强类型接口说明书”。掌握以下 <strong>6 个核心关键字</strong>，就能看懂并编写所有工具契约：</p>
-<ul>
-<li><strong><code>type</code></strong>：字段类型（<code>object</code> / <code>array</code> / <code>string</code> / <code>number</code> / <code>integer</code> / <code>boolean</code>）；</li>
-<li><strong><code>additionalProperties: false</code></strong>：强约束开关，禁止模型擅自添加契约外字段（例如偷偷塞入 <code>&quot;force&quot;: true</code>）；</li>
-<li><strong><code>required</code></strong>：必填字段列表；</li>
-<li><strong><code>enum</code></strong>：白名单枚举，大幅降低模型把 <code>stage_a</code> 拼错成 <code>Stage-A</code> 的幻觉；</li>
-<li><strong><code>minimum</code> / <code>maximum</code></strong>：把数值安全上下界直接写进接口契约；</li>
-<li><strong><code>description</code></strong>：这部分文字<strong>不是给人类看的注释，而是直接拼进 Prompt 给大模型读的操作指南</strong>，写清单位、合法区间与示例至关重要。</li>
-</ul>
-<p>在 2026 真实主流工程（FastAPI、OpenAI SDK、PydanticAI、<code>mcp</code> v2 <code>MCPServer</code>）中，我们几乎不手写冗长的 JSON Schema，而是用 <strong>Pydantic v2</strong> 写一次 Python 类，同时自动得到<strong>标准 JSON Schema 导出 + 运行期强校验</strong>（完整工程见 <a href="../labs_ecosystem/03_pydantic_gateway.py">labs_ecosystem/03_pydantic_gateway.py</a>）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Literal
-<span class="tok-kw">from</span> pydantic <span class="tok-kw">import</span> BaseModel, ConfigDict, Field, StrictFloat
-
-<span class="tok-kw">class</span> MoveStageArgs(BaseModel):
-    model_config = ConfigDict(extra=<span class="tok-str">&quot;forbid&quot;</span>)  <span class="tok-com"># 自动生成 additionalProperties: false</span>
-    device: Literal[<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>] = Field(description=<span class="tok-str">&quot;执行器唯一编号&quot;</span>)
-    <span class="tok-com"># StrictFloat 严格校验 float 类型（拒绝 True 等 bool 与 &quot;22.5°&quot; 等字符串）；Field(ge=..., le=...) 校验范围 [0, 360]</span>
-    target_deg: StrictFloat = Field(ge=<span class="tok-num">0.0</span>, le=<span class="tok-num">360.0</span>, description=<span class="tok-str">&quot;绝对目标角度（纯浮点数）&quot;</span>)
-
-<span class="tok-com"># 一行导出标准 JSON Schema 喂给大模型：</span>
-<span class="tok-com"># 注：向 OpenAI strict: true 导出 Schema 时需先剥离 minimum/maximum/minLength 等限制关键字并写入 description</span>
-<span class="tok-com"># （否则服务端会报 HTTP 400），同时保留本地 Pydantic 运行期强校验，详见 labs_ecosystem/03_pydantic_gateway.py</span>
-schema = MoveStageArgs.model_json_schema()</code></pre></div>
-<hr>
-<h2 id="0-5-http-状态码分诊-full-jitter-重试与-sse-增量分帧">0.5 HTTP 状态码分诊、Full Jitter 重试与 SSE 增量分帧<a class="heading-anchor" href="#0-5-http-状态码分诊-full-jitter-重试与-sse-增量分帧" aria-label="本节链接">#</a></h2>
-<p>真实智能体一次任务会连续发起几十次 API 与仪器网关请求，难免遇上限流或网络闪断。成熟客户端必须像急诊分诊一样先看 <strong>HTTP 状态码</strong>：</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+<p>在这个例子里，<code>system</code> 写应用的规则，<code>user</code> 写用户的问题。回信里模型的回答或工具请求记在 <code>assistant</code> 名下，程序执行工具的结果则以 <code>tool</code> 身份送回去。模型会把这些文本切成一小段一小段的 <code>token</code>（词元），第 02 章会从这里出发计算概率。</p>
+<p>现在想象你收到第一封回信，上面写着“请补查右路”。你查完以后，只给对方寄了三个字“断线了”。如果收信人每天接到一万封信，又没有上封信的记录，它怎么知道你说的是哪一路、哪一次采集？这就是多轮调用首先要解决的<strong>上下文续接</strong>问题。</p>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">HTTP 状态码</th>
-<th style="text-align:left">含义</th>
-<th style="text-align:left">标准处置策略</th>
-<th style="text-align:left">原因</th>
+<th>对比项</th>
+<th>Chat Completions</th>
+<th>Responses</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong><code>200 OK</code></strong></td>
-<td style="text-align:left">请求成功</td>
-<td style="text-align:left">校验响应 JSON 结构完整性</td>
-<td style="text-align:left">进入下一步解析</td>
+<td>典型路径</td>
+<td><code>/v1/chat/completions</code></td>
+<td><code>/v1/responses</code></td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>400 / 422</code></strong></td>
-<td style="text-align:left">请求参数或格式非法</td>
-<td style="text-align:left"><strong>立即停止，绝不重试</strong></td>
-<td style="text-align:left">信封地址写错了，重寄 100 遍依然报错</td>
+<td>发送与读取</td>
+<td>提交 <code>messages</code>，从 <code>choices[0].message</code> 读取</td>
+<td>提交 <code>input</code>，分类型读取 <code>output</code> 数组里的消息、推理项与工具调用</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>401 / 403</code></strong></td>
-<td style="text-align:left">API Key 失效或无权限</td>
-<td style="text-align:left"><strong>立即终止并告警</strong></td>
-<td style="text-align:left">需检查环境变量或账户余额</td>
+<td>延续对话</td>
+<td>常见做法是客户端把需要的历史放在下一次请求中</td>
+<td>可用 <code>previous_response_id</code> 引用可访问的前次响应，也可自行维护历史，在无状态模式传回所需条目</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>429 Too Many Requests</code></strong></td>
-<td style="text-align:left">触发速率/并发限流</td>
-<td style="text-align:left">优先遵守响应头 <code>Retry-After</code>，否则 <strong>Full Jitter 指数退避</strong></td>
-<td style="text-align:left">对方明确提示“慢一点再来”</td>
+<td>工具回传</td>
+<td><code>role=&quot;tool&quot;</code> 带对应的 <code>tool_call_id</code></td>
+<td><code>function_call_output</code> 带对应的 <code>call_id</code></td>
 </tr>
 <tr>
-<td style="text-align:left"><strong><code>500 / 502 / 503 / 504</code></strong></td>
-<td style="text-align:left">服务端临时故障或超时</td>
-<td style="text-align:left">设上限（如 3 次）做 <strong>Full Jitter 指数退避</strong></td>
-<td style="text-align:left">云端偶发抖动通常在数秒内自愈</td>
+<td>如何选</td>
+<td>兼容网关较常见，但支持的字段因服务而异</td>
+<td>OpenAI 的推理与工具组合优先查看此接口；DeepSeek 也提供 Responses 接口</td>
 </tr>
 </tbody>
 </table></div>
-<h3 id="为什么要加-full-jitter-全抖动">为什么要加 Full Jitter（全抖动）？<a class="heading-anchor" href="#为什么要加-full-jitter-全抖动" aria-label="本节链接">#</a></h3>
-<p>假设 10 个并发智能体在同一毫秒撞上 <code>429</code>。若采用固定退避（<code>0.5s → 1.0s → 2.0s</code>），10 个客户端会在同一时刻齐刷刷再次撞墙，形成分布式系统经典的<strong>惊群效应（Thundering Herd）</strong>。AWS 架构师 Marc Brooker（2015）推广的 <strong>Full Jitter</strong> 极其简洁：第 <code>attempt</code> 次重试先算上限 <code>cap = min(max_delay, 0.5 * (2 ** attempt))</code>，再在 <code>[0, cap]</code> 内均匀随机挑等待时间，瞬间把并发尖峰打散成平缓细流。下面先用同步 <code>time.sleep</code> 看清核心退避逻辑（下一节学完 <code>asyncio</code> 后再看异步 <code>httpx</code> 版）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> random, time
+<p>这里有两个很容易混淆的编号。假设第一封回信的编号是 <code>resp_17</code>，其中“查通道 2”这项工具请求的编号是 <code>c7</code>。第二轮中，<code>previous_response_id=&quot;resp_17&quot;</code> 表示“接着哪封信往下谈”，<code>call_id=&quot;c7&quot;</code> 则表示“这份结果回答的是信里的哪件事”。一封回信可能同时要求查两个通道，所以两种编号不能互相替代。</p>
+<p>Chat 模式通常把相关的来信、回信和工具结果一起寄回。Responses 模式若可以引用前次响应，就只需追加工具结果，并按需重新提供本轮指令。无论采用哪一种，查到的“连接中断”都只说明这次没能取得读数，依然无法推出右路计数是 0。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，第二轮请求如何使用客户端保存的对话或服务端的响应编号"><img src="../assets/diagrams/00a-api-json-rpc.svg" alt="第二轮请求如何使用客户端保存的对话或服务端的响应编号"></button><figcaption><span>第二轮请求如何使用客户端保存的对话或服务端的响应编号</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>沿着请求和响应各走一遍。历史保存在谁手里，决定了下一轮要传整段消息还是一个引用。</p></figure>
+<p>传输层的请求和应用保存的状态要分开看。即使服务端替你保存上下文，历史仍可能计入输入用量。若每轮新增 100 个 token，且始终读全历史，前三轮新增部分的累计输入量就是 100 + 200 + 300。第 08 章会把它推到任意轮数。缓存能改变实际价格和延迟，不能据此推断账单一定按平方增长。</p>
+<p>接口会更新。OpenAI 的 GPT-6.2 Sol 和 Astra 都不接受把推理强度设为 <code>none</code>。工具能力要按具体模型和端点确认，不能从“兼容”两字推断。可查 <a href="https://developers.openai.com/api/docs/guides/reasoning">OpenAI 推理指南</a>、<a href="https://developers.openai.com/api/docs/guides/conversation-state/">对话状态</a>与 <a href="https://api-docs.deepseek.com/guides/responses_api/">DeepSeek Responses 指南</a>。</p>
+<h2 id="0-4-从接口说明书到自动检查-json-schema-与-pydantic">0.4 从接口说明书到自动检查：JSON Schema 与 Pydantic<a class="heading-anchor" href="#0-4-从接口说明书到自动检查-json-schema-与-pydantic" aria-label="本节链接">#</a></h2>
+<p>我们已经能把消息寄来寄去了。接着考虑一个更棘手的问题。你让模型给模拟旋转台选一个角度，它回复“转到 22.5°”。人读起来毫无困难，程序却要弄清楚，究竟是哪一台？要转到 22.5 度，还是在当前角度上再加 22.5 度？能不能把带度数符号的文字直接交给只接收数字的函数？</p>
+<p>第 04 章会专门讨论怎样设计工具。这里先给模型和执行程序一份共同的参数说明书，叫 <strong>JSON Schema</strong>。例如 <code>{&quot;device&quot;:&quot;stage_a&quot;,&quot;target_deg&quot;:22.5}</code> 表示模拟台 A 的绝对目标角度。对照下面这份说明，你能不能找出哪一行规定了单位，哪一行负责拒绝超出范围的数字？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{
+  <span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;object&quot;</span>,
+  <span class="tok-key">&quot;properties&quot;</span>: {
+    <span class="tok-key">&quot;device&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;string&quot;</span>, <span class="tok-key">&quot;enum&quot;</span>: [<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>]},
+    <span class="tok-key">&quot;target_deg&quot;</span>: {<span class="tok-key">&quot;type&quot;</span>: <span class="tok-str">&quot;number&quot;</span>, <span class="tok-key">&quot;minimum&quot;</span>: <span class="tok-num">0</span>, <span class="tok-key">&quot;maximum&quot;</span>: <span class="tok-num">360</span>, <span class="tok-key">&quot;description&quot;</span>: <span class="tok-str">&quot;模拟台的绝对角度，单位为度&quot;</span>}
+  },
+  <span class="tok-key">&quot;required&quot;</span>: [<span class="tok-str">&quot;device&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>],
+  <span class="tok-key">&quot;additionalProperties&quot;</span>: <span class="tok-kw">false</span>
+}</code></pre></div>
+<p>从外到内读。<code>type</code> 规定整个参数是对象，<code>properties</code> 逐个定义字段，<code>required</code> 指定哪几个不能缺。<code>additionalProperties: false</code> 拒绝多余字段。<code>enum</code> 列出设备名称，<code>minimum</code> 和 <code>maximum</code> 给出含端点的范围。<code>description</code> 是人和模型都可阅读的说明，它本身不执行检查。这里的范围只属于模拟例子，真实仪器另有自己的限制。</p>
+<p>在 B 轨里，Pydantic 能从类导出 Schema，也能在本地执行校验。<code>Literal</code> 列出允许的值，<code>StrictFloat</code> 拒绝布尔值和数字字符串，<code>ge</code>、<code>le</code> 分别是“大于等于”和“小于等于”。运行下面的程序，预测四行里有几行可以通过。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">from</span> typing <span class="tok-kw">import</span> Literal
+<span class="tok-kw">from</span> pydantic <span class="tok-kw">import</span> BaseModel, ConfigDict, Field, StrictFloat, ValidationError
 
-<span class="tok-kw">def</span> retry_sync_with_full_jitter(fn, max_retries: int = <span class="tok-num">3</span>, max_delay: float = <span class="tok-num">15.0</span>):
-    <span class="tok-kw">for</span> attempt <span class="tok-kw">in</span> range(max_retries):
+<span class="tok-kw">class</span> MoveStageArgs(BaseModel):
+    model_config = ConfigDict(extra=<span class="tok-str">&quot;forbid&quot;</span>)
+    device: Literal[<span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;stage_b&quot;</span>]
+    target_deg: StrictFloat = Field(ge=<span class="tok-num">0</span>, le=<span class="tok-num">360</span>, description=<span class="tok-str">&quot;绝对角度，单位为度&quot;</span>)
+
+schema = MoveStageArgs.model_json_schema()
+<span class="tok-kw">for</span> value <span class="tok-kw">in</span> [<span class="tok-num">22.5</span>, <span class="tok-kw">True</span>, <span class="tok-str">&quot;22.5&quot;</span>, <span class="tok-num">420</span>]:
+    <span class="tok-kw">try</span>:
+        obj = MoveStageArgs.model_validate({<span class="tok-str">&quot;device&quot;</span>: <span class="tok-str">&quot;stage_a&quot;</span>, <span class="tok-str">&quot;target_deg&quot;</span>: value})
+        print(<span class="tok-str">&quot;通过&quot;</span>, obj.target_deg)
+    <span class="tok-kw">except</span> ValidationError <span class="tok-kw">as</span> exc:
+        print(<span class="tok-str">&quot;拒绝&quot;</span>, value, exc.errors()[<span class="tok-num">0</span>][<span class="tok-str">&quot;type&quot;</span>])</code></pre></div>
+<p>只有第一行应通过。把输入改成合法的 22.5 再加 <code>&quot;force&quot;: true</code>，预测哪一条契约会拒绝它。即使参数合格，也要核实调用者的权限、设备状态和本次操作预算。</p>
+<aside class="callout callout-tip" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">🛠</span><span class="callout-text">为何同一份 Schema 在不同端点表现不同</span></div><p><a href="https://developers.openai.com/api/docs/guides/structured-outputs">OpenAI 结构化输出规范</a>列出了严格模式可用的关键字，包含多种数值与长度约束，微调模型另有限制。目标端点确实缺少某个关键字时，才考虑输出一份兼容版本，同时保留本地完整校验。在描述里写数字只是提示。配套代码见 <a href="../labs_ecosystem/03_pydantic_gateway.py">Pydantic 网关</a>。</p>
+</aside>
+<h2 id="0-5-网络通信的两个常见难题-限流重试与-sse-中文断帧">0.5 网络通信的两个常见难题：限流重试与 SSE 中文断帧<a class="heading-anchor" href="#0-5-网络通信的两个常见难题-限流重试与-sse-中文断帧" aria-label="本节链接">#</a></h2>
+<h3 id="先判断要不要再试">先判断要不要再试<a class="heading-anchor" href="#先判断要不要再试" aria-label="本节链接">#</a></h3>
+<p>假设你通过网络读一条历史记录，发出请求却没有收到回答。重读通常是安全的。但如果刚刚发出的是“转动 1 度”，断线有可能发生在设备已执行、回执还没送到的时刻。再发一遍就可能转了 2 度。<strong>先区分只读请求与有副作用的请求</strong>，后者需要独立的操作编号、状态查询与对账，详见第 04 章。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>HTTP 状态码</th>
+<th>常见含义</th>
+<th>只读客户端的第一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>200 OK</code></td>
+<td>收到了成功响应</td>
+<td>继续查内容、状态和业务结果。成功返回也可能带着工具失败信息。</td>
+</tr>
+<tr>
+<td><code>400 / 422</code></td>
+<td>参数或格式不符合接口</td>
+<td>看错误字段，更正输入，停止原样重试。</td>
+</tr>
+<tr>
+<td><code>401 / 403</code></td>
+<td>身份未通过或资源拒绝访问</td>
+<td>检查凭据、项目和访问范围，日志中不要出现密钥。</td>
+</tr>
+<tr>
+<td><code>429</code></td>
+<td>达到调用速率或其他配额</td>
+<td>区分短期限流与额度耗尽。前者遵守服务端等待提示，后者先暂停。</td>
+</tr>
+<tr>
+<td><code>500 / 502 / 503 / 504</code></td>
+<td>服务或网关异常</td>
+<td>只在允许重试、总时间与尝试次数仍充足时重试。</td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="为什么退避要加随机量">为什么退避要加随机量<a class="heading-anchor" href="#为什么退避要加随机量" aria-label="本节链接">#</a></h3>
+<p>想象一下，十位同学同时挤到食堂唯一的取餐窗口，师傅说“都等半分钟再来”。半分钟后，窗口会清静下来吗？如果大家都守时，十个人又会同时挤回来。哪怕师傅把等候时间一次次翻倍，只要大家都按同一张时间表行动，下一次仍会撞在一起。</p>
+<p>这种大量请求同时恢复的现象叫<strong>惊群效应</strong>。当服务端没有指定重试时刻时，<a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">Full Jitter（全抖动）</a> 给出了一种简单办法。把“都等半秒”改成“各自在 0 到半秒之间随机挑一个等待时间”，再随着失败次数增加逐渐放宽这个区间。</p>
+<p>从第 0 次失败开始，上限为 <span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>c</mi><mi>i</mi></msub><mo>=</mo><mi>min</mi><mo>⁡</mo><mo stretchy="false">(</mo><msub><mi>c</mi><mi>max</mi><mo>⁡</mo></msub><mo separator="true">,</mo><mn>0.5</mn><mo>×</mo><msup><mn>2</mn><mi>i</mi></msup><mo stretchy="false">)</mo></mrow><annotation encoding="application/x-tex">c_i=\min(c_{\max},0.5\times 2^i)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.5806em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3117em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mspace" style="margin-right:0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right:0.2778em;"></span></span><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mop">min</span><span class="mopen">(</span><span class="mord"><span class="mord mathnormal">c</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.1514em;"><span style="top:-2.55em;margin-left:0em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mtight"><span class="mop mtight"><span class="mtight">m</span><span class="mtight">a</span><span class="mtight">x</span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mpunct">,</span><span class="mspace" style="margin-right:0.1667em;"></span><span class="mord">0.5</span><span class="mspace" style="margin-right:0.2222em;"></span><span class="mbin">×</span><span class="mspace" style="margin-right:0.2222em;"></span></span><span class="base"><span class="strut" style="height:1.0747em;vertical-align:-0.25em;"></span><span class="mord"><span class="mord">2</span><span class="msupsub"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height:0.8247em;"><span style="top:-3.063em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">i</span></span></span></span></span></span></span></span><span class="mclose">)</span></span></span></span> 秒。<code>uniform(0, cap)</code> 从这个区间取样。下面用固定的随机种子和模拟等待演示，以便复查。<code>max_attempts=3</code> 包含第一次请求，因此最多只会等待两次。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> random
+<span class="tok-kw">import</span> time
+
+<span class="tok-kw">def</span> retry_read(fn, max_attempts=<span class="tok-num">3</span>, max_delay=<span class="tok-num">15.0</span>, pause=time.sleep):
+    <span class="tok-kw">if</span> max_attempts &lt; <span class="tok-num">1</span> <span class="tok-kw">or</span> max_delay &lt; <span class="tok-num">0</span>:
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;次数至少为 1，等待上限不能为负&quot;</span>)
+    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(max_attempts):
         <span class="tok-kw">try</span>:
             <span class="tok-kw">return</span> fn()
         <span class="tok-kw">except</span> TimeoutError:
-            <span class="tok-kw">if</span> attempt == max_retries - <span class="tok-num">1</span>:
+            <span class="tok-kw">if</span> i + <span class="tok-num">1</span> == max_attempts:
                 <span class="tok-kw">raise</span>
-            cap = min(max_delay, <span class="tok-num">0.5</span> * (<span class="tok-num">2</span> ** attempt))  <span class="tok-com"># 封顶防止指数爆炸等几小时</span>
-            time.sleep(random.uniform(<span class="tok-num">0.0</span>, cap))</code></pre></div>
-<h3 id="tcp-字节流与-sse-中文增量分帧">TCP 字节流与 SSE 中文增量分帧<a class="heading-anchor" href="#tcp-字节流与-sse-中文增量分帧" aria-label="本节链接">#</a></h3>
-<p>开启流式输出（<code>&quot;stream&quot;: true</code>）后，服务端通过 <strong>SSE（Server-Sent Events）</strong> 边算边推，每帧以空行 <code>\n\n</code> 分隔。初学者常对收到的每个网络包直接 <code>chunk.decode(&quot;utf-8&quot;)</code> 与 <code>json.loads()</code>，本地测英文没事，上线输出长中文却随机报 <code>UnicodeDecodeError</code> 或 <code>JSONDecodeError</code>。</p>
-<p>根因在于底层 <strong>TCP 是“水管式字节流”，而非“快递盒式消息包”</strong>。汉字 <code>&quot;能&quot;</code> 在 UTF-8 编码中占 3 个字节（十六进制 <code>E8 83 BD</code>），路由器完全可能在 <code>E8</code> 与 <code>83 BD</code> 之间把水流切进两个 <code>chunk</code>！正确工程写法需要<strong>两层增量缓冲</strong>（见下方 Fig. 00b 直观示意）：</p>
-<ol>
-<li><strong>UTF-8 增量解码器</strong>：<code>codecs.getincrementaldecoder(&quot;utf-8&quot;)(&quot;replace&quot;)</code>，遇到残缺的 <code>E8</code> 静静暂存，等下一块 <code>83 BD</code> 到达后无缝拼出 <code>&quot;能&quot;</code>；</li>
-<li><strong>帧边界缓冲区</strong>：先把文本追加进 <code>buf</code> 并把 Windows 回车换行 <code>\r\n</code> 统一成 <code>\n</code>，仅当 <code>buf</code> 里出现完整分隔符 <code>\n\n</code> 时才切出一帧解析 <code>data: </code> 后的 JSON。</li>
-</ol>
-<p>下面这 10 行可直接运行的 Python 代码，亲自把一个汉字拆在两个网络包里还原给你看：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> codecs
+            cap = min(max_delay, <span class="tok-num">0.5</span> * <span class="tok-num">2</span>**i)
+            pause(random.uniform(<span class="tok-num">0</span>, cap))
 
-<span class="tok-kw">def</span> iter_sse_events(chunks: list[bytes]):
-    decoder = codecs.getincrementaldecoder(<span class="tok-str">&quot;utf-8&quot;</span>)(<span class="tok-str">&quot;replace&quot;</span>)
+results = iter([<span class="tok-kw">None</span>, <span class="tok-kw">None</span>, <span class="tok-num">100</span>])
+<span class="tok-kw">def</span> read_one():
+    value = next(results)
+    <span class="tok-kw">if</span> value <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
+        <span class="tok-kw">raise</span> TimeoutError(<span class="tok-str">&quot;模拟超时&quot;</span>)
+    <span class="tok-kw">return</span> value
+
+random.seed(<span class="tok-num">7</span>)
+print(<span class="tok-str">&quot;最后读到&quot;</span>, retry_read(read_one, pause=print))</code></pre></div>
+<p><code>iter</code> 创建一个可以按顺序取值的对象。每调用一次 <code>next</code> 就取下一个值。这里把 <code>print</code> 当函数传给 <code>pause</code>，所以先打印两次本应等待的秒数，再打印最后读到的 100。把第三个值也改成 <code>None</code>，应得到异常，程序没有编造默认读数。</p>
+<p>若服务端明确返回 <code>Retry-After</code>，其值可为秒数或 HTTP 日期。服务端要求等 60 秒，自己只剩 15 秒预算时，应返回延期，不能把 60 截短成 15 继续请求。详见 <a href="https://datatracker.ietf.org/doc/html/rfc9110#section-10.2.3">RFC 9110</a>。</p>
+<h3 id="中文可能分两次到达-一条消息也可能有多行">中文可能分两次到达，一条消息也可能有多行<a class="heading-anchor" href="#中文可能分两次到达-一条消息也可能有多行" aria-label="本节链接">#</a></h3>
+<p>流式响应允许服务器边生成边发送。有些端点采用 <strong>SSE（Server-Sent Events）</strong>，用一行行文本组织事件，空行结束一次事件。同一事件的多个 <code>data:</code> 行要以换行符拼在一起。只有确定该事件承载的是 JSON 时才进行 JSON 解析。</p>
+<p>想象你在电话里听同学报一串数字。对方念到一半停下来换口气，你会等他把数字报完，哪会每听到一次停顿就把手里的半个数拿去计算？TCP 保证按顺序传送字节，应用每次读到的一块（<code>chunk</code>）却可以在任何位置停下。</p>
+<p>0.2 里“能”的三个字节是十进制的 232、131、189，写成十六进制就是 <code>E8 83 BD</code>。若第一次只收到 <code>E8</code>，解码器需要等到 <code>83 BD</code> 到齐才能认出“能”。接下来还有第二种等待。即便每个字已经认全了，读到 <code>data: {&quot;a&quot;:</code> 时还只有半个 JSON 对象，要等下一行 <code>data: 1}</code> 和空行到齐才能解析。</p>
+<figure class="diagram-card" data-reveal><button type="button" class="diagram-stage" aria-haspopup="dialog" aria-label="放大图解，同一个增量解码器处理拆开的 UTF-8 字符，随机退避分散重试时刻"><img src="../assets/diagrams/00b-sse-utf8-jitter.svg" alt="同一个增量解码器处理拆开的 UTF-8 字符，随机退避分散重试时刻"></button><figcaption><span>同一个增量解码器处理拆开的 UTF-8 字符，随机退避分散重试时刻</span><span class="diagram-zoom-hint">放大图解 ↗</span></figcaption><p class="figure-note"><strong>读图</strong>把汉字的三个字节分两批交给同一个解码器。第一批没有完整字符时，先等下一批。右图横向比较各请求重试的时刻。</p></figure>
+<p>下面的例子分两层保存未完成的内容。<code>decoder</code> 保存还缺字节的字符，<code>buf</code> 保存尚未收齐的事件。函数中的 <code>yield</code> 暂停在这一帧，把结果交出去，下一次取值时从暂停处继续。这里只演示 LF 和 CRLF 换行的 <code>data</code> 事件；完整客户端还需处理单独的 CR、事件类型、重连与结束语义。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> codecs
+<span class="tok-kw">import</span> json
+
+<span class="tok-kw">def</span> iter_sse_data(chunks):
+    decoder = codecs.getincrementaldecoder(<span class="tok-str">&quot;utf-8&quot;</span>)()
     buf = <span class="tok-str">&quot;&quot;</span>
     <span class="tok-kw">for</span> chunk <span class="tok-kw">in</span> chunks:
         buf = (buf + decoder.decode(chunk, final=<span class="tok-kw">False</span>)).replace(<span class="tok-str">&quot;\r\n&quot;</span>, <span class="tok-str">&quot;\n&quot;</span>)
         <span class="tok-kw">while</span> <span class="tok-str">&quot;\n\n&quot;</span> <span class="tok-kw">in</span> buf:
             frame, buf = buf.split(<span class="tok-str">&quot;\n\n&quot;</span>, <span class="tok-num">1</span>)
-            <span class="tok-kw">yield</span> frame
-    tail = (buf + decoder.decode(b<span class="tok-str">&quot;&quot;</span>, final=<span class="tok-kw">True</span>)).strip()
-    <span class="tok-kw">if</span> tail:
-        <span class="tok-kw">yield</span> tail
+            lines = []
+            <span class="tok-kw">for</span> line <span class="tok-kw">in</span> frame.split(<span class="tok-str">&quot;\n&quot;</span>):
+                <span class="tok-kw">if</span> line == <span class="tok-str">&quot;data&quot;</span>:
+                    lines.append(<span class="tok-str">&quot;&quot;</span>)
+                <span class="tok-kw">elif</span> line.startswith(<span class="tok-str">&quot;data:&quot;</span>):
+                    value = line[<span class="tok-num">5</span>:]
+                    lines.append(value[<span class="tok-num">1</span>:] <span class="tok-kw">if</span> value.startswith(<span class="tok-str">&quot; &quot;</span>) <span class="tok-kw">else</span> value)
+            <span class="tok-kw">if</span> lines:
+                <span class="tok-kw">yield</span> <span class="tok-str">&quot;\n&quot;</span>.join(lines)
+    buf += decoder.decode(b<span class="tok-str">&quot;&quot;</span>, final=<span class="tok-kw">True</span>)
+    <span class="tok-kw">if</span> buf.strip():
+        <span class="tok-kw">raise</span> ValueError(<span class="tok-str">&quot;事件没有以空行结束，暂不发布结果&quot;</span>)
 
-<span class="tok-com"># 实测：汉字 &quot;能&quot; (b&quot;\xe8\x83\xbd&quot;) 被硬生生劈成两半，依然零乱码完整拼出！</span>
-print(list(iter_sse_events([b<span class="tok-str">&quot;data: \xe8&quot;</span>, b<span class="tok-str">&quot;\x83\xbd\r\n\r\n&quot;</span>])))</code></pre></div>
-<figure class="diagram-card" data-reveal><div class="diagram-stage" role="button" tabindex="0" aria-label="点击放大查看图解：TCP 字节流 UTF-8 跨块拼接与 Full Jitter 打散惊群波峰示意图"><img src="../assets/diagrams/00b-sse-utf8-jitter.svg" alt="TCP 字节流 UTF-8 跨块拼接与 Full Jitter 打散惊群波峰示意图"></div><figcaption><span>TCP 字节流 UTF-8 跨块拼接与 Full Jitter 打散惊群波峰示意图</span><span class="diagram-zoom-hint">点击放大 ↗</span></figcaption></figure>
-<hr>
-<h2 id="0-6-asyncio-异步并发实战-餐厅服务员模型与完整代码示例">0.6 <code>asyncio</code> 异步并发实战：餐厅服务员模型与完整代码示例<a class="heading-anchor" href="#0-6-asyncio-异步并发实战-餐厅服务员模型与完整代码示例" aria-label="本节链接">#</a></h2>
-<p>自主智能体常要一边并发查询多个知识库/仪器传感器，一边等待 LLM 回复。先用一张表分清 Python 三种并发模型：</p>
-<div class="table-wrap" tabindex="0"><table class="table-wide">
+chunks = [b<span class="tok-str">&#39;data: {&quot;word&quot;:&quot;\xe8&#39;</span>, b<span class="tok-str">&#39;\x83\xbd&quot;,\r&#39;</span>, b<span class="tok-str">&#39;\ndata: &quot;n&quot;:1}\r\n\r\n&#39;</span>]
+print([json.loads(s) <span class="tok-kw">for</span> s <span class="tok-kw">in</span> iter_sse_data(chunks)])  <span class="tok-com"># [{&#39;word&#39;: &#39;能&#39;, &#39;n&#39;: 1}]</span></code></pre></div>
+<p>试着去掉最后两个字节。虽然剩下的 JSON 可能已经闭合，但这条事件缺少结束标志，示例会明确报错。另一些服务会发送 <code>[DONE]</code>，它是约定的结束信号，需先识别它再决定是否按 JSON 解析。参见 <a href="https://html.spec.whatwg.org/multipage/server-sent-events.html">SSE 标准</a>。</p>
+<h2 id="0-6-一位服务员怎样照顾三桌客人-从等待时间理解-asyncio">0.6 一位服务员怎样照顾三桌客人？从等待时间理解 asyncio<a class="heading-anchor" href="#0-6-一位服务员怎样照顾三桌客人-从等待时间理解-asyncio" aria-label="本节链接">#</a></h2>
+<p>有位同学问：“我这段 Python 程序明明只用了一个线程，怎么可能同时照看四台仪器？”先把四台仪器换成餐厅里的几桌客人，你会发现自己早就熟悉这种做法。</p>
+<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">服务员什么时候可以离开第一桌？</span></div><p>假设三桌客人分别点菜，每道菜要等五分钟。服务员要是站在第一桌旁，等菜端上来才去下一桌点单，三桌就要等约十五分钟。可他完全可以把第一张单递给后厨，记下桌号，转身去接第二张单。哪桌先做好，就先给哪桌上菜。后厨能同时做三道菜时，三桌总共只需等约五分钟。</p>
+<p>节省下来的十分钟从哪里来？菜依然炒了五分钟，省下的是服务员本来只能站着等的时间。若厨房只有一口锅，锅上的工作还得排队。同样，四台独立仪器可以同时采集，共用一台设备的四次操作却未必能一起执行。</p>
+</aside>
+<p>在 <code>asyncio</code> 里，安排谁先继续工作的机制叫<strong>事件循环</strong>。<code>async def</code> 定义一个可以暂停、以后再接着运行的函数，调用它得到一个协程对象。<code>create_task</code> 相当于把点菜单交出去，<code>await</code> 表示“这里需要等结果了”。结果尚未准备好时，事件循环便有机会处理别的任务。<code>asyncio.run</code> 为整个脚本启动并收尾这套机制。</p>
+<div class="table-wrap" tabindex="0"><table>
 <thead>
 <tr>
-<th style="text-align:left">并发模型</th>
-<th style="text-align:left">核心机理</th>
-<th style="text-align:left">最擅长场景</th>
-<th style="text-align:left">关键边界</th>
+<th>运行方式</th>
+<th>合适的任务</th>
+<th>需要注意</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>多进程 (<code>multiprocessing</code>)</strong></td>
-<td style="text-align:left">多个独立 Python 进程、各自独立内存</td>
-<td style="text-align:left">纯 <strong>CPU 密集型</strong> 重计算（大规模曲线拟合、图像处理）</td>
-<td style="text-align:left">启动与跨进程传数据开销较大</td>
+<td>多进程 <code>multiprocessing</code></td>
+<td>大量纯 Python 计算</td>
+<td>各进程有自己的内存，传大数组需要考虑复制与序列化。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>多线程 (<code>threading</code>)</strong></td>
-<td style="text-align:left">同一进程内多条线程共享内存</td>
-<td style="text-align:left">包装老式同步阻塞库（如旧版硬件驱动 SDK）</td>
-<td style="text-align:left">标准 CPython 受全局解释器锁（GIL）制约（注：Python 3.13/3.14 Free-Threaded 构建正逐步解除限制，但生态默认仍以受 GIL 约束计）</td>
+<td>多线程 <code>threading</code></td>
+<td>等待同步驱动或其他阻塞式输入输出</td>
+<td>共享数据需要保护。常规 CPython 构建的全局解释器锁会限制纯 Python 的并行执行，另有自由线程构建。</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>异步协程 (<code>asyncio</code>)</strong></td>
-<td style="text-align:left"><strong>单线程事件循环（Event Loop）</strong>，靠 <code>await</code> 主动让出等待时间</td>
-<td style="text-align:left"><strong>I/O 密集型</strong> 高并发（并发调 LLM API、MCP 工具、仪器网络轮询）</td>
-<td style="text-align:left">切忌在协程里做阻塞计算或 <code>time.sleep()</code></td>
+<td>协程 <code>asyncio</code></td>
+<td>并发等待多个网络读数</td>
+<td>同一事件循环里 <code>time.sleep</code> 会挡住其他任务。用 <code>await asyncio.sleep</code> 让出执行机会。</td>
 </tr>
 </tbody>
 </table></div>
-<aside class="callout callout-intuition" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">💡</span><span class="callout-text">餐厅服务员类比：为什么单线程 <code>asyncio</code> 能同时伺候十桌客人？</span></div><p>把事件循环想象成一位金牌服务员：</p>
-<ul>
-<li><strong>同步写法（傻等）</strong>：给 1 号桌下单后原地干等 5 分钟菜炒好，再去理 2 号桌，3 桌共耗时 <code>15</code> 分钟；</li>
-<li><strong>异步写法（<code>async / await</code>）</strong>：给 1 号桌下单后喊一声 <code>await</code>（交出控制权），立刻去伺候 2、3 号桌；哪桌后厨先摇铃就先去端菜，3 桌总共约 <code>5</code> 分钟；</li>
-<li><strong>致命忌讳</strong>：协程里写同步 <code>time.sleep(5)</code> 相当于服务员闭眼原地站桩 5 秒谁也不理，整条事件循环瞬间冻结！遇到必须调用的同步耗时函数（如重型 NumPy 拟合或老式串口 SDK），应通过 <code>await asyncio.to_thread(fn, ...)</code> 卸载到后台线程池。</li>
-</ul>
-</aside>
-<p>点击下方交互时间轴模拟器，对比同步阻塞、<code>time.sleep</code> 冻结与 <code>asyncio</code> 并发的直观差异：</p>
-<div class="lab-card" data-widget="async-loop-sim" data-reveal></div>
-<p>下面是一段<strong>完整可直接运行的 <code>asyncio</code> 并发四件套示范</strong>（组合 <code>create_task</code>、<code>Semaphore</code> 限流、<code>wait_for</code> 超时防队头阻塞与 <code>gather(..., return_exceptions=True)</code> 异常隔离；Python 3.11+ 亦可用结构化并发 <code>asyncio.TaskGroup</code>，详见 <code>labs_ecosystem/02_httpx_async_client.py</code>）：</p>
+<p>Python 3.9+ 可用 <code>await asyncio.to_thread(fn, ...)</code> 把阻塞式读操作移到线程中。取消等待它的协程，未必会让底层驱动停止，尤其不能把这一动作当成设备急停。</p>
+<div id="demo" class="lab-card" data-widget="async-loop-sim" data-reveal></div>
+<h3 id="跟踪一次实际调度">跟踪一次实际调度<a class="heading-anchor" href="#跟踪一次实际调度" aria-label="本节链接">#</a></h3>
+<p>下面限制同时在读的通道最多为两个。<code>async with sem</code> 进入时占一个位置，离开时释放。<code>wait_for</code> 在获得位置后才开始给单次读取计时。星号把多个任务拆成单个参数交给 <code>gather</code>。运行前猜一猜，最后打印的第一项是最先完成的任务，还是最先提交的任务？</p>
 <div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio
 
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> poll_sensor(name: str, delay_s: float, sem: asyncio.Semaphore, fail: bool = <span class="tok-kw">False</span>) -&gt; dict:
-    <span class="tok-kw">async</span> <span class="tok-kw">with</span> sem:  <span class="tok-com"># 最多同时允许 2 路请求在途，防止突发并发打爆限流</span>
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> poll_sensor(name, delay_s, sem, fail=<span class="tok-kw">False</span>):
+    <span class="tok-kw">async</span> <span class="tok-kw">with</span> sem:
+        <span class="tok-kw">async</span> <span class="tok-kw">def</span> read():
+            <span class="tok-kw">await</span> asyncio.sleep(delay_s)
+            <span class="tok-kw">if</span> fail:
+                <span class="tok-kw">raise</span> ConnectionResetError(<span class="tok-str">&quot;连接中断&quot;</span>)
+            <span class="tok-kw">return</span> <span class="tok-num">100</span>
+
         <span class="tok-kw">try</span>:
-            <span class="tok-kw">async</span> <span class="tok-kw">def</span> _io() -&gt; str:
-                <span class="tok-kw">await</span> asyncio.sleep(delay_s)  <span class="tok-com"># 异步让出事件循环，绝不用 time.sleep()</span>
-                <span class="tok-kw">if</span> fail:
-                    <span class="tok-kw">raise</span> ConnectionResetError(<span class="tok-str">&quot;模拟网络瞬断&quot;</span>)
-                <span class="tok-kw">return</span> <span class="tok-str">&quot;ok&quot;</span>
-            status = <span class="tok-kw">await</span> asyncio.wait_for(_io(), timeout=<span class="tok-num">0.25</span>)  <span class="tok-com"># 单路超时闹钟，防慢节点占死信号量</span>
-            <span class="tok-kw">return</span> {<span class="tok-str">&quot;sensor&quot;</span>: name, <span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;status&quot;</span>: status}
+            value = <span class="tok-kw">await</span> asyncio.wait_for(read(), timeout=<span class="tok-num">0.25</span>)
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;sensor&quot;</span>: name, <span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;counts&quot;</span>: value}
         <span class="tok-kw">except</span> (asyncio.TimeoutError, ConnectionResetError) <span class="tok-kw">as</span> exc:
             <span class="tok-kw">return</span> {<span class="tok-str">&quot;sensor&quot;</span>: name, <span class="tok-str">&quot;ok&quot;</span>: <span class="tok-kw">False</span>, <span class="tok-str">&quot;error&quot;</span>: type(exc).__name__}
 
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> main() -&gt; <span class="tok-kw">None</span>:
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> main():
     sem = asyncio.Semaphore(<span class="tok-num">2</span>)
-    jobs = [(<span class="tok-str">&quot;ch_1&quot;</span>, <span class="tok-num">0.05</span>, <span class="tok-kw">False</span>), (<span class="tok-str">&quot;ch_2&quot;</span>, <span class="tok-num">0.08</span>, <span class="tok-kw">True</span>), (<span class="tok-str">&quot;ch_3_slow&quot;</span>, <span class="tok-num">0.40</span>, <span class="tok-kw">False</span>), (<span class="tok-str">&quot;ch_4&quot;</span>, <span class="tok-num">0.04</span>, <span class="tok-kw">False</span>)]
-    tasks = [asyncio.create_task(poll_sensor(n, d, sem, fl)) <span class="tok-kw">for</span> n, d, fl <span class="tok-kw">in</span> jobs]
-    results = <span class="tok-kw">await</span> asyncio.gather(*tasks, return_exceptions=<span class="tok-kw">True</span>)  <span class="tok-com"># 单个失败不掀翻同伴结果</span>
-    print(results)
+    jobs = [(<span class="tok-str">&quot;A&quot;</span>, <span class="tok-num">0.05</span>, <span class="tok-kw">False</span>), (<span class="tok-str">&quot;B&quot;</span>, <span class="tok-num">0.08</span>, <span class="tok-kw">True</span>),
+            (<span class="tok-str">&quot;C&quot;</span>, <span class="tok-num">0.40</span>, <span class="tok-kw">False</span>), (<span class="tok-str">&quot;D&quot;</span>, <span class="tok-num">0.04</span>, <span class="tok-kw">False</span>)]
+    tasks = [asyncio.create_task(poll_sensor(n, d, sem, f)) <span class="tok-kw">for</span> n, d, f <span class="tok-kw">in</span> jobs]
+    results = <span class="tok-kw">await</span> asyncio.gather(*tasks, return_exceptions=<span class="tok-kw">True</span>)
+    <span class="tok-kw">for</span> item <span class="tok-kw">in</span> results:
+        print(item)
 
-<span class="tok-kw">if</span> __name__ == <span class="tok-str">&quot;__main__&quot;</span>:
-    asyncio.run(main())</code></pre></div>
-<p>掌握了 <code>async</code> / <code>await</code> 后，再把 0.5 节的 Full Jitter 退避升级为真实异步生产写法（基于主流生态 <code>httpx</code>，注意同时给 <code>Retry-After</code> 与指数抖动加上 <code>max_delay</code> 封顶，完整源码见 <a href="../labs_ecosystem/02_httpx_async_client.py">labs_ecosystem/02_httpx_async_client.py</a>）：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio, random
+asyncio.run(main())</code></pre></div>
+<p>假设调度开销可以忽略，沿时间轴走一遍，你会发现最慢的通道并没有拖住最后一个出发的通道。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>时刻</th>
+<th>刚发生的事</th>
+<th>正占用两个位置的是谁</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0 秒</td>
+<td>A、B 同时开始，C、D 等待</td>
+<td>A、B</td>
+</tr>
+<tr>
+<td>0.05 秒</td>
+<td>A 完成，C 取得空位，此刻才开始计它的超时</td>
+<td>C、B</td>
+</tr>
+<tr>
+<td>0.08 秒</td>
+<td>B 断线，D 取得空位</td>
+<td>C、D</td>
+</tr>
+<tr>
+<td>0.12 秒</td>
+<td>D 成功取得读数</td>
+<td>只剩 C</td>
+</tr>
+<tr>
+<td>0.30 秒</td>
+<td>C 等了 0.25 秒后超时</td>
+<td>全部释放</td>
+</tr>
+</tbody>
+</table></div>
+<p>这就有意思了。明明 D 比 C 先结束，为什么程序还是先打印 C？因为 <code>gather</code> 会等大家交卷，再按提交任务时的名单顺序返回 A、B、C、D。要是想谁先交卷就先看谁，可把 <code>main</code> 里从 <code>results =</code> 到 <code>print(item)</code> 的三行换成下面两行，注意它们仍在函数内部。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Text</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>    for done in asyncio.as_completed(tasks):
+        print(await done)</code></pre></div>
+<p>这次预期看到 A、B、D、C。实际时刻还取决于系统负载。C 的总耗时也提醒我们，单次读取的超时只管开始读以后的那一段。若要求整组采集限时完成，外层截止时间还要算上排队。</p>
+<h3 id="同伴报错时-谁还会继续">同伴报错时，谁还会继续<a class="heading-anchor" href="#同伴报错时-谁还会继续" aria-label="本节链接">#</a></h3>
+<p>假如 B 断线了，你还想不想保留 A、C、D 的读数？要是四路属于独立的实验，当然希望能拿到几路算几路。要是四路必须配成一组才有分析价值，继续等待可能只会浪费时间。去掉子任务内部对异常的处理以后，下面几种写法的差异就会显现出来。这里按 <a href="https://docs.python.org/3/library/asyncio-task.html">Python 文档</a>中的普通异常语义讨论。</p>
+<div class="table-wrap" tabindex="0"><table>
+<thead>
+<tr>
+<th>写法</th>
+<th>一个任务抛出异常时</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gather(..., return_exceptions=True)</code></td>
+<td>等待同伴完成，把异常对象和正常结果一起返回，调用者要逐项检查。</td>
+</tr>
+<tr>
+<td><code>gather(...)</code></td>
+<td>默认把首个异常传给等待者，其余任务不会因此自动取消。若主程序随即结束，事件循环的收尾仍可能取消它们。</td>
+</tr>
+<tr>
+<td><code>TaskGroup</code>，Python 3.11+</td>
+<td>通常会取消未完成的同伴，等待清理后把错误成组抛出。若想保留独立读数，可在各任务内部处理预期的单路错误。</td>
+</tr>
+</tbody>
+</table></div>
+<p>以下脚本要求 <strong>Python 3.11+</strong>。<code>except*</code> 处理异常组里的相应错误。比较两行输出，先解释哪一个任务还有结果，再考虑四个通道应不应该放进同一个失败即取消的组里。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio
+
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> fast_error():
+    <span class="tok-kw">raise</span> ConnectionResetError(<span class="tok-str">&quot;B&quot;</span>)
+
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> slow_value():
+    <span class="tok-kw">await</span> asyncio.sleep(<span class="tok-num">0.02</span>)
+    <span class="tok-kw">return</span> <span class="tok-num">100</span>
+
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> compare():
+    rows = <span class="tok-kw">await</span> asyncio.gather(fast_error(), slow_value(), return_exceptions=<span class="tok-kw">True</span>)
+    print(type(rows[<span class="tok-num">0</span>]).__name__, rows[<span class="tok-num">1</span>])  <span class="tok-com"># ConnectionResetError 100</span>
+    <span class="tok-kw">try</span>:
+        <span class="tok-kw">async</span> <span class="tok-kw">with</span> asyncio.TaskGroup() <span class="tok-kw">as</span> group:
+            slow = group.create_task(slow_value())
+            group.create_task(fast_error())
+    <span class="tok-kw">except</span>* ConnectionResetError:
+        print(<span class="tok-str">&quot;慢任务被取消&quot;</span>, slow.cancelled())  <span class="tok-com"># 通常为 True</span>
+
+asyncio.run(compare())</code></pre></div>
+<h3 id="把重试改成异步-且不发出实际请求">把重试改成异步，且不发出实际请求<a class="heading-anchor" href="#把重试改成异步-且不发出实际请求" aria-label="本节链接">#</a></h3>
+<p>B 轨安装的 <code>httpx</code> 提供模拟传输。下面第一次响应要求等待 60 秒，客户端最多愿等 15 秒，因此应立即把“延期”返回给上层，调用次数保持 1。把 60 改成 0，第二次就能读到 100。这里仅处理秒数格式，其余格式保留给调用方；生产中还要处理日期、网络错误和总截止时间。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Python</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">import</span> asyncio
+<span class="tok-kw">import</span> random
 <span class="tok-kw">import</span> httpx
 
-<span class="tok-kw">async</span> <span class="tok-kw">def</span> fetch_with_full_jitter(
-    client: httpx.AsyncClient, url: str, max_retries: int = <span class="tok-num">3</span>, max_delay: float = <span class="tok-num">15.0</span>
-) -&gt; httpx.Response:
-    <span class="tok-kw">for</span> attempt <span class="tok-kw">in</span> range(max_retries):
-        cap = min(max_delay, <span class="tok-num">0.5</span> * (<span class="tok-num">2</span> ** attempt))
-        <span class="tok-kw">try</span>:
-            resp = <span class="tok-kw">await</span> client.get(url)
-            <span class="tok-kw">if</span> resp.status_code <span class="tok-kw">in</span> (<span class="tok-num">400</span>, <span class="tok-num">401</span>, <span class="tok-num">403</span>, <span class="tok-num">404</span>, <span class="tok-num">422</span>):
-                resp.raise_for_status()  <span class="tok-com"># 客户端错误绝不重试，立刻暴露真实缺陷</span>
-            <span class="tok-kw">if</span> resp.status_code <span class="tok-kw">in</span> (<span class="tok-num">429</span>, <span class="tok-num">500</span>, <span class="tok-num">502</span>, <span class="tok-num">503</span>, <span class="tok-num">504</span>):
-                <span class="tok-kw">if</span> attempt == max_retries - <span class="tok-num">1</span>:
-                    resp.raise_for_status()
-                ra = resp.headers.get(<span class="tok-str">&quot;Retry-After&quot;</span>)
-                delay = min(max_delay, float(ra)) <span class="tok-kw">if</span> (ra <span class="tok-kw">and</span> ra.replace(<span class="tok-str">&quot;.&quot;</span>, <span class="tok-str">&quot;&quot;</span>, <span class="tok-num">1</span>).isdigit()) <span class="tok-kw">else</span> random.uniform(<span class="tok-num">0.0</span>, cap)
-                <span class="tok-kw">await</span> asyncio.sleep(delay)
-                <span class="tok-kw">continue</span>
-            <span class="tok-kw">return</span> resp
-        <span class="tok-kw">except</span> (httpx.TimeoutException, httpx.NetworkError):
-            <span class="tok-kw">if</span> attempt == max_retries - <span class="tok-num">1</span>:
-                <span class="tok-kw">raise</span>
-            <span class="tok-kw">await</span> asyncio.sleep(random.uniform(<span class="tok-num">0.0</span>, cap))
-    <span class="tok-kw">raise</span> RuntimeError(<span class="tok-str">&quot;unreachable&quot;</span>)</code></pre></div>
-<hr>
-<h2 id="0-7-衔接第-05-章协议的最后一块拼图-json-rpc-2-0">0.7 衔接第 05 章协议的最后一块拼图：JSON-RPC 2.0<a class="heading-anchor" href="#0-7-衔接第-05-章协议的最后一块拼图-json-rpc-2-0" aria-label="本节链接">#</a></h2>
-<p>第 05 章的 MCP（工具协议）与 A2A（智能体协作协议）底层共同采用极简的远程调用格式 <strong>JSON-RPC 2.0</strong>：每条请求包含 <code>jsonrpc</code>、<code>id</code>、<code>method</code>、<code>params</code>。其中唯一编号 <strong><code>id</code></strong> 让客户端在异步并发发送多条指令后，即使响应乱序返回也能严丝合缝地配回对应协程：</p>
-<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-com">// 客户端发出调用请求</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">42</span>, <span class="tok-key">&quot;method&quot;</span>: <span class="tok-str">&quot;tools/call&quot;</span>, <span class="tok-key">&quot;params&quot;</span>: {<span class="tok-key">&quot;name&quot;</span>: <span class="tok-str">&quot;read_channel&quot;</span>, <span class="tok-key">&quot;arguments&quot;</span>: {<span class="tok-key">&quot;channel&quot;</span>: <span class="tok-num">1</span>}}}
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> fetch(client, url, attempts=<span class="tok-num">3</span>, max_wait=<span class="tok-num">15</span>):
+    <span class="tok-kw">for</span> i <span class="tok-kw">in</span> range(attempts):
+        response = <span class="tok-kw">await</span> client.get(url)
+        <span class="tok-kw">if</span> response.status_code <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-num">429</span>, <span class="tok-num">500</span>, <span class="tok-num">502</span>, <span class="tok-num">503</span>, <span class="tok-num">504</span>):
+            response.raise_for_status()
+            <span class="tok-kw">return</span> response.json()
+        <span class="tok-kw">if</span> i + <span class="tok-num">1</span> == attempts:
+            response.raise_for_status()
+        hint = response.headers.get(<span class="tok-str">&quot;Retry-After&quot;</span>)
+        <span class="tok-kw">if</span> hint <span class="tok-kw">is</span> <span class="tok-kw">None</span>:
+            delay = random.uniform(<span class="tok-num">0</span>, min(max_wait, <span class="tok-num">0.5</span> * <span class="tok-num">2</span>**i))
+        <span class="tok-kw">elif</span> hint.isascii() <span class="tok-kw">and</span> hint.isdigit() <span class="tok-kw">and</span> int(hint) &lt;= max_wait:
+            delay = int(hint)
+        <span class="tok-kw">else</span>:
+            <span class="tok-kw">return</span> {<span class="tok-str">&quot;deferred&quot;</span>: <span class="tok-kw">True</span>, <span class="tok-str">&quot;retry_after&quot;</span>: hint}
+        <span class="tok-kw">await</span> asyncio.sleep(delay)
 
-<span class="tok-com">// 服务端返回按 id 配对的结果</span>
-{<span class="tok-key">&quot;jsonrpc&quot;</span>: <span class="tok-str">&quot;2.0&quot;</span>, <span class="tok-key">&quot;id&quot;</span>: <span class="tok-num">42</span>, <span class="tok-key">&quot;result&quot;</span>: {<span class="tok-key">&quot;reading&quot;</span>: <span class="tok-num">0.982</span>}}</code></pre></div>
-<hr>
-<h2 id="0-8-动手实战-内嵌实验台-stage-02-手写内核-vs-httpx-主流生态双轨对照">0.8 动手实战：内嵌实验台 <code>stage-02</code>（手写内核 vs <code>httpx</code> 主流生态双轨对照）<a class="heading-anchor" href="#0-8-动手实战-内嵌实验台-stage-02-手写内核-vs-httpx-主流生态双轨对照" aria-label="本节链接">#</a></h2>
-<p>下面的 <code>stage-02</code> 实验台（承接第 01 章 <code>stage-01</code> 最小闭环之后）同时提供 <strong>「1. 底层手写内核 (stdlib)」</strong>（<a href="../labs/02_async_resilient_client.py">labs/02_async_resilient_client.py</a>）与 <strong>「2. 真实主流生态 (SDK)」</strong>（<a href="../labs_ecosystem/02_httpx_async_client.py">labs_ecosystem/02_httpx_async_client.py</a>）两个视角。建议依次切换两个标签对比阅读，再点击「真实 API 运行台」实测跨汉字切分的 SSE 还原、并发隔离与前缀缓存探针：</p>
-<section class="workbench-card" data-workbench="stage-02" data-reveal></section>
-<hr>
+<span class="tok-kw">async</span> <span class="tok-kw">def</span> demo():
+    calls = []
+    <span class="tok-kw">def</span> reply(request):
+        calls.append(request.url)
+        <span class="tok-kw">if</span> len(calls) == <span class="tok-num">1</span>:
+            <span class="tok-kw">return</span> httpx.Response(<span class="tok-num">429</span>, headers={<span class="tok-str">&quot;Retry-After&quot;</span>: <span class="tok-str">&quot;60&quot;</span>})
+        <span class="tok-kw">return</span> httpx.Response(<span class="tok-num">200</span>, json={<span class="tok-str">&quot;counts&quot;</span>: <span class="tok-num">100</span>})
+    <span class="tok-kw">async</span> <span class="tok-kw">with</span> httpx.AsyncClient(transport=httpx.MockTransport(reply)) <span class="tok-kw">as</span> client:
+        print(<span class="tok-kw">await</span> fetch(client, <span class="tok-str">&quot;https://instrument.invalid/reading&quot;</span>), len(calls))
+
+asyncio.run(demo())</code></pre></div>
+<h2 id="0-7-谁先回来都能对上号-json-rpc-2-0">0.7 谁先回来都能对上号：JSON-RPC 2.0<a class="heading-anchor" href="#0-7-谁先回来都能对上号-json-rpc-2-0" aria-label="本节链接">#</a></h2>
+<p>如果你刚在奶茶店买了两杯饮料，店员喊“做好了”，你一定会问一句“几号？”刚才的 <code>as_completed</code> 也给我们留下了同样的问题。两台仪器一前一后返回数字 100，你怎么知道第一条是哪一路的？</p>
+<p><a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0</a> 把这张取餐小票写进了消息。<code>id</code> 是请求编号，<code>method</code> 说明要调用哪个远程方法，<code>params</code> 装着这个方法需要的参数。下面用自定义的只读方法演示，第 05 章再看 MCP 和 A2A 的 JSON-RPC 绑定各自增加了哪些规则。</p>
+<p>请求 42 包含通道号 1。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">42</span>,<span class="tok-key">&quot;method&quot;</span>:<span class="tok-str">&quot;read_channel&quot;</span>,<span class="tok-key">&quot;params&quot;</span>:{<span class="tok-key">&quot;channel&quot;</span>:<span class="tok-num">1</span>}}</code></pre></div>
+<p>服务器成功处理时返回 <code>result</code>，协议层调用失败时改用 <code>error</code>。通知消息可以没有 <code>id</code>，此时不等回复。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">42</span>,<span class="tok-key">&quot;result&quot;</span>:{<span class="tok-key">&quot;counts&quot;</span>:<span class="tok-num">100</span>}}</code></pre></div>
+<p>假如第二个请求的编号是 43，调用者忘了写通道号，可能先收到下面这份回复。错误码 <code>-32602</code> 表示传入的参数不符合方法要求。不要把这条错误当成通道 1 的读数，也不要用数字 0 代替它。</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">JSON</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code>{<span class="tok-key">&quot;jsonrpc&quot;</span>:<span class="tok-str">&quot;2.0&quot;</span>,<span class="tok-key">&quot;id&quot;</span>:<span class="tok-num">43</span>,<span class="tok-key">&quot;error&quot;</span>:{<span class="tok-key">&quot;code&quot;</span>:<span class="tok-num">-32602</span>,<span class="tok-key">&quot;message&quot;</span>:<span class="tok-str">&quot;缺少 channel&quot;</span>}}</code></pre></div>
+<p>编号说明回复属于哪次请求。重试会不会重复执行一项物理动作，需要第 04 章的幂等保护另行保证。</p>
+<h2 id="0-8-动手实战-在-stage-02-里找出两个-应该发生-的错误">0.8 动手实战：在 stage-02 里找出两个“应该发生”的错误<a class="heading-anchor" href="#0-8-动手实战-在-stage-02-里找出两个-应该发生-的错误" aria-label="本节链接">#</a></h2>
+<p>现在我们可以把前面分开练习的几件事合到一起了。如果你已经在第 01 章完成了 <code>stage-01</code>，回到根目录运行下面的命令。先别急着找绿色的通过标志，试着回答，四路采集有两路失败，为什么这次实验依然可能通过？</p>
+<div class="code-wrap" data-reveal><div class="code-head"><div class="code-head-left"><span class="code-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="code-lang">Bash</span></div><button type="button" class="copy-btn">复制</button></div><pre tabindex="0"><code><span class="tok-kw">python</span> labs/02_async_resilient_client.<span class="tok-kw">py</span> <span class="tok-key">--offline</span></code></pre></div>
+<p>这道题考查的是故障发生时程序怎样处理它。四个通道中，一个故意断线，一个故意超时。能识别这两个错误，又完整保留另外两路的数据，恰好说明异常隔离起了作用。再看被拆开的“智能体”三个字是否恢复，找出第二次请求的缓存用量。离线回放里的 token 和延迟只是示例记录，不能据此报告真实服务速度或命中率。</p>
+<p>对照 <a href="../labs/02_async_resilient_client.py">A 轨标准库实现</a>和 <a href="../labs_ecosystem/02_httpx_async_client.py">B 轨 httpx 实现</a>，各找出负责限流、超时与错误处理的代码。尝试让一个慢通道变快，先预测成功数会怎么变，再用 0.6 的独立脚本检验，别修改课程的通过条件。</p>
+<section id="stage-02" class="workbench-card" data-workbench="stage-02" data-reveal></section>
 <h2 id="思考练习">思考练习<a class="heading-anchor" href="#思考练习" aria-label="本节链接">#</a></h2>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（并发隔离排错）：在 0.6 节的异步轮询代码里，如果去掉 <code>poll_sensor</code> 内部的 <code>try / except</code>，并且把 <code>asyncio.gather(*tasks, return_exceptions=True)</code> 改成 <code>return_exceptions=False</code>，当第 2 个传感器抛出 <code>ConnectionResetError</code> 时，另外 3 个已经正常跑完的结果会怎样？此外，单靠 <code>asyncio.Semaphore(2)</code> 能不能防止两台死机仪器拖垮整条队列？</span></summary><div class="exercise-body"><ol>
-<li><strong>异常传染导致结果丢失</strong>：去掉内部捕获且关闭 <code>return_exceptions=True</code> 后，<code>asyncio.gather()</code> 碰到首个未捕获异常会立即向外抛出，调用方拿不到其他已经成功完成的传感器结果。因此必须采用“协程内局部容错 + <code>return_exceptions=True</code>”双保险。</li>
-<li><strong><code>Semaphore</code> 防不住队头阻塞</strong>：<code>Semaphore(2)</code> 只限制“同时在途并发数 ≤ 2”。如果这 2 个槽位刚好被两台永不回应的死机设备占满，而代码没套 <code>asyncio.wait_for(..., timeout=...)</code>（或 Python 3.11+ <code>asyncio.timeout</code>），后续所有健康任务都会无限期饿死。</li>
-</ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 1（并发）若去掉单路异常捕获，分别使用默认 gather、收集异常的 gather 和 TaskGroup，其他读数会怎样？只限制并发数能防止永久等待吗？</span></summary><div class="exercise-body"><p>默认 <code>gather</code> 传播首个异常，拿不到整组返回值，但已完成的任务仍可经保存的任务对象读取。收集异常的写法等各项完成后按原顺序返回。<code>TaskGroup</code> 遇到普通未处理异常通常取消其他未完成任务并等待清理。若各路是独立采样，可把预期的读数错误就地转成结构化结果。若必须整组同时有效，任一路失败时停止整组可能更合适。</p>
+<p><code>Semaphore(2)</code> 只限制在途数。两个永不返回的任务占满位置后，后面的任务都要等。因此还需要单次读取超时、整组截止时间和取消后的资源清理。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（定量对比）：假设 10 个并发智能体在同一毫秒收到 HTTP <code>429</code>。比较无抖动指数退避 <code>delay = 0.5 * 2**attempt</code> 与 Full Jitter <code>uniform(0, 0.5 * 2**attempt)</code> 在第 1、2、3 轮重试时的请求到达时间形态。</span></summary><div class="exercise-body"><ul>
-<li><strong>无抖动纯指数退避</strong>：10 个客户端会在 <code>t = 0.5s</code>、<code>1.5s</code>、<code>3.5s</code> 分秒不差地齐刷刷再次撞向服务端，每次都是 10 路瞬时波峰触发连环限流（惊群效应）。</li>
-<li><strong>Full Jitter 全抖动退避</strong>：第 1 轮 10 个请求均匀散布在 <code>[0, 0.5]s</code>，第 2 轮散布在 <code>[0, 1.0]s</code>，第 3 轮散布在 <code>[0, 2.0]s</code>。波峰被彻底削平，大多数客户端在第 1–2 轮即可错峰恢复，整体端到端等待时间反而更短。</li>
-</ul>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 2（退避）10 个客户端同时收到限流。忽略网络耗时，第一次等待上限是 0.5 秒，每轮翻倍。前三次重试的时间分别是多少？</span></summary><div class="exercise-body"><p>无随机量时，三次等待依次为 0.5、1、2 秒。相对起点的到达时刻为 0.5、1.5、3.5 秒，10 个客户端仍然同步。</p>
+<p>全抖动时，三次等待分别在 0–0.5、0–1、0–2 秒内均匀取样。相对起点的累计到达范围是 0–0.5、0–1.5、0–3.5 秒。第二次起累计时间通常不再均匀分布。其期望依次为 0.25、0.75、1.75 秒。随机化有助于错峰，但不能保证不会再次限流。</p>
 </div></details>
-<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（协议分帧排错）：为什么对流式响应直接执行 <code>chunk.decode(&quot;utf-8&quot;)</code> 与按行 <code>json.loads()</code> 在本地短英文测试时一路绿灯，上线输出长中文报告时却偶发 <code>UnicodeDecodeError</code> 或 <code>JSONDecodeError</code>？正确两层缓冲怎么设计？</span></summary><div class="exercise-body"><ol>
-<li><strong>成因</strong>：英文字母在 ASCII/UTF-8 中仅占 1 字节，且本地环回短报文常恰好落在同一个 TCP 分片内；公网长中文输出中每个汉字占 3 字节，TCP 作为纯字节流随时可能在汉字 3 字节中间或 JSON 半截处切分，直接解码或反序列化必然偶发崩溃。</li>
-<li><strong>两层缓冲</strong>：① 用 <code>codecs.getincrementaldecoder(&quot;utf-8&quot;)()</code> 跨块保存残缺的多字节前缀；② 用字符串缓冲区持续拼接，规范化 <code>\r\n</code> 为 <code>\n</code>，仅当出现完整分隔符 <code>\n\n</code> 时才切出整帧解析 <code>data: </code> 后的 JSON。</li>
-</ol>
+<details class="exercise" data-reveal><summary><span class="exercise-q">思考练习 3（分帧）为什么长中文回答偶尔报 UnicodeDecodeError，按行读取又偶尔报 JSONDecodeError？写出正确的处理顺序。</span></summary><div class="exercise-body"><p>一次读取可能只收到汉字的前几个字节。先用同一个 UTF-8 增量解码器跨块处理，再积累文本到完整的 SSE 事件边界。将同一事件里的多行 <code>data</code> 用换行符连接，识别结束标记后再按事件约定解析 JSON。一个网络块可能含多个事件，也可能只有半个字。把示例中所有字节切成每块一个字节，结果仍应相同。</p>
 </div></details>
-<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章核心回顾</span></div><ul>
-<li><strong>现代环境与卫生</strong>：用 <code>uv sync</code> 管理 2026 主流生态依赖；API Key 只进环境变量、绝不入代码与 Git。</li>
-<li><strong>8 项 Python 核心惯用法</strong>：掌握 <code>.get()</code>/集合运算/<code>**dict</code>、类型注解、<code>class</code>/<code>self</code>/<code>@classmethod</code>、<code>@dataclass(field(default_factory=...))</code>、<code>try/except/finally</code>、<code>with</code>、<code>str</code>/<code>bytes</code> 与 JSON 四条硬规则，即可畅读全书与一线开源源码。</li>
-<li><strong>双代 API 与契约</strong>：理解无状态 Chat Completions 与 2026 Responses API 的分工；用 Pydantic v2（<code>StrictFloat</code> + <code>extra=&quot;forbid&quot;</code>）一体化完成 Schema 导出与运行期强校验。</li>
-<li><strong>稳健网络与并发</strong>：按 HTTP 状态码精准分诊（不重试 <code>400/401/403/422</code>，对 <code>429/5xx</code> 遵守 <code>Retry-After</code> 或 Full Jitter）；双层增量缓冲解 SSE；成套运用 <code>asyncio</code> 限流、超时与异常隔离。</li>
+<aside class="callout callout-summary" data-reveal><div class="callout-title"><span class="callout-ico" aria-hidden="true">📌</span><span class="callout-text">本章自查</span></div><ul>
+<li>不看笔记，能从项目根目录运行一次离线实验，解释零、缺测和异常的区别。</li>
+<li>可以指明谁保存对话历史、谁执行参数校验、谁有权决定请求是否重试。</li>
+<li>能沿着 A、B、C、D 的时间线解释“完成顺序”和“返回列表顺序”的差别。</li>
 </ul>
 </aside>
-<p>延伸阅读：<a href="https://docs.astral.sh/uv/">uv 官方文档</a>、<a href="https://platform.openai.com/docs/api-reference/responses">OpenAI Responses API 指南</a>、<a href="https://docs.pydantic.dev/latest/">Pydantic v2 文档</a>、<a href="https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/">Marc Brooker · Exponential Backoff And Jitter (AWS, 2015)</a>、<a href="https://www.jsonrpc.org/specification">JSON-RPC 2.0 规范</a>。</p>
-</div><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="00-engineering-launchpad" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a><a class="adj-link is-next" href="01-what-is-agent.html"><small>下一章 · 01 →</small><strong>从聊天机器人到自主智能体：什么是 Agent？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本节目录</div><nav class="toc-list"><a class="toc-link" href="#0-1-五分钟搭好-2026-现代-python-开发环境-uv-环境变量">0.1 五分钟搭好 2026 现代 Python 开发环境（uv + 环境变量）</a><a class="toc-link" href="#0-2-读懂全书与开源-agent-源码的-8-项-python-工程惯用法">0.2 读懂全书与开源 Agent 源码的 8 项 Python 工程惯用法</a><a class="toc-link" href="#0-3-api-通信真相-无状态-chat-completions-vs-2026-responses-api">0.3 API 通信真相：无状态 Chat Completions vs 2026 Responses API</a><a class="toc-link" href="#0-4-结构化契约-json-schema-与主流生态-pydantic-v2">0.4 结构化契约：JSON Schema 与主流生态 Pydantic v2</a><a class="toc-link" href="#0-5-http-状态码分诊-full-jitter-重试与-sse-增量分帧">0.5 HTTP 状态码分诊、Full Jitter 重试与 SSE 增量分帧</a><a class="toc-link is-h3" href="#为什么要加-full-jitter-全抖动">为什么要加 Full Jitter（全抖动）？</a><a class="toc-link is-h3" href="#tcp-字节流与-sse-中文增量分帧">TCP 字节流与 SSE 中文增量分帧</a><a class="toc-link" href="#0-6-asyncio-异步并发实战-餐厅服务员模型与完整代码示例">0.6 asyncio 异步并发实战：餐厅服务员模型与完整代码示例</a><a class="toc-link" href="#0-7-衔接第-05-章协议的最后一块拼图-json-rpc-2-0">0.7 衔接第 05 章协议的最后一块拼图：JSON-RPC 2.0</a><a class="toc-link" href="#0-8-动手实战-内嵌实验台-stage-02-手写内核-vs-httpx-主流生态双轨对照">0.8 动手实战：内嵌实验台 stage-02（手写内核 vs httpx 主流生态双轨对照）</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
+<p>延伸阅读：<a href="https://docs.astral.sh/uv/getting-started/installation/">uv 安装指南</a>、<a href="https://docs.python.org/zh-cn/3/tutorial/">Python 教程</a>、<a href="https://docs.pydantic.dev/latest/">Pydantic v2</a>、<a href="https://www.python-httpx.org/advanced/transports/#mock-transports">HTTPX 模拟传输</a>。</p>
+</div><section id="check" class="checkpoint" aria-label="章末自测"><span class="demo-label">合上讲义，做一次判断</span><h2>只改了网页上的提示词，再点静态离线回放。能验证新提示词的效果吗？</h2>
+    <div class="check-actions"><button type="button" data-answer="false">能，输入框已经变了</button><button type="button" data-answer="true">不能，回放读取预先保存的轨迹</button></div>
+    <p role="status" data-reason="离线轨迹用来练习读日志。要验证新输入，需要实际执行对应程序，并确认它用到了这次输入。">选择后查看理由，可以重新作答。</p></section><div class="finish-card"><div><strong>完成本章学习后可标记进度</strong><small>进度仅保存在当前浏览器本地存储，不上传任何数据。</small></div><button type="button" class="glass-btn done-btn" id="mark-done-btn" data-chapter="00-engineering-launchpad" aria-pressed="false">标记本章已完成</button></div><nav class="adj-nav" aria-label="上下章导航"><a class="adj-link" href="../index.html"><small>← 返回</small><strong>教材首页</strong></a><a class="adj-link is-next" href="01-what-is-agent.html"><small>下一章 · 01 →</small><strong>从聊天机器人到自主智能体：什么是 Agent？</strong></a></nav></article><aside class="toc" aria-label="本章小节"><div class="toc-title">本章目录</div><nav class="toc-list"><a class="toc-link" href="#0-1-找到项目-开始第一次离线运行">0.1 找到项目，开始第一次离线运行</a><a class="toc-link is-h3" href="#从下载到看到第一条测试结果">从下载到看到第一条测试结果</a><a class="toc-link is-h3" href="#为什么同一个实验-要给出两份-python-实现">为什么同一个实验，要给出两份 Python 实现？</a><a class="toc-link" href="#0-2-第一份读数与八种常见-python-写法">0.2 第一份读数与八种常见 Python 写法</a><a class="toc-link is-h3" href="#先试一试-一行-if-怎样改变实验结论">先试一试，一行 if 怎样改变实验结论？</a><a class="toc-link is-h3" href="#读源码时再查的八个小例子">读源码时再查的八个小例子</a><a class="toc-link" href="#0-3-一封寄给大模型的信-chat-completions-与-responses-怎样延续对话">0.3 一封寄给大模型的信：Chat Completions 与 Responses 怎样延续对话？</a><a class="toc-link" href="#0-4-从接口说明书到自动检查-json-schema-与-pydantic">0.4 从接口说明书到自动检查：JSON Schema 与 Pydantic</a><a class="toc-link" href="#0-5-网络通信的两个常见难题-限流重试与-sse-中文断帧">0.5 网络通信的两个常见难题：限流重试与 SSE 中文断帧</a><a class="toc-link is-h3" href="#先判断要不要再试">先判断要不要再试</a><a class="toc-link is-h3" href="#为什么退避要加随机量">为什么退避要加随机量</a><a class="toc-link is-h3" href="#中文可能分两次到达-一条消息也可能有多行">中文可能分两次到达，一条消息也可能有多行</a><a class="toc-link" href="#0-6-一位服务员怎样照顾三桌客人-从等待时间理解-asyncio">0.6 一位服务员怎样照顾三桌客人？从等待时间理解 asyncio</a><a class="toc-link is-h3" href="#跟踪一次实际调度">跟踪一次实际调度</a><a class="toc-link is-h3" href="#同伴报错时-谁还会继续">同伴报错时，谁还会继续</a><a class="toc-link is-h3" href="#把重试改成异步-且不发出实际请求">把重试改成异步，且不发出实际请求</a><a class="toc-link" href="#0-7-谁先回来都能对上号-json-rpc-2-0">0.7 谁先回来都能对上号：JSON-RPC 2.0</a><a class="toc-link" href="#0-8-动手实战-在-stage-02-里找出两个-应该发生-的错误">0.8 动手实战：在 stage-02 里找出两个“应该发生”的错误</a><a class="toc-link" href="#思考练习">思考练习</a></nav></aside></div>
 </main>
 
 <footer class="site-footer">
   <div class="footer-inner">
-    <span><strong>Agent Forge</strong> · 自主智能体系统工程权威教材（支持离线阅读与 OpenAI-Compatible API 实操）</span>
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
     <div class="footer-links">
       <a href="../index.html#curriculum">全部 22 章</a>
       <a href="../chapters/17-open-source-agent-architectures.html">开源源码精读</a>
@@ -535,7 +665,7 @@ print(list(iter_sse_events([b<span class="tok-str">&quot;data: \xe8&quot;</span>
     <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
   <div class="api-dialog-body">
-    <p class="api-status-note" id="api-server-hint">提示：密钥仅保存在当前浏览器本地存储中。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
     <div class="api-form-grid">
       <label class="api-field"><span>服务商预设</span>
         <select id="api-preset">
@@ -546,15 +676,15 @@ print(list(iter_sse_events([b<span class="tok-str">&quot;data: \xe8&quot;</span>
           <option value="custom">自定义 OpenAI-Compatible</option>
         </select>
       </label>
-      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-chat"></label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
     </div>
     <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
-    <label class="api-field"><span>API Key（本地保存，不会上传至第三方）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
     <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
     <div class="api-dialog-actions">
       <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
       <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
-      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除本地 Key</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
     </div>
     <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
   </div>
@@ -575,14 +705,22 @@ print(list(iter_sse_events([b<span class="tok-str">&quot;data: \xe8&quot;</span>
     <span id="lightbox-cap">矢量图解预览</span>
     <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
   </div>
-  <div class="lightbox-stage">
-    <img id="lightbox-img" src="" alt="">
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
   </div>
 </dialog>
 
 <script src="../assets/search-index.js"></script>
 <script src="../assets/app.js"></script>
 <script src="../assets/workbench-data.js"></script>
+<script src="../assets/course.js"></script>
 <script src="../assets/agent-studio.js"></script>
 <script src="../assets/labs.js"></script>
 </body>

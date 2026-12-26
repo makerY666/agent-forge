@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """AST whitelist + isolated subprocess (-I) code runner (Python 3.8+ stdlib only).
 
-Replaces unsafe in-process exec() in labs/05 and labs/11 with two defense layers:
+Only for known teaching fixtures. Do not execute untrusted model output here.
+Python -I changes Python import paths, not OS access to files, networking or memory.
 1. Strict AST whitelist validation blocking imports, dunder attribute access,
    reflection/builtin escapes (eval/exec/open/__import__/getattr/...), and
    stateful/filesystem statements (with/global/nonlocal/del).
@@ -253,6 +254,8 @@ def run_isolated_python(code_blocks: List[str], timeout_s: float = 5.0) -> Tuple
                 f.write(runner_src)
             proc = subprocess.run(
                 [sys.executable, "-I", script_path],
+                cwd=td,
+                env={k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR", "TEMP", "TMP") if k in os.environ},
                 capture_output=True,
                 text=True,
                 timeout=timeout_s,

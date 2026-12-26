@@ -5,17 +5,21 @@ Wraps real OpenAI-compatible tool calls in five deterministic gates:
 1. Schema structure (required fields, additionalProperties: false)
 2. Type & numeric bounds (rejects bool-as-int, unit-suffixed strings, out-of-range)
 3. Privilege & path whitelist (blocks path traversal & unauthorized tools)
-4. Global budget limit
-5. Idempotent call_id receipt cache (checked BEFORE charging budget!)
+4. Replay only if scope, operation, tool and normalized arguments agree
+5. Charge the shared budget just once
 """
 
+import copy
+import json
+import os
 import posixpath
+import threading
 import sys
 import time
 from typing import Any, Callable, Dict, List, Optional
 
 from agent_builder.llm_client import ChatResponse, make_client
-from agent_builder.types import StageResult, ToolCall, ToolReceipt, ToolSpec
+from agent_builder.types import canonical_json, StageResult, ToolCall, ToolReceipt, ToolSpec
 
 
 class ExecutionGateway:
@@ -25,7 +29,8 @@ class ExecutionGateway:
         self.allowed_root = posixpath.normpath(allowed_root)
         self.max_budget = max_budget
         self.budget_used = 0
-        self.receipt_cache = {}  # type: Dict[str, ToolReceipt]
+        self.receipt_cache = {}  # type: Dict[str, Dict[str, Any]]
+        self.lock = threading.Lock()  # 只保护同一进程内共享这个对象的调用者
         self.actuation_count = 0
         self.blocked_count = 0
         self.current_setpoint = 10.0
@@ -76,7 +81,39 @@ class ExecutionGateway:
         self.blocked_count += 1
         return ToolReceipt(ok=False, call_id=tc.call_id, tool=tc.name, stage=stage, error=hint)
 
-    def execute(self, tc: ToolCall) -> ToolReceipt:
+    def save_atomic(self, path: str) -> None:
+        """单写者保存已确认的模拟收据。外部设备不会和本地快照自动形成事务。"""
+        with self.lock:
+            snapshot = {"cache": self.receipt_cache, "actuations": self.actuation_count,
+                        "setpoint": self.current_setpoint, "max_budget": self.max_budget,
+                        "root": self.allowed_root}
+            with open(path + ".tmp", "w", encoding="utf-8") as stream:
+                json.dump(snapshot, stream, allow_nan=False)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.replace(path + ".tmp", path)
+
+    @classmethod
+    def load(cls, path: str) -> "ExecutionGateway":
+        with open(path, encoding="utf-8") as stream:
+            snapshot = json.load(stream)
+        gw = cls(snapshot["root"], snapshot["max_budget"])
+        gw.receipt_cache = snapshot["cache"]
+        gw.budget_used = len(gw.receipt_cache)
+        gw.actuation_count = snapshot["actuations"]
+        gw.current_setpoint = snapshot["setpoint"]
+        return gw
+
+    def execute(self, tc: ToolCall, *, scope: str = "demo", operation_id: Optional[str] = None) -> ToolReceipt:
+        # scope 和 operation_id 由宿主给出，不放进允许模型填写的参数里。
+        # 短会话没有业务编号时才退回到 call_id，跨轮重试应复用原业务编号。
+        operation_id = tc.call_id if operation_id is None else operation_id
+        if not all(isinstance(v, str) and v.strip() for v in (tc.call_id, scope, operation_id)):
+            return self._reject(tc, "gate1_schema", "请求标识和作用域不能为空。")
+        with self.lock:
+            return self._execute_locked(copy.deepcopy(tc), canonical_json([scope, operation_id]))
+
+    def _execute_locked(self, tc: ToolCall, key: str) -> ToolReceipt:
         # Gate 1: Schema & Tool Whitelist
         if tc.name not in self.spec_map:
             return self._reject(
@@ -106,34 +143,36 @@ class ExecutionGateway:
                     tc, "gate2_type_range",
                     "target_deg={!r} 必须是纯数字（如 22.5），请去掉单位符号。当前位置：{:.1f}。".format(val, self.current_setpoint),
                 )
-            if not (0.0 <= float(val) <= 360.0):
+            if not (0.0 <= val <= 360.0):
                 return self._reject(
                     tc, "gate2_type_range",
                     "target_deg={} 超出行程 [0.0, 360.0]。当前位置：{:.1f}，请不要依赖静默取模。".format(val, self.current_setpoint),
                 )
 
-        # Gate 3: Path traversal check
+            tc.arguments["target_deg"] = float(val) or 0.0
+
+        # Gate 3: 模拟路径只作词法检查，示例从不打开真实文件。
         if tc.name == "read_config":
-            raw_path = str(tc.arguments["path"]).replace("\\", "/")
+            if not isinstance(tc.arguments["path"], str) or not tc.arguments["path"].strip():
+                return self._reject(tc, "gate2_type_range", "path 需要相对路径字符串。")
+            raw_path = tc.arguments["path"].replace("\\", "/")
             norm = posixpath.normpath(posixpath.join(self.allowed_root, raw_path))
-            if not (norm == self.allowed_root or norm.startswith(self.allowed_root + "/")):
+            if posixpath.isabs(raw_path) or not norm.startswith(self.allowed_root.rstrip("/") + "/"):
                 return self._reject(
                     tc, "gate3_path_guard",
                     "路径越界拦截：'{}' 超出允许工作区 '{}'。".format(raw_path, self.allowed_root),
                 )
 
-        # Gate 4 (Idempotent Cache BEFORE Gate 5 Budget): replay must not burn budget or double-actuate
-        if tc.call_id in self.receipt_cache:
-            prev = self.receipt_cache[tc.call_id]
-            if prev.tool != tc.name:
-                return self._reject(
-                    tc, "gate4_idempotent_conflict",
-                    "call_id '{}' 已绑定工具 '{}'，禁止复用于 '{}'。".format(tc.call_id, prev.tool, tc.name),
-                )
-            return ToolReceipt(
-                ok=prev.ok, call_id=prev.call_id, tool=prev.tool,
-                data=prev.data, stage="gate4_idempotent_hit", idempotent_replay=True,
-            )
+            tc.arguments["path"] = posixpath.relpath(norm, self.allowed_root)
+
+        # Gate 4: 只对同一意图重放，返回原结果副本，并绑定本轮调用 ID。
+        signature = canonical_json([tc.name, tc.arguments])
+        if key in self.receipt_cache:
+            prev = self.receipt_cache[key]
+            if prev["signature"] != signature:
+                return self._reject(tc, "gate4_idempotent_conflict", "业务编号已绑定其他工具或参数。")
+            return ToolReceipt(ok=True, call_id=tc.call_id, tool=tc.name, data=copy.deepcopy(prev["data"]),
+                               stage="gate4_idempotent_hit", idempotent_replay=True)
 
         # Gate 5: Global budget enforcement
         if self.budget_used >= self.max_budget:
@@ -142,7 +181,7 @@ class ExecutionGateway:
         self.budget_used += 1
         out = self.handlers[tc.name](tc.arguments)
         receipt = ToolReceipt(ok=True, call_id=tc.call_id, tool=tc.name, data=out, stage="executed")
-        self.receipt_cache[tc.call_id] = receipt
+        self.receipt_cache[key] = {"signature": signature, "data": copy.deepcopy(out)}
         return receipt
 
 
@@ -193,6 +232,8 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
     pt = ct = ch = 0
     final_answer = ""
     move_call_id = ""
+    config_read = False
+    target_verified = False
 
     for turn in range(1, 5):
         resp = client.chat(messages, tools=openai_tools, temperature=0.0, max_tokens=260)
@@ -206,8 +247,11 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
             break
         for tc in resp.tool_calls:
             rc = gw.execute(tc)
-            if tc.name == "set_actuator" and rc.ok:
+            if tc.name == "read_config" and rc.ok and rc.data["path"] == "calib.cfg":
+                config_read = True
+            if tc.name == "set_actuator" and rc.ok and not rc.idempotent_replay:
                 move_call_id = tc.call_id
+                target_verified = config_read and rc.data["device"] == "stage_a" and rc.data["target_deg"] == 22.5
             messages.append({"role": "tool", "tool_call_id": tc.call_id, "content": rc.to_message_content()})
             steps.append({"step": turn, "role": "TOOL", "action": tc.name, "ok": rc.ok, "detail": rc.to_message_content()})
 
@@ -224,7 +268,7 @@ def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -
         })
 
     total_ms = (time.perf_counter() - t0) * 1000.0
-    passed = gw.blocked_count >= 4 and gw.actuation_count == 1 and replay_ok
+    passed = gw.blocked_count >= 4 and gw.actuation_count == 1 and replay_ok and target_verified and bool(final_answer.strip())
     result = StageResult(
         stage_id="stage-03",
         title="五道执行网关、ACI 自纠与幂等缓存",

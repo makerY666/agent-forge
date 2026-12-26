@@ -2,6 +2,7 @@
 
 安装与运行：
     uv sync
+    uv run python labs_ecosystem/04_fastmcp_server_client.py --probe  # 本地新旧协议对照
     # 方式一：本地标准输入输出（供 Claude Desktop / Codex CLI / 本地客户端拉起）
     uv run python labs_ecosystem/04_fastmcp_server_client.py --stdio
     # 方式二：2026-07-28 无状态单端点 Streamable HTTP（Mcp-Method / Mcp-Name + JSON 直回）
@@ -10,7 +11,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
+from pathlib import Path
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
 import sys
 from typing import Literal
 
@@ -70,8 +75,31 @@ def incident_triage_template(symptom: str) -> str:
     )
 
 
+async def probe_stdio() -> dict[str, str]:
+    """每次启动全新子进程，观察两种版本如何在同一种传输上工作。"""
+    versions = {}
+    for discovery in ("discover", "initialize"):
+        params = StdioServerParameters(command=sys.executable, args=[str(Path(__file__).resolve()), "--stdio"])
+        async with stdio_client(params) as streams:
+            async with ClientSession(*streams, read_timeout_seconds=10) as session:
+                if discovery == "discover":
+                    await session.discover()
+                else:
+                    await session.initialize()
+                names = [t.name for t in (await session.list_tools()).tools]
+                good = await session.call_tool("read_detector_channel", {"channel": 1})
+                bad = await session.call_tool("read_detector_channel", {"channel": 9})
+                if names != ["read_detector_channel"] or good.is_error or not bad.is_error or "0.982" not in str(good):
+                    raise RuntimeError("端到端验证失败")
+                versions[discovery] = session.protocol_version
+                print(discovery, session.protocol_version, names, "channel=1", good.is_error, "channel=9", bad.is_error)
+    return versions
+
+
 if __name__ == "__main__":
-    if "--http" in sys.argv:
+    if "--probe" in sys.argv:
+        asyncio.run(probe_stdio())
+    elif "--http" in sys.argv:
         # MCP 2026-07-28 无状态 Streamable HTTP：单次 POST（支持 Mcp-Method / Mcp-Name 路由头与 json_response）
         mcp.run(transport="streamable-http", stateless_http=True, json_response=True)
     elif "--stdio" in sys.argv:

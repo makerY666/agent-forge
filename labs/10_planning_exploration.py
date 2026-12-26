@@ -1,13 +1,9 @@
 # -*- coding: utf-8 -*-
-"""Stage 10 (Ch 11-12): Planning, UCT Selection, Explore-then-Act & Drift Circuit Breaker.
+"""S10 · 模拟分支试验，核对进展，在熔断后只运行一个只读诊断。
 
-Demonstrates:
-- UCT branch scoring with isolated state snapshots
-- DriftCircuitBreaker using substantive progress hash (EXCLUDING step counter/timestamps!)
-- Real LLM producing structured Reflexion ([EVIDENCE] / [CAUSE_HYPOTHESIS] / [NEXT_EXPERIMENT])
-  and a concise Explore-then-Act environment map note K
+手工统计量与 §11 的 A/B/C 表一致。这里只允许扩展模拟快照，不复制实际设备。
 """
-
+import copy
 import hashlib
 import json
 import math
@@ -17,7 +13,7 @@ from collections import Counter
 from typing import Any, Dict, List, Optional
 
 from agent_builder.llm_client import ChatResponse, make_client
-from agent_builder.types import StageResult
+from agent_builder.types import StageResult, canonical_json
 
 
 def uct_select(nodes: List[Dict[str, Any]], c: float = 1.4) -> Dict[str, Any]:
@@ -39,7 +35,7 @@ class DriftCircuitBreaker:
         self.actions = Counter()  # type: Counter
         self.no_progress = 0
         self.goal_stall = 0
-        self.last_goal_key = None  # type: Optional[str]
+        self.achieved = set()  # 宿主核实过的里程碑，一项只能贡献一次进展
         self.warn_repeat = warn_repeat
         self.trip_no_progress = trip_no_progress
         self.trip_goal_stall = trip_goal_stall
@@ -55,12 +51,14 @@ class DriftCircuitBreaker:
         s_hash = hashlib.sha256(json.dumps(substantive_state, sort_keys=True).encode("utf-8")).hexdigest()[:10]
         a_key = tool + ":" + json.dumps(args, sort_keys=True)
         self.visits[s_hash] += 1
-        self.actions[a_key] += 1
+        self.actions[(s_hash, a_key)] += 1
 
         if goal_progress_key is not None:
-            if goal_progress_key != self.last_goal_key:
-                self.last_goal_key = goal_progress_key
+            if goal_progress_key not in self.achieved:
+                self.achieved.add(goal_progress_key)
+                self.no_progress = 0
                 self.goal_stall = 0
+                return None  # 即使回到了旧页面，新通过的独立验收仍算进展
             else:
                 self.goal_stall += 1
                 if self.goal_stall >= self.trip_goal_stall:
@@ -72,82 +70,121 @@ class DriftCircuitBreaker:
         self.no_progress += 1
         if self.no_progress >= self.trip_no_progress:
             return "TRIP"
-        if self.actions[a_key] >= self.warn_repeat:
+        if self.actions[(s_hash, a_key)] >= self.warn_repeat:
             return "WARN"
         return None
 
 
-def _offline_script() -> List[ChatResponse]:
-    return [
-        ChatResponse(
-            content=(
-                "[EVIDENCE] 连续 3 次调用 retry_same_endpoint 均返回 HTTP 400 且状态哈希未变。\n"
-                "[CAUSE_HYPOTHESIS] 请求参数字段与当前接口版本契约不匹配（待核查 Schema）。\n"
-                "[NEXT_EXPERIMENT] 停止重复重试，改调 inspect_schema 获取字段定义并构造单次验证请求。"
-            ),
-            finish_reason="stop", prompt_tokens=260, completion_tokens=62, latency_ms=9.0,
-        ),
+def tree_round() -> dict:
+    """根节点 → 三个方案 → 新动作。保留真实父节点，模拟器只拿深复制的快照。"""
+    root = {"n": 12, "wins": 7.4}
+    branches = [
+        {"id": "A", "wins": 4.2, "n": 6},
+        {"id": "B", "wins": 2.5, "n": 5},
+        {"id": "C", "wins": 0.7, "n": 1},
     ]
+    parent_state = {"history": ["read_manual"]}
+    chosen = uct_select(branches)
+    snapshot = copy.deepcopy(parent_state)
+    snapshot["history"].append("check_" + chosen["id"])
+    child = {"id": "read_five", "wins": 0.0, "n": 0, "state": snapshot}
+    chosen["children"] = [child]
+
+    # 评分器对各分支只读探测，收益为五个样本中通过校验的比例。
+    observations = {"A": [1, 1, 1, 1, 0], "B": [1, 1, 0, 0, 0], "C": [1, 0, 0, 0, 0]}
+    batch = observations[chosen["id"]]
+    reward = sum(batch) / len(batch)
+    for node in (child, chosen, root):
+        node["n"] += 1
+        node["wins"] += reward
+    return {"choice": chosen["id"], "score": reward, "parent_n": root["n"],
+            "branch_n": chosen["n"], "branch_mean": round(chosen["wins"] / chosen["n"], 3),
+            "child_n": child["n"], "next_choice": uct_select(branches)["id"],
+            "snapshot_isolated": parent_state["history"] == ["read_manual"],
+            "counts_match": sum(b["n"] for b in branches) == root["n"]}
+
+
+def stalled_events() -> dict:
+    """回到原地和四处闲逛是两类故障。只有验证器能发放目标进展键。"""
+    repeat = DriftCircuitBreaker()
+    signals = [repeat.observe("call_api", {"v": 1}, {"err": "HTTP400"}) for _ in range(4)]
+    wander = DriftCircuitBreaker(trip_goal_stall=3)
+    wandering = [wander.observe("read", {"i": i}, {"page": i}, "zero_tests_passed") for i in range(4)]
+    return {"repeat": signals, "wander": wandering}
+
+
+# 仅对下列两个封闭场景自动评分。模型提议操作名，宿主查表后决定能否执行。
+INCIDENTS = {
+    "api": {"EVIDENCE": "HTTP 400", "CAUSE_HYPOTHESIS": "schema_mismatch",
+            "NEXT_EXPERIMENT": "inspect_schema"},
+    "search": {"EVIDENCE": "same_hits", "CAUSE_HYPOTHESIS": "missing_alias",
+               "NEXT_EXPERIMENT": "compare_alias"},
+}
+
+
+def run_probe(memo: str, scenario: str) -> dict:
+    """先验证证据、假说和下一步的对应关系，再用一次本地试验核验假说。"""
+    try:
+        patch = json.loads(memo)
+    except (ValueError, RecursionError):
+        return {"ok": False, "error": "请返回有效 JSON"}
+    if patch != INCIDENTS[scenario]:
+        return {"ok": False, "error": "缺少证据、假设不符或未选择对应的诊断工具"}
+    if patch["NEXT_EXPERIMENT"] == "inspect_schema":
+        required, supplied = {"channel"}, {"v"}
+        missing = sorted(required - supplied)
+        return {"ok": missing == ["channel"], "missing": missing, "calls": 1}
+
+    # 只在这个小索引上检查换词能否带来新材料。
+    index = {"调参": {"a"}, "标定": {"a", "b"}}
+    gained = sorted(index["标定"] - index["调参"])
+    return {"ok": gained == ["b"], "new_ids": gained, "calls": 1}
+
+
+def _offline_script(scenario: str = "api") -> List[ChatResponse]:
+    return [ChatResponse(content=canonical_json(INCIDENTS[scenario]), prompt_tokens=260, completion_tokens=62)]
 
 
 def run_demo(live: Optional[bool] = None, custom_prompt: Optional[str] = None) -> StageResult:
     t0 = time.perf_counter()
-    steps = []  # type: List[Dict[str, Any]]
-
-    # 1. UCT branch selection verification (mirrors Ch 11 worked example)
-    nodes = [
-        {"id": "A", "wins": 4.2, "n": 6},
-        {"id": "C", "wins": 0.7, "n": 1},
+    tree = tree_round()
+    tree_ok = (tree["choice"] == "C" and tree["branch_mean"] == 0.45 and tree["branch_n"] == 2
+               and tree["parent_n"] == 13 and tree["child_n"] == 1 and tree["next_choice"] == "C"
+               and tree["snapshot_isolated"] and tree["counts_match"])
+    breaks = stalled_events()
+    break_ok = breaks["repeat"] == [None, "WARN", "WARN", "TRIP"] and breaks["wander"] == [None] * 3 + ["TRIP"]
+    steps = [
+        {"step": 1, "role": "UCT", "action": "select_expand_backpropagate", "ok": tree_ok,
+         "detail": canonical_json(tree)},
+        {"step": 2, "role": "BREAKER", "action": "detect_stall_loop", "ok": break_ok,
+         "detail": canonical_json(breaks)},
     ]
-    picked = uct_select(nodes, c=1.4)
-    assert picked["id"] == "C"
-    steps.append({"step": 1, "role": "UCT", "action": "select_branch", "ok": True, "detail": "在 N=7 且均分同为 0.70 时，优先探索访问数更少的分支 {}。".format(picked["id"])})
 
-    # 2. DriftCircuitBreaker catches stalled loop
-    cb = DriftCircuitBreaker(warn_repeat=2, trip_no_progress=3)
-    signals = [
-        cb.observe("call_api", {"v": 1}, {"resolved": False, "err": "HTTP400"}),
-        cb.observe("call_api", {"v": 1}, {"resolved": False, "err": "HTTP400"}),
-        cb.observe("call_api", {"v": 1}, {"resolved": False, "err": "HTTP400"}),
-        cb.observe("call_api", {"v": 1}, {"resolved": False, "err": "HTTP400"}),
-    ]
-    assert signals[1] == "WARN" and signals[3] == "TRIP"
-    steps.append({"step": 2, "role": "BREAKER", "action": "detect_stall_loop", "ok": True, "detail": "连续空转信号序列：{}".format(signals)})
+    incident = custom_prompt or "首次调用后又重复三次，均返回 HTTP 400，请求只传了 v。"
+    scenario = "search" if any(k in incident for k in ("搜索", "检索", "召回")) else "api"
+    client = make_client(live=live, script=_offline_script(scenario))
+    response = client.chat([
+        {"role": "system", "content": "只返回复盘 JSON。EVIDENCE 选 HTTP 400 或 same_hits，"
+         "CAUSE_HYPOTHESIS 选 schema_mismatch 或 missing_alias，"
+         "NEXT_EXPERIMENT 选 inspect_schema（核对必填字段）或 compare_alias（查同义词）。"},
+        {"role": "user", "content": incident},
+    ], temperature=0.0, max_tokens=280, response_format={"type": "json_object"})
+    probe = run_probe(response.content, scenario)
+    steps.append({"step": 3, "role": "REFLEXION", "action": "verify_next_experiment", "ok": probe["ok"],
+                  "detail": response.content[:300] + " → " + canonical_json(probe)})
 
-    # 3. Real LLM generates structured 3-part Reflexion memo after TRIP
-    client = make_client(live=live, script=_offline_script())
-    incident = (custom_prompt or "熔断触发：连续 3 步调用 retry_same_endpoint 均返回 HTTP 400，状态哈希始终未变化。").strip()
-    resp = client.chat(
-        [
-            {"role": "system", "content": "请写出工程级 Reflexion 复盘，输出必须逐字包含以下三个英文方括号标签：[EVIDENCE]（客观证据）、[CAUSE_HYPOTHESIS]（待验假设）、[NEXT_EXPERIMENT]（下一步最小可验证动作）。每个标签独占一段，禁止空话。"},
-            {"role": "user", "content": incident},
-        ],
-        temperature=0.0, max_tokens=280,
-    )
-    valid_memo = all(tag in resp.content for tag in ("[EVIDENCE]", "[CAUSE_HYPOTHESIS]", "[NEXT_EXPERIMENT]"))
-    steps.append({"step": 3, "role": "REFLEXION", "action": "structured_postmortem", "ok": valid_memo, "detail": resp.content})
-
-    total_ms = (time.perf_counter() - t0) * 1000.0
-    passed = picked["id"] == "C" and signals[3] == "TRIP" and valid_memo
     result = StageResult(
-        stage_id="stage-10",
-        title="UCT 分叉、空转熔断与结构化 Reflexion",
-        mode="live" if client.is_live else "offline",
-        model=client.model,
-        passed=passed,
-        summary={"uct_picked": picked["id"], "breaker_signals": signals, "valid_reflexion_format": valid_memo},
-        steps=steps,
-        total_latency_ms=total_ms,
-        prompt_tokens=resp.prompt_tokens,
-        completion_tokens=resp.completion_tokens,
-        cache_hit_tokens=resp.cache_hit_tokens,
-        final_answer=resp.content,
-    )
-    print("[Stage 10 {}]".format("PASS" if passed else "FAIL"), result.summary)
+        stage_id="stage-10", title="UCT 分叉、空转熔断与结构化 Reflexion",
+        mode="live" if client.is_live else "offline", model=client.model,
+        passed=tree_ok and break_ok and probe["ok"],
+        summary={"uct_picked": tree["choice"], "tree": tree, "breaker_signals": breaks["repeat"],
+                 "wander_signals": breaks["wander"], "probe": probe},
+        steps=steps, total_latency_ms=(time.perf_counter() - t0) * 1000,
+        prompt_tokens=response.prompt_tokens, completion_tokens=response.completion_tokens,
+        cache_hit_tokens=response.cache_hit_tokens, final_answer=response.content + " → " + canonical_json(probe))
+    print("[Stage 10 {}]".format("PASS" if result.passed else "FAIL"), result.summary)
     return result
 
 
 if __name__ == "__main__":
-    use_live = False if "--offline" in sys.argv else (True if "--live" in sys.argv else None)
-    out = run_demo(live=use_live)
-    sys.exit(0 if out.passed else 1)
+    sys.exit(0 if run_demo(live="--live" in sys.argv).passed else 1)

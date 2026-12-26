@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 434" width="900" height="434" role="img" aria-label="MCP 2026 无状态调用纠错与 A2A v1.0 异步任务时序图" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 646" width="900" height="646" role="img" aria-label="同一条 stdio 管道可以承载不同代的 MCP。现代客户端也能直接发送自描述请求。图中为了了解服务端的能力，先做一次发现。" font-family='"PingFang SC", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif'>
   <style>
     .flow-dash { stroke-dasharray: 6 5; animation: afFlow 2.6s linear infinite; }
     @keyframes afFlow { to { stroke-dashoffset: -22; } }
@@ -30,35 +30,55 @@
       <path d="M 0 0.8 L 7.5 4 L 0 7.2 L 2 4 Z" fill="#304B68"/>
     </marker>
   </defs>
-  <rect width="900" height="434" rx="14" fill="#F7FAFF"/>
-  <rect width="900" height="434" rx="14" fill="url(#dg)"/>
-  <rect x="0.7" y="0.7" width="898.6" height="432.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
-  <rect x="28" y="20" width="5" height="22" rx="2.5" fill="#1B53CD"/><text x="42.0" y="37.0" font-size="17.0" fill="#101F38" text-anchor="start" font-weight="700">MCP 2026 无状态调用纠错 与 A2A v1.0 异步长任务流转时序</text><text x="872.0" y="36.0" font-size="11.5" fill="#425779" text-anchor="end" font-weight="500">Fig. 05b · 2026 协议报文与生命周期</text>
-  <rect x="28.0" y="66.0" width="412.0" height="306.0" rx="14" fill="#E6F6FB" stroke="#89CBE0" stroke-width="1.3"/><text x="44.0" y="88.0" font-size="11.5" fill="#08688C" text-anchor="start" font-weight="700">A. MCP 调用时序（2026-07-28 无状态 HTTP / stdio 兼容）</text>
-  <rect x="73.1" y="98.0" width="85.7" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.1"/><text x="116.0" y="113.7" font-size="10.6" fill="#1B53CD" text-anchor="middle" font-weight="700">MCP Client</text>
-  <rect x="309.1" y="98.0" width="85.7" height="24.0" rx="12.0" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.1"/><text x="352.0" y="113.7" font-size="10.6" fill="#08688C" text-anchor="middle" font-weight="700">MCP Server</text>
-  <line x1="116" y1="124" x2="116" y2="356" stroke="#94B3F0" stroke-width="1.6" stroke-dasharray="4 3"/>
-  <line x1="352" y1="124" x2="352" y2="356" stroke="#89CBE0" stroke-width="1.6" stroke-dasharray="4 3"/>
-  <path d="M 116.0 156.0 L 348.0 156.0" stroke="#304B68" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#as)" stroke-dasharray="4 3"/>
-  <text x="234.0" y="147.0" font-size="10.0" fill="#304B68" text-anchor="middle" font-weight="600">0. (仅 stdio 需 initialize；HTTP 无状态免握手)</text>
-  <path d="M 116.0 204.0 L 348.0 204.0" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
-  <text x="234.0" y="195.0" font-size="10.2" fill="#101F38" text-anchor="middle" font-weight="600">1. POST /mcp [Mcp-Method: tools/list]</text>
-  <path d="M 116.0 250.0 L 348.0 250.0" stroke="#A32E22" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ar)"/>
-  <text x="234.0" y="241.0" font-size="10.4" fill="#A32E22" text-anchor="middle" font-weight="600">2. tools/call (channel=9 越界)</text>
-  <path d="M 348.0 296.0 L 120.0 296.0" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
-  <text x="234.0" y="287.0" font-size="10.4" fill="#8F4F0C" text-anchor="middle" font-weight="700">result.isError=true（供 LLM 自纠）</text>
-  <path class="flow-dash" d="M 116.0 340.0 L 348.0 340.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <text x="234.0" y="331.0" font-size="10.0" fill="#0D6956" text-anchor="middle" font-weight="700">3. 修正 channel=1 → JSON 直回 / 长任务转 Tasks</text>
-  <rect x="460.0" y="66.0" width="412.0" height="306.0" rx="14" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.3"/><text x="476.0" y="88.0" font-size="11.5" fill="#1B53CD" text-anchor="start" font-weight="700">B. A2A v1.0 跨边界长任务状态机（不泄露内部源码）</text>
-  <rect x="482.0" y="106.0" width="368.0" height="58.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="496.0" y1="108.5" x2="836.0" y2="108.5" stroke="#304B68" stroke-width="3.4" stroke-linecap="round"/><text x="666.0" y="130.2" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">0. 拉取 /.well-known/agent-card.json</text><text x="666.0" y="148.8" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">解析 supportedInterfaces、技能清单与 OAuth 2.1 鉴权</text>
-  <path class="flow-dash" d="M 536.0 164.0 L 536.0 192.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <text x="548.0" y="182.0" font-size="10.2" fill="#1B53CD" text-anchor="start" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">SendMessage</text>
-  <rect x="482.0" y="194.0" width="108.0" height="60.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="496.0" y1="196.5" x2="576.0" y2="196.5" stroke="#1B53CD" stroke-width="3.4" stroke-linecap="round"/><text x="536.0" y="219.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">submitted</text><text x="536.0" y="237.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">已受理排队</text>
-  <path class="flow-dash" d="M 590.0 224.0 L 614.0 224.0" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
-  <rect x="617.0" y="194.0" width="104.0" height="60.0" rx="12" fill="#FFFFFF" stroke="#C3D3E8" stroke-width="1.4" filter="url(#cs)"/><line x1="631.0" y1="196.5" x2="707.0" y2="196.5" stroke="#08688C" stroke-width="3.4" stroke-linecap="round"/><text x="669.0" y="219.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">working</text><text x="669.0" y="237.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">后台执行中</text>
-  <path class="flow-dash" d="M 721.0 224.0 L 745.0 224.0" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
-  <rect x="748.0" y="194.0" width="102.0" height="60.0" rx="12" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.4" filter="url(#cs)"/><line x1="762.0" y1="196.5" x2="836.0" y2="196.5" stroke="#0D6956" stroke-width="3.4" stroke-linecap="round"/><text x="799.0" y="219.3" font-size="12.2" fill="#101F38" text-anchor="middle" font-weight="700">completed</text><text x="799.0" y="237.9" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">交付 Artifact</text>
-  <path d="M 669 254 L 669 286" stroke="#8F4F0C" stroke-width="1.8" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
-  <rect x="508.0" y="288.0" width="320.0" height="70.0" rx="12" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.4" filter="url(#cs)"/><line x1="522.0" y1="290.5" x2="814.0" y2="290.5" stroke="#8F4F0C" stroke-width="3.4" stroke-linecap="round"/><text x="668.0" y="310.5" font-size="12.0" fill="#101F38" text-anchor="middle" font-weight="700">input-required（按需暂停补问）</text><text x="668.0" y="329.1" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">缺少关键参数时挂起任务，向调用方或人类补问</text><text x="668.0" y="344.6" font-size="10.2" fill="#425779" text-anchor="middle" font-weight="500">补齐后再发 SendMessage 回到 working 续跑</text>
-  <rect x="28" y="392" width="844" height="28" rx="8" fill="#EBF2FC" stroke="#CFDDF0" stroke-width="1"/><text x="450.0" y="410.0" font-size="11.5" fill="#304B68" text-anchor="middle" font-weight="600">协议分界：MCP 2026 靠无状态 HTTP + isError=true 支撑工具自纠；A2A v1.0 靠 SendMessage + Task 支撑跨团队异步协作</text>
+  <rect width="900" height="646" rx="14" fill="#F7FAFF"/>
+  <rect width="900" height="646" rx="14" fill="url(#dg)"/>
+  <rect x="0.7" y="0.7" width="898.6" height="644.6" rx="13.5" fill="none" stroke="#CFDDF0" stroke-width="1.2"/>
+  <rect x="24.00" y="19.00" width="84.00" height="38.00" rx="10" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="66.0" y="43.8" font-size="17.0" fill="#FFFFFF" text-anchor="middle" font-weight="700">图 05b</text>
+  <text x="126.0" y="45.8" font-size="23.0" fill="#101F38" text-anchor="start" font-weight="700">同一条 stdio 管道可以承载不同代的 MCP</text>
+  <rect x="24.00" y="78.00" width="418.00" height="286.00" rx="16" fill="#FFFFFF" stroke="#94B3F0" stroke-width="1.2"/>
+  <rect x="42.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#1B53CD" stroke="#1B53CD" stroke-width="1.2"/>
+  <text x="58.0" y="111.1" font-size="18.0" fill="#1B53CD" text-anchor="start" font-weight="700">现代发现 · 2026-07-28</text>
+  <text x="89.0" y="151.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">客户端</text>
+  <path d="M89 163v178" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5"/>
+  <text x="377.0" y="151.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">服务端</text>
+  <path d="M377 163v178" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5"/>
+  <path d="M89 203L377 203" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="233.0" y="191.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">server/discover</text>
+  <path d="M377 264L89 264" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="233.0" y="252.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700">支持的版本与能力</text>
+  <path d="M89 325L377 325" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="233.0" y="313.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">tools/list  ·  带 _meta</text>
+  <rect x="458.00" y="78.00" width="418.00" height="286.00" rx="16" fill="#FFFFFF" stroke="#89CBE0" stroke-width="1.2"/>
+  <rect x="476.00" y="95.00" width="5.00" height="20.00" rx="2" fill="#08688C" stroke="#08688C" stroke-width="1.2"/>
+  <text x="492.0" y="111.1" font-size="18.0" fill="#08688C" text-anchor="start" font-weight="700">旧版握手 · 2025-11-25</text>
+  <text x="523.0" y="151.4" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">客户端</text>
+  <path d="M523 163v178" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5"/>
+  <text x="811.0" y="151.4" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">服务端</text>
+  <path d="M811 163v178" stroke="#425779" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-dasharray="4 5"/>
+  <path d="M523 203L811 203" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <text x="667.0" y="191.4" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">initialize</text>
+  <path d="M811 264L523 264" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <text x="667.0" y="252.4" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700">协商出的版本与能力</text>
+  <path d="M523 325L811 325" stroke="#08688C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ac)"/>
+  <text x="667.0" y="313.4" font-size="16.0" fill="#08688C" text-anchor="middle" font-weight="700" font-family="Consolas, SFMono-Regular, ui-monospace, monospace">notifications/initialized</text>
+  <rect x="24.00" y="382.00" width="852.00" height="186.00" rx="16" fill="#FFFFFF" stroke="#8CCAB9" stroke-width="1.2"/>
+  <rect x="42.00" y="399.00" width="5.00" height="20.00" rx="2" fill="#0D6956" stroke="#0D6956" stroke-width="1.2"/>
+  <text x="58.0" y="415.1" font-size="18.0" fill="#0D6956" text-anchor="start" font-weight="700">A2A v1.0 的任务分支 · 图中状态名都带 TASK_STATE_ 前缀</text>
+  <rect x="55.00" y="434.00" width="166.00" height="42.00" rx="10" fill="#F1F5FA" stroke="#B9C9DC" stroke-width="1.2"/>
+  <text x="138.0" y="460.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">SUBMITTED</text>
+  <rect x="344.00" y="434.00" width="184.00" height="42.00" rx="10" fill="#EDF3FF" stroke="#94B3F0" stroke-width="1.2"/>
+  <text x="436.0" y="460.8" font-size="17.0" fill="#1B53CD" text-anchor="middle" font-weight="700">WORKING</text>
+  <rect x="651.00" y="434.00" width="190.00" height="42.00" rx="10" fill="#E7F6F2" stroke="#8CCAB9" stroke-width="1.2"/>
+  <text x="746.0" y="460.8" font-size="17.0" fill="#0D6956" text-anchor="middle" font-weight="700">COMPLETED</text>
+  <path d="M222 455L342 455" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <path d="M529 455L649 455" stroke="#0D6956" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ae)"/>
+  <rect x="317.00" y="515.00" width="238.00" height="42.00" rx="10" fill="#FDF5E7" stroke="#DFB97A" stroke-width="1.2"/>
+  <text x="436.0" y="541.8" font-size="17.0" fill="#8F4F0C" text-anchor="middle" font-weight="700">INPUT_REQUIRED</text>
+  <path d="M370 477V491H277V536H315" stroke="#8F4F0C" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#aa)"/>
+  <text x="198.0" y="532.4" font-size="16.0" fill="#8F4F0C" text-anchor="middle" font-weight="500">需补数据</text>
+  <path class="flow-dash" d="M556 536H600V492H501V478" stroke="#1B53CD" stroke-width="2.0" fill="none" stroke-linecap="round" marker-end="url(#ab)"/>
+  <text x="711.0" y="531.4" font-size="16.0" fill="#1B53CD" text-anchor="middle" font-weight="500">补充后继续</text>
+  <path d="M30 588H870" stroke="#C3D3E8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <text x="450.0" y="620.8" font-size="17.0" fill="#304B68" text-anchor="middle" font-weight="700">现代客户端也能直接发送自描述请求。图中为了了解服务端的能力，先做一次发现。</text>
 </svg>

@@ -3,24 +3,22 @@
 
 Serves the static textbook PLUS local APIs for real OpenAI-compatible labs:
   GET  /api/status    - reports local Python version & whether env API key is set (NEVER leaks key!)
-  POST /api/llm/chat  - CORS-free proxy to any OpenAI-compatible /chat/completions endpoint
+  POST /api/llm/chat  - local text probe using the same client as the labs
   POST /api/lab/run   - executes stage-01..stage-12 Python scripts with live or offline mode
 
 Usage:
   python server.py [port]
 """
 
-import importlib.util
+import importlib
 import json
 import mimetypes
 import os
 import pathlib
 import sys
-import traceback
+from urllib.parse import urlsplit, unquote
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict
-import urllib.error
-import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent
 LABS_DIR = ROOT / "labs"
@@ -30,7 +28,7 @@ if str(LABS_DIR) not in sys.path:
 from agent_builder.llm_client import (  # noqa: E402
     DEFAULT_BASE_URL,
     DEFAULT_MODEL,
-    _is_reasoning_model,
+    OpenAICompatClient,
     detect_live_config,
     reset_request_override,
     set_request_override,
@@ -60,13 +58,7 @@ def _load_stage_module(stage_id: str) -> Any:
     fname = STAGE_FILES.get(stage_id)
     if not fname:
         raise KeyError("Unknown stage_id: {}".format(stage_id))
-    fpath = LABS_DIR / fname
-    spec = importlib.util.spec_from_file_location("af_dyn_" + fname[:-3], str(fpath))
-    if spec is None or spec.loader is None:
-        raise RuntimeError("Cannot load {}".format(fpath))
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    return importlib.import_module(fname[:-3])
 
 
 def _run_stage_with_overrides(
@@ -115,7 +107,17 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length).decode("utf-8", "replace")
         return json.loads(raw)
 
+    def _local_request(self) -> bool:
+        host = self.headers.get("Host", "").lower()
+        port = self.server.server_port
+        valid = {"{}:{}".format(h, port) for h in ("127.0.0.1", "localhost")}
+        origin = self.headers.get("Origin")
+        return host in valid and (not origin or origin == "http://" + host)
+
     def do_GET(self) -> None:
+        if not self._local_request():
+            self.send_error(403)
+            return
         clean_path = self.path.split("?", 1)[0]
         if clean_path == "/api/status":
             env_key, env_base, env_model = detect_live_config()
@@ -131,7 +133,15 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
 
         rel = "index.html" if clean_path in ("", "/") else clean_path.lstrip("/")
         try:
-            target = (ROOT / rel).resolve()
+            target = (ROOT / unquote(rel)).resolve()
+            parts = target.relative_to(ROOT).parts
+            if (not parts or any(part.startswith(".") for part in parts) or
+                    parts[0] not in {"index.html", "assets", "chapters", "labs", "labs_ecosystem",
+                                     "practicum", "practicum.html", "README.md", "pyproject.toml"} or
+                    target.suffix.lower() not in {".html", ".js", ".css", ".svg", ".png", ".md", ".py", ".toml",
+                                                  ".woff", ".woff2", ".ttf", ".json", ".csv", ".txt", ".jsonl"}):
+                self.send_error(404)
+                return
         except Exception:
             self.send_error(400)
             return
@@ -157,60 +167,44 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         clean_path = self.path.split("?", 1)[0]
         try:
+            if not self._local_request() or self.headers.get_content_type() != "application/json":
+                self._send_json(403, {"ok": False, "error": "需要同源的 JSON 请求。"})
+                return
             body = self._read_json()
-        except json.JSONDecodeError:
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
             self._send_json(400, {"ok": False, "error": "Invalid JSON body"})
             return
 
-        if clean_path == "/api/llm/chat":
-            env_key, env_base, env_model = detect_live_config()
-            api_key = str(body.get("api_key") or "").strip()
-            use_env = bool(body.get("use_env_key"))
-            if not api_key and use_env:
-                api_key = env_key or ""
-            if not api_key:
-                self._send_json(400, {"ok": False, "error": "缺少 API Key：请在弹窗填入或启用本地环境变量。"})
-                return
-            base_url = str(body.get("base_url") or (env_base if use_env else DEFAULT_BASE_URL)).rstrip("/")
-            endpoint = base_url if base_url.endswith("/chat/completions") else base_url + "/chat/completions"
-            model_name = str(body.get("model") or (env_model if use_env else DEFAULT_MODEL))
-            max_tok = min(4096, int(body.get("max_tokens", body.get("max_completion_tokens", 500))))
-            fwd = {
-                "model": model_name,
-                "messages": body.get("messages") or [],
-            }  # type: Dict[str, Any]
-            if _is_reasoning_model(model_name):
-                fwd["max_completion_tokens"] = max(2048, max_tok)
-            else:
-                fwd["temperature"] = float(body.get("temperature", 0.1))
-                fwd["max_tokens"] = max_tok
-            if body.get("tools"):
-                fwd["tools"] = body["tools"]
-            if body.get("response_format"):
-                fwd["response_format"] = body["response_format"]
-            req = urllib.request.Request(
-                endpoint,
-                data=json.dumps(fwd, ensure_ascii=False).encode("utf-8"),
-                method="POST",
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": "Bearer " + api_key,
-                    "User-Agent": "AgentForge/2.0",
-                },
-            )
+        # A server credential belongs to the configured endpoint and model only.
+        key, base, model = detect_live_config()
+        if body.get("use_env_key") is not True:
+            key = str(body.get("api_key") or "").strip()
+            base = str(body.get("base_url") or DEFAULT_BASE_URL).strip().rstrip("/")
+            model = str(body.get("model") or DEFAULT_MODEL).strip()
+        if clean_path == "/api/llm/chat" or body.get("mode") == "live":
             try:
-                with urllib.request.urlopen(req, timeout=45.0) as resp:
-                    resp_json = json.loads(resp.read().decode("utf-8"))
-                self._send_json(200, {"ok": True, "response": resp_json})
-            except urllib.error.HTTPError as exc:
-                msg = ""
-                try:
-                    msg = exc.read().decode("utf-8", "replace")[:320]
-                except Exception:
-                    pass
-                self._send_json(exc.code, {"ok": False, "error": "HTTP {}: {}".format(exc.code, msg)})
+                addr = urlsplit(base)
+                if not addr.hostname or addr.username or addr.password or addr.fragment or addr.query:
+                    raise ValueError
+                if addr.scheme != "https" and not (addr.scheme == "http" and addr.hostname in {"localhost", "127.0.0.1", "::1"}):
+                    raise ValueError
+            except ValueError:
+                self._send_json(400, {"ok": False, "error": "请使用 HTTPS 服务地址或本机回环地址。"})
+                return
+            if not key:
+                self._send_json(400, {"ok": False, "error": "未配置所选来源的密钥。"})
+                return
+
+        if clean_path == "/api/llm/chat":
+            try:
+                client = OpenAICompatClient(api_key=key, base_url=base, model=model)
+                reply = client.chat(body.get("messages") or [], max_tokens=128)
+                self._send_json(200, {"ok": True, "response": {"model": model, "text": reply.content}})
             except Exception as exc:
-                self._send_json(502, {"ok": False, "error": str(exc)})
+                self._send_json(502, {"ok": False, "error": "模型请求失败，请核对地址、模型与账户权限。"
+                                 + type(exc).__name__})
             return
 
         if clean_path == "/api/lab/run":
@@ -219,24 +213,18 @@ class WorkbenchHandler(BaseHTTPRequestHandler):
                 self._send_json(400, {"ok": False, "error": "未知实验阶段：" + stage_id})
                 return
             mode = "live" if body.get("mode") == "live" else "offline"
-            use_env = bool(body.get("use_env_key"))
-            api_key = str(body.get("api_key") or "").strip()
-            env_key, _, _ = detect_live_config()
-            if mode == "live" and not api_key and not (use_env and env_key):
-                self._send_json(400, {"ok": False, "error": "真实运行模式需要 API Key（可在弹窗填写或启动前设置环境变量 DEEPSEEK_API_KEY）。"})
-                return
             try:
                 result = _run_stage_with_overrides(
                     stage_id=stage_id,
                     mode=mode,
                     custom_prompt=str(body.get("prompt") or ""),
-                    api_key=api_key,
-                    base_url=str(body.get("base_url") or ""),
-                    model=str(body.get("model") or ""),
+                    api_key=key if mode == "live" else "",
+                    base_url=base,
+                    model=model,
                 )
                 self._send_json(200, {"ok": True, "result": result})
             except Exception as exc:
-                self._send_json(500, {"ok": False, "error": "{}: {}".format(type(exc).__name__, exc), "trace": traceback.format_exc()[-600:]})
+                self._send_json(500, {"ok": False, "error": "实验未完成（{}），请核对运行模式、模型与输入数据。".format(type(exc).__name__)})
             return
 
         self.send_error(404)

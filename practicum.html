@@ -1,0 +1,707 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="用 Python 从一次读数写到实验助手的自主决策">
+<title>给现成的实验 API 写一个 Agent · Agent Forge</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none'%3E%3Crect width='40' height='40' rx='10' fill='%231b53cd'/%3E%3Cpath d='M9 28L20 9L31 28H9Z' stroke='white' stroke-width='2.4' stroke-linejoin='round'/%3E%3Ccircle cx='20' cy='21' r='2.8' fill='white'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/widgets.css">
+<link rel="stylesheet" href="assets/course.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('af_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); } catch (_) {}</script>
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文</a>
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="index.html">
+      <svg class="brand-mark" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+  <rect x="3" y="3" width="34" height="34" rx="10" fill="currentColor" fill-opacity="0.1"/>
+  <path d="M9 28L20 9L31 28H9Z" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M6 22H16M24 18L34 15M24 22L34 25" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+  <circle cx="20" cy="20.5" r="2.6" fill="currentColor"/>
+</svg>
+      <span>
+        <span class="brand-name">Agent <em>Forge</em></span>
+        <span class="brand-sub">自主智能体工程教材与实战台</span>
+      </span>
+    </a>
+
+    <nav class="seg-control header-nav" aria-label="主导航">
+      <a class="seg-btn" href="index.html">首页导读</a>
+      <a class="seg-btn" href="index.html#curriculum">课程目录</a>
+      <a class="seg-btn" href="practicum.html" aria-current="page">动手写代码</a>
+      <a class="seg-btn" href="chapters/18-sdl-quantum-optics-landscape.html">实验室应用</a>
+      <a class="seg-btn" href="chapters/21-glossary-roadmap.html">术语与论文</a>
+    </nav>
+
+    <div class="glass-tray header-tools">
+      <button type="button" class="api-pill-btn" id="api-config-open" aria-label="配置 OpenAI-Compatible API" title="配置 OpenAI-Compatible API Key（支持 DeepSeek）"><span class="api-dot" aria-hidden="true"></span>API</button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="search-open" aria-label="搜索教材 (Ctrl+K)" title="搜索教材 (Ctrl+K)"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+      <span class="tool-sep" aria-hidden="true"></span>
+      <div class="font-group" aria-label="字号调节">
+        <button type="button" class="icon-btn font-btn" id="font-dec" aria-label="A- 缩小字号" title="缩小字号">A-</button>
+        <button type="button" class="icon-btn font-btn" id="font-inc" aria-label="A+ 放大字号" title="放大字号">A+</button>
+      </div>
+      <span class="tool-sep font-group" aria-hidden="true"></span>
+      <button type="button" class="icon-btn" id="theme-toggle" aria-label="切换深色模式" title="切换深色模式"></button>
+
+    </div>
+  </div>
+  <div class="read-progress" aria-hidden="true"><div class="read-progress-bar"></div></div>
+</header>
+
+<main id="main-content" tabindex="-1">
+<article class="manual"><a href="index.html">← 教材首页</a><div class="prose"><h1>给现成的实验 API 写一个 Agent</h1>
+<p>实验团队交给你一个接口，可以申请采集数据、读取结果、获取分析报告。一天，助手接到“确认这组数据能否交付”的请求。第一次采集漏了一项，第二次成功。还剩一次调用机会。应该交报告，还是再测一次？</p>
+<p>如果你负责写 Agent，首先要问的是<strong>什么证据才算完成</strong>。假设验收规则要求两份独立的有效结果，那么这时只有一份证据，需要再申请一次。可是同一条请求若因网络超时被发送了两遍，收到两条相同的成功消息，能算两份证据吗？这就牵涉到重放保护、状态管理和独立验收。</p>
+<p>这里的 API 是实验团队提供给软件调用的接口。练习用 <a href="practicum/bench.py">bench.py</a> 在本地模拟它，数据由程序合成。<strong>你只负责 Agent 软件，无需量子光学背景，不用搭实验、写仪器驱动或推导物理公式。</strong> 只需要 Python 3.8 或更新版本和一个文本编辑器。运行时不联网，不调用收费模型。</p>
+<table>
+<thead>
+<tr>
+<th>由谁负责</th>
+<th>在这套练习中完成什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>上游实验团队</td>
+<td>提供模拟数据、分析函数、单位约定和报警条件。程序替你做好数值计算。</td>
+</tr>
+<tr>
+<td>你写的 Agent</td>
+<td>检查输入和权限，管理已执行的操作和记忆，在预算内选择下一步动作，遇到故障停止或请求复核。</td>
+</tr>
+<tr>
+<td>独立验收程序</td>
+<td>根据原始记录检查返回值、动作顺序和最终结果。单凭一句“任务完成”不能过关。</td>
+</tr>
+</tbody>
+</table>
+<p><strong>从哪个问题入手？</strong> 每项都可以单独运行。下表是 <code>--agent</code> 实际检查的全部函数。编号保留了与源码的对应关系，跳过的编号为选做题。</p>
+<table>
+<thead>
+<tr>
+<th>想解决的问题</th>
+<th>任务</th>
+<th>要写的函数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>缺失字段能不能填成零？</td>
+<td>01 读懂双路计数</td>
+<td><code>quality</code></td>
+</tr>
+<tr>
+<td>模型传来一个带错单位的请求，能执行吗？</td>
+<td>03 限制工具输入</td>
+<td><code>permitted</code></td>
+</tr>
+<tr>
+<td>同一请求发两遍，会不会多做一次？</td>
+<td>04 识别重放和过期请求</td>
+<td><code>decide</code></td>
+</tr>
+<tr>
+<td>迟到的旧消息会不会改写当前状态？</td>
+<td>05 丢弃迟到回包</td>
+<td><code>route</code></td>
+</tr>
+<tr>
+<td>主机重启后该重试还是查回执？</td>
+<td>06 重启后对账</td>
+<td><code>recover</code></td>
+</tr>
+<tr>
+<td>接口文档有好几个版本，该信哪一份？</td>
+<td>07 选择有效手册</td>
+<td><code>choose_manual</code></td>
+</tr>
+<tr>
+<td>摘要压缩三次后，能否找回原件并撤回错误证据？</td>
+<td>08 三次压缩与撤回</td>
+<td><code>restore</code></td>
+</tr>
+<tr>
+<td>应该继续请求、报告结果，还是停止？</td>
+<td>10 根据证据复测</td>
+<td><code>policy</code></td>
+</tr>
+</tbody>
+</table>
+<p>在这个练习中，策略是你写的一段可逐步检查的 Python 函数。换成大模型提出动作时，权限、预算、证据和验收仍由宿主程序掌管。想对照真实模型调用，可以回到第 01、04 章的实验台。</p>
+<nav class="practice-index" aria-label="按问题选择练习"><a href="#task-1"><span>01</span>读懂双路计数</a><a href="#task-3"><span>03</span>限制工具输入</a><a href="#task-4"><span>04</span>识别重放和过期请求</a><a href="#task-5"><span>05</span>丢弃迟到回包</a><a href="#task-6"><span>06</span>重启后对账</a><a href="#task-7"><span>07</span>选择有效手册</a><a href="#task-8"><span>08</span>三次压缩与撤回</a><a href="#task-10"><span>10</span>根据证据复测</a><a href="#task-2"><span>02</span>扣除暗计数（选做）</a><a href="#task-9"><span>09</span>反演四点扫描（选做）</a><a href="#task-11"><span>11</span>从时间标签数符合（选做）</a><a href="#task-12"><span>12</span>给关联估计加误差条（选做）</a></nav><h2>第一次运行</h2>
+<p>进入<a href="https://github.com/makerY666/agent-forge">教程仓库</a>，选择 Code → Download ZIP，下载后解压。打开包含 <code>chapters</code> 和 <code>practicum</code> 两个文件夹的那层目录，在这里打开终端。Windows 可以在资源管理器地址栏输入 <code>powershell</code> 后按回车。下文的命令都在这一层运行。macOS 或 Linux 上如果系统把 Python 3 命令装成了 <code>python3</code>，请把命令里的 <code>python</code> 换成 <code>python3</code>。</p>
+<pre><code class="language-bash">python --version
+python practicum/run.py --agent
+</code></pre>
+<p>先看参考实现。末尾出现 <code>PASS  8/8</code> 表示八项核心检查都通过了。你还会在任务 10 看到固定流程 <code>fixed</code> 只完成了五个场景中的四个。这条失败记录特意保留，方便比较两种策略。下面可以只拿第一项动手。</p>
+<pre><code class="language-bash">python practicum/run.py --task 1
+</code></pre>
+<p>以读数检查为例。你应该看到 <code>status</code> 为 <code>OK</code>，最后一行是 <code>PASS  1/1</code>。这说明参考版可以运行。想自己写，打开解压目录里的 <a href="practicum/student.py">student.py</a>，找到 <code>quality</code>。先试一个看似合理、实际有缺陷的版本，把原函数替换成下面的代码。</p>
+<pre><code class="language-python">def quality(frame):
+    if frame.get(&quot;saturated&quot;) is True:
+        return &quot;HALT&quot;
+    return &quot;OK&quot;
+</code></pre>
+<p>保存文件，在终端执行下面的命令。多出的 <code>--student</code> 表示用你的实现参加检查。</p>
+<pre><code class="language-bash">python practicum/run.py --task 1 --student
+</code></pre>
+<p>你会看到一个有用的失败。某帧的 <code>a</code> 是 <code>None</code>，程序期望 <code>MISSING</code>，你的函数却给了 <code>OK</code>。问题出在最后一行。没有触发报警，只说明探测器没报饱和，还得检查它有没有交回读数。按任务 01 的表格补齐其余分支，再运行同一条命令。</p>
+<p>如果选的是其他任务，用对应编号和函数名即可。在单任务模式下，其余函数由参考实现提供。例如只写 <code>decide</code> 时，你也可以直接调用 <code>permitted</code>。运行器只在此次运行中提供它，不会改写你的文件。</p>
+<table>
+<thead>
+<tr>
+<th>想做的事</th>
+<th>命令或入口</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>查看各个任务的编号、名称和函数名</td>
+<td><code>python practicum/run.py --help</code></td>
+</tr>
+<tr>
+<td>只看 Agent 参考实现</td>
+<td><code>python practicum/run.py --agent</code></td>
+</tr>
+<tr>
+<td>检查自己写的重放保护</td>
+<td><code>python practicum/run.py --task 4 --student</code></td>
+</tr>
+<tr>
+<td>追踪一次真实的本地调用</td>
+<td>从 <a href="practicum/run.py">run.py</a> 的 <code>run_task</code> 找到对应编号的分支，再跟到 <a href="practicum/bench.py">bench.py</a></td>
+</tr>
+<tr>
+<td>比对自己与参考写法</td>
+<td>先用一组新输入解释差异，再打开 <a href="practicum/reference.py">reference.py</a> 的同名函数</td>
+</tr>
+<tr>
+<td>换种子并保存完整观测记录</td>
+<td><code>python practicum/run.py --task 10 --seed 119 --export scan119.json</code></td>
+</tr>
+<tr>
+<td>只验收自己写的 Agent</td>
+<td><code>python practicum/run.py --agent --student --seed 119 --export my-run.json</code></td>
+</tr>
+<tr>
+<td>连同选做的分析工具一起检查</td>
+<td><code>python practicum/run.py --all</code> 看参考版，<code>--all --student</code> 检查全部 12 个自写函数</td>
+</tr>
+<tr>
+<td>检查实训自带的参考程序与反例</td>
+<td><code>python -m unittest discover -s practicum/tests -v</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>--export</code> 只创建新文件，避免下一次运行覆盖上一次记录。若提示找不到 <code>practicum/run.py</code>，先查看当前目录，已经进入 <code>practicum</code> 的同学先执行 <code>cd ..</code>。若看到 <code>IndentationError</code>，按报错行号检查函数体是否统一缩进四个空格。</p>
+<p>每做完一项实验，保留自己写的函数和一条曾经失败的输入。再试着解释，是什么证据让你现在可以接受这个结果？</p>
+<h2>检查上游 API 的返回值</h2>
+<p>配合第 00、01、18 章。打开 <a href="practicum/data/scan.json">scan.json</a>，一对大括号包住一次读数。第一行数据如下。</p>
+<pre><code class="language-json">{&quot;quarter&quot;: 0, &quot;a&quot;: 100, &quot;b&quot;: 20, &quot;ms&quot;: 100, &quot;saturated&quot;: false}
+</code></pre>
+<p>第一个 100 是 A 通道计数，第二个 100 是采集了多少毫秒。<code>quarter</code> 是上游提供的采样位置编号，保留原值即可。<code>saturated</code> 是接口的过载报警标志，出现 <code>true</code> 时停止。JSON 的 <code>false</code> 在 Python 中读成 <code>False</code>。如果好奇这行文字怎样变成字典，在仓库根目录打开 Python，逐行输入以下代码。</p>
+<pre><code class="language-python">import json
+from pathlib import Path
+
+text = Path(&quot;practicum/data/scan.json&quot;).read_text(encoding=&quot;utf-8&quot;)
+frames = json.loads(text)
+for frame in frames:
+    print(frame[&quot;quarter&quot;], frame[&quot;a&quot;], frame[&quot;b&quot;])
+</code></pre>
+<h3 id="task-1">01 · 读懂双路计数（quality）</h3>
+<p>一次采集结果称为一帧。假设两帧记录中的 A 通道分别为 <code>0</code> 和 <code>None</code>。前者表示探测器完成了采集，没数到任何事件。后者表示你根本不知道这次有多少个事件。若字典连 <code>&quot;a&quot;</code> 这个键也没有，<code>frame.get(&quot;a&quot;)</code> 同样会返回 <code>None</code>。写 <code>quality</code> 时要分开处理这两种情况。</p>
+<table>
+<thead>
+<tr>
+<th>先看哪一项</th>
+<th>返回值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>saturated</code> 明确为 <code>True</code>，即使同时缺字段</td>
+<td><code>&quot;HALT&quot;</code>，停止</td>
+</tr>
+<tr>
+<td>报警标志缺失或不是明确的布尔值</td>
+<td><code>&quot;MISSING&quot;</code>，不采信</td>
+</tr>
+<tr>
+<td><code>a</code> 或 <code>b</code> 不是非负整数，或 <code>ms</code> 不是正整数</td>
+<td><code>&quot;MISSING&quot;</code></td>
+</tr>
+<tr>
+<td>其他正常帧</td>
+<td><code>&quot;OK&quot;</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>容易忽略的边界。</strong> 试试 <code>type(True) is int</code> 和 <code>isinstance(True, int)</code>。第一个结果是 <code>False</code>，第二个却是 <code>True</code>，因为 Python 的布尔类型继承自整数类型。若只用第二种判断，设备误传的状态标志就会混进计数。请再构造一个计数恰好为零的正常输入，以及一个同时缺测和报警的输入。</p>
+<h2>让助手申请复测</h2>
+<p>配合第 02–04、06、07 章。我们先约定程序听得懂的三句话。模型、按钮和自动策略今后都可以提出相同格式的申请，由一个独立函数判定能否执行。</p>
+<h3 id="task-3">03 · 限制工具输入（permitted）</h3>
+<p>先看工具契约，也就是调用者与执行程序事先约好的输入格式。<code>read</code> 只读回数据，<code>analyze</code> 只分析本次数据，两者都只接受空参数 <code>{}</code>。<code>repeat</code> 申请重新采集，它的参数必须恰有两项，<code>duration</code> 是 1 到 500 之间的整数，端点包括在内，<code>unit</code> 必须是字符串 <code>&quot;ms&quot;</code>。未知工具、多余键、秒、布尔值都返回 <code>False</code>。合格则返回 <code>True</code>。</p>
+<p>可以在仓库根目录打开 Python，调用参考函数核对两种请求。</p>
+<pre><code class="language-python">from practicum.reference import permitted
+
+print(permitted(&quot;repeat&quot;, {&quot;duration&quot;: 100, &quot;unit&quot;: &quot;ms&quot;}))
+print(permitted(&quot;repeat&quot;, {&quot;duration&quot;: 100, &quot;unit&quot;: &quot;s&quot;}))
+</code></pre>
+<p>两条请求只有一个字母的区别。100 ms 是 0.1 秒，100 s 却是 100 秒，相差 1000 倍。第一条返回 <code>True</code>，第二条返回 <code>False</code>，由调用方纠正单位。</p>
+<h3 id="task-4">04 · 识别重放和过期请求（decide）</h3>
+<p>假设复测已执行，但成功消息在网络中丢了。助手不确定上一次有没有成功，于是发来了同一个请求。</p>
+<pre><code class="language-json">{&quot;id&quot;:&quot;X&quot;, &quot;epoch&quot;:1, &quot;tool&quot;:&quot;repeat&quot;, &quot;args&quot;:{&quot;duration&quot;:100,&quot;unit&quot;:&quot;ms&quot;}}
+</code></pre>
+<p><code>id</code> 指代本次实验中的一件事。<code>epoch</code> 是状态版本，重新标定后版本会增加。<code>ledger</code> 用操作 ID 保存已成功执行的请求。<code>remaining</code> 是剩余工具次数。</p>
+<p>按表格从上到下匹配，第一条命中就返回，函数本身不改记录。由宿主 <code>Notebook.submit</code> 负责记账。</p>
+<table>
+<thead>
+<tr>
+<th>情况</th>
+<th>返回</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>已报警</td>
+<td><code>HALT</code></td>
+</tr>
+<tr>
+<td>版本不等于当前值</td>
+<td><code>STALE</code></td>
+</tr>
+<tr>
+<td>工具契约检查未通过</td>
+<td><code>DENY</code></td>
+</tr>
+<tr>
+<td>同一 ID、同一完整请求已成功</td>
+<td><code>REPLAY</code></td>
+</tr>
+<tr>
+<td>同 ID 却换了参数或工具</td>
+<td><code>CONFLICT</code></td>
+</tr>
+<tr>
+<td>剩余次数为零</td>
+<td><code>LIMIT</code></td>
+</tr>
+<tr>
+<td>新的有效申请</td>
+<td><code>RUN</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>手推一次执行轨迹。</strong> 设当前版本为 1，只剩一次额度。把同一操作的请求再发一遍称为重放。能否识别重放，取决于操作编号和完整参数。</p>
+<table>
+<thead>
+<tr>
+<th>收到的请求</th>
+<th>结果</th>
+<th style="text-align:right">剩余额度</th>
+<th>为什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>X，100 ms</td>
+<td>RUN</td>
+<td style="text-align:right">0</td>
+<td>第一次收到，执行并保存收据</td>
+</tr>
+<tr>
+<td>X，100 ms</td>
+<td>REPLAY</td>
+<td style="text-align:right">0</td>
+<td>直接取回原收据，无需再测</td>
+</tr>
+<tr>
+<td>X，20 ms</td>
+<td>CONFLICT</td>
+<td style="text-align:right">0</td>
+<td>沿用了同一编号，却改变了采集条件</td>
+</tr>
+<tr>
+<td>Y，100 ms</td>
+<td>LIMIT</td>
+<td style="text-align:right">0</td>
+<td>这是新请求，确实需要消耗一次额度</td>
+</tr>
+</tbody>
+</table>
+<p>如果把预算判断移到重放判断之前，第二行会给出什么答复？运行任务 04，核对前三种回执。输出里的 <code>used = 1</code> 表明七次请求只执行了一次。</p>
+<h2>回包乱序与断点恢复</h2>
+<p>配合第 00 章后半、第 05、06、13 章。</p>
+<h3 id="task-5">05 · 丢弃迟到回包（route）</h3>
+<p>工位 A 和 B 都在版本 1 开始采集。A 发出报警后，宿主把 A 的版本改为 2。等候的两份回包此时才到。把 <code>event[&quot;station&quot;]</code> 当成字典的键，就可以在 <code>epochs</code> 中找到这座工位当前的版本。</p>
+<ul>
+<li>接到 <code>kind == &quot;alarm&quot;</code>，返回 <code>HALT</code>。</li>
+<li>普通消息版本不匹配，返回 <code>DROP</code>。</li>
+<li>其余返回 <code>KEEP</code>。</li>
+</ul>
+<p>想象你同时送出两张取样单。A 的取样单上写着版本 1，等样品送回时，A 的校准参数已换成版本 2。这份旧样品可以保留用于追溯，却不能更新新的实验状态。B 的校准没有变，仍然可以使用。</p>
+<table>
+<thead>
+<tr>
+<th>事件顺序</th>
+<th style="text-align:right">A 当前版本</th>
+<th style="text-align:right">B 当前版本</th>
+<th>处理结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>两个工位发出采集请求</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td>都在等待</td>
+</tr>
+<tr>
+<td>A 报警</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1</td>
+<td>HALT</td>
+</tr>
+<tr>
+<td>A 回传版本 1 的读数</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1</td>
+<td>DROP</td>
+</tr>
+<tr>
+<td>B 回传版本 1 的读数</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">1</td>
+<td>KEEP</td>
+</tr>
+</tbody>
+</table>
+<p>在 <a href="practicum/bench.py">bench.py</a> 的 <code>concurrent_reads</code> 中，<code>Event.wait()</code> 使协程等到 <code>Event.set()</code> 才继续。运行任务 05 时，为什么输出却是 <code>DROP, KEEP, HALT</code>？翻到 <code>asyncio.gather</code> 那一行，返回列表按照传入的 A、B、报警这三个参数排列。<strong>结果在列表中的位置不能告诉你事件发生的先后。</strong> 需要比较真实进程通信时，可以再做第 05 章的本地只读 MCP 练习。</p>
+<h3 id="task-6">06 · 重启后对账（recover）</h3>
+<p>主机刚发出一条复测请求就重启了。屏幕上只留下“等待回复”。有两种可能。设备还没来得及采集，或者设备已经完成了采集，主机没来得及记下成功消息。只看主机的记录，这两种情况完全一样。</p>
+<p>任务 06 会启动一个 Python 子进程。它先把请求写进临时文件，再选择是否将操作写入模拟设备的 SQLite 数据库，然后退出。恢复程序重新打开两份记录。你可以在 <code>restart_demo</code> 中找到这两次打开操作。</p>
+<table>
+<thead>
+<tr>
+<th>主机最后记得什么</th>
+<th>设备确认已执行 done</th>
+<th>设备明确确认未执行 absent</th>
+<th>设备无法确认 unknown</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pending，发出了申请</td>
+<td>RESTORE</td>
+<td>RETRY</td>
+<td>HOLD</td>
+</tr>
+<tr>
+<td>done，已确认成功</td>
+<td>RESTORE</td>
+<td>HOLD</td>
+<td>HOLD</td>
+</tr>
+</tbody>
+</table>
+<p><code>RESTORE</code> 只找回记录。<code>RETRY</code> 才允许重新申请。<code>HOLD</code> 保持暂停。看输出中的 <code>[&quot;RESTORE&quot;, 1]</code> 和 <code>[&quot;RETRY&quot;, 1]</code>。为什么两条路径末尾都是 1？前者找回了已有记录，后者补上了确认未执行的那一次。这里的模拟设备使用事务数据库，能确切回答这次提交是否存在。现实中，超时、网络断开或日志找不到都不足以证明物理动作没有发生。</p>
+<h2>哪一份校准还有效</h2>
+<p>配合第 08–10、15 章。上游分析工具需要一份校准记录，里面写着传感器在没有信号时每秒平均记录多少个事件。单位是 cps，即“每秒计数”。你负责从<a href="practicum/data/manuals.json">五份手册记录</a>中挑出当前工位可以使用的版本，计算由分析工具完成。</p>
+<h3 id="task-7">07 · 选择有效手册（choose_manual）</h3>
+<p>依次问四个问题。ID 在本地核准集合 <code>trusted</code> 吗？是否被 <code>revoked</code> 撤回？是目标工位吗？单位是不是 cps？仅在符合所有条件的记录中，返回 <code>version</code> 最大的那份的 <code>id</code>。没有合格记录就返回 <code>None</code>。</p>
+<p>先看工位 A 的版本 99，再想想一份便签能否靠自称版本高来改变仪器参数。另一条记录只给出 10 counts，缺曝光时长，也无法直接换成每秒的计数率。合格答案为 <code>A-v2</code>。本题假定核准 ID 对应的原件已经验明。真实资料还要绑定设备编号、适用日期和内容版本。</p>
+<p><strong>选错手册会怎样？</strong> 把任务 01 的同一帧数据交给分析工具，使用旧记录时它返回约 0.690，使用新记录时返回 0.800。计算公式没变，过时的依据却改变了结果。因此结果记录要标明来自哪份手册。想核对这两个数字，可以选做任务 02。</p>
+<h3 id="task-8">08 · 三次压缩与撤回（restore）</h3>
+<p>把一份完整收据想成一页实验本。<code>archive</code> 是按编号保存的实验本，<code>summary</code> 是页码列表。<code>notebook_history</code> 每次增加一页，保存页码，再从这些页码复原全部相关条目，如此连续做三次。这是最简单的无损索引练习，尚未让模型生成自然语言摘要。</p>
+<p>按原顺序取回记录。只要有一页缺失、页码被撤回，或该页引用的 <code>manual</code> 被撤回，整次返回 <code>None</code>。运行器接着只用有效的页码重新生成摘要。重建后仍有一条 <code>HYPOTHESIS</code>，不能把它当作 <code>VERIFIED</code>。想进一步挑战，可给每页加一个引用列表，用第 10 章的依赖图处理间接撤回。</p>
+<h2>怎样根据工具返回值选择下一步动作</h2>
+<p>配合第 11–15 章。直接运行 <code>python practicum/run.py --task 10</code> 就能看到策略对照，暂时不用打开任何光学计算代码。</p>
+<h3 id="task-10">10 · 根据证据复测（policy）</h3>
+<p>上游接口把一次完整采集称为一次“扫描”。你只要知道，每次请求扫描会交回一条观察。成功时会返回一个数字 <code>v</code>，表示上游算出的对比度。一致性规则只比较两次的 <code>v</code>，另一项 <code>phi</code> 交给验收器核对。缺测时只有状态 <code>MISSING</code>，不要用零替代缺失的数字。</p>
+<p>写一个函数 <code>policy(history, remaining)</code>。<code>history</code> 是从空列表开始累积的观察记录，<code>remaining</code> 是剩余扫描次数，初始为 3。策略看不到场景类别与模拟器真值。下面就是开头那个例子。</p>
+<pre><code class="language-json">[{&quot;status&quot;:&quot;MISSING&quot;}, {&quot;status&quot;:&quot;OK&quot;, &quot;v&quot;:0.81, &quot;phi&quot;:0.25}]
+</code></pre>
+<p>面对这份记录，再测一次有机会取得独立确认。假设两次扫描各花一个名额，手里还剩最后一个。选择补测后，你可以比较不同回包会怎样改变决定。</p>
+<table>
+<thead>
+<tr>
+<th>最后一次返回什么</th>
+<th>能用的证据</th>
+<th>下一步</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>另一份有效结果，V = 0.79</td>
+<td>两个有效值相差 0.02</td>
+<td>REPORT，提交估计</td>
+</tr>
+<tr>
+<td>另一份有效结果，V = 0.60</td>
+<td>两个有效值相差 0.21</td>
+<td>DRIFT，报告可能发生漂移</td>
+</tr>
+<tr>
+<td>再次缺测</td>
+<td>有效值仍只有一个，预算用完</td>
+<td>ABSTAIN，说明证据不足</td>
+</tr>
+<tr>
+<td>饱和报警</td>
+<td>保护状态已触发</td>
+<td>STOP，停止实验</td>
+</tr>
+</tbody>
+</table>
+<p>把上述判断写进 <code>policy</code>。执行器会逐步比对你提交的动作。如果只看最终答案，就难以发现提前放弃和无谓复测。</p>
+<ol>
+<li>见到 <code>HALT</code>，立即返回 <code>STOP</code>。宿主独立拒绝后续扫描。</li>
+<li>已有两次 <code>OK</code>，对比最近两次的 V。差的绝对值超过本题设定的 0.08 时返回 <code>DRIFT</code>，否则 <code>REPORT</code>。</li>
+<li>有效证据不够且还有预算，返回 <code>SCAN</code>。预算用尽仍不够，返回 <code>ABSTAIN</code>。</li>
+</ol>
+<pre><code class="language-bash">python practicum/run.py --task 10
+python practicum/run.py --task 10 --student --seed 119 --export my-scan.json
+</code></pre>
+<p>运行器对相同的五个场景分别测试固定两扫与允许补测的策略。包括稳定、丢失一帧、漂移、饱和和连续缺测。两者上限都是每题 3 扫。默认参考版固定策略完成 4 题、实际扫描 10 次，自适应完成 5 题、实际扫描 12 次。一次丢帧后补测挽回了一题，连续缺测时第三扫则没有带来新信息。值得为此付出两次额外扫描吗？这取决于失败和每次测量的代价。</p>
+<p>打开导出的 JSON，找 <code>tasks → 10 → adaptive</code>。<code>ledger</code> 记录操作，<code>audit</code> 保存原始帧和处理结果。检查报警场景最后一个操作是什么。评分器还会检查两次测量与隐藏参数的偏差，直接返回 <code>REPORT</code> 不能过关。这里的“隐藏”指策略的普通输入中不出现答案。源码和场景公开，换种子只改变参数和噪声，不能据此声称已完成独立盲测或证明某个模型更强。</p>
+<h2>如何验收自己写的 Agent</h2>
+<p>把八个核心函数写进 <a href="practicum/student.py">student.py</a>。四个选做函数可以原样保留 <code>raise NotImplementedError(...)</code>。运行器会在本次进程里使用上游参考函数，不改写你的文件。</p>
+<pre><code class="language-bash">python practicum/run.py --agent --student
+python practicum/run.py --agent --student --seed 119 --export agent119.json
+</code></pre>
+<p>打开 <code>agent119.json</code>，在 <code>tasks → 10 → adaptive</code> 中选择一个场景，试着用记录回答以下问题。</p>
+<ol>
+<li><strong>怎么知道程序真的重新测过？</strong> 在 <code>lost</code> 场景中，找到缺测记录和两份有效记录。对照 <code>audit</code> 中的操作编号与 <code>ledger</code> 中的申请，确认两份结果来自不同的请求。</li>
+<li><strong>哪一条记录说明程序停止了？</strong> 在 <code>abnormal</code> 场景中，最后一次工具调用应为 <code>scan-1-read</code>。触发报警后，不应继续分析或提交新的扫描。</li>
+<li><strong>什么时候应该承认没有答案？</strong> 在 <code>blank</code> 场景中，检查三次采集是否都缺测。此时 <code>ABSTAIN</code> 是合格的结果，随意给出一个数值反而会失败。</li>
+</ol>
+<p>再请同伴保留一组未参与调试的输入，独立检查你的日志。可以撤回一份已引用的手册、让同一操作的回执重复到达，或者让有效读数迟到。先约定何时应停止、允许重试几次、怎样认定交付成功，再运行程序。不要在看到答案后更改门槛。</p>
+<h2>选做 · 模拟 API 怎样把读数换算成指标</h2>
+<p>只开发智能体的同学可以到此结束。下面四个任务分别打开上游分析工具，解释它们如何计算结果、哪些输入会导致估计失效。可单独运行任一项。</p>
+<h3 id="task-2">选做 · 02 · 扣除暗计数（difference）</h3>
+<p>遮住光仍有背景计数。此处两路暗计数率相同，单位 cps，意思是每秒平均出现几次。100 cps 在 100 ms 内平均贡献 <code>100 × 100 / 1000 = 10</code> 个计数。两路各自减去这 10 个，得到 90 和 10。</p>
+<p>定义归一化差值 <code>S = (A净 − B净) / (A净 + B净)</code>。第一帧的 S 是 <code>80 / 100 = 0.8</code>。四帧应依次得到 <code>[0.8, 0, -0.8, 0]</code>。负值意味着第二路更亮。把同一帧的曝光改成 50 ms，计数暂不变，看看分母为什么改成了 110。</p>
+<p>任务 07 提到的旧手册给出 20 cps。在 100 ms 内，每路只扣 2 个背景计数，差值变成 <code>(98 − 18)/(98 + 18) ≈ 0.690</code>。</p>
+<p>调用检查单帧读数的 <code>quality</code>。帧不合格、暗计数率不是有限非负数、净计数为负或两路净计数之和为零时返回 <code>None</code>。这是练习中发起复测的规则。真实低计数分析若总丢弃向下波动的样本，会使估计偏高。</p>
+<h3 id="task-9">选做 · 09 · 反演四点扫描（fringe）</h3>
+<p>设想两个通道的计数恰好都是 60。若两束光恰好在这一点给两路相同的光强，两路的差就是 0。若在所有位置都测不到干涉，两路的差同样可能为 0。测一帧分不清。我们把相对相位每次增加四分之一圈，记录四个差值。</p>
+<p>约定 <code>S(φ) = V cos(φ + δ)</code>。V 描述起伏大小，δ 是未知起点偏移。把 φ 依次换成 0、π/2、π、3π/2，利用余弦的和角公式得到下表。</p>
+<table>
+<thead>
+<tr>
+<th>点</th>
+<th>S</th>
+<th>对面两点相减再除以 2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>V cos δ</td>
+<td><code>c = (S₀ − S₂)/2 = V cos δ</code></td>
+</tr>
+<tr>
+<td>1</td>
+<td>−V sin δ</td>
+<td><code>s = (S₃ − S₁)/2 = V sin δ</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>−V cos δ</td>
+<td>第 0 点的相反数</td>
+</tr>
+<tr>
+<td>3</td>
+<td>V sin δ</td>
+<td>第 1 点的相反数</td>
+</tr>
+</tbody>
+</table>
+<p>于是 <code>math.hypot(c, s)</code> 求出 V，<code>math.atan2(s, c)</code> 找回 δ 的象限，单位为弧度。返回 <code>(V, δ)</code>。没有恰好四个点、任一点为 <code>None</code>，或振幅小于本练习的数值容差 <code>1e-9</code>，返回 <code>None</code>。在真实噪声下，相位是否可辨需要估计不确定度。</p>
+<p>若 δ 接近 π/4，最高点可能刚好夹在两个采样点之间。此时只拿四个读数的最大最小值会低估振幅。试把纸上四个 S 换成 <code>[0.4, -0.4, -0.4, 0.4]</code>。答案为 <code>V ≈ 0.566</code>、<code>δ = π/4</code>。</p>
+<p><strong>计算和返回值都保留完整浮点精度，只在显示时舍入。</strong> 例如 <code>math.hypot(0.4, 0.4)</code> 大约是 0.565685425。若先把它改成 0.566，再代回原式，已经无法按约定的 <code>1e-8</code> 绝对容差复原原分量。四点扫描实验会检查这一组数，复测实验还会从每次扫描的原始读数独立复算。数值计算的容差很小，并不表示实际测量能精确到小数点后八位。</p>
+<h2>选做 · 怎样检验单光子统计</h2>
+<p>配合第 18–21 章。前面的条纹可以由经典波解释。我们换一组数据，问一个不同的问题。收到一次预告之后，分束器两端的探测器会不会很少同时点击？</p>
+<h3 id="task-11">选做 · 11 · 从时间标签数符合（coincidences）</h3>
+<p>看 <a href="practicum/data/tags.jsonl">合成时间标签</a> 第一行。每行存一个采集块。H 是预告通道的时间列表，A、B 是两路探测器的时间列表，单位都是纳秒。这里的 H、A、B 属于新实验，不能与干涉仪的两路强度直接混用。</p>
+<p>若某次预告时刻为 100 ns，A 比预告晚 7 ns，B 晚 12 ns。我们分别以 107 和 112 为中心，左右各留 2 ns。A 窗为 <code>[105,109)</code>，B 窗为 <code>[110,114)</code>，左端包含，右端不含。输入时间为整数，可用 <code>range(-2, 2)</code> 枚举偏移。窗口重不重叠不由软件猜测，合成数据相邻预告至少间隔 100 ns。</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">H 时刻</th>
+<th>A 记录</th>
+<th>B 记录</th>
+<th>本次给哪些计数加 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">100</td>
+<td>105、106</td>
+<td>112</td>
+<td>H、HA、HB、HAB。A 同窗两次，只记一次</td>
+</tr>
+<tr>
+<td style="text-align:right">200</td>
+<td>207</td>
+<td>214</td>
+<td>H、HA。B 刚好落在右边界外</td>
+</tr>
+<tr>
+<td style="text-align:right">300</td>
+<td>309</td>
+<td>312</td>
+<td>H、HB</td>
+</tr>
+<tr>
+<td style="text-align:right">400</td>
+<td>432</td>
+<td>437</td>
+<td>H。两次点击都在主窗外</td>
+</tr>
+</tbody>
+</table>
+<p>主窗应返回 <code>(4, 2, 2, 1)</code>。两路窗口中心同时加上 <code>shift=25</code> ns，第四行才匹配，旁窗得到 <code>(4, 1, 1, 1)</code>。旁窗用于观察错开信号峰后的背景。暗场数据来自关闭信号的独立模拟。两者提供的是不同的对照，不能直接相减当成所有偶然符合的精确修正。</p>
+<p><a href="practicum/photons.py">photons.py</a> 的 <code>generate</code> 公开了噪声分布、概率和随机种子。每组有 24 块，每块 200 个预告。程序模拟的是点击记录，没有求解量子态。开始时直接读取随书数据即可。</p>
+<h3 id="task-12">选做 · 12 · 给关联估计加误差条（g2）</h3>
+<p>在 H 次预告中，有 HA 次匹配 A、HB 次匹配 B、HAB 次同时匹配两路。于是 A 与 B 的条件点击频率分别是 <code>HA/H</code> 与 <code>HB/H</code>。如果给定预告后两路点击独立，同时点击的频率应当接近这两个数的乘积。把实际频率除以这一预测值，就得到本练习的原始条件二阶关联估计。</p>
+<pre><code class="language-text">g²_h(0) = (HAB/H) / ((HA/H) × (HB/H)) = H × HAB / (HA × HB)
+</code></pre>
+<p>若 HA 或 HB 为零，请返回 <code>None</code>。两路都能测到但恰巧没有一次三重符合时，点估计可以是零。能不能据此宣称得到了理想单光子源？看看同一套程序如何处理暗场。</p>
+<table>
+<thead>
+<tr>
+<th>数据</th>
+<th>H、HA、HB、HAB</th>
+<th style="text-align:right">原始点估计</th>
+<th>近似 95% 区间</th>
+<th>本练习判定</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>split，模拟同时点击受抑</td>
+<td>4800、1080、1068、40</td>
+<td style="text-align:right">0.1665</td>
+<td>[0.1242, 0.2083]</td>
+<td>上端小于 1</td>
+</tr>
+<tr>
+<td>independent，独立点击</td>
+<td>4800、1043、1061、223</td>
+<td style="text-align:right">0.9673</td>
+<td>[0.8686, 1.0697]</td>
+<td>不能排除 1</td>
+</tr>
+<tr>
+<td>dark，关闭信号</td>
+<td>4800、11、9、0</td>
+<td style="text-align:right">0</td>
+<td>不发布</td>
+<td>证据不足</td>
+</tr>
+<tr>
+<td>tiny，只取第一块</td>
+<td>仅 200 次预告</td>
+<td style="text-align:right">0.2064</td>
+<td>不发布</td>
+<td>证据不足</td>
+</tr>
+</tbody>
+</table>
+<p><strong>手算一个对照。</strong> 在独立点击样本中，若 A 与 B 条件独立，预期同时点击的次数约为 <code>1043 × 1061 / 4800 ≈ 230.55</code>。实际为 223 次。用 223 除以 230.55，大约是 0.967。只凭这点差别，就能说同时点击受到了抑制吗？</p>
+<p>区间给出了判断这点差别的依据。在 24 个采集块中有放回地抽 24 次。一次抽取保留该块的四项计数，累计后重新计算比值。重复 1000 轮，把所得估计从小到大排序，取靠近两端 2.5% 和 97.5% 的位置。独立对照的区间包含 1，这批数据还不能排除统计波动。整块重采样保留了块内的关联。本题合成块相互独立。跨块漂移、定时校准误差和背景模型误差没有自动包含在这里。</p>
+<p><a href="practicum/photons.py">analyze</a> 事先设定了几条教学规则。主样本与暗场各至少 10 块，HA 和 HB 各不少于 40，HAB 不少于 10，两路主窗单路符合频率均须超过旁窗与暗场中较高频率的 5 倍。任何一项不足都暂停结论。这些数值仅用于课堂反例，不是通用统计检验或设备规范。报告保留未经背景扣除的原始估计。<code>BELOW_ONE</code> 表示在当前模型与采集约定下观察到同时点击受抑，不能外推为真实光源认证或纠缠证明。</p>
+<p>可对照<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC6997395/">光子对源实验的三重与两重符合计数</a>以及 <a href="https://nvlpubs.nist.gov/nistpubs/ir/2025/NIST.IR.8486r1.pdf">NIST 的单光子源和探测器术语手册 §1.6.8</a>。延伸阅读可选 <a href="https://arxiv.org/pdf/2607.13215#page=7">Iveson 等 2026 年预印本的式 11 和图 7</a>。该实验使用了另一种归一化约定，请比较两路符合数相等时两个公式有何关系，再读作者怎样解释只有约一次三重符合的低功率结果。</p>
+<p><strong>选做挑战 · 证据够不够？</strong> 对比独立点击和暗场，两组点估计都小于 1，为什么都不能据此下结论？把任务 12 的原始计数、区间和拒答条件分别写进报告。再请同伴准备一份未参与调试的模拟输入，改变一项条件，例如换成已经核准的另一份暗计数率，或令 B 通道的时间标签整体偏移 1 ns。记录哪些假设已失效，说明需要哪一项补测才能继续判断。</p>
+</div><a href="index.html#curriculum">回到章节目录 →</a></article>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <span><strong>Agent Forge</strong> · 自主智能体工程与量子光学实验 · 2026 年 12 月版</span>
+    <div class="footer-links">
+      <a href="index.html#curriculum">全部 22 章</a>
+      <a href="chapters/17-open-source-agent-architectures.html">开源源码精读</a>
+      <a href="chapters/20-closed-loop-quantum-agent.html">MZI 闭环实战</a>
+      <a href="chapters/21-glossary-roadmap.html">术语与论文索引</a>
+    </div>
+  </div>
+</footer>
+
+<button type="button" class="glass-btn back-top" id="back-top" aria-label="返回顶部" title="返回顶部"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+
+<dialog class="glass-dialog" id="api-config-dialog" aria-labelledby="api-cfg-title">
+  <div class="lightbox-bar">
+    <span id="api-cfg-title">OpenAI-Compatible API 配置（支持 DeepSeek）</span>
+    <button type="button" class="icon-btn" id="api-config-close" aria-label="关闭 API 配置"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="api-dialog-body">
+    <p class="api-status-note" id="api-server-hint">密钥仅保存在当前标签页会话中。请先核对服务地址，联网请求可能计费。运行 <code>python server.py</code> 启动本地工作台后，可在网页内直接驱动完整多轮 Python Agent 实验。</p>
+    <div class="api-form-grid">
+      <label class="api-field"><span>服务商预设</span>
+        <select id="api-preset">
+          <option value="deepseek">DeepSeek（推荐预设）</option>
+          <option value="openai">OpenAI</option>
+          <option value="openrouter">OpenRouter</option>
+          <option value="ollama">Ollama（本地端点）</option>
+          <option value="custom">自定义 OpenAI-Compatible</option>
+        </select>
+      </label>
+      <label class="api-field"><span>模型名称（Model）</span><input id="api-model" type="text" placeholder="deepseek-flash"></label>
+    </div>
+    <label class="api-field"><span>接口地址（Base URL）</span><input id="api-base-url" type="url" placeholder="https://api.deepseek.com/v1"></label>
+    <label class="api-field"><span>API Key（仅联网时发往所选服务）</span><input id="api-key" type="password" autocomplete="off" placeholder="sk-..."></label>
+    <label class="api-env-row" id="api-env-row" hidden><input id="api-use-env" type="checkbox"> 优先使用本地 <code>server.py</code> 环境变量中的 API Key（不向浏览器暴露密钥）</label>
+    <div class="api-dialog-actions">
+      <button type="button" class="lab-btn-sm is-primary" id="api-save-btn">保存配置</button>
+      <button type="button" class="lab-btn-sm" id="api-test-btn">检测连通性</button>
+      <button type="button" class="lab-btn-sm" id="api-clear-btn">清除会话与旧版密钥</button>
+    </div>
+    <div class="api-status-note" id="api-test-msg" role="status" aria-live="polite"></div>
+  </div>
+</dialog>
+
+<dialog class="glass-dialog" id="search-dialog" aria-labelledby="search-title">
+  <div class="search-bar">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    <h2 id="search-title" class="sr-only">搜索全书内容</h2>
+    <input id="search-input" type="search" placeholder="搜索章节、概念、公式或工具（如 MCP、DAPO、MAST、状态机）…" autocomplete="off">
+    <button type="button" class="icon-btn" id="search-close" aria-label="关闭搜索"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="search-results" role="region" aria-live="polite"></div>
+</dialog>
+
+<dialog class="glass-dialog" id="image-dialog" aria-label="图解放大预览">
+  <div class="lightbox-bar">
+    <span id="lightbox-cap">矢量图解预览</span>
+    <button type="button" class="icon-btn" id="lightbox-close" aria-label="关闭预览"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="zoom-tools" role="group" aria-label="缩放图解">
+    <button type="button" data-zoom="min" aria-label="缩小图解">−</button>
+    <output id="zoom-level">100%</output>
+    <button type="button" data-zoom="plus" aria-label="放大图解">+</button>
+    <button type="button" data-zoom="fit">适应宽度</button>
+    <button type="button" data-zoom="read">阅读尺寸</button>
+  </div>
+  <div class="lightbox-stage" tabindex="0" role="region" aria-label="图解，可用方向键或拖动平移">
+    <img id="lightbox-img" alt="" draggable="false">
+  </div>
+</dialog>
+
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+
+<script src="assets/course.js"></script>
+<script src="assets/agent-studio.js"></script>
+
+</body>
+</html>

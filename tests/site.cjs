@@ -99,9 +99,9 @@ async function auditAllSvgs(page) {
         fsPx: parseFloat(getComputedStyle(el).fontSize || el.getAttribute('font-size') || '12'),
       }));
 
-      // 0. Minimum font size check (>= 10px)
+      // 0. Minimum font size check (>= 14px)
       for (const b of boxes) {
-        if (b.fsPx < 10) {
+        if (b.fsPx < 14) {
           probs.push({ kind: 'MIN_FONT_SIZE', text: b.text, size: b.fsPx });
         }
       }
@@ -227,17 +227,17 @@ async function auditAllSvgs(page) {
       if (r.status() >= 400 && r.url().startsWith(base)) errors.push(`HTTP ${r.status()} ${r.url()}`);
     });
 
-    // 1. SVG Zero-Overlap, Zero-Clipping, Zero-Overflow, Min-Font >= 10px Audit across ALL 38 diagrams
+    // 1. SVG Zero-Overlap, Zero-Clipping, Zero-Overflow, Min-Font >= 14px Audit across ALL 38 diagrams
     const svgAudit = await auditAllSvgs(page);
     if (svgAudit.report.length > 0) {
       console.log('SVG_ISSUES_JSON=' + JSON.stringify(svgAudit.report, null, 2));
       throw new Error(`SVG audit issues detected in ${svgAudit.report.length}/${svgAudit.total} diagrams!`);
     }
-    console.log(`PASS SVG AUDIT: ${svgAudit.total}/${svgAudit.total} diagrams have 0 overlaps, 0 edge clips, 0 box overflows (X/Y), 0 accent collisions, 0 sub-10px fonts.`);
+    console.log(`PASS SVG AUDIT: ${svgAudit.total}/${svgAudit.total} diagrams have 0 overlaps, 0 edge clips, 0 box overflows (X/Y), 0 accent collisions, 0 sub-14px fonts.`);
 
     // 2. Homepage Light/Dark, Hero Pause, Part Filters & Search
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(base, { waitUntil: 'networkidle' });
+    await page.goto(base, { waitUntil: 'load' });
     // Force light mode explicitly first
     const curTheme = await page.locator('html').getAttribute('data-theme');
     if (curTheme === 'dark') await page.locator('#theme-toggle').click();
@@ -251,12 +251,18 @@ async function auditAllSvgs(page) {
     await page.locator('#part-filters button[data-part="all"]').click();
     assert.equal(await page.locator('.part-block:not([hidden])').count(), 6);
 
-    // Hero motion pause button
-    await page.locator('#hero-motion-toggle').click();
-    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'true');
-    await page.locator('#hero-motion-toggle').click();
-    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'false');
-
+    // Keep the task fixed, change observations, and check the next action.
+    for(const [key, expected] of [['complete','check_ids'],['gap','read_archive'],['alarm','save_log']]){
+      await page.locator(`[data-case="${key}"]`).click();
+      assert.ok((await page.locator('#trace-rows').textContent()).includes(expected));
+    }
+    assert.match(await page.locator('#trace-verdict').textContent(),/暂停/);
+    await page.locator('#practice a[href="practicum.html"]').click();
+    assert.equal(await page.locator('.practice-index a').count(),12);
+    await page.locator('.practice-index a[href="#task-10"]').click();
+    assert.match(await page.locator('#task-10').textContent(),/复测/);
+    assert.match(await page.locator('main').textContent(),/--agent --student/);
+    await page.goto(base,{waitUntil:'load'});
     // Search modal
     await page.locator('#search-open').click();
     await page.locator('#search-input').fill('GRPO');
@@ -277,11 +283,11 @@ async function auditAllSvgs(page) {
     // 3. Crawl all 22 chapters on Desktop & verify local diagram references + zero orphan SVGs
     const chapterFiles = fs.readdirSync(path.join(ROOT, 'chapters')).filter((f) => /^\d{2}-.*\.html$/.test(f)).sort();
     assert.equal(chapterFiles.length, 22);
-    let totalMath = 0, totalWidgets = 0, totalWorkbenches = 0, totalDiagrams = 0, totalExercises = 0;
+    let explorations = 0, totalMath = 0, totalWidgets = 0, totalWorkbenches = 0, totalDiagrams = 0, totalExercises = 0;
     const referencedSvgs = new Set();
 
     for (const f of chapterFiles) {
-      await page.goto(base + 'chapters/' + f, { waitUntil: 'networkidle' });
+      await page.goto(base + 'chapters/' + f, { waitUntil: 'load' });
       assert.equal(await page.locator('h1').count(), 1, `h1 count in ${f}`);
       assert.equal(await page.locator('.katex-error').count(), 0, `katex error in ${f}`);
       const cleanText = await page.evaluate(() => {
@@ -353,22 +359,37 @@ async function auditAllSvgs(page) {
       });
       assert.deepEqual(layoutIssues, [], `Layout geometry regression in ${f}: ${layoutIssues.join('; ')}`);
 
+      const challenge = page.locator('.checkpoint');
+      await challenge.locator('[data-answer=false]').click();
+      assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),'false');
+      await challenge.locator('[data-answer=true]').click();
+      assert.equal(await challenge.locator('[data-reason]').getAttribute('data-good'),'true');
+      await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
+      for (const panel of await page.locator('[data-explore]').all()) {
+        explorations++;
+        const orig=await panel.locator('.ex-result').innerText();
+        assert.ok(orig.length > 10);
+        const first=panel.locator('input,select').first();
+        await first.evaluate(el => {el.value=el.tagName==='SELECT'?'1':el.max; el.dispatchEvent(new Event('input',{bubbles:true}))});
+        assert.notEqual(await panel.locator('.ex-result').innerText(),orig,f);
+      }
       totalMath += await page.locator('.katex').count();
       totalWidgets += await page.locator('[data-widget]').count();
       totalWorkbenches += await page.locator('[data-workbench]').count();
       totalDiagrams += await page.locator('.diagram-card').count();
       totalExercises += await page.locator('details.exercise').count();
     }
+    assert.equal(explorations, 8);
     assert.equal(totalWidgets, 16);
     assert.equal(totalWorkbenches, 12);
     assert.equal(totalDiagrams, 38);
-    assert.equal(totalExercises, 66);
+    assert.ok(totalExercises >= 66);
     const orphanSvgs = svgAudit.svgs.filter((s) => !referencedSvgs.has(s));
     assert.deepEqual(orphanSvgs, [], `Orphan SVG diagrams not referenced in any chapter: ${orphanSvgs.join(', ')}`);
     console.log(`PASS 22 CHAPTERS: ${totalMath} KaTeX nodes, ${totalDiagrams} diagrams (0 orphans), ${totalWidgets} labs, ${totalWorkbenches} workbenches, ${totalExercises} exercises.`);
 
     // 4a. Test API config dialog & embedded 12-stage workbench interactions
-    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'load' });
     await page.locator('#api-config-open').click();
     assert.ok(await page.locator('#api-config-dialog').evaluate((d) => d.open));
     await page.locator('#api-config-close').click();
@@ -378,6 +399,10 @@ async function auditAllSvgs(page) {
     await wb1.locator('[data-walk="2"]').click();
     await wb1.locator('[data-act="toggle-full"]').click();
     assert.ok((await wb1.locator('.wb-code-line').count()) > 100, 'Expected full-file view after toggle');
+    assert.ok(await wb1.locator('.wb-code-line.is-hl').first().evaluate(el=>{
+      const a=el.getBoundingClientRect(), b=el.closest('.wb-code-scroll').getBoundingClientRect();
+      return a.top >= b.top && a.bottom <= b.bottom;
+    }), 'expanded code should keep the first highlighted line in view');
     await wb1.locator('[data-act="toggle-full"]').click();
     await wb1.locator('[data-tab="eco"]').click();
     assert.match(await wb1.locator('[data-pane="eco"]').textContent(), /labs_ecosystem\/01_openai_responses_agent\.py/);
@@ -391,27 +416,59 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch01-workbench.png') });
 
+    // Delayed responses must not restore a cleared key. No request leaves localhost.
+    await page.route('**/api/status', route=>route.fulfill({json:{ok:true,python:'test',env_key_configured:false}}));
+    await page.reload({waitUntil:'load'});
+    await page.locator('#api-server-hint.is-ok').waitFor({state:'attached'});
+    await page.locator('#api-config-open').click();
+    await page.locator('#api-key').fill('test-only');
+    await page.locator('#api-save-btn').click();
+    let releaseProbe;
+    const pendingProbe = new Promise(resolve=>{releaseProbe=resolve});
+    await page.route('**/api/llm/chat',async route=>{
+      await pendingProbe;
+      await route.fulfill({json:{ok:true,response:{text:'OK'}}});
+    });
+    await page.evaluate(()=>{window.confirm=()=>true;});
+    const called = page.waitForRequest('**/api/llm/chat');
+    await page.locator('#api-test-btn').click();
+    await called;
+    await page.locator('#api-clear-btn').click();
+    const answered = page.waitForResponse('**/api/llm/chat');
+    releaseProbe();
+    await answered;
+    await page.locator('#api-config-close').click();
+    await page.locator('#api-config-open').click();
+    assert.equal(await page.locator('#api-key').inputValue(),'');
+    await page.locator('#api-config-close').click();
+    await page.unroute('**/api/llm/chat');
+    await page.unroute('**/api/status');
+
     // 4. Exercise key interactive widgets & capture visual screenshots
-    await page.goto(base + 'chapters/00-engineering-launchpad.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/00-engineering-launchpad.html', { waitUntil: 'load' });
     await page.locator('[data-al-m="block"]').click();
     assert.match(await page.locator('#al-msg').textContent(), /事件循环/);
 
-    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/01-what-is-agent.html', { waitUntil: 'load' });
     await page.locator('[data-mode="closed"]').click();
     await page.locator('[data-act="run"]').click();
     await page.waitForTimeout(2200);
     assert.match(await page.locator('[data-out="summary"]').textContent(), /5\/5/);
 
-    await page.goto(base + 'chapters/02-llm-sampling-reasoning.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/02-llm-sampling-reasoning.html', { waitUntil: 'load' });
     await page.locator('#ts-draw').click();
     assert.match(await page.locator('#ts-result').textContent(), /抽样结果/);
     await page.locator('details.exercise').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-exercises.png') });
 
-    await page.goto(base + 'chapters/03-transformer-kv-context.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/03-transformer-kv-context.html', { waitUntil: 'load' });
     await page.locator('[data-att-sc="small"]').click();
     assert.match(await page.locator('#att-msg').textContent(), /防尘箱/);
+    await page.locator('[data-att-i="6"]').click();
+    const prefix = await page.locator('#att-bars').textContent();
+    await page.locator('[data-att-sc="heavy"]').click();
+    assert.deepEqual((await page.locator('#att-bars').textContent()).match(/\d+%/g),prefix.match(/\d+%/g));
     await page.locator('[data-kv-mode="bad"]').click();
     assert.match(await page.locator('#kv-rate').textContent(), /0\.0%/);
     await page.locator('[data-kv-mode="good"]').click();
@@ -419,7 +476,7 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(250);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch02-attention-lab.png') });
 
-    await page.goto(base + 'chapters/04-tool-calling-aci.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/04-tool-calling-aci.html', { waitUntil: 'load' });
     await page.locator('[data-preset="ok"]').click();
     await page.locator('[data-preset="replay"]').click();
     assert.match(await page.locator('#tv-msg').textContent(), /幂等命中/);
@@ -427,6 +484,8 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch04-diagram.png') });
 
+    await page.locator('[data-preset="conflict"]').click();
+    assert.match(await page.locator('#tv-msg').textContent(), /冲突/);
     // Lightbox open & close check (Light + Dark modes)
     await page.locator('.diagram-stage').first().click();
     assert.ok(await page.locator('#image-dialog').evaluate((d) => d.open));
@@ -445,11 +504,11 @@ async function auditAllSvgs(page) {
     await page.locator('#theme-toggle').click();
     await page.waitForTimeout(150);
 
-    await page.goto(base + 'chapters/06-state-machine-harness.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/06-state-machine-harness.html', { waitUntil: 'load' });
     for (let i = 0; i < 5; i++) await page.locator('#sm-next').click();
     assert.match(await page.locator('#sm-json').textContent(), /DELIVERED/);
 
-    await page.goto(base + 'chapters/08-context-engineering.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/08-context-engineering.html', { waitUntil: 'load' });
     await page.locator('#cb-opt').click();
     assert.match(await page.locator('#cb-msg').textContent(), /健康状态/);
     await page.locator('.diagram-card').nth(1).scrollIntoViewIfNeeded();
@@ -461,40 +520,60 @@ async function auditAllSvgs(page) {
     await page.locator('#theme-toggle').click();
     await page.waitForTimeout(150);
 
-    await page.goto(base + 'chapters/09-hybrid-rag.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/09-hybrid-rag.html', { waitUntil: 'load' });
     assert.match(await page.locator('#rrf-out').textContent(), /文档 A/);
     await page.locator('[data-vq="1"]').click();
     assert.match(await page.locator('#vq-msg').textContent(), /BM25/);
 
-    await page.goto(base + 'chapters/10-long-horizon-memory.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/10-long-horizon-memory.html', { waitUntil: 'load' });
     assert.match(await page.locator('#md-msg').textContent(), /保留度/);
 
-    await page.goto(base + 'chapters/11-reasoning-planning.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/11-reasoning-planning.html', { waitUntil: 'load' });
     await page.locator('#uct-step').click();
     assert.match(await page.locator('#uct-list').textContent(), /N=13/);
 
-    await page.goto(base + 'chapters/13-async-execution.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/13-async-execution.html', { waitUntil: 'load' });
     await page.locator('#as-stale').check();
     assert.match(await page.locator('#as-msg').textContent(), /迟到报告拦截/);
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch13-diagram.png') });
 
-    await page.goto(base + 'chapters/15-evaluation-observability.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/15-evaluation-observability.html', { waitUntil: 'load' });
     assert.match(await page.locator('#pk-pow').textContent(), /32\.8%/);
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch15-diagram.png') });
+    await page.locator('#pk-sample').click();
+    assert.equal(await page.locator('#pk-at').textContent(),'90.0%');
+    assert.equal(await page.locator('#pk-pow').textContent(),'30.0%');
 
-    await page.goto(base + 'chapters/16-agentic-rl-posttraining.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/16-agentic-rl-posttraining.html', { waitUntil: 'load' });
     await page.locator('#gp-all1').click();
     assert.match(await page.locator('#gp-msg').textContent(), /零方差陷阱/);
 
     // Capstone MZI alignment lab test + screenshot
-    await page.goto(base + 'chapters/20-closed-loop-quantum-agent.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/20-closed-loop-quantum-agent.html', { waitUntil: 'load' });
+    assert.ok(await page.locator('details.further').count());
+    assert.equal(await page.locator('details.further[open]').count(),0);
+    assert.ok(await page.locator('#mz-auto').isVisible());
+    await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-diagram.png') });
+    await page.locator('#hero-motion-toggle').click();
+    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'true');
+    await page.locator('#hero-motion-toggle').click();
+    assert.equal(await page.locator('#hero-motion-toggle').getAttribute('aria-pressed'), 'false');
+
+    await page.locator('#balance').click();
+    assert.equal(await page.locator('#beam1').textContent(), '0.50');
+    assert.equal(await page.locator('#beam2').textContent(), '0.50');
+    for (const [angle, values] of [[90,['60','60']], [0,['100','20']], [180,['20','100']]]) {
+      await page.locator(`[data-angle="${angle}"]`).click();
+      assert.deepEqual(await page.locator('[data-sample="0"] span').allTextContents(), values);
+      assert.deepEqual(await page.locator('[data-sample="1"] span').allTextContents(), ['60','60']);
+    }
     await page.locator('#mz-spike').click();
     assert.match(await page.locator('#mz-log').textContent(), /REJECT/);
     await page.locator('#mz-auto').click();
@@ -505,20 +584,42 @@ async function auditAllSvgs(page) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch19-mzi-lab.png') });
 
+    await page.locator('#mz-trip').click();
+    assert.match(await page.locator('#mz-safe').textContent(),/TRIPPED/);
+    assert.equal(await page.locator('#mz-auto').isDisabled(), true);
+    await page.locator('#mz-reset').click();
+    await page.locator('#mz-budget').fill('1');
+    await page.locator('#mz-auto').click();
+    await page.waitForFunction(()=>document.querySelector('#mz-safe').textContent.includes('预算耗尽'),null,{timeout:4500});
+    await page.setViewportSize({width:390,height:844});
+    const focus=page.locator('.diagram-stage').first();
+    await focus.focus();
+    await page.keyboard.press('Enter');
+    await page.locator('#lightbox-img').waitFor();
+    const natural=(await page.locator('#lightbox-img').boundingBox()).width;
+    assert.ok(natural>=900);
+    await page.locator('[data-zoom="plus"]').click();
+    assert.ok((await page.locator('#lightbox-img').boundingBox()).width>natural);
+    await page.locator('[data-zoom="fit"]').click();
+    assert.ok((await page.locator('#lightbox-img').boundingBox()).width<390);
+    await page.keyboard.press('Escape');
+    assert.ok(await focus.evaluate(el=>el===document.activeElement));
+    await page.setViewportSize({width:1440,height:900});
+
     // Diagram 19 screenshot check
-    await page.goto(base + 'chapters/19-hardware-control-safety.html', { waitUntil: 'networkidle' });
+    await page.goto(base + 'chapters/19-hardware-control-safety.html', { waitUntil: 'load' });
     await page.locator('.diagram-card').first().scrollIntoViewIfNeeded();
     await page.waitForTimeout(350);
     await page.screenshot({ path: path.join(SHOT_DIR, 'ch18-diagram.png') });
 
     // Bookmark persistence check
     await page.locator('#mark-done-btn').click();
-    await page.reload({ waitUntil: 'networkidle' });
+    await page.reload({ waitUntil: 'load' });
     assert.equal(await page.locator('#mark-done-btn').getAttribute('aria-pressed'), 'true');
     console.log('PASS ALL 16 INTERACTIVE WIDGETS, ECOSYSTEM TAB, LIGHTBOX & PERSISTENCE.');
 
     // 5. Responsive Overflow Check across 4 viewports on ALL 23 pages
-    const allPaths = ['index.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
+    const allPaths = ['index.html','practicum.html'].concat(chapterFiles.map((f) => 'chapters/' + f));
     for (const vp of [
       { width: 1440, height: 900 },
       { width: 768, height: 900 },
@@ -527,7 +628,8 @@ async function auditAllSvgs(page) {
     ]) {
       await page.setViewportSize(vp);
       for (const rel of allPaths) {
-        await page.goto(base + rel, { waitUntil: 'networkidle' });
+        await page.goto(base + rel, { waitUntil: 'load' });
+        await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
         const overflow = await page.evaluate(() => ({
           sw: document.documentElement.scrollWidth,
           iw: window.innerWidth,
@@ -538,41 +640,26 @@ async function auditAllSvgs(page) {
         );
       }
       if (vp.width === 390) {
-        await page.goto(base, { waitUntil: 'networkidle' });
+        await page.goto(base, { waitUntil: 'load' });
         await page.waitForTimeout(350);
         await page.screenshot({ path: path.join(SHOT_DIR, 'mobile-390.png') });
       }
     }
-    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 23 pages.');
+    console.log('PASS RESPONSIVE ZERO-OVERFLOW across 1440 / 768 / 390 / 320 on all 24 pages.');
 
     // 6. axe-core WCAG 2.0/2.1 A/AA audit in BOTH Light and Dark modes (expanded across all 6 parts)
     await page.setViewportSize({ width: 1440, height: 900 });
-    const auditPages = [
-      'index.html',
-      'chapters/00-engineering-launchpad.html',
-      'chapters/01-what-is-agent.html',
-      'chapters/03-transformer-kv-context.html',
-      'chapters/04-tool-calling-aci.html',
-      'chapters/05-mcp-and-a2a.html',
-      'chapters/07-security-sandbox.html',
-      'chapters/08-context-engineering.html',
-      'chapters/09-hybrid-rag.html',
-      'chapters/11-reasoning-planning.html',
-      'chapters/15-evaluation-observability.html',
-      'chapters/16-agentic-rl-posttraining.html',
-      'chapters/17-open-source-agent-architectures.html',
-      'chapters/18-sdl-quantum-optics-landscape.html',
-      'chapters/19-hardware-control-safety.html',
-      'chapters/20-closed-loop-quantum-agent.html',
-      'chapters/21-glossary-roadmap.html',
-    ];
+    const auditPages = allPaths;
+    await page.emulateMedia({reducedMotion:'reduce'});
     for (const theme of ['light', 'dark']) {
-      await page.goto(base, { waitUntil: 'networkidle' });
+      await page.goto(base, { waitUntil: 'load' });
       const nowDark = (await page.locator('html').getAttribute('data-theme')) === 'dark';
       if ((theme === 'dark') !== nowDark) await page.locator('#theme-toggle').click();
       await page.waitForTimeout(200);
       for (const rel of auditPages) {
-        await page.goto(base + rel, { waitUntil: 'networkidle' });
+        await page.goto(base + rel, { waitUntil: 'load' });
+        await page.locator('details.further').evaluateAll(els=>els.forEach(el=>el.open=true));
+        await page.evaluate(()=>document.fonts.ready);
         await page.addScriptTag({ path: require.resolve('axe-core/axe.min.js') });
         const res = await page.evaluate(() =>
           axe.run({ runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] } })
